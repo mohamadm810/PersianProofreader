@@ -277,6 +277,8 @@ namespace PersianProofreader.Rules.Tests
             Assert.IsTrue(misspelling.Suggestions.Any(item => item.Replacement == "کتاب"));
             Assert.IsTrue(analyzer.Analyze("کتابترین").Any(issue => issue.OriginalText == "کتابترین"),
                 "Hunspell suffixes must not be accepted unless the dictionary stem carries the matching flag.");
+            Assert.AreEqual(0, analyzer.Analyze("می‌روم نمی‌روم هم‌زمان").Count(),
+                "Persian productive prefixes not present in the Hunspell affix file must remain protected.");
         }
 
         [TestMethod]
