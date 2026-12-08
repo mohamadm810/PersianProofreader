@@ -8,7 +8,7 @@ namespace PersianProofreader.Rules
     public sealed class RepeatedWordAnalyzer : ITextAnalyzer
     {
         private static readonly Regex Repeated = new Regex(
-            @"(?<![\u0600-\u06FF])(?<first>[\u0600-\u06FF]+) (?<second>[\u0600-\u06FF]+)(?![\u0600-\u06FF])",
+            @"(?=(?<pair>(?<first>[\u0600-\u06FF]+) (?<second>[\u0600-\u06FF]+))(?![\u0600-\u06FF]))",
             RegexOptions.Compiled);
         private static readonly string[] Intentional = { "آرام", "یواش", "کم" };
 
@@ -27,7 +27,7 @@ namespace PersianProofreader.Rules
                 {
                     Id = RuleId, RuleId = RuleId, Category = IssueCategory.Repetition,
                     Severity = IssueSeverity.Warning, Confidence = IssueConfidence.ProbableError,
-                    StartOffset = m.Index, Length = m.Length, OriginalText = m.Value,
+                    StartOffset = m.Groups["pair"].Index, Length = m.Groups["pair"].Length, OriginalText = m.Groups["pair"].Value,
                     Message = "تکرار ناخواسته واژه", Explanation = "یک واژه دو بار و با یک فاصله تکرار شده است.",
                     Suggestions = new[] { new CorrectionSuggestion
                     {
