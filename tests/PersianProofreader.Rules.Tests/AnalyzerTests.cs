@@ -174,6 +174,19 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void NumberStyleAnalyzerDoesNotMistakeThousandsGroupsForDecimals()
+        {
+            const string source = "مقدار 1,234,567 و 1,234.56 و 1,5 و 2٫5 و 1٬234";
+            var issues = new NumberStyleAnalyzer().Analyze(source)
+                .Where(x => x.RuleId == "NUM-DECIMAL-SEPARATOR").ToArray();
+            Assert.AreEqual(2, issues.Length);
+            Assert.IsTrue(issues.Any(x => x.OriginalText == "1,234.56" &&
+                x.Suggestions[0].Replacement == "1,234٫56"));
+            Assert.IsTrue(issues.Any(x => x.OriginalText == "1,5" &&
+                x.Suggestions[0].Replacement == "1٫5"));
+        }
+
+        [TestMethod]
         public void CommonWritingAnalyzerMapsNormalizedRangesToOriginalText()
         {
             const string source = "بمن میباشد در رابطه با موضوع";

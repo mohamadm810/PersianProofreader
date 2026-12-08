@@ -9,7 +9,7 @@ namespace PersianProofreader.Rules
     public sealed class NumberStyleAnalyzer : TextAnalyzerBase
     {
         private static readonly Regex Number = new Regex(
-            @"(?<![\p{L}\d])(?<value>[0-9\u0660-\u0669\u06F0-\u06F9]+(?:[.,\u066B][0-9\u0660-\u0669\u06F0-\u06F9]+)?)(?![\p{L}\d])",
+            @"(?<![\p{L}\d])(?<value>[0-9\u0660-\u0669\u06F0-\u06F9]+(?:[.,\u066B\u066C][0-9\u0660-\u0669\u06F0-\u06F9]+)*)(?![\p{L}\d])",
             RegexOptions.Compiled);
 
         public override string AnalyzerId { get { return "NUM"; } }
@@ -39,14 +39,41 @@ namespace PersianProofreader.Rules
                         PersianCharacterUtility.ConvertDigitsToPersian(value),
                         "ارقام فارسی در متن فارسی یکدست‌تر هستند.");
 
-                int decimalIndex = value.IndexOfAny(new[] { '.', ',' });
-                if (decimalIndex > 0 && decimalIndex < value.Length - 1)
+                int decimalIndex = FindDecimalSeparatorIndex(value);
+                if (decimalIndex > 0 && decimalIndex < value.Length - 1 && value[decimalIndex] != '\u066B')
                 {
                     string replacement = value.Substring(0, decimalIndex) + '\u066B' + value.Substring(decimalIndex + 1);
                     yield return Create("NUM-DECIMAL-SEPARATOR", text, m.Index, m.Length,
                         replacement, "برای جداکننده اعشار از نشانه اعشار معیار استفاده شود.");
                 }
             }
+        }
+
+        private static int FindDecimalSeparatorIndex(string value)
+        {
+            int arabicDecimal = value.LastIndexOf('\u066B');
+            if (arabicDecimal >= 0) return arabicDecimal;
+
+            int lastDot = value.LastIndexOf('.');
+            int lastComma = value.LastIndexOf(',');
+            if (lastDot >= 0 && lastComma >= 0) return Math.Max(lastDot, lastComma);
+
+            if (lastDot >= 0)
+            {
+                if (value.IndexOf('.') != lastDot && IsThreeDigitGrouping(value, '.')) return -1;
+                return lastDot;
+            }
+
+            if (lastComma >= 0)
+                return IsThreeDigitGrouping(value, ',') ? -1 : lastComma;
+            return -1;
+        }
+
+        private static bool IsThreeDigitGrouping(string value, char separator)
+        {
+            string[] groups = value.Split(separator);
+            return groups.Length >= 2 && groups[0].Length >= 1 && groups[0].Length <= 3 &&
+                groups.Skip(1).All(group => group.Length == 3);
         }
 
         private static TextIssue Create(string id, string source, int start, int length,

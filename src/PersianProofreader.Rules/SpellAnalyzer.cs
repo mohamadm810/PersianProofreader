@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using PersianProofreader.Core.Analysis;
 using PersianProofreader.Core.Spelling;
 using PersianProofreader.Core.Text;
@@ -30,9 +31,21 @@ namespace PersianProofreader.Rules
         public override IEnumerable<TextIssue> Analyze(string text)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
+            return AnalyzeTokens(text, _tokenizer.Tokenize(text), CancellationToken.None);
+        }
+
+        public override IEnumerable<TextIssue> Analyze(TextAnalysisContext context, CancellationToken cancellationToken)
+        {
+            if (context == null) throw new ArgumentNullException(nameof(context));
+            return AnalyzeTokens(context.OriginalText, context.Tokens, cancellationToken);
+        }
+
+        private IEnumerable<TextIssue> AnalyzeTokens(string text, IEnumerable<PersianToken> sourceTokens,
+            CancellationToken cancellationToken)
+        {
             if (_dictionary.Count == 0) yield break;
 
-            var tokens = _tokenizer.Tokenize(text)
+            var tokens = sourceTokens
                 .Where(x => x.Type == PersianTokenType.Word && ContainsPersianLetter(x.Value))
                 .ToArray();
             var counts = tokens.GroupBy(x => Normalize(x.Value), StringComparer.Ordinal)
@@ -40,6 +53,7 @@ namespace PersianProofreader.Rules
 
             foreach (PersianToken token in tokens)
             {
+                if (cancellationToken.IsCancellationRequested) yield break;
                 string word = Normalize(token.Value);
                 if (word.Length < 2 || _dictionary.Contains(word)) continue;
                 if (_personalVocabulary != null && _personalVocabulary.Contains(word)) continue;
