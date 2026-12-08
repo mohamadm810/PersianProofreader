@@ -115,7 +115,7 @@ namespace PersianProofreader.Core.Analysis
 
             stopwatch.Stop();
             var ordered = results
-                .GroupBy(x => x.RuleId + "\\0" + x.StartOffset + "\\0" + x.Length + "\\0" + x.OriginalText, StringComparer.Ordinal)
+                .GroupBy(x => TextIssueFactory.CreateStableId(text, x.RuleId, x.StartOffset, x.Length), StringComparer.Ordinal)
                 .Select(group => group.First())
                 .OrderBy(x => x.StartOffset)
                 .ThenBy(x => x.Length)
