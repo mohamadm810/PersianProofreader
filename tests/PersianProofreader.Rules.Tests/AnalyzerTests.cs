@@ -43,6 +43,15 @@ namespace PersianProofreader.Rules.Tests
             Assert.IsTrue(issue.IsValidFor(source));
         }
 
+
+        [TestMethod]
+        public void WhitespaceAnalyzerDoesNotSplitDecimalNumbers()
+        {
+            const string source = "عدد 1,5 و مقدار 2.5";
+            var issues = new WhitespaceAnalyzer().Analyze(source).ToArray();
+            Assert.IsFalse(issues.Any(x => x.RuleId == "SPACE-AFTER-PUNCTUATION"));
+        }
+
         [TestMethod]
         public void BracketSpacingAndTrailingWhitespaceAreReported()
         {
