@@ -37,7 +37,6 @@ namespace PersianProofreader.Core.Spelling
             _continuationsByFlag = continuationsByFlag;
             _allRules = allRules;
             _suggestionWords = suggestionWords;
-            _needAffixFlag = needAffixFlag;
             _onlyInCompoundFlag = onlyInCompoundFlag;
             _noSuggestFlag = noSuggestFlag;
         }
