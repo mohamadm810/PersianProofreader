@@ -75,3 +75,23 @@ Corpus شامل ۱۲۶ نمونه است و یک TestMethod همه ردیف‌ه
 | **مجموع** | **83** | **83** | **0** | **0** |
 
 Corpus شامل ۱۲۶ نمونه است و یک TestMethod همه ردیف‌ها را اعتبارسنجی می‌کند. این CI فقط Headless Core و Rules را روی Windows Server 2022 و هدف net48 تأیید می‌کند؛ آزمون Word/VSTO هنوز اجرا نشده است.
+
+
+## پوشش رگرسیون نهایی این دور
+- جداسازی AnalysisOptions از تغییرات هم‌زمان فراخواننده و Analyzer با snapshot و defensive copy.
+- رد کردن ورودی Hunspell دارای پرچم long ناقص یا stem خالی.
+- آزمون یکپارچه SpellAnalyzer با واژه‌نامه واقعی: متن فارسی صحیح بدون Issue باقی می‌ماند و `کتبب` پیشنهاد `کتاب` می‌گیرد.
+
+## آخرین CI تأییدشده
+- Workflow: [GitHub Actions — run 151](https://github.com/mohamadm810/PersianProofreader/actions/runs/48119032578)
+- Commit: `f5cae456e61d0c29d87d0e01b9d04f825e6a57b3`
+- Build Release: موفق، ۰ هشدار و ۰ خطا
+
+| پروژه | کل | موفق | شکست | پرش |
+|---|---:|---:|---:|---:|
+| Core.Tests | 60 | 60 | 0 | 0 |
+| Rules.Tests | 25 | 25 | 0 | 0 |
+| Corpus.Tests | 1 | 1 | 0 | 0 |
+| **مجموع** | **86** | **86** | **0** | **0** |
+
+Corpus شامل ۱۲۶ نمونه است و یک TestMethod همه ردیف‌ها را اعتبارسنجی می‌کند. این CI فقط Headless Core و Rules را روی Windows Server 2022 و هدف net48 تأیید می‌کند؛ آزمون Word/VSTO هنوز اجرا نشده است.

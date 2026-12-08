@@ -89,3 +89,21 @@
 - Rules.Tests: 25 passed, 0 failed, 0 skipped.
 - Corpus.Tests: 1 passed, 0 failed, 0 skipped; that test validates all 126 corpus rows.
 - Total automated tests: 83 passed, 0 failed, 0 skipped.
+
+
+## 2026-12-08 — Defensive analysis options and Hunspell validation
+- AnalysisEngine snapshots caller-supplied AnalysisOptions before validation and execution.
+- TextAnalysisContext stores its own options snapshot and returns defensive copies, preventing caller or analyzer mutations from changing another analysis stage.
+- Added regression coverage for context option isolation and mutation from progress callbacks.
+- Hunspell loader now rejects malformed entries with odd-length long flags or an empty word stem.
+- Added an end-to-end spelling regression using the bundled Lilak dictionary: clean Persian text remains clean and the typo `کتبب` produces `کتاب` as a suggestion.
+- GitHub Actions now caches NuGet packages and cancels superseded builds on the same ref.
+
+## Latest verified CI
+- Workflow run: https://github.com/mohamadm810/PersianProofreader/actions/runs/48119032578
+- Verified commit: `f5cae456e61d0c29d87d0e01b9d04f825e6a57b3`
+- Release build: successful, 0 warnings, 0 errors.
+- Core.Tests: 60 passed, 0 failed, 0 skipped.
+- Rules.Tests: 25 passed, 0 failed, 0 skipped.
+- Corpus.Tests: 1 passed, 0 failed, 0 skipped; that test validates all 126 corpus rows.
+- Total automated tests: 86 passed, 0 failed, 0 skipped.

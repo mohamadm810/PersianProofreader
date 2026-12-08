@@ -15,7 +15,7 @@
 - مدل‌های Issue، Suggestion، Category، Severity و Confidence.
 - `ITextAnalyzer`: شناسه Analyzer، دسته‌بندی و تحلیل مبتنی بر `TextAnalysisContext` و `CancellationToken`.
 - `TextAnalyzerBase`: پل سازگاری برای Analyzerهای همگام.
-- `AnalysisOptions`: غیرفعال‌سازی Rule/Category، حداقل اطمینان، سقف پیشنهاد، سقف Issue و طول context.
+- `AnalysisOptions`: غیرفعال‌سازی Rule/Category، حداقل اطمینان، سقف پیشنهاد، سقف Issue و طول context؛ Engine ورودی را snapshot می‌گیرد و Context فقط defensive copy برمی‌گرداند.
 - `AnalysisProgress` و `AnalysisResult`.
 - `TextIssueFactory`: substring دقیق، context قبل/بعد و شناسه پایدار.
 - `AnalysisEngine`: اعتبارسنجی، فیلتر، deduplication، مرتب‌سازی، cancellation و progress.
