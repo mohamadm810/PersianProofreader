@@ -38,6 +38,7 @@ namespace PersianProofreader.Core.Analysis
             var stopwatch = Stopwatch.StartNew();
             var results = new List<TextIssue>();
             var errors = new List<string>();
+            var seenIssueIds = new HashSet<string>(StringComparer.Ordinal);
             bool cancelled = false;
             NormalizedText normalized = _normalizer.Normalize(text);
             var context = new TextAnalysisContext(text, normalized, _tokenizer.Tokenize(text), options);
@@ -82,7 +83,7 @@ namespace PersianProofreader.Core.Analysis
                         if (!options.IsRuleEnabled(issue.RuleId) || !options.IsCategoryEnabled(issue.Category)) continue;
                         if (issue.Confidence < options.MinimumConfidence) continue;
                         if (!options.IncludeInformational && issue.Severity == IssueSeverity.Information) continue;
-                        if (issue.Id == null || string.Equals(issue.Id, issue.RuleId, StringComparison.Ordinal))
+                        if (string.IsNullOrEmpty(issue.Id) || string.Equals(issue.Id, issue.RuleId, StringComparison.Ordinal))
                             issue.Id = TextIssueFactory.CreateStableId(text, issue.RuleId, issue.StartOffset, issue.Length);
 
                         if (issue.ContextBefore == null || issue.ContextAfter == null)
@@ -98,6 +99,9 @@ namespace PersianProofreader.Core.Analysis
 
                         if (issue.Suggestions != null && issue.Suggestions.Length > options.MaxSuggestionsPerIssue)
                             issue.Suggestions = issue.Suggestions.Take(options.MaxSuggestionsPerIssue).ToArray();
+                        string issueIdentity = TextIssueFactory.CreateStableId(text, issue.RuleId,
+                            issue.StartOffset, issue.Length);
+                        if (!seenIssueIds.Add(issueIdentity)) continue;
                         results.Add(issue);
                         if (results.Count >= options.MaximumIssues) break;
                     }
