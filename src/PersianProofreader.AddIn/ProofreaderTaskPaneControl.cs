@@ -81,7 +81,12 @@ namespace PersianProofreader.AddIn
                     ContinueOnAnalyzerError = true
                 }, token);
 
-                if (IsDisposed || token.IsCancellationRequested) return;
+                if (IsDisposed) return;
+                if (token.IsCancellationRequested || result.IsCancelled)
+                {
+                    _status.Text = "بررسی متوقف شد.";
+                    return;
+                }
                 _currentIssues = result.Issues;
                 foreach (TextIssue issue in _currentIssues)
                     _issues.Items.Add(new IssueListItem(issue));
