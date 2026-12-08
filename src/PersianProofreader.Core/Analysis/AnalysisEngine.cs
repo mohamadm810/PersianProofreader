@@ -108,6 +108,7 @@ namespace PersianProofreader.Core.Analysis
                     errors.Add(analyzer.AnalyzerId + ": " + ex.GetType().Name);
                 }
 
+                if (cancellationToken.IsCancellationRequested) cancelled = true;
                 if (cancelled || results.Count >= options.MaximumIssues) break;
                 progress?.Report(new AnalysisProgress("AnalyzerCompleted", analyzer.AnalyzerId,
                     analyzerIndex + 1, _analyzers.Count, results.Count));
