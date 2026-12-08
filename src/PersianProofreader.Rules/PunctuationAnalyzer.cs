@@ -56,7 +56,7 @@ namespace PersianProofreader.Rules
                 int length = cursor - start;
                 if (length < 2 || Overlaps(protectedRanges, start, cursor) || IsDecimalRun(text, start, cursor)) continue;
                 string sequence = text.Substring(start, length);
-                if (sequence == "؟!" || sequence == "?!" || sequence == "!?") continue;
+                if (sequence == "؟!" || sequence == "?!") continue;
                 if (sequence.Distinct().Count() == 1) continue;
                 yield return Create("PUNC-INVALID-SEQUENCE", text, start, length, string.Empty,
                     "ترتیب نشانه‌های نگارشی نامتعارف است.");
