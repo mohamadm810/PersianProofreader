@@ -22,6 +22,10 @@ namespace PersianProofreader.Core.Spelling
         private readonly Dictionary<string, List<HashSet<string>>> _entryFlags;
         private readonly Dictionary<string, List<AffixRule>> _continuationsByFlag;
         private readonly AffixRule[] _allRules;
+        private readonly Dictionary<char, AffixRule[]> _prefixRulesByInitial;
+        private readonly Dictionary<char, AffixRule[]> _suffixRulesByFinal;
+        private readonly AffixRule[] _prefixRulesWithoutAdd;
+        private readonly AffixRule[] _suffixRulesWithoutAdd;
         private readonly string[] _suggestionWords;
         private readonly string _onlyInCompoundFlag;
 
@@ -35,6 +39,18 @@ namespace PersianProofreader.Core.Spelling
             _entryFlags = entryFlags;
             _continuationsByFlag = continuationsByFlag;
             _allRules = allRules;
+            _prefixRulesByInitial = allRules
+                .Where(rule => rule.IsPrefix && rule.Add.Length > 0)
+                .GroupBy(rule => rule.Add[0])
+                .ToDictionary(group => group.Key, group => group.ToArray());
+            _suffixRulesByFinal = allRules
+                .Where(rule => !rule.IsPrefix && rule.Add.Length > 0)
+                .GroupBy(rule => rule.Add[rule.Add.Length - 1])
+                .ToDictionary(group => group.Key, group => group.ToArray());
+            _prefixRulesWithoutAdd = allRules
+                .Where(rule => rule.IsPrefix && rule.Add.Length == 0).ToArray();
+            _suffixRulesWithoutAdd = allRules
+                .Where(rule => !rule.IsPrefix && rule.Add.Length == 0).ToArray();
             _suggestionWords = suggestionWords;
             _onlyInCompoundFlag = onlyInCompoundFlag;
         }
@@ -46,14 +62,24 @@ namespace PersianProofreader.Core.Spelling
         {
             if (string.IsNullOrWhiteSpace(word)) return false;
             string normalized = Normalize(word);
+            if (normalized.Length == 0) return false;
             if (_standaloneWords.Contains(normalized)) return true;
 
-            foreach (AffixRule rule in _allRules)
-            {
-                if (!rule.TryReverse(normalized, out string stem)) continue;
-                if (CanStem(stem, rule.Flag, 1, new HashSet<string>(StringComparer.Ordinal)))
-                    return true;
-            }
+            // Affix lookups are on the hot path for every token. Narrow candidates
+            // by the first/last character of the surface form instead of scanning
+            // every Hunspell rule for every word.
+            if (_prefixRulesByInitial.TryGetValue(normalized[0], out AffixRule[] prefixCandidates))
+                foreach (AffixRule rule in prefixCandidates)
+                    if (TryResolveAffix(normalized, rule)) return true;
+            foreach (AffixRule rule in _prefixRulesWithoutAdd)
+                if (TryResolveAffix(normalized, rule)) return true;
+
+            if (_suffixRulesByFinal.TryGetValue(normalized[normalized.Length - 1], out AffixRule[] suffixCandidates))
+                foreach (AffixRule rule in suffixCandidates)
+                    if (TryResolveAffix(normalized, rule)) return true;
+            foreach (AffixRule rule in _suffixRulesWithoutAdd)
+                if (TryResolveAffix(normalized, rule)) return true;
+
             return false;
         }
 
@@ -134,6 +160,12 @@ namespace PersianProofreader.Core.Spelling
                 affix.ContinuationsByFlag, affix.AllRules,
                 suggestionWords.OrderBy(x => x, StringComparer.Ordinal).ToArray(),
                 affix.OnlyInCompoundFlag);
+        }
+
+        private bool TryResolveAffix(string word, AffixRule rule)
+        {
+            return rule.TryReverse(word, out string stem) &&
+                CanStem(stem, rule.Flag, 1, new HashSet<string>(StringComparer.Ordinal));
         }
 
         private bool CanStem(string candidate, string requiredFlag, int depth, ISet<string> visited)
