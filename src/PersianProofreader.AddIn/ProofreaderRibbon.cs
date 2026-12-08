@@ -8,12 +8,12 @@ namespace PersianProofreader.AddIn
     [ComVisible(true)]
     public sealed class ProofreaderRibbon : Office.IRibbonExtensibility
     {
-        private readonly ProofreaderAddInController _controller;
+        private readonly Func<ProofreaderAddInController> _controllerProvider;
         private Office.IRibbonUI _ribbon;
 
-        public ProofreaderRibbon(ProofreaderAddInController controller)
+        public ProofreaderRibbon(Func<ProofreaderAddInController> controllerProvider)
         {
-            _controller = controller ?? throw new ArgumentNullException(nameof(controller));
+            _controllerProvider = controllerProvider ?? throw new ArgumentNullException(nameof(controllerProvider));
         }
 
         public string GetCustomUI(string ribbonId)
@@ -32,7 +32,12 @@ namespace PersianProofreader.AddIn
         }
 
         public void Ribbon_Load(Office.IRibbonUI ribbonUi) { _ribbon = ribbonUi; }
-        public void TogglePane(Office.IRibbonControl control) { _controller.Toggle(); }
+        public void TogglePane(Office.IRibbonControl control)
+        {
+            ProofreaderAddInController controller = _controllerProvider();
+            if (controller == null) throw new InvalidOperationException("The add-in is not initialized yet.");
+            controller.Toggle();
+        }
         public void RefreshRibbon() { _ribbon?.Invalidate(); }
     }
 }
