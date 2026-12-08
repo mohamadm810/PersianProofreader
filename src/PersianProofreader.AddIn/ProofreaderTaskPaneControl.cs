@@ -23,6 +23,7 @@ namespace PersianProofreader.AddIn
         private CancellationTokenSource _cancellation;
         private WordTextSnapshot _snapshot;
         private string _snapshotDocumentFullName;
+        private Word.Document _snapshotDocument;
         private IReadOnlyList<TextIssue> _currentIssues = new TextIssue[0];
 
         public ProofreaderTaskPaneControl(Word.Application word, WordDocumentBridge bridge)
@@ -43,7 +44,11 @@ namespace PersianProofreader.AddIn
             Controls.Add(_analyzeButton);
             _analyzeButton.Click += AnalyzeButton_Click;
             _issues.SelectedIndexChanged += Issues_SelectedIndexChanged;
-            Disposed += (s, e) => CancelAnalysis();
+            Disposed += (s, e) =>
+            {
+                CancelAnalysis();
+                _snapshotDocument = null;
+            };
         }
 
         private async void AnalyzeButton_Click(object sender, EventArgs e)
@@ -64,6 +69,7 @@ namespace PersianProofreader.AddIn
                 try { _snapshot = _bridge.Capture(documentRange); }
                 finally { System.Runtime.InteropServices.Marshal.ReleaseComObject(documentRange); }
                 _snapshotDocumentFullName = document.FullName;
+                _snapshotDocument = document;
                 _currentIssues = new TextIssue[0];
                 _issues.Items.Clear();
                 _details.Clear();
@@ -153,7 +159,8 @@ namespace PersianProofreader.AddIn
 
         private bool IsSnapshotCurrent(Word.Document document)
         {
-            if (!string.Equals(document.FullName, _snapshotDocumentFullName, StringComparison.Ordinal))
+            if (!object.ReferenceEquals(document, _snapshotDocument) ||
+                !string.Equals(document.FullName, _snapshotDocumentFullName, StringComparison.Ordinal))
                 return false;
 
             Word.Range liveContent = document.Content;
