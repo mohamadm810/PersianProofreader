@@ -37,9 +37,6 @@ namespace PersianProofreader.Core.Text
                 n2o.Add(i);
             }
             o2n[originalText.Length] = output.Length;
-            for (int i = 1; i < o2n.Length; i++)
-                if (o2n[i] == 0 && i > 0) o2n[i] = o2n[i - 1];
-
             return new NormalizedText(originalText, output.ToString(), n2o.ToArray(), o2n);
         }
     }
