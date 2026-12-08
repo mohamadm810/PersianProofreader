@@ -114,6 +114,14 @@ namespace PersianProofreader.Rules.Tests
                 issues.Select(x => x.RuleId).ToArray());
         }
 
+
+        [TestMethod]
+        public void PunctuationAnalyzerProtectsDecimalSeparators()
+        {
+            var issues = new PunctuationAnalyzer().Analyze("مقدار 1,5 و 2.5").ToArray();
+            Assert.IsFalse(issues.Any(x => x.RuleId == "PUNC-PERSIAN-COMMA"));
+        }
+
         [TestMethod]
         public void PunctuationAnalyzerAllowsQuestionExclamationPair()
         {
