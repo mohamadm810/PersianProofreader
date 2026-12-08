@@ -109,15 +109,16 @@ namespace PersianProofreader.Core.Analysis
                     if (issues == null)
                         throw new InvalidOperationException("Analyzer '" + analyzer.AnalyzerId + "' returned a null issue collection.");
 
-                    foreach (TextIssue issue in issues)
+                    foreach (TextIssue analyzerIssue in issues)
                     {
                         if (cancellationToken.IsCancellationRequested)
                         {
                             cancelled = true;
                             break;
                         }
-                        if (issue == null)
+                        if (analyzerIssue == null)
                             throw new InvalidOperationException("Analyzer '" + analyzer.AnalyzerId + "' returned a null issue.");
+                        TextIssue issue = CloneIssue(analyzerIssue);
                         if (!issue.IsValidFor(text))
                             throw new InvalidOperationException("Analyzer '" + analyzer.AnalyzerId + "' returned an issue with an invalid source range or OriginalText.");
                         if (string.IsNullOrWhiteSpace(issue.RuleId))
@@ -186,6 +187,33 @@ namespace PersianProofreader.Core.Analysis
             progress?.Report(new AnalysisProgress(cancelled ? "Cancelled" : "Completed",
                 string.Empty, _analyzers.Count, _analyzers.Count, ordered.Count));
             return new AnalysisResult(text, ordered, stopwatch.Elapsed, cancelled, errors);
+        }
+
+        private static TextIssue CloneIssue(TextIssue source)
+        {
+            return new TextIssue
+            {
+                Id = source.Id,
+                RuleId = source.RuleId,
+                Category = source.Category,
+                Severity = source.Severity,
+                Confidence = source.Confidence,
+                StartOffset = source.StartOffset,
+                Length = source.Length,
+                OriginalText = source.OriginalText,
+                Message = source.Message,
+                Explanation = source.Explanation,
+                Suggestions = source.Suggestions == null ? null : source.Suggestions
+                    .Select(item => item == null ? null : new CorrectionSuggestion
+                    {
+                        Replacement = item.Replacement,
+                        Description = item.Description,
+                        Score = item.Score
+                    }).ToArray(),
+                ContextBefore = source.ContextBefore,
+                ContextAfter = source.ContextAfter,
+                CanAutoReplace = source.CanAutoReplace
+            };
         }
 
         public IReadOnlyList<TextIssue> Analyze(string text)

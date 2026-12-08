@@ -141,6 +141,24 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void TokenizerFindsMultipleProtectedRangesWithoutLosingTrailingPunctuation()
+        {
+            const string source = "https://a.example/x, test@example.com; C:\\temp\\file.txt https://b.example/y.";
+            var tokens = new DefaultPersianTokenizer().Tokenize(source);
+            var protectedTokens = tokens.Where(token => token.Type == PersianTokenType.Symbol)
+                .Select(token => token.Value).ToArray();
+            CollectionAssert.AreEqual(new[]
+            {
+                "https://a.example/x", "test@example.com", "C:\\temp\\file.txt",
+                "https://b.example/y"
+            }, protectedTokens);
+            Assert.IsTrue(tokens.Any(token => token.Value == ","));
+            Assert.IsTrue(tokens.Any(token => token.Value == ";"));
+            Assert.IsTrue(tokens.Any(token => token.Value == "."));
+            Assert.AreEqual(source, string.Concat(tokens.Select(token => token.Value)));
+        }
+
+        [TestMethod]
         public void TokenizerKeepsCombiningMarksWithTheirBaseWord()
         {
             const string source = "س\u064Eلام cafe\u0301";

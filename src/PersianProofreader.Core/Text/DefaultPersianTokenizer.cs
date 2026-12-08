@@ -17,10 +17,16 @@ namespace PersianProofreader.Core.Text
             var protectedRanges = Protected.Matches(originalText).Cast<Match>()
                 .Select(m => Tuple.Create(m.Index, m.Length)).ToList();
             var tokens = new List<PersianToken>();
+            int protectedIndex = 0;
             int i = 0;
             while (i < originalText.Length)
             {
-                var range = protectedRanges.FirstOrDefault(r => r.Item1 == i);
+                while (protectedIndex < protectedRanges.Count &&
+                    protectedRanges[protectedIndex].Item1 < i) protectedIndex++;
+                var range = protectedIndex < protectedRanges.Count &&
+                    protectedRanges[protectedIndex].Item1 == i
+                    ? protectedRanges[protectedIndex] : null;
+                if (range != null) protectedIndex++;
                 if (range != null)
                 {
                     int protectedLength = range.Item2;

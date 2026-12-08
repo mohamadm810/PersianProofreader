@@ -80,6 +80,27 @@ namespace PersianProofreader.Core.Tests
             }
         }
 
+        private sealed class ReusedIssueAnalyzer : TextAnalyzerBase
+        {
+            public TextIssue SharedIssue { get; private set; }
+            public ReusedIssueAnalyzer()
+            {
+                SharedIssue = new TextIssue
+                {
+                    Id = RuleId, RuleId = RuleId, Category = IssueCategory.Spelling,
+                    StartOffset = 1, Length = 1, OriginalText = "b",
+                    ContextBefore = "analyzer-owned",
+                    Suggestions = new[] { new CorrectionSuggestion { Replacement = "safe", Score = 1.0 } }
+                };
+            }
+            public override string AnalyzerId { get { return "TEST-REUSED-ISSUE"; } }
+            public override IssueCategory Category { get { return IssueCategory.Spelling; } }
+            public override IEnumerable<TextIssue> Analyze(string text)
+            {
+                yield return SharedIssue;
+            }
+        }
+
         private sealed class InvalidAnalyzer : TextAnalyzerBase
         {
             public override string AnalyzerId { get { return "TEST-INVALID"; } }
@@ -347,6 +368,22 @@ namespace PersianProofreader.Core.Tests
         {
             var engine = new AnalysisEngine(new[] { new InvalidAnalyzer() });
             Assert.ThrowsException<InvalidOperationException>(() => engine.Analyze("abc"));
+        }
+
+        [TestMethod]
+        public void EngineClonesAnalyzerIssuesAndSuggestionPayloadsBeforeProcessing()
+        {
+            var analyzer = new ReusedIssueAnalyzer();
+            var engine = new AnalysisEngine(new[] { analyzer });
+            var result = engine.Analyze("abc", new AnalysisOptions { ContextLength = 1 },
+                CancellationToken.None);
+            TextIssue returned = result.Issues.Single();
+
+            Assert.AreEqual("a", returned.ContextBefore);
+            Assert.AreEqual("analyzer-owned", analyzer.SharedIssue.ContextBefore);
+            Assert.AreEqual("TEST-REUSED-ISSUE", analyzer.SharedIssue.Id);
+            analyzer.SharedIssue.Suggestions[0].Replacement = "mutated";
+            Assert.AreEqual("safe", returned.Suggestions[0].Replacement);
         }
 
         [TestMethod]
