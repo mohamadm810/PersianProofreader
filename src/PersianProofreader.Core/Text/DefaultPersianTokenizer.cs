@@ -14,7 +14,8 @@ namespace PersianProofreader.Core.Text
         public IReadOnlyList<PersianToken> Tokenize(string originalText)
         {
             if (originalText == null) throw new ArgumentNullException(nameof(originalText));
-            var protectedRanges = Protected.Matches(originalText).Cast<Match>().Select(m => Tuple.Create(m.Index, m.Length)).ToList();
+            var protectedRanges = Protected.Matches(originalText).Cast<Match>()
+                .Select(m => Tuple.Create(m.Index, m.Length)).ToList();
             var tokens = new List<PersianToken>();
             int i = 0;
             while (i < originalText.Length)
@@ -27,7 +28,7 @@ namespace PersianProofreader.Core.Text
                         protectedLength--;
                     if (protectedLength > 0)
                     {
-                        tokens.Add(new PersianToken(PersianTokenType.Symbol, originalText.Substring(i, protectedLength), i, protectedLength));
+                        tokens.Add(Make(PersianTokenType.Symbol, originalText, i, i + protectedLength));
                         i += protectedLength;
                         continue;
                     }
@@ -38,34 +39,53 @@ namespace PersianProofreader.Core.Text
                 if (char.IsWhiteSpace(c) || PersianCharacterUtility.IsSpace(c))
                 {
                     i++;
-                    while (i < originalText.Length && (char.IsWhiteSpace(originalText[i]) || PersianCharacterUtility.IsSpace(originalText[i]))) i++;
-                    tokens.Add(Make(PersianTokenType.Whitespace, originalText, start, i)); continue;
+                    while (i < originalText.Length &&
+                        (char.IsWhiteSpace(originalText[i]) || PersianCharacterUtility.IsSpace(originalText[i]))) i++;
+                    tokens.Add(Make(PersianTokenType.Whitespace, originalText, start, i));
+                    continue;
                 }
+
                 if (PersianCharacterUtility.IsDigit(c))
                 {
                     i++;
-                    while (i < originalText.Length && (PersianCharacterUtility.IsDigit(originalText[i]) || IsDecimalSeparator(originalText[i]) && i + 1 < originalText.Length && PersianCharacterUtility.IsDigit(originalText[i + 1]))) i++;
-                    tokens.Add(Make(PersianTokenType.Number, originalText, start, i)); continue;
+                    while (i < originalText.Length &&
+                        (PersianCharacterUtility.IsDigit(originalText[i]) ||
+                         (IsDecimalSeparator(originalText[i]) && i + 1 < originalText.Length &&
+                          PersianCharacterUtility.IsDigit(originalText[i + 1])))) i++;
+                    tokens.Add(Make(PersianTokenType.Number, originalText, start, i));
+                    continue;
                 }
+
                 if (char.IsLetter(c) || c == PersianCharacterUtility.Zwnj)
                 {
                     bool persian = false, latin = false;
                     i++;
+                    persian |= PersianCharacterUtility.IsPersianLetter(c);
+                    latin |= PersianCharacterUtility.IsLatinLetter(c);
                     while (i < originalText.Length)
                     {
                         char x = originalText[i];
-                        if (char.IsLetter(x) || x == PersianCharacterUtility.Zwnj || x == '\u0647' || x == '\u0627')
+                        if (char.IsLetter(x) || x == PersianCharacterUtility.Zwnj)
                         {
                             persian |= PersianCharacterUtility.IsPersianLetter(x);
                             latin |= PersianCharacterUtility.IsLatinLetter(x);
                             i++;
                         }
+                        else if (IsCombiningMark(x))
+                        {
+                            // A combining mark belongs to the preceding base character.
+                            i++;
+                        }
                         else break;
                     }
-                    var type = persian && latin ? PersianTokenType.Mixed : latin ? PersianTokenType.Latin : PersianTokenType.Word;
-                    tokens.Add(Make(type, originalText, start, i)); continue;
+                    PersianTokenType type = persian && latin ? PersianTokenType.Mixed :
+                        latin ? PersianTokenType.Latin : PersianTokenType.Word;
+                    tokens.Add(Make(type, originalText, start, i));
+                    continue;
                 }
-                if (char.IsHighSurrogate(c) && i + 1 < originalText.Length && char.IsLowSurrogate(originalText[i + 1]))
+
+                if (char.IsHighSurrogate(c) && i + 1 < originalText.Length &&
+                    char.IsLowSurrogate(originalText[i + 1]))
                 {
                     i += 2;
                     while (i < originalText.Length)
@@ -80,8 +100,9 @@ namespace PersianProofreader.Core.Text
                             i += 2;
                             continue;
                         }
-                        if (originalText[i] == '\\u200D' && i + 2 < originalText.Length &&
-                            char.IsHighSurrogate(originalText[i + 1]) && char.IsLowSurrogate(originalText[i + 2]))
+                        if (originalText[i] == '\u200D' && i + 2 < originalText.Length &&
+                            char.IsHighSurrogate(originalText[i + 1]) &&
+                            char.IsLowSurrogate(originalText[i + 2]))
                         {
                             i += 3;
                             continue;
@@ -91,21 +112,56 @@ namespace PersianProofreader.Core.Text
                     tokens.Add(Make(PersianTokenType.Symbol, originalText, start, i));
                     continue;
                 }
+
                 i++;
                 var category = char.GetUnicodeCategory(c);
-                var tokenType = char.IsPunctuation(c) || category == System.Globalization.UnicodeCategory.OtherPunctuation
-                    ? PersianTokenType.Punctuation
-                    : char.IsSymbol(c) ? PersianTokenType.Symbol : PersianTokenType.Other;
+                PersianTokenType tokenType =
+                    char.IsPunctuation(c) || category == System.Globalization.UnicodeCategory.OtherPunctuation
+                        ? PersianTokenType.Punctuation
+                        : char.IsSymbol(c) ? PersianTokenType.Symbol : PersianTokenType.Other;
                 tokens.Add(Make(tokenType, originalText, start, i));
             }
             return tokens.AsReadOnly();
         }
 
-        private static bool IsDecimalSeparator(char c) { return c == '.' || c == ',' || c == '\u066B' || c == '\u066C'; }
+        private static bool IsCombiningMark(char c)
+        {
+            var category = char.GetUnicodeCategory(c);
+            return category == System.Globalization.UnicodeCategory.NonSpacingMark ||
+                category == System.Globalization.UnicodeCategory.SpacingCombiningMark ||
+                category == System.Globalization.UnicodeCategory.EnclosingMark;
+        }
+
+        private static bool IsVariationSelector(string text, int index)
+        {
+            char c = text[index];
+            return (c >= '\uFE00' && c <= '\uFE0F') ||
+                IsSupplementaryVariationSelector(text, index);
+        }
+
+        private static bool IsSupplementaryVariationSelector(string text, int index)
+        {
+            return index + 1 < text.Length && text[index] == '\uDB40' &&
+                text[index + 1] >= '\uDD00' && text[index + 1] <= '\uDDEF';
+        }
+
+        private static bool IsEmojiModifier(string text, int index)
+        {
+            return index + 1 < text.Length && text[index] == '\uD83C' &&
+                text[index + 1] >= '\uDFFB' && text[index + 1] <= '\uDFFF';
+        }
+
+        private static bool IsDecimalSeparator(char c)
+        {
+            return c == '.' || c == ',' || c == '\u066B' || c == '\u066C';
+        }
+
         private static bool IsTrailingSentencePunctuation(char c)
         {
-            return c == '.' || c == ',' || c == '!' || c == '?' || c == '،' || c == '؛' || c == '؟' || c == ')' || c == ']';
+            return c == '.' || c == ',' || c == '!' || c == '?' || c == '،' ||
+                c == '؛' || c == '؟' || c == ')' || c == ']';
         }
+
         private static PersianToken Make(PersianTokenType type, string text, int start, int end)
         {
             return new PersianToken(type, text.Substring(start, end - start), start, end - start);
