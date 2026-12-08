@@ -1,5 +1,5 @@
 using System;
-using Microsoft.Office.Tools;
+using System.Windows.Forms;
 using PersianProofreader.Core.Analysis;
 using PersianProofreader.Rules;
 using PersianProofreader.WordIntegration;
@@ -7,12 +7,23 @@ using Word = Microsoft.Office.Interop.Word;
 
 namespace PersianProofreader.AddIn
 {
-    /// <summary>Owned by the VSTO ThisAddIn instance; construct and dispose on Word's main STA.</summary>
+    public interface IProofreaderPaneHandle : IDisposable
+    {
+        int Width { get; set; }
+        bool Visible { get; set; }
+    }
+
+    public interface IProofreaderPaneHost
+    {
+        IProofreaderPaneHandle Add(Control view, string title);
+    }
+
+    /// <summary>UI/controller layer independent of VSTO-specific CustomTaskPane types.</summary>
     public sealed class ProofreaderAddInController : IDisposable
     {
-        private readonly CustomTaskPane _pane;
+        private readonly IProofreaderPaneHandle _pane;
 
-        public ProofreaderAddInController(Word.Application application, CustomTaskPaneCollection panes)
+        public ProofreaderAddInController(Word.Application application, IProofreaderPaneHost panes)
         {
             if (application == null) throw new ArgumentNullException(nameof(application));
             if (panes == null) throw new ArgumentNullException(nameof(panes));
