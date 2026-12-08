@@ -162,6 +162,17 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void EngineSnapshotsCallerOptionsBeforeProgressCallbacks()
+        {
+            var options = new AnalysisOptions { IncludeInformational = true };
+            var engine = new AnalysisEngine(new[] { new FixedAnalyzer() });
+            var result = engine.Analyze("abc", options, CancellationToken.None,
+                new MutatingOptionsProgress(options));
+            Assert.IsFalse(options.IncludeInformational);
+            Assert.AreEqual(1, result.Issues.Count);
+        }
+
+        [TestMethod]
         public void DetailedAnalysisHonorsInformationFilterAndMaximumIssues()
         {
             var engine = new AnalysisEngine(new[] { new FixedAnalyzer() });
@@ -218,6 +229,16 @@ namespace PersianProofreader.Core.Tests
         {
             public readonly List<AnalysisProgress> Items = new List<AnalysisProgress>();
             public void Report(AnalysisProgress value) { Items.Add(value); }
+        }
+
+        private sealed class MutatingOptionsProgress : IProgress<AnalysisProgress>
+        {
+            private readonly AnalysisOptions _options;
+            public MutatingOptionsProgress(AnalysisOptions options) { _options = options; }
+            public void Report(AnalysisProgress value)
+            {
+                if (value.Stage == "Analyzing") _options.IncludeInformational = false;
+            }
         }
 
         private sealed class CancellingNormalizer : IPersianTextNormalizer
