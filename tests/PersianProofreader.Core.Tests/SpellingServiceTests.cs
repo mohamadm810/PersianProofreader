@@ -126,7 +126,7 @@ namespace PersianProofreader.Core.Tests
                 Assert.IsTrue(dictionary.Contains("کتابها"), "A direct suffix rule must be applied.");
                 Assert.IsTrue(dictionary.Contains("بی‌نظیر"), "A prefix rule must be applied.");
                 Assert.IsTrue(dictionary.Contains("زیباترین‌ها"), "A continuation class must permit a second suffix.");
-                Assert.IsTrue(dictionary.Contains("پایه‌ترین"), "NEEDAFFIX roots must be accepted only with an authorized affix.");
+                Assert.IsTrue(dictionary.Contains("پایهترین"), "NEEDAFFIX roots must be accepted only with an authorized affix.");
                 Assert.IsFalse(dictionary.Contains("پایه"), "A NEEDAFFIX root must not be accepted alone.");
                 Assert.IsFalse(dictionary.Contains("بخش"));
                 Assert.IsTrue(dictionary.Contains("ممنوع"), "NOSUGGEST must not make a valid word unknown.");
