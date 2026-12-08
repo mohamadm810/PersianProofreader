@@ -14,7 +14,7 @@
 2. Referenceهای پروژه را به Core، Rules و WordIntegration اضافه کنید؛ همچنین Windows Forms و Microsoft Office Core/Word PIA از نصب Office Developer Tools را انتخاب کنید.
 3. سه فایل این پوشه را به پروژه اضافه کنید.
 4. در کلاس partial تولیدشده `ThisAddIn` یک فیلد از نوع `ProofreaderAddInController` نگه دارید؛ در رویداد Startup آن را با `new ProofreaderAddInController(this.Application, this.CustomTaskPanes)` بسازید و در Shutdown، Dispose کنید.
-5. در `ThisAddIn` متد `CreateRibbonExtensibilityObject` را override کنید و یک `ProofreaderRibbon` بسازید. همان نمونه Controller را به Ribbon بدهید.
+5. در `ThisAddIn` متد `CreateRibbonExtensibilityObject` را override کنید و `new ProofreaderRibbon(() => _proofreaderController)` برگردانید. چون Ribbon ممکن است پیش از رویداد Startup ساخته شود، Controller باید با `Func` و به‌صورت lazy از فیلد افزونه خوانده شود.
 6. فایل‌های واژه‌نامه و affix باید در مسیر داده مورد انتظار `ApplicationPaths` در دسترس باشند.
 
 ## محدودیت‌های ایمنی فعلی
