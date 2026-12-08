@@ -61,7 +61,9 @@ namespace PersianProofreader.AddIn
                 if (document == null) { _status.Text = "سند فعالی وجود ندارد."; return; }
 
                 // COM is touched only here, on Word's UI/STA thread.
-                _snapshot = _bridge.Capture(document.Content);
+                Word.Range documentRange = document.Content;
+                try { _snapshot = _bridge.Capture(documentRange); }
+                finally { System.Runtime.InteropServices.Marshal.ReleaseComObject(documentRange); }
                 _snapshotDocumentFullName = document.FullName;
                 _currentIssues = new TextIssue[0];
                 _issues.Items.Clear();
@@ -125,8 +127,7 @@ namespace PersianProofreader.AddIn
             try
             {
                 Word.Document document = _word.ActiveDocument;
-                if (document == null || !string.Equals(document.FullName, _snapshotDocumentFullName, StringComparison.Ordinal) ||
-                    !string.Equals(document.Content.Text ?? string.Empty, _snapshot.Text, StringComparison.Ordinal))
+                if (document == null || !IsSnapshotCurrent(document))
                 {
                     _status.Text = "سند از زمان بررسی تغییر کرده یا سند دیگری فعال است؛ دوباره بررسی کنید.";
                     return;
@@ -143,6 +144,22 @@ namespace PersianProofreader.AddIn
             catch (Exception ex)
             {
                 _status.Text = "انتخاب محل ایراد ممکن نشد: " + ex.Message;
+            }
+        }
+
+        private bool IsSnapshotCurrent(Word.Document document)
+        {
+            if (!string.Equals(document.FullName, _snapshotDocumentFullName, StringComparison.Ordinal))
+                return false;
+
+            Word.Range liveContent = document.Content;
+            try
+            {
+                return string.Equals(liveContent.Text ?? string.Empty, _snapshot.Text, StringComparison.Ordinal);
+            }
+            finally
+            {
+                System.Runtime.InteropServices.Marshal.ReleaseComObject(liveContent);
             }
         }
 
