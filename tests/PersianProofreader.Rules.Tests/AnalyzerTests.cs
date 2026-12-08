@@ -95,6 +95,73 @@ namespace PersianProofreader.Rules.Tests
             Assert.AreEqual("\\u200C", issue.Suggestions[0].Replacement);
         }
 
+
+        [TestMethod]
+        public void PunctuationAnalyzerNormalizesPersianPunctuation()
+        {
+            var issues = new PunctuationAnalyzer().Analyze("سلام? خوبی,خوب;خوب").ToArray();
+            CollectionAssert.IsSubsetOf(
+                new[] { "PUNC-ENGLISH-QUESTION", "PUNC-PERSIAN-COMMA", "PUNC-PERSIAN-SEMICOLON" },
+                issues.Select(x => x.RuleId).ToArray());
+        }
+
+        [TestMethod]
+        public void PunctuationAnalyzerAllowsQuestionExclamationPair()
+        {
+            var issues = new PunctuationAnalyzer().Analyze("سلام،،دنیا؟!").ToArray();
+            Assert.IsTrue(issues.Any(x => x.RuleId == "PUNC-DUPLICATE"));
+            Assert.IsFalse(issues.Any(x => x.RuleId == "PUNC-INVALID-SEQUENCE"));
+        }
+
+        [TestMethod]
+        public void RepeatedWordAnalyzerProtectsIntentionalReduplication()
+        {
+            var issues = new RepeatedWordAnalyzer().Analyze("این متن متن است؛ آرام آرام، یواش یواش، کم کم").ToArray();
+            Assert.AreEqual(1, issues.Length);
+            Assert.AreEqual("متن متن", issues[0].OriginalText);
+            Assert.AreEqual("متن", issues[0].Suggestions[0].Replacement);
+        }
+
+        [TestMethod]
+        public void NumberStyleAnalyzerSeparatesMixedDigitsAndStyleSuggestions()
+        {
+            var issues = new NumberStyleAnalyzer().Analyze("سال 2026 و عدد ۱۲3 و مقدار 1.5").ToArray();
+            Assert.IsTrue(issues.Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN"));
+            Assert.IsTrue(issues.Any(x => x.RuleId == "NUM-MIXED-DIGITS"));
+            Assert.IsTrue(issues.Any(x => x.RuleId == "NUM-DECIMAL-SEPARATOR"));
+            Assert.IsTrue(issues.All(x => x.Severity == PersianProofreader.Core.Analysis.IssueSeverity.Information));
+        }
+
+        [TestMethod]
+        public void CommonWritingAnalyzerMapsNormalizedRangesToOriginalText()
+        {
+            const string source = "بمن میباشد در رابطه با موضوع";
+            var issues = new CommonWritingAnalyzer().Analyze(source).ToArray();
+            Assert.IsTrue(issues.Any(x => x.RuleId == "WRITE-COMMON-MISTAKE" && x.OriginalText == "بمن"));
+            Assert.IsTrue(issues.Any(x => x.RuleId == "WRITE-COMMON-MISTAKE" && x.OriginalText == "میباشد"));
+            Assert.IsTrue(issues.Any(x => x.RuleId == "WRITE-WORDY-PHRASE" && x.OriginalText == "در رابطه با"));
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
+        }
+
+        [TestMethod]
+        public void SentenceStructureAnalyzerReportsSuspiciousPatterns()
+        {
+            const string source = "این و و آن";
+            var issues = new SentenceStructureAnalyzer().Analyze(source).ToArray();
+            Assert.IsTrue(issues.Any(x => x.RuleId == "STRUCT-REPEATED-CONJUNCTION"));
+            Assert.IsTrue(issues.Any(x => x.RuleId == "STRUCT-MISSING-SENTENCE-END"));
+        }
+
+        [TestMethod]
+        public void SentenceStructureAnalyzerUsesFortyWordThreshold()
+        {
+            string source = string.Join(" ", Enumerable.Repeat("واژه", 41)) + ".";
+            var issue = new SentenceStructureAnalyzer().Analyze(source)
+                .Single(x => x.RuleId == "STRUCT-LONG-SENTENCE");
+            Assert.AreEqual(source.TrimEnd('.'), issue.OriginalText);
+            Assert.AreEqual(PersianProofreader.Core.Analysis.IssueConfidence.Suspicious, issue.Confidence);
+        }
+
         [TestMethod]
         public void ArabicYehIsReportedWithoutChangingSource()
         {
