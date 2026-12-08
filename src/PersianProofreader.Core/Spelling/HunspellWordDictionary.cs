@@ -19,14 +19,14 @@ namespace PersianProofreader.Core.Spelling
         private static readonly IPersianTextNormalizer Normalizer = new DefaultPersianTextNormalizer();
 
         private readonly HashSet<string> _standaloneWords;
-        private readonly Dictionary<string, HashSet<string>> _entryFlags;
+        private readonly Dictionary<string, List<HashSet<string>>> _entryFlags;
         private readonly Dictionary<string, List<AffixRule>> _continuationsByFlag;
         private readonly AffixRule[] _allRules;
         private readonly string[] _suggestionWords;
         private readonly string _onlyInCompoundFlag;
 
         private HunspellWordDictionary(HashSet<string> standaloneWords,
-            Dictionary<string, HashSet<string>> entryFlags,
+            Dictionary<string, List<HashSet<string>>> entryFlags,
             Dictionary<string, List<AffixRule>> continuationsByFlag,
             AffixRule[] allRules, string[] suggestionWords,
             string onlyInCompoundFlag)
@@ -83,7 +83,7 @@ namespace PersianProofreader.Core.Spelling
                 firstEntryLine++;
             }
 
-            var entryFlags = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+            var entryFlags = new Dictionary<string, List<HashSet<string>>>(StringComparer.Ordinal);
             var standaloneWords = new HashSet<string>(StringComparer.Ordinal);
             var suggestionWords = new HashSet<string>(StringComparer.Ordinal);
             int actualEntryCount = 0;
@@ -108,12 +108,14 @@ namespace PersianProofreader.Core.Spelling
                 for (int flagIndex = 0; flagIndex < rawFlags.Length; flagIndex += 2)
                     flags.Add(rawFlags.Substring(flagIndex, 2));
 
-                if (!entryFlags.TryGetValue(word, out HashSet<string> existingFlags))
+                if (!entryFlags.TryGetValue(word, out List<HashSet<string>> wordEntries))
                 {
-                    existingFlags = new HashSet<string>(StringComparer.Ordinal);
-                    entryFlags.Add(word, existingFlags);
+                    wordEntries = new List<HashSet<string>>();
+                    entryFlags.Add(word, wordEntries);
                 }
-                existingFlags.UnionWith(flags);
+                // Preserve homographic entries independently. Merging flags can let an
+                // ONLYINCOMPOUND entry poison a separate, valid standalone entry.
+                wordEntries.Add(flags);
 
                 bool onlyInCompound = flags.Contains(affix.OnlyInCompoundFlag);
                 bool needsAffix = flags.Contains(affix.NeedAffixFlag);
@@ -141,9 +143,12 @@ namespace PersianProofreader.Core.Spelling
                 requiredFlag + "\0" + candidate;
             if (!visited.Add(visitKey)) return false;
 
-            if (_entryFlags.TryGetValue(candidate, out HashSet<string> flags) &&
-                !flags.Contains(_onlyInCompoundFlag) && flags.Contains(requiredFlag))
-                return true;
+            if (_entryFlags.TryGetValue(candidate, out List<HashSet<string>> entries))
+            {
+                foreach (HashSet<string> flags in entries)
+                    if (!flags.Contains(_onlyInCompoundFlag) && flags.Contains(requiredFlag))
+                        return true;
+            }
 
             if (!_continuationsByFlag.TryGetValue(requiredFlag, out List<AffixRule> previousRules))
                 return false;

@@ -140,6 +140,37 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void HunspellDuplicateEntriesKeepAffixFlagsScopedToEachEntry()
+        {
+            string stem = "hunspell-duplicates-" + System.Guid.NewGuid().ToString("N");
+            string dictionaryPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), stem + ".dic");
+            string affixPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), stem + ".aff");
+            try
+            {
+                System.IO.File.WriteAllLines(affixPath, new[]
+                {
+                    "SET UTF-8", "FLAG long", "NEEDAFFIX AA", "ONLYINCOMPOUND OO",
+                    "SFX sd N 1", "SFX sd 0 ها ."
+                });
+                System.IO.File.WriteAllLines(dictionaryPath, new[]
+                {
+                    "4", "کتاب/OO", "کتاب/sd", "خانه/OOsd", "خانه"
+                });
+
+                var dictionary = HunspellWordDictionary.Load(dictionaryPath, affixPath);
+                Assert.IsTrue(dictionary.Contains("کتابها"),
+                    "A valid standalone duplicate must retain its own suffix flag.");
+                Assert.IsFalse(dictionary.Contains("خانهها"),
+                    "A suffix flag on an ONLYINCOMPOUND homograph must not apply to a separate unflagged entry.");
+            }
+            finally
+            {
+                if (System.IO.File.Exists(dictionaryPath)) System.IO.File.Delete(dictionaryPath);
+                if (System.IO.File.Exists(affixPath)) System.IO.File.Delete(affixPath);
+            }
+        }
+
+        [TestMethod]
         public void HunspellAffixConditionsAreAppliedToTheCorrectStemBoundary()
         {
             string stem = "hunspell-boundary-" + System.Guid.NewGuid().ToString("N");

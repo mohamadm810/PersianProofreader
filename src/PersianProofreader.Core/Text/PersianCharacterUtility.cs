@@ -35,7 +35,17 @@ namespace PersianProofreader.Core.Text
         public static bool IsDigit(char c) { return IsPersianDigit(c) || IsArabicDigit(c) || IsLatinDigit(c); }
         public static bool IsSpace(char c) { return c == ' ' || c == '\t' || c == '\u00A0' || c == '\u202F' || c == '\u2007'; }
         public static bool IsLineBreak(char c) { return c == '\r' || c == '\n'; }
-        public static bool IsArabicDiacritic(char c) { return (c >= '\u064B' && c <= '\u065F') || c == '\u0670' || (c >= '\u06D6' && c <= '\u06ED'); }
+        public static bool IsArabicDiacritic(char c)
+        {
+            if (c >= '\u0600' && c <= '\u08FF')
+            {
+                UnicodeCategory category = CharUnicodeInfo.GetUnicodeCategory(c);
+                return category == UnicodeCategory.NonSpacingMark ||
+                    category == UnicodeCategory.SpacingCombiningMark ||
+                    category == UnicodeCategory.EnclosingMark;
+            }
+            return false;
+        }
         public static bool IsInvisibleControl(char c) { return c == '\u200B' || c == '\u200E' || c == '\u200F' || c == '\u2060' || c == '\uFEFF'; }
         public static bool IsOpeningBracket(char c) { return c == '(' || c == '[' || c == '{' || c == '«' || c == '“' || c == '‘'; }
         public static bool IsClosingBracket(char c) { return c == ')' || c == ']' || c == '}' || c == '»' || c == '”' || c == '’'; }

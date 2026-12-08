@@ -24,7 +24,7 @@ namespace PersianProofreader.Core.Tests
         [TestMethod]
         public void DiacriticsAndTatweelAreRemovedOnlyFromAnalyticCopy()
         {
-            const string source = "سَــــلام";
+            const string source = "سَ\u08E4\u0610ــــلام";
             var result = new DefaultPersianTextNormalizer().Normalize(source);
             Assert.AreEqual("سلام", result.Value);
             Assert.AreEqual(source, result.OriginalText);
@@ -33,6 +33,13 @@ namespace PersianProofreader.Core.Tests
             Assert.AreEqual(source.Length, range.Length);
         }
 
+
+        [TestMethod]
+        public void ArabicExtendedCombiningMarksAreRemovedButLatinAccentsArePreserved()
+        {
+            var result = new DefaultPersianTextNormalizer().Normalize("cafe\u0301 س\u08E4لام");
+            Assert.AreEqual("cafe\u0301 سلام", result.Value);
+        }
 
         [TestMethod]
         public void OffsetMapsHandleDeletedCharactersAtEveryBoundary()
