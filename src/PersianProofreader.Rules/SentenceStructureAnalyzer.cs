@@ -7,16 +7,17 @@ using PersianProofreader.Core.Text;
 
 namespace PersianProofreader.Rules
 {
-    public sealed class SentenceStructureAnalyzer : ITextAnalyzer
+    public sealed class SentenceStructureAnalyzer : TextAnalyzerBase
     {
         private const int LongSentenceWordThreshold = 40;
         private static readonly Regex Words = new Regex(@"[\u0621-\u063A\u0641-\u064A\u066E-\u06D3\u06FA-\u06FC]+(?:\u200C[\u0621-\u063A\u0641-\u064A\u066E-\u06D3\u06FA-\u06FC]+)*", RegexOptions.Compiled);
         private static readonly Regex RepeatedConjunction = new Regex(
             @"(?<![\u0600-\u06FF])و\s+و(?![\u0600-\u06FF])", RegexOptions.Compiled);
 
-        public string RuleId { get { return "STRUCT"; } }
+        public override string AnalyzerId { get { return "STRUCT"; } }
+        public override IssueCategory Category { get { return IssueCategory.SuspiciousStructure; } }
 
-        public IEnumerable<TextIssue> Analyze(string text)
+        public override IEnumerable<TextIssue> Analyze(string text)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
 
