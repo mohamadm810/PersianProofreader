@@ -1,0 +1,158 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using PersianProofreader.Core.Text;
+
+namespace PersianProofreader.Core.Spelling
+{
+    public interface IWordDictionary
+    {
+        bool Contains(string word);
+        int Count { get; }
+        IEnumerable<string> Words { get; }
+    }
+
+    public interface IPersonalVocabulary
+    {
+        bool Contains(string word);
+    }
+
+    public interface ISpellingSuggestionService
+    {
+        IReadOnlyList<string> Suggest(string word, int maximumCount);
+    }
+
+    public sealed class DictionaryWordIndex : IWordDictionary
+    {
+        private readonly HashSet<string> _words;
+
+        public DictionaryWordIndex(IEnumerable<string> words)
+        {
+            if (words == null) throw new ArgumentNullException(nameof(words));
+            _words = new HashSet<string>(words.Where(x => !string.IsNullOrWhiteSpace(x))
+                .Select(NormalizeWord), StringComparer.Ordinal);
+        }
+
+        public int Count { get { return _words.Count; } }
+        public IEnumerable<string> Words { get { return _words; } }
+
+        public bool Contains(string word)
+        {
+            return !string.IsNullOrWhiteSpace(word) && _words.Contains(NormalizeWord(word));
+        }
+
+        public static DictionaryWordIndex Load(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("A dictionary path is required.", nameof(path));
+            if (!File.Exists(path)) return new DictionaryWordIndex(new string[0]);
+            return new DictionaryWordIndex(File.ReadAllLines(path));
+        }
+
+        private static string NormalizeWord(string word)
+        {
+            return new DefaultPersianTextNormalizer().Normalize(word.Trim()).Value;
+        }
+    }
+
+    public sealed class PersonalVocabulary : IPersonalVocabulary
+    {
+        private readonly HashSet<string> _words;
+
+        public PersonalVocabulary(IEnumerable<string> words = null)
+        {
+            _words = new HashSet<string>(StringComparer.Ordinal);
+            if (words == null) return;
+            foreach (string word in words)
+                if (!string.IsNullOrWhiteSpace(word)) _words.Add(new DefaultPersianTextNormalizer().Normalize(word.Trim()).Value);
+        }
+
+        public bool Contains(string word)
+        {
+            return !string.IsNullOrWhiteSpace(word) &&
+                _words.Contains(new DefaultPersianTextNormalizer().Normalize(word.Trim()).Value);
+        }
+
+        public bool Add(string word)
+        {
+            if (string.IsNullOrWhiteSpace(word)) return false;
+            return _words.Add(new DefaultPersianTextNormalizer().Normalize(word.Trim()).Value);
+        }
+
+        public bool Remove(string word)
+        {
+            if (string.IsNullOrWhiteSpace(word)) return false;
+            return _words.Remove(new DefaultPersianTextNormalizer().Normalize(word.Trim()).Value);
+        }
+
+        public IReadOnlyCollection<string> GetWords() { return _words.ToArray(); }
+    }
+
+    public static class DamerauLevenshtein
+    {
+        public static int Distance(string source, string target)
+        {
+            if (source == null) throw new ArgumentNullException(nameof(source));
+            if (target == null) throw new ArgumentNullException(nameof(target));
+            int n = source.Length, m = target.Length;
+            if (n == 0) return m;
+            if (m == 0) return n;
+            var d = new int[n + 1, m + 1];
+            for (int i = 0; i <= n; i++) d[i, 0] = i;
+            for (int j = 0; j <= m; j++) d[0, j] = j;
+            for (int i = 1; i <= n; i++)
+            {
+                for (int j = 1; j <= m; j++)
+                {
+                    int cost = source[i - 1] == target[j - 1] ? 0 : 1;
+                    d[i, j] = Math.Min(Math.Min(d[i - 1, j] + 1, d[i, j - 1] + 1), d[i - 1, j - 1] + cost);
+                    if (i > 1 && j > 1 && source[i - 1] == target[j - 2] && source[i - 2] == target[j - 1])
+                        d[i, j] = Math.Min(d[i, j], d[i - 2, j - 2] + cost);
+                }
+            }
+            return d[n, m];
+        }
+    }
+
+    public sealed class DictionarySpellingSuggestionService : ISpellingSuggestionService
+    {
+        private readonly IWordDictionary _dictionary;
+
+        public DictionarySpellingSuggestionService(IWordDictionary dictionary)
+        {
+            _dictionary = dictionary ?? throw new ArgumentNullException(nameof(dictionary));
+        }
+
+        public IReadOnlyList<string> Suggest(string word, int maximumCount)
+        {
+            if (string.IsNullOrWhiteSpace(word) || maximumCount <= 0 || _dictionary.Count == 0)
+                return new string[0];
+            int maximumDistance = word.Length <= 4 ? 1 : 2;
+            return _dictionary.Words
+                .Select(candidate => new { Word = candidate, Distance = DamerauLevenshtein.Distance(word, candidate) })
+                .Where(x => x.Distance > 0 && x.Distance <= maximumDistance)
+                .OrderBy(x => x.Distance)
+                .ThenBy(x => x.Word, StringComparer.Ordinal)
+                .Take(maximumCount)
+                .Select(x => x.Word)
+                .ToArray();
+        }
+    }
+
+    public static class ApplicationPaths
+    {
+        public static string RootDirectory
+        {
+            get
+            {
+                string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "PersianProofreader");
+                Directory.CreateDirectory(root);
+                return root;
+            }
+        }
+
+        public static string DictionaryPath { get { return Path.Combine(RootDirectory, "persian-dictionary.txt"); } }
+        public static string PersonalVocabularyPath { get { return Path.Combine(RootDirectory, "personal-vocabulary.txt"); } }
+    }
+}
