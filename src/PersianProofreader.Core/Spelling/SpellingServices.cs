@@ -276,25 +276,36 @@ namespace PersianProofreader.Core.Spelling
         {
             get
             {
-                string localHunspell = Path.Combine(RootDirectory, "fa-IR.dic");
-                string localAffix = Path.Combine(RootDirectory, "fa-IR.aff");
                 string assemblyDirectory = Path.GetDirectoryName(typeof(ApplicationPaths).Assembly.Location);
-                string dataDirectory = Path.Combine(assemblyDirectory, "data");
-                string bundledHunspell = Path.Combine(dataDirectory, "fa-IR.dic");
-                string bundledAffix = Path.Combine(dataDirectory, "fa-IR.aff");
-
-                // A custom Hunspell dictionary is usable only with its matching local affix file.
-                if (File.Exists(localHunspell) && File.Exists(localAffix)) return localHunspell;
-                // Prefer the complete bundled dictionary over a legacy user text list.
-                if (File.Exists(bundledHunspell) && File.Exists(bundledAffix)) return bundledHunspell;
-
-                string localLegacy = Path.Combine(RootDirectory, "persian-dictionary.txt");
-                if (File.Exists(localLegacy)) return localLegacy;
-                string bundledLegacy = Path.Combine(dataDirectory, "persian-dictionary.txt");
-                if (File.Exists(bundledLegacy)) return bundledLegacy;
-
-                return localHunspell;
+                return ResolveDictionaryPath(RootDirectory, assemblyDirectory);
             }
+        }
+
+        public static string ResolveDictionaryPath(string rootDirectory, string assemblyDirectory)
+        {
+            if (string.IsNullOrWhiteSpace(rootDirectory))
+                throw new ArgumentException("A dictionary root directory is required.", nameof(rootDirectory));
+            if (string.IsNullOrWhiteSpace(assemblyDirectory))
+                throw new ArgumentException("An assembly directory is required.", nameof(assemblyDirectory));
+
+            string localHunspell = Path.Combine(rootDirectory, "fa-IR.dic");
+            string localAffix = Path.Combine(rootDirectory, "fa-IR.aff");
+            string dataDirectory = Path.Combine(assemblyDirectory, "data");
+            string bundledHunspell = Path.Combine(dataDirectory, "fa-IR.dic");
+            string bundledAffix = Path.Combine(dataDirectory, "fa-IR.aff");
+
+            // A custom Hunspell dictionary is usable only with its matching local affix file.
+            if (File.Exists(localHunspell) && File.Exists(localAffix)) return localHunspell;
+
+            // Preserve a user's legacy text dictionary as an explicit local override.
+            string localLegacy = Path.Combine(rootDirectory, "persian-dictionary.txt");
+            if (File.Exists(localLegacy)) return localLegacy;
+
+            if (File.Exists(bundledHunspell) && File.Exists(bundledAffix)) return bundledHunspell;
+            string bundledLegacy = Path.Combine(dataDirectory, "persian-dictionary.txt");
+            if (File.Exists(bundledLegacy)) return bundledLegacy;
+
+            return localHunspell;
         }
 
         public static string AffixPath

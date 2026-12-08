@@ -302,6 +302,43 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void LocalLegacyDictionaryRemainsAnOverrideWhenBundledHunspellExists()
+        {
+            string root = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+                "persian-dictionary-path-" + System.Guid.NewGuid().ToString("N"));
+            string assembly = System.IO.Path.Combine(root, "assembly");
+            string localData = System.IO.Path.Combine(root, "data");
+            string bundledData = System.IO.Path.Combine(assembly, "data");
+            System.IO.Directory.CreateDirectory(localData);
+            System.IO.Directory.CreateDirectory(bundledData);
+            try
+            {
+                string legacy = System.IO.Path.Combine(localData, "persian-dictionary.txt");
+                string localHunspell = System.IO.Path.Combine(localData, "fa-IR.dic");
+                string localAffix = System.IO.Path.Combine(localData, "fa-IR.aff");
+                System.IO.File.WriteAllText(legacy, "واژه");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(bundledData, "fa-IR.dic"), "1\nکتاب");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(bundledData, "fa-IR.aff"), "FLAG long");
+
+                Assert.AreEqual(legacy,
+                    ApplicationPaths.ResolveDictionaryPath(localData, assembly));
+
+                System.IO.File.WriteAllText(localHunspell, "1\nخانه");
+                Assert.AreEqual(legacy,
+                    ApplicationPaths.ResolveDictionaryPath(localData, assembly),
+                    "An incomplete local Hunspell pair must not hide a valid legacy override.");
+
+                System.IO.File.WriteAllText(localAffix, "FLAG long");
+                Assert.AreEqual(localHunspell,
+                    ApplicationPaths.ResolveDictionaryPath(localData, assembly));
+            }
+            finally
+            {
+                if (System.IO.Directory.Exists(root)) System.IO.Directory.Delete(root, true);
+            }
+        }
+
+        [TestMethod]
         public void PersonalVocabularySupportsAddAndRemove()
         {
             var vocabulary = new PersonalVocabulary();
