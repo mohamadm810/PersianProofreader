@@ -113,6 +113,7 @@ namespace PersianProofreader.Core.Spelling
     public sealed class PersonalVocabulary : IPersonalVocabulary
     {
         private static readonly IPersianTextNormalizer Normalizer = new DefaultPersianTextNormalizer();
+        private readonly object _syncRoot = new object();
         private readonly HashSet<string> _words;
 
         public PersonalVocabulary(IEnumerable<string> words = null)
@@ -134,28 +135,35 @@ namespace PersianProofreader.Core.Spelling
             if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("A vocabulary path is required.", nameof(path));
             string directory = Path.GetDirectoryName(Path.GetFullPath(path));
             if (!Directory.Exists(directory)) Directory.CreateDirectory(directory);
-            File.WriteAllLines(path, _words.OrderBy(x => x, StringComparer.Ordinal));
+            string[] snapshot = GetWords().OrderBy(x => x, StringComparer.Ordinal).ToArray();
+            File.WriteAllLines(path, snapshot);
         }
 
         public bool Contains(string word)
         {
-            return !string.IsNullOrWhiteSpace(word) &&
-                _words.Contains(Normalizer.Normalize(word.Trim()).Value);
+            if (string.IsNullOrWhiteSpace(word)) return false;
+            string normalized = Normalizer.Normalize(word.Trim()).Value;
+            lock (_syncRoot) return _words.Contains(normalized);
         }
 
         public bool Add(string word)
         {
             if (string.IsNullOrWhiteSpace(word)) return false;
-            return _words.Add(Normalizer.Normalize(word.Trim()).Value);
+            string normalized = Normalizer.Normalize(word.Trim()).Value;
+            lock (_syncRoot) return _words.Add(normalized);
         }
 
         public bool Remove(string word)
         {
             if (string.IsNullOrWhiteSpace(word)) return false;
-            return _words.Remove(Normalizer.Normalize(word.Trim()).Value);
+            string normalized = Normalizer.Normalize(word.Trim()).Value;
+            lock (_syncRoot) return _words.Remove(normalized);
         }
 
-        public IReadOnlyCollection<string> GetWords() { return _words.ToArray(); }
+        public IReadOnlyCollection<string> GetWords()
+        {
+            lock (_syncRoot) return _words.ToArray();
+        }
     }
 
     public static class DamerauLevenshtein

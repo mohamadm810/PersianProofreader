@@ -177,6 +177,20 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void PersonalVocabularySupportsConcurrentReadsAndWrites()
+        {
+            var vocabulary = new PersonalVocabulary();
+            System.Threading.Tasks.Parallel.For(0, 500, i =>
+            {
+                string word = "واژه" + i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                vocabulary.Add(word);
+                vocabulary.Contains(word);
+                vocabulary.GetWords();
+            });
+            Assert.AreEqual(500, vocabulary.GetWords().Count);
+        }
+
+        [TestMethod]
         public void PersonalVocabularySupportsAddAndRemove()
         {
             var vocabulary = new PersonalVocabulary();
