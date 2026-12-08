@@ -117,7 +117,7 @@ namespace PersianProofreader.Core.Tests
         [TestMethod]
         public void TokenizerClassifiesSingleLatinLetterAndEmojiModifierSequence()
         {
-            const string tonedEmoji = "\\U0001F44D\\U0001F3FD";
+            const string tonedEmoji = "\U0001F44D\U0001F3FD";
             var tokens = new DefaultPersianTokenizer().Tokenize("A " + tonedEmoji);
             Assert.AreEqual(PersianTokenType.Latin, tokens[0].Type);
             Assert.AreEqual(1, tokens[0].Length);
