@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="ProofreaderAddInController.cs" />
+    <Compile Remove="ProofreaderRibbon.cs" />
+    <Compile Remove="ThisAddIn.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PersianProofreader.Core\PersianProofreader.Core.csproj" />
+    <ProjectReference Include="..\PersianProofreader.Rules\PersianProofreader.Rules.csproj" />
+    <ProjectReference Include="..\PersianProofreader.WordIntegration\PersianProofreader.WordIntegration.csproj" />
+  </ItemGroup>
+</Project>
