@@ -43,7 +43,7 @@ namespace PersianProofreader.Core.Analysis
             CancellationToken cancellationToken, IProgress<AnalysisProgress> progress = null)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
-            options = options ?? new AnalysisOptions();
+            options = (options ?? new AnalysisOptions()).Copy();
             options.Validate();
 
             var stopwatch = Stopwatch.StartNew();

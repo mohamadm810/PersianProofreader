@@ -509,6 +509,28 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void AnalysisContextSnapshotsOptionsAndReturnsDefensiveCopies()
+        {
+            var options = new AnalysisOptions { ContextLength = 1 };
+            options.DisabledRuleIds.Add("ORIGINAL");
+            var context = new TextAnalysisContext("abc",
+                new DefaultPersianTextNormalizer().Normalize("abc"),
+                new DefaultPersianTokenizer().Tokenize("abc"), options);
+
+            options.ContextLength = 99;
+            options.DisabledRuleIds.Add("LATE");
+            var exposed = context.Options;
+            exposed.ContextLength = 77;
+            exposed.DisabledRuleIds.Add("EXTERNAL");
+
+            var snapshot = context.Options;
+            Assert.AreEqual(1, snapshot.ContextLength);
+            Assert.IsFalse(snapshot.IsRuleEnabled("ORIGINAL"));
+            Assert.IsTrue(snapshot.IsRuleEnabled("LATE"));
+            Assert.IsTrue(snapshot.IsRuleEnabled("EXTERNAL"));
+        }
+
+        [TestMethod]
         public void AnalysisContextRejectsNormalizedTextFromDifferentSource()
         {
             var normalized = new DefaultPersianTextNormalizer().Normalize("متن دیگر");

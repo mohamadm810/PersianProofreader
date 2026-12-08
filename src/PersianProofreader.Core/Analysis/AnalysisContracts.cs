@@ -27,6 +27,22 @@ namespace PersianProofreader.Core.Analysis
             return !DisabledCategories.Contains(category);
         }
 
+        internal AnalysisOptions Copy()
+        {
+            var copy = new AnalysisOptions
+            {
+                MaximumIssues = MaximumIssues,
+                ContextLength = ContextLength,
+                MaxSuggestionsPerIssue = MaxSuggestionsPerIssue,
+                MinimumConfidence = MinimumConfidence,
+                IncludeInformational = IncludeInformational,
+                ContinueOnAnalyzerError = ContinueOnAnalyzerError
+            };
+            foreach (string ruleId in DisabledRuleIds) copy.DisabledRuleIds.Add(ruleId);
+            foreach (IssueCategory category in DisabledCategories) copy.DisabledCategories.Add(category);
+            return copy;
+        }
+
         public void Validate()
         {
             if (MaximumIssues < 1) throw new ArgumentOutOfRangeException(nameof(MaximumIssues));
@@ -88,7 +104,8 @@ namespace PersianProofreader.Core.Analysis
         public string OriginalText { get; private set; }
         public NormalizedText NormalizedText { get; private set; }
         public IReadOnlyList<PersianToken> Tokens { get; private set; }
-        public AnalysisOptions Options { get; private set; }
+        private readonly AnalysisOptions _options;
+        public AnalysisOptions Options { get { return _options.Copy(); } }
 
         public TextAnalysisContext(string originalText, NormalizedText normalizedText,
             IReadOnlyList<PersianToken> tokens, AnalysisOptions options)
@@ -119,7 +136,7 @@ namespace PersianProofreader.Core.Analysis
             if (expectedOffset != OriginalText.Length)
                 throw new ArgumentException("Token collection must cover the complete original text.", nameof(tokens));
             Tokens = new ReadOnlyCollection<PersianToken>(tokenSnapshot);
-            Options = options ?? throw new ArgumentNullException(nameof(options));
+            _options = (options ?? throw new ArgumentNullException(nameof(options))).Copy();
         }
     }
 
