@@ -67,6 +67,14 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void NormalizedTextRejectsInconsistentBidirectionalOffsetMaps()
+        {
+            Assert.ThrowsException<System.ArgumentException>(() =>
+                new NormalizedText("a\\u064Eb", "ab",
+                    new[] { 0, 2 }, new[] { 0, 0, 1, 2 }));
+        }
+
+        [TestMethod]
         public void MultipleSpacesAreNotCollapsed()
         {
             Assert.AreEqual("الف   ب", new DefaultPersianTextNormalizer().Normalize("الف   ب").Value);
