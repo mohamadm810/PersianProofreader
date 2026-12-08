@@ -267,8 +267,8 @@ namespace PersianProofreader.Rules.Tests
             var analyzer = new SpellAnalyzer(dictionary, new PersianProofreader.Core.Spelling.PersonalVocabulary(),
                 new PersianProofreader.Core.Spelling.DictionarySpellingSuggestionService(dictionary));
             Assert.AreEqual(0, analyzer.Analyze("این متن فارسی برای بررسی برنامه است").Count());
-            var misspelling = analyzer.Analyze("این متن کتبا است")
-                .Single(issue => issue.OriginalText == "کتبا");
+            var misspelling = analyzer.Analyze("این متن کتبب است")
+                .Single(issue => issue.OriginalText == "کتبب");
             Assert.IsTrue(misspelling.Suggestions.Any(item => item.Replacement == "کتاب"));
         }
 
