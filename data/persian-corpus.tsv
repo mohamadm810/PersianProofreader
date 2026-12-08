@@ -113,6 +113,12 @@ STRUCT-MISSING-SENTENCE-END	این متن هنوز ادامه دارد
 STRUCT-REPEATED-CONJUNCTION	این و و آن
 STRUCT-REPEATED-CONJUNCTION	متن و و نتیجه
 STRUCT-REPEATED-CONJUNCTION	کتاب و و دفتر
+WRITE-COMMON-MISTAKE	میباشد
+WRITE-COMMON-MISTAKE	میبایست
+WRITE-COMMON-MISTAKE	بعضا
+WRITE-COMMON-MISTAKE	علی‌رغم
+WRITE-WORDY-PHRASE	مورد بررسی قرار گرفت
+WRITE-WORDY-PHRASE	مورد استفاده قرار گرفت
 NONE	سلام دنیا.
 NONE	آرام آرام یواش یواش کم کم.
 NONE	می‌روم کتاب‌ها.
