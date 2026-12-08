@@ -63,7 +63,7 @@ namespace PersianProofreader.Rules
             }
 
             foreach (var issue in FindUnbalancedPairs(text, protectedRanges, "PUNC-UNBALANCED-PARENTHESES",
-                new[] { '(', '[', '{', '«' }, new[] { ')', ']', '}', '»' }))
+                new[] { '(', '[', '{' }, new[] { ')', ']', '}' }))
                 yield return issue;
 
             foreach (var issue in FindUnbalancedQuotes(text, protectedRanges))
@@ -106,10 +106,10 @@ namespace PersianProofreader.Rules
                     if (opens.Count > 0 && opens.Peek().Item1 == '"') opens.Pop();
                     else opens.Push(Tuple.Create(c, i));
                 }
-                else if (c == '“' || c == '‘') opens.Push(Tuple.Create(c, i));
-                else if (c == '”' || c == '’')
+                else if (c == '“' || c == '‘' || c == '«') opens.Push(Tuple.Create(c, i));
+                else if (c == '”' || c == '’' || c == '»')
                 {
-                    char expected = c == '”' ? '“' : '‘';
+                    char expected = c == '”' ? '“' : c == '’' ? '‘' : '«';
                     if (opens.Count > 0 && opens.Peek().Item1 == expected) opens.Pop();
                     else yield return Create("PUNC-UNBALANCED-QUOTES", text, i, 1, c.ToString(), "نقل‌قول باز و بسته با هم تطبیق ندارند.");
                 }
