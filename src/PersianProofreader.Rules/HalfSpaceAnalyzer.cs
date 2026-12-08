@@ -64,6 +64,7 @@ namespace PersianProofreader.Rules
             for (int i = 0; i < text.Length; i++)
             {
                 if (text[i] != '\u200C') continue;
+                if (i > 0 && text[i - 1] == '\u200C' || i + 1 < text.Length && text[i + 1] == '\u200C') continue;
                 bool leftPersian = i > 0 && IsPersian(text[i - 1]);
                 bool rightPersian = i + 1 < text.Length && IsPersian(text[i + 1]);
                 if (leftPersian && rightPersian) continue;
