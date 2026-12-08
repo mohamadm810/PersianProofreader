@@ -41,10 +41,14 @@ namespace PersianProofreader.Core.Analysis
     {
         public string Stage { get; private set; }
         public string CurrentAnalyzerRuleId { get; private set; }
+        public string CurrentAnalyzerId { get { return CurrentAnalyzerRuleId; } }
         public int CompletedAnalyzers { get; private set; }
         public int TotalAnalyzers { get; private set; }
         public int IssuesFound { get; private set; }
         public int PercentComplete { get; private set; }
+        public int Current { get { return CompletedAnalyzers; } }
+        public int Total { get { return TotalAnalyzers; } }
+        public int Percent { get { return PercentComplete; } }
 
         public AnalysisProgress(string stage, string currentAnalyzerRuleId, int completedAnalyzers,
             int totalAnalyzers, int issuesFound)
