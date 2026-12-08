@@ -6,7 +6,7 @@ using PersianProofreader.Core.Text;
 
 namespace PersianProofreader.Rules
 {
-    public sealed class HalfSpaceAnalyzer : ITextAnalyzer
+    public sealed class HalfSpaceAnalyzer : TextAnalyzerBase
     {
         private static readonly Regex Prefix = new Regex(@"(?<![\u0600-\u06FF])(?<prefix>نمی|می)(?<stem>[\u0600-\u06FF]{1,})(?![\u0600-\u06FF])", RegexOptions.Compiled);
         private static readonly Regex Plural = new Regex(@"(?<![\u0600-\u06FF])(?<stem>[\u0600-\u06FF]{2,})(?<suffix>های|ها)(?![\u0600-\u06FF])", RegexOptions.Compiled);
@@ -15,9 +15,10 @@ namespace PersianProofreader.Rules
         private static readonly Regex Around = new Regex(@"[ \t]*\u200C[ \t]*", RegexOptions.Compiled);
         private static readonly string[] ProtectedWords = { "دکتر", "مهندس", "آقای", "خانم", "شهر", "کشور" };
 
-        public string RuleId { get { return "ZWNJ"; } }
+        public override string AnalyzerId { get { return "ZWNJ"; } }
+        public override IssueCategory Category { get { return IssueCategory.HalfSpace; } }
 
-        public IEnumerable<TextIssue> Analyze(string text)
+        public override IEnumerable<TextIssue> Analyze(string text)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
 
