@@ -14,7 +14,7 @@ namespace PersianProofreader.AddIn
         private void ThisAddIn_Startup(object sender, EventArgs e)
         {
             _proofreaderController = new ProofreaderAddInController(
-                this.Application, this.CustomTaskPanes);
+                this.Application, new VstoTaskPaneHost(this.CustomTaskPanes));
         }
 
         private void ThisAddIn_Shutdown(object sender, EventArgs e)
