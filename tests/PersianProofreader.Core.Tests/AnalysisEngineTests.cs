@@ -21,6 +21,22 @@ namespace PersianProofreader.Core.Tests
             }
         }
 
+        private sealed class TrackingAnalyzer : TextAnalyzerBase
+        {
+            public int Calls { get; private set; }
+            public override string AnalyzerId { get { return "TEST-TRACKING"; } }
+            public override IssueCategory Category { get { return IssueCategory.Spelling; } }
+            public override IEnumerable<TextIssue> Analyze(string text)
+            {
+                Calls++;
+                yield return new TextIssue
+                {
+                    RuleId = RuleId, StartOffset = 0, Length = 1,
+                    OriginalText = text.Substring(0, 1)
+                };
+            }
+        }
+
         private sealed class InvalidClassificationAnalyzer : TextAnalyzerBase
         {
             public override string AnalyzerId { get { return "TEST-INVALID-CLASSIFICATION"; } }
@@ -157,10 +173,15 @@ namespace PersianProofreader.Core.Tests
         private sealed class CancellingProgress : IProgress<AnalysisProgress>
         {
             private readonly CancellationTokenSource _source;
-            public CancellingProgress(CancellationTokenSource source) { _source = source; }
+            private readonly string _stage;
+            public CancellingProgress(CancellationTokenSource source, string stage = "Analyzing")
+            {
+                _source = source;
+                _stage = stage;
+            }
             public void Report(AnalysisProgress value)
             {
-                if (value.Stage == "Analyzing") _source.Cancel();
+                if (value.Stage == _stage) _source.Cancel();
             }
         }
 
@@ -208,6 +229,48 @@ namespace PersianProofreader.Core.Tests
             }
         }
 
+
+        [TestMethod]
+        public void CancellationFromAnalyzingProgressSkipsAnalyzerInvocation()
+        {
+            using (var source = new CancellationTokenSource())
+            {
+                var analyzer = new TrackingAnalyzer();
+                var engine = new AnalysisEngine(new[] { analyzer });
+                var result = engine.Analyze("abc", new AnalysisOptions(), source.Token,
+                    new CancellingProgress(source));
+                Assert.IsTrue(result.IsCancelled);
+                Assert.AreEqual(0, analyzer.Calls);
+                Assert.AreEqual(0, result.Issues.Count);
+            }
+        }
+
+        [TestMethod]
+        public void CancellationFromAnalyzerCompletedProgressIsReflectedInResult()
+        {
+            using (var source = new CancellationTokenSource())
+            {
+                var engine = new AnalysisEngine(new[] { new FixedAnalyzer() });
+                var result = engine.Analyze("abc", new AnalysisOptions(), source.Token,
+                    new CancellingProgress(source, "AnalyzerCompleted"));
+                Assert.IsTrue(result.IsCancelled);
+                Assert.AreEqual(1, result.Issues.Count);
+            }
+        }
+
+        [TestMethod]
+        public void CancellationFromAnalyzerSkippedProgressIsReflectedInResult()
+        {
+            using (var source = new CancellationTokenSource())
+            {
+                var engine = new AnalysisEngine(new[] { new FixedAnalyzer() });
+                var result = engine.Analyze("abc",
+                    new AnalysisOptions { DisabledCategories = { IssueCategory.Spelling } },
+                    source.Token, new CancellingProgress(source, "AnalyzerSkipped"));
+                Assert.IsTrue(result.IsCancelled);
+                Assert.AreEqual(0, result.Issues.Count);
+            }
+        }
 
         [TestMethod]
         public void TokenDrivenOperationCanceledExceptionIsNotReportedAsAnalyzerError()

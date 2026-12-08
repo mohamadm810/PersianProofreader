@@ -88,10 +88,20 @@ namespace PersianProofreader.Core.Analysis
                 {
                     progress?.Report(new AnalysisProgress("AnalyzerSkipped", analyzer.AnalyzerId,
                         analyzerIndex + 1, _analyzers.Count, results.Count));
+                    if (cancellationToken.IsCancellationRequested)
+                    {
+                        cancelled = true;
+                        break;
+                    }
                     continue;
                 }
                 progress?.Report(new AnalysisProgress("Analyzing", analyzer.AnalyzerId,
                     analyzerIndex, _analyzers.Count, results.Count));
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    cancelled = true;
+                    break;
+                }
 
                 try
                 {
@@ -156,8 +166,10 @@ namespace PersianProofreader.Core.Analysis
                 if (cancelled || results.Count >= options.MaximumIssues) break;
                 progress?.Report(new AnalysisProgress("AnalyzerCompleted", analyzer.AnalyzerId,
                     analyzerIndex + 1, _analyzers.Count, results.Count));
+                if (cancellationToken.IsCancellationRequested) cancelled = true;
             }
 
+            if (cancellationToken.IsCancellationRequested) cancelled = true;
             stopwatch.Stop();
             var ordered = results
                 .GroupBy(x => TextIssueFactory.CreateStableId(text, x.RuleId, x.StartOffset, x.Length), StringComparer.Ordinal)
