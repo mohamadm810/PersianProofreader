@@ -51,14 +51,12 @@ namespace PersianProofreader.Core.Analysis
                 }
 
                 ITextAnalyzer analyzer = _analyzers[analyzerIndex];
-                progress?.Report(new AnalysisProgress("Analyzing", analyzer.RuleId,
+                progress?.Report(new AnalysisProgress("Analyzing", analyzer.AnalyzerId,
                     analyzerIndex, _analyzers.Count, results.Count));
 
                 try
                 {
-                    IEnumerable<TextIssue> issues = analyzer is IContextualTextAnalyzer contextual
-                        ? contextual.Analyze(context, cancellationToken)
-                        : analyzer.Analyze(text);
+                    IEnumerable<TextIssue> issues = analyzer.Analyze(context, cancellationToken);
                     if (issues == null)
                         throw new InvalidOperationException("Analyzer '" + analyzer.RuleId + "' returned a null issue collection.");
 
