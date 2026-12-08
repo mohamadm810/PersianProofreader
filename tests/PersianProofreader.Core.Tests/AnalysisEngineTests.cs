@@ -9,27 +9,30 @@ namespace PersianProofreader.Core.Tests
     [TestClass]
     public class AnalysisEngineTests
     {
-        private sealed class FixedAnalyzer : ITextAnalyzer
+        private sealed class FixedAnalyzer : TextAnalyzerBase
         {
-            public string RuleId { get { return "TEST"; } }
-            public IEnumerable<TextIssue> Analyze(string text)
+            public override string AnalyzerId { get { return "TEST"; } }
+            public override IssueCategory Category { get { return IssueCategory.Spelling; } }
+            public override IEnumerable<TextIssue> Analyze(string text)
             {
                 yield return new TextIssue { RuleId = "TEST", StartOffset = 1, Length = 1, OriginalText = text.Substring(1, 1) };
             }
         }
 
-        private sealed class InvalidAnalyzer : ITextAnalyzer
+        private sealed class InvalidAnalyzer : TextAnalyzerBase
         {
-            public string RuleId { get { return "TEST-INVALID"; } }
+            public override string AnalyzerId { get { return "TEST-INVALID"; } }
+            public override IssueCategory Category { get { return IssueCategory.Spelling; } }
             public IEnumerable<TextIssue> Analyze(string text)
             {
                 yield return new TextIssue { RuleId = RuleId, StartOffset = 0, Length = 1, OriginalText = "not-the-source" };
             }
         }
 
-        private sealed class InsertionAnalyzer : ITextAnalyzer
+        private sealed class InsertionAnalyzer : TextAnalyzerBase
         {
-            public string RuleId { get { return "TEST-INSERTION"; } }
+            public override string AnalyzerId { get { return "TEST-INSERTION"; } }
+            public override IssueCategory Category { get { return IssueCategory.Spelling; } }
             public IEnumerable<TextIssue> Analyze(string text)
             {
                 yield return new TextIssue { RuleId = RuleId, StartOffset = 1, Length = 0, OriginalText = string.Empty };
