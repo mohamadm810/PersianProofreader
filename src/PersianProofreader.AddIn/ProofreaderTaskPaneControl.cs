@@ -1,0 +1,156 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using PersianProofreader.Core.Analysis;
+using PersianProofreader.WordIntegration;
+using Word = Microsoft.Office.Interop.Word;
+
+namespace PersianProofreader.AddIn
+{
+    /// <summary>Read-only Persian issue browser. It never writes to the Word document.</summary>
+    public sealed class ProofreaderTaskPaneControl : UserControl
+    {
+        private readonly Word.Application _word;
+        private readonly WordDocumentBridge _bridge;
+        private readonly Button _analyzeButton;
+        private readonly Label _status;
+        private readonly ListBox _issues;
+        private readonly TextBox _details;
+        private CancellationTokenSource _cancellation;
+        private WordTextSnapshot _snapshot;
+        private IReadOnlyList<TextIssue> _currentIssues = new TextIssue[0];
+
+        public ProofreaderTaskPaneControl(Word.Application word, WordDocumentBridge bridge)
+        {
+            _word = word ?? throw new ArgumentNullException(nameof(word));
+            _bridge = bridge ?? throw new ArgumentNullException(nameof(bridge));
+            RightToLeft = RightToLeft.Yes;
+            RightToLeftLayout = true;
+            BackColor = Color.White;
+            Font = new Font("Tahoma", 9F);
+
+            _analyzeButton = new Button { Text = "بررسی سند", Dock = DockStyle.Top, Height = 38 };
+            _status = new Label { Text = "برای شروع، سند را بررسی کنید.", Dock = DockStyle.Top, Height = 30, TextAlign = ContentAlignment.MiddleRight };
+            _issues = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, HorizontalScrollbar = true };
+            _details = new TextBox { Dock = DockStyle.Bottom, Height = 145, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, RightToLeft = RightToLeft.Yes };
+            Controls.Add(_issues);
+            Controls.Add(_details);
+            Controls.Add(_status);
+            Controls.Add(_analyzeButton);
+            _analyzeButton.Click += AnalyzeButton_Click;
+            _issues.SelectedIndexChanged += Issues_SelectedIndexChanged;
+            Disposed += (s, e) => CancelAnalysis();
+        }
+
+        private async void AnalyzeButton_Click(object sender, EventArgs e)
+        {
+            if (_cancellation != null)
+            {
+                CancelAnalysis();
+                return;
+            }
+
+            try
+            {
+                Word.Document document = _word.ActiveDocument;
+                if (document == null) { _status.Text = "سند فعالی وجود ندارد."; return; }
+
+                // COM is touched only here, on Word's UI/STA thread.
+                _snapshot = _bridge.Capture(document.Content);
+                _currentIssues = new TextIssue[0];
+                _issues.Items.Clear();
+                _details.Clear();
+                _cancellation = new CancellationTokenSource();
+                CancellationToken token = _cancellation.Token;
+                _analyzeButton.Text = "توقف بررسی";
+                _status.Text = "در حال بررسی متن سند…";
+
+                AnalysisResult result = await _bridge.AnalyzeAsync(_snapshot, new AnalysisOptions
+                {
+                    MaximumIssues = 5000,
+                    ContextLength = 55,
+                    MaxSuggestionsPerIssue = 5,
+                    ContinueOnAnalyzerError = true
+                }, token);
+
+                if (IsDisposed || token.IsCancellationRequested) return;
+                _currentIssues = result.Issues;
+                foreach (TextIssue issue in _currentIssues)
+                    _issues.Items.Add(new IssueListItem(issue));
+
+                string suffix = result.AnalyzerErrors.Count == 0
+                    ? string.Empty
+                    : " | خطای تحلیل‌گر: " + result.AnalyzerErrors.Count;
+                _status.Text = string.Format("تعداد ایرادها: {0} | زمان: {1:N0} ms{2}",
+                    result.Issues.Count, result.ElapsedMilliseconds, suffix);
+                if (result.Issues.Count == 0) _details.Text = "موردی پیدا نشد.";
+            }
+            catch (OperationCanceledException)
+            {
+                _status.Text = "بررسی متوقف شد.";
+            }
+            catch (Exception ex)
+            {
+                _status.Text = "بررسی انجام نشد: " + ex.Message;
+            }
+            finally
+            {
+                if (_cancellation != null)
+                {
+                    _cancellation.Dispose();
+                    _cancellation = null;
+                }
+                if (!IsDisposed) _analyzeButton.Text = "بررسی دوباره";
+            }
+        }
+
+        private void Issues_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            var item = _issues.SelectedItem as IssueListItem;
+            if (item == null || _snapshot == null) return;
+            TextIssue issue = item.Issue;
+            _details.Text = string.Format(
+                "قاعده: {0}\r\nدسته: {1} | شدت: {2}\r\nمتن: «{3}»\r\nتوضیح: {4}\r\nپیشنهادها:\r\n{5}",
+                issue.RuleId, issue.Category, issue.Severity, issue.OriginalText,
+                issue.Explanation ?? issue.Message ?? string.Empty,
+                string.Join("\r\n", (issue.Suggestions ?? new PersianProofreader.Core.Analysis.CorrectionSuggestion[0])
+                    .Select(x => "• " + x.Replacement + (string.IsNullOrWhiteSpace(x.Description) ? "" : " — " + x.Description))));
+
+            try
+            {
+                Word.Document document = _word.ActiveDocument;
+                Word.Range range;
+                if (!_bridge.TryGetCurrentIssueRange(document, _snapshot, issue, out range))
+                {
+                    _status.Text = "متن سند پس از بررسی تغییر کرده؛ دوباره بررسی کنید.";
+                    return;
+                }
+                try { range.Select(); }
+                finally { System.Runtime.InteropServices.Marshal.ReleaseComObject(range); }
+            }
+            catch (Exception ex)
+            {
+                _status.Text = "انتخاب محل ایراد ممکن نشد: " + ex.Message;
+            }
+        }
+
+        private void CancelAnalysis()
+        {
+            if (_cancellation != null) _cancellation.Cancel();
+        }
+
+        private sealed class IssueListItem
+        {
+            public TextIssue Issue { get; private set; }
+            public IssueListItem(TextIssue issue) { Issue = issue; }
+            public override string ToString()
+            {
+                return string.Format("{0}  |  {1}", Issue.Severity, Issue.OriginalText.Replace("\r", " ").Replace("\n", " "));
+            }
+        }
+    }
+}
