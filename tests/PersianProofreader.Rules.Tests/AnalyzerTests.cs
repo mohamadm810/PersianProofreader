@@ -158,7 +158,7 @@ namespace PersianProofreader.Rules.Tests
             string source = string.Join(" ", Enumerable.Repeat("واژه", 41)) + ".";
             var issue = new SentenceStructureAnalyzer().Analyze(source)
                 .Single(x => x.RuleId == "STRUCT-LONG-SENTENCE");
-            Assert.AreEqual(source.TrimEnd('.'), issue.OriginalText);
+            Assert.AreEqual(source, issue.OriginalText);
             Assert.AreEqual(PersianProofreader.Core.Analysis.IssueConfidence.Suspicious, issue.Confidence);
         }
 
