@@ -123,6 +123,21 @@ namespace PersianProofreader.Core.Tests
         }
 
 
+
+        private sealed class ThrowingCancellationAnalyzer : TextAnalyzerBase
+        {
+            private readonly CancellationTokenSource _source;
+            public ThrowingCancellationAnalyzer(CancellationTokenSource source) { _source = source; }
+            public override string AnalyzerId { get { return "TEST-CANCEL-THROW"; } }
+            public override IssueCategory Category { get { return IssueCategory.Spelling; } }
+            public override IEnumerable<TextIssue> Analyze(string text) { yield break; }
+            public override IEnumerable<TextIssue> Analyze(TextAnalysisContext context, CancellationToken cancellationToken)
+            {
+                _source.Cancel();
+                throw new OperationCanceledException(cancellationToken);
+            }
+        }
+
         private sealed class CancellingProgress : IProgress<AnalysisProgress>
         {
             private readonly CancellationTokenSource _source;
@@ -150,6 +165,20 @@ namespace PersianProofreader.Core.Tests
                     new CancellingProgress(source));
                 Assert.IsTrue(result.IsCancelled);
                 Assert.AreEqual(0, result.Issues.Count);
+            }
+        }
+
+
+        [TestMethod]
+        public void TokenDrivenOperationCanceledExceptionIsNotReportedAsAnalyzerError()
+        {
+            using (var source = new CancellationTokenSource())
+            {
+                var engine = new AnalysisEngine(new[] { new ThrowingCancellationAnalyzer(source) });
+                var result = engine.Analyze("abc",
+                    new AnalysisOptions { ContinueOnAnalyzerError = true }, source.Token);
+                Assert.IsTrue(result.IsCancelled);
+                Assert.AreEqual(0, result.AnalyzerErrors.Count);
             }
         }
 
