@@ -126,22 +126,27 @@ namespace PersianProofreader.Core.Analysis
                             !Enum.IsDefined(typeof(IssueSeverity), issue.Severity) ||
                             !Enum.IsDefined(typeof(IssueConfidence), issue.Confidence))
                             throw new InvalidOperationException("Analyzer '" + analyzer.AnalyzerId + "' returned an issue with invalid classification metadata.");
+                        if (issue.Category != analyzer.Category)
+                            throw new InvalidOperationException("Analyzer '" + analyzer.AnalyzerId + "' returned an issue outside its declared category.");
+                        if (issue.Suggestions == null) issue.Suggestions = new CorrectionSuggestion[0];
+                        foreach (CorrectionSuggestion suggestion in issue.Suggestions)
+                        {
+                            if (suggestion == null || suggestion.Replacement == null ||
+                                double.IsNaN(suggestion.Score) || double.IsInfinity(suggestion.Score) ||
+                                suggestion.Score < 0.0 || suggestion.Score > 1.0)
+                                throw new InvalidOperationException("Analyzer '" + analyzer.AnalyzerId + "' returned an invalid correction suggestion.");
+                        }
                         if (!options.IsRuleEnabled(issue.RuleId) || !options.IsCategoryEnabled(issue.Category)) continue;
                         if (issue.Confidence < options.MinimumConfidence) continue;
                         if (!options.IncludeInformational && issue.Severity == IssueSeverity.Information) continue;
                         if (string.IsNullOrEmpty(issue.Id) || string.Equals(issue.Id, issue.RuleId, StringComparison.Ordinal))
                             issue.Id = TextIssueFactory.CreateStableId(text, issue.RuleId, issue.StartOffset, issue.Length);
 
-                        if (issue.ContextBefore == null || issue.ContextAfter == null)
-                        {
-                            int beforeStart = Math.Max(0, issue.StartOffset - options.ContextLength);
-                            int afterEnd = Math.Min(text.Length, issue.StartOffset + issue.Length + options.ContextLength);
-                            if (issue.ContextBefore == null)
-                                issue.ContextBefore = text.Substring(beforeStart, issue.StartOffset - beforeStart);
-                            if (issue.ContextAfter == null)
-                                issue.ContextAfter = text.Substring(issue.StartOffset + issue.Length,
-                                    afterEnd - (issue.StartOffset + issue.Length));
-                        }
+                        int beforeStart = Math.Max(0, issue.StartOffset - options.ContextLength);
+                        int issueEnd = issue.StartOffset + issue.Length;
+                        int afterEnd = Math.Min(text.Length, issueEnd + options.ContextLength);
+                        issue.ContextBefore = text.Substring(beforeStart, issue.StartOffset - beforeStart);
+                        issue.ContextAfter = text.Substring(issueEnd, afterEnd - issueEnd);
 
                         if (issue.Suggestions != null && issue.Suggestions.Length > options.MaxSuggestionsPerIssue)
                             issue.Suggestions = issue.Suggestions.Take(options.MaxSuggestionsPerIssue).ToArray();

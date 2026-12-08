@@ -51,6 +51,35 @@ namespace PersianProofreader.Core.Tests
             }
         }
 
+        private sealed class MismatchedCategoryAnalyzer : TextAnalyzerBase
+        {
+            public override string AnalyzerId { get { return "TEST-MISMATCHED-CATEGORY"; } }
+            public override IssueCategory Category { get { return IssueCategory.Spelling; } }
+            public override IEnumerable<TextIssue> Analyze(string text)
+            {
+                yield return new TextIssue
+                {
+                    RuleId = RuleId, Category = IssueCategory.Whitespace,
+                    StartOffset = 0, Length = 1, OriginalText = text.Substring(0, 1)
+                };
+            }
+        }
+
+        private sealed class InvalidSuggestionAnalyzer : TextAnalyzerBase
+        {
+            public override string AnalyzerId { get { return "TEST-INVALID-SUGGESTION"; } }
+            public override IssueCategory Category { get { return IssueCategory.Spelling; } }
+            public override IEnumerable<TextIssue> Analyze(string text)
+            {
+                yield return new TextIssue
+                {
+                    RuleId = RuleId, StartOffset = 0, Length = 1,
+                    OriginalText = text.Substring(0, 1),
+                    Suggestions = new[] { (CorrectionSuggestion)null }
+                };
+            }
+        }
+
         private sealed class InvalidAnalyzer : TextAnalyzerBase
         {
             public override string AnalyzerId { get { return "TEST-INVALID"; } }
@@ -304,6 +333,45 @@ namespace PersianProofreader.Core.Tests
         {
             var engine = new AnalysisEngine(new[] { new InvalidClassificationAnalyzer() });
             Assert.ThrowsException<InvalidOperationException>(() => engine.Analyze("abc"));
+        }
+
+        [TestMethod]
+        public void EngineRejectsIssueOutsideAnalyzerDeclaredCategory()
+        {
+            var engine = new AnalysisEngine(new[] { new MismatchedCategoryAnalyzer() });
+            Assert.ThrowsException<InvalidOperationException>(() => engine.Analyze("abc"));
+        }
+
+        [TestMethod]
+        public void EngineRejectsNullCorrectionSuggestion()
+        {
+            var engine = new AnalysisEngine(new[] { new InvalidSuggestionAnalyzer() });
+            Assert.ThrowsException<InvalidOperationException>(() => engine.Analyze("abc"));
+        }
+
+        [TestMethod]
+        public void EngineRebuildsIssueContextFromAuthoritativeSourceRange()
+        {
+            var engine = new AnalysisEngine(new[] { new SpoofedContextAnalyzer() });
+            var issue = engine.Analyze("abcdef",
+                new AnalysisOptions { ContextLength = 1 }, CancellationToken.None).Issues.Single();
+            Assert.AreEqual("a", issue.ContextBefore);
+            Assert.AreEqual("c", issue.ContextAfter);
+        }
+
+        private sealed class SpoofedContextAnalyzer : TextAnalyzerBase
+        {
+            public override string AnalyzerId { get { return "TEST-SPOOFED-CONTEXT"; } }
+            public override IssueCategory Category { get { return IssueCategory.Spelling; } }
+            public override IEnumerable<TextIssue> Analyze(string text)
+            {
+                yield return new TextIssue
+                {
+                    RuleId = RuleId, StartOffset = 1, Length = 1,
+                    OriginalText = text.Substring(1, 1),
+                    ContextBefore = "wrong", ContextAfter = "wrong"
+                };
+            }
         }
 
         [TestMethod]
