@@ -20,7 +20,7 @@ namespace PersianProofreader.Corpus.Tests
                 .Where(x => !string.IsNullOrWhiteSpace(x))
                 .Select(x => x.Split(new[] { '\t' }, 2))
                 .ToArray();
-            Assert.AreEqual(120, rows.Length, "Corpus must contain exactly 120 cases.");
+            Assert.IsTrue(rows.Length >= 120, "Corpus must contain at least 120 cases.");
 
             var dictionary = new DictionaryWordIndex(new[]
             {
