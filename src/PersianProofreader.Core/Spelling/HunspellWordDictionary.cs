@@ -21,7 +21,6 @@ namespace PersianProofreader.Core.Spelling
         private readonly HashSet<string> _standaloneWords;
         private readonly Dictionary<string, List<HashSet<string>>> _entryFlags;
         private readonly Dictionary<string, List<AffixRule>> _continuationsByFlag;
-        private readonly AffixRule[] _allRules;
         private readonly Dictionary<char, AffixRule[]> _prefixRulesByInitial;
         private readonly Dictionary<char, AffixRule[]> _suffixRulesByFinal;
         private readonly AffixRule[] _prefixRulesWithoutAdd;
@@ -38,7 +37,6 @@ namespace PersianProofreader.Core.Spelling
             _standaloneWords = standaloneWords;
             _entryFlags = entryFlags;
             _continuationsByFlag = continuationsByFlag;
-            _allRules = allRules;
             _prefixRulesByInitial = allRules
                 .Where(rule => rule.IsPrefix && rule.Add.Length > 0)
                 .GroupBy(rule => rule.Add[0])
