@@ -139,3 +139,22 @@
 - Rules.Tests: 25 passed, 0 failed, 0 skipped.
 - Corpus.Tests: 1 passed, 0 failed, 0 skipped; the test validates all 126 corpus rows.
 - Total automated tests: 90 passed, 0 failed, 0 skipped.
+
+
+## 2026-12-08 — Engine validation, cancellation and dictionary hardening
+- AnalysisEngine now rejects invalid classification enums, analyzer/category mismatches and malformed correction suggestions.
+- Issue context is always rebuilt from the authoritative source text and offsets, preventing analyzers from supplying misleading surrounding context.
+- Cancellation requested by progress callbacks is observed before analyzer invocation and after analyzer completion/skip notifications.
+- Spelling suggestions now prune dictionary candidates by feasible word-length bounds before calculating edit distance.
+- Bundled the licensed Lilak Persian dictionary (104,024 entries) and implemented bounded Hunspell long-flag prefix/suffix and continuation-class validation. Unsupported cross-product and compound behavior is documented; unsupported cross-product groups fail explicitly.
+- Added real-dictionary integration coverage for affixed words, known clean text and typo suggestions.
+- Corrected the protected Windows-path regression expectation to match the actual path containing a space.
+
+## Latest verified CI
+- Workflow run 174: https://github.com/mohamadm810/PersianProofreader/actions/runs/48129899216
+- Verified commit: `4d4c109b1b5cc9aa3fbef286863c447d4563d132`
+- Release build: successful, 0 warnings, 0 errors.
+- Core.Tests: 71 passed, 0 failed, 0 skipped.
+- Rules.Tests: 27 passed, 0 failed, 0 skipped.
+- Corpus.Tests: 1 passed, 0 failed, 0 skipped; the test validates all 126 corpus rows.
+- Total automated tests: 99 passed, 0 failed, 0 skipped.
