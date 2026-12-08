@@ -95,7 +95,16 @@ namespace PersianProofreader.Core.Analysis
         {
             OriginalText = originalText ?? throw new ArgumentNullException(nameof(originalText));
             NormalizedText = normalizedText ?? throw new ArgumentNullException(nameof(normalizedText));
-            Tokens = tokens ?? throw new ArgumentNullException(nameof(tokens));
+            if (!string.Equals(OriginalText, NormalizedText.OriginalText, StringComparison.Ordinal))
+                throw new ArgumentException("Normalized text must have the same original source.", nameof(normalizedText));
+            if (tokens == null) throw new ArgumentNullException(nameof(tokens));
+            var tokenSnapshot = new List<PersianToken>(tokens.Count);
+            for (int i = 0; i < tokens.Count; i++)
+            {
+                if (tokens[i] == null) throw new ArgumentException("Token collection cannot contain null.", nameof(tokens));
+                tokenSnapshot.Add(tokens[i]);
+            }
+            Tokens = new ReadOnlyCollection<PersianToken>(tokenSnapshot);
             Options = options ?? throw new ArgumentNullException(nameof(options));
         }
     }
