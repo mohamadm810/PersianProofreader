@@ -29,18 +29,22 @@
 ## 2026-12-08 — Corpus and regression coverage
 - Added a 126-row Persian TSV corpus: 120+ positive/negative samples covering 38 expected rule IDs plus clean examples.
 - Expanded unit tests for normalization maps, tokenization, dictionary behavior, spelling safeguards, analyzer rules, issue validity, stable IDs, filtering, suggestion limits, deduplication, cancellation, and progress.
-- A CI build exposed test doubles that hid rather than overrode the new analyzer base method; corrected the test doubles before the verified run.
+- Fixed the issue-limit implementation so it counts unique findings during collection rather than truncating before deduplication.
+- Empty issue IDs now receive stable IDs; token-driven cancellation is not misreported as an analyzer failure.
 
-## Verified CI result
-- Workflow run: https://github.com/mohamadm810/PersianProofreader/actions/runs/48109067103
-- Run number: 106
-- Verified commit: `68d9157fa9345a4d9e96b324b5118e9590491df7`
-- Release build: successful.
-- Core.Tests: 29 passed, 0 failed.
-- Rules.Tests: 23 passed, 0 failed.
-- Corpus.Tests: 1 passed, 0 failed; that test validates all 126 corpus rows.
-- Total automated tests: 53 passed, 0 failed, 0 skipped.
-- No C# compiler warnings/errors were reported. GitHub Actions emitted a Node.js 20 deprecation warning for runner actions; it is unrelated to the product build.
+## Latest verified CI
+- Workflow run: https://github.com/mohamadm810/PersianProofreader/actions/runs/48111872322
+- Verified commit: `7571ea125fb0eca2173bf24d7049f7ab19ab2f5e`
+- Release build: successful, 0 warnings, 0 errors.
+- Core.Tests: 31 passed, 0 failed, 0 skipped.
+- Rules.Tests: 23 passed, 0 failed, 0 skipped.
+- Corpus.Tests: 1 passed, 0 failed, 0 skipped; that test validates all 126 corpus rows.
+- Total automated tests: 55 passed, 0 failed, 0 skipped.
+
+## Previous baseline
+- Workflow run 106: https://github.com/mohamadm810/PersianProofreader/actions/runs/48109067103
+- Commit: `68d9157fa9345a4d9e96b324b5118e9590491df7`
+- 53 automated tests passed.
 
 ## Explicitly not started
 - WordAddIn/VSTO integration, Word UI, installer, and in-Word end-to-end testing remain out of scope until the user explicitly starts the Word add-in phase.
