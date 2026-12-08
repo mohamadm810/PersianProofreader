@@ -24,13 +24,12 @@ namespace PersianProofreader.Core.Spelling
         private readonly AffixRule[] _allRules;
         private readonly string[] _suggestionWords;
         private readonly string _onlyInCompoundFlag;
-        private readonly string _noSuggestFlag;
 
         private HunspellWordDictionary(HashSet<string> standaloneWords,
             Dictionary<string, HashSet<string>> entryFlags,
             Dictionary<string, List<AffixRule>> continuationsByFlag,
             AffixRule[] allRules, string[] suggestionWords,
-            string onlyInCompoundFlag, string noSuggestFlag)
+            string onlyInCompoundFlag)
         {
             _standaloneWords = standaloneWords;
             _entryFlags = entryFlags;
@@ -38,7 +37,6 @@ namespace PersianProofreader.Core.Spelling
             _allRules = allRules;
             _suggestionWords = suggestionWords;
             _onlyInCompoundFlag = onlyInCompoundFlag;
-            _noSuggestFlag = noSuggestFlag;
         }
 
         public int Count { get { return _standaloneWords.Count; } }
@@ -133,7 +131,7 @@ namespace PersianProofreader.Core.Spelling
             return new HunspellWordDictionary(standaloneWords, entryFlags,
                 affix.ContinuationsByFlag, affix.AllRules,
                 suggestionWords.OrderBy(x => x, StringComparer.Ordinal).ToArray(),
-                affix.OnlyInCompoundFlag, affix.NoSuggestFlag);
+                affix.OnlyInCompoundFlag);
         }
 
         private bool CanStem(string candidate, string requiredFlag, int depth, ISet<string> visited)
