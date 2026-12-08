@@ -29,6 +29,27 @@ namespace PersianProofreader.Core.Tests
             }
         }
 
+
+        private sealed class DuplicateAnalyzer : TextAnalyzerBase
+        {
+            public override string AnalyzerId { get { return "TEST-DUPLICATE"; } }
+            public override IssueCategory Category { get { return IssueCategory.Spelling; } }
+            public override IEnumerable<TextIssue> Analyze(string text)
+            {
+                var issue = new TextIssue
+                {
+                    RuleId = "TEST-DUPLICATE-RULE", StartOffset = 0, Length = 1,
+                    OriginalText = text.Substring(0, 1)
+                };
+                yield return issue;
+                yield return new TextIssue
+                {
+                    RuleId = "TEST-DUPLICATE-RULE", StartOffset = 0, Length = 1,
+                    OriginalText = text.Substring(0, 1)
+                };
+            }
+        }
+
         private sealed class InsertionAnalyzer : TextAnalyzerBase
         {
             public override string AnalyzerId { get { return "TEST-INSERTION"; } }
@@ -161,6 +182,27 @@ namespace PersianProofreader.Core.Tests
             Assert.AreEqual(string.Empty, issue.OriginalText);
             Assert.AreEqual(1, issue.StartOffset);
             Assert.IsTrue(issue.IsValidFor("abc"));
+        }
+
+
+        [TestMethod]
+        public void EngineDeduplicatesIssuesWithIdenticalRuleAndSourceRange()
+        {
+            var engine = new AnalysisEngine(new[] { new DuplicateAnalyzer() });
+            Assert.AreEqual(1, engine.Analyze("abc").Count);
+        }
+
+        [TestMethod]
+        public void EngineHonorsDisabledRulesAndMinimumConfidence()
+        {
+            var engine = new AnalysisEngine(new[] { new FixedAnalyzer() });
+            var disabled = engine.Analyze("abc",
+                new AnalysisOptions { DisabledRuleIds = { "TEST" } }, CancellationToken.None);
+            Assert.AreEqual(0, disabled.Issues.Count);
+
+            var lowConfidence = engine.Analyze("abc",
+                new AnalysisOptions { MinimumConfidence = IssueConfidence.CertainError }, CancellationToken.None);
+            Assert.AreEqual(0, lowConfidence.Issues.Count);
         }
 
         [TestMethod]
