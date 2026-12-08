@@ -23,6 +23,17 @@ namespace PersianProofreader.Core.Analysis
             _analyzers = analyzers.ToList();
             if (_analyzers.Any(a => a == null))
                 throw new ArgumentException("Analyzer collection cannot contain null.", nameof(analyzers));
+            var analyzerIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (ITextAnalyzer analyzer in _analyzers)
+            {
+                string analyzerId = analyzer.AnalyzerId;
+                if (string.IsNullOrWhiteSpace(analyzerId))
+                    throw new ArgumentException("Every analyzer must have a non-empty AnalyzerId.", nameof(analyzers));
+                if (!analyzerIds.Add(analyzerId))
+                    throw new ArgumentException("AnalyzerId values must be unique: " + analyzerId, nameof(analyzers));
+                if (!Enum.IsDefined(typeof(IssueCategory), analyzer.Category))
+                    throw new ArgumentException("Analyzer '" + analyzerId + "' has an invalid category.", nameof(analyzers));
+            }
             _normalizer = normalizer ?? throw new ArgumentNullException(nameof(normalizer));
             _tokenizer = tokenizer ?? throw new ArgumentNullException(nameof(tokenizer));
         }
@@ -40,8 +51,29 @@ namespace PersianProofreader.Core.Analysis
             var errors = new List<string>();
             var seenIssueIds = new HashSet<string>(StringComparer.Ordinal);
             bool cancelled = false;
+            if (cancellationToken.IsCancellationRequested)
+            {
+                stopwatch.Stop();
+                progress?.Report(new AnalysisProgress("Cancelled", string.Empty, 0, _analyzers.Count, 0));
+                return new AnalysisResult(text, results, stopwatch.Elapsed, true, errors);
+            }
+
             NormalizedText normalized = _normalizer.Normalize(text);
-            var context = new TextAnalysisContext(text, normalized, _tokenizer.Tokenize(text), options);
+            if (cancellationToken.IsCancellationRequested)
+            {
+                stopwatch.Stop();
+                progress?.Report(new AnalysisProgress("Cancelled", string.Empty, 0, _analyzers.Count, 0));
+                return new AnalysisResult(text, results, stopwatch.Elapsed, true, errors);
+            }
+
+            var tokens = _tokenizer.Tokenize(text);
+            if (cancellationToken.IsCancellationRequested)
+            {
+                stopwatch.Stop();
+                progress?.Report(new AnalysisProgress("Cancelled", string.Empty, 0, _analyzers.Count, 0));
+                return new AnalysisResult(text, results, stopwatch.Elapsed, true, errors);
+            }
+            var context = new TextAnalysisContext(text, normalized, tokens, options);
 
             for (int analyzerIndex = 0; analyzerIndex < _analyzers.Count; analyzerIndex++)
             {

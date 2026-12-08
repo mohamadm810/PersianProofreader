@@ -70,7 +70,7 @@ namespace PersianProofreader.Core.Tests
         public void NormalizedTextRejectsInconsistentBidirectionalOffsetMaps()
         {
             Assert.ThrowsException<System.ArgumentException>(() =>
-                new NormalizedText("a\\u064Eb", "ab",
+                new NormalizedText("a\u064Eb", "ab",
                     new[] { 0, 2 }, new[] { 0, 0, 1, 2 }));
         }
 

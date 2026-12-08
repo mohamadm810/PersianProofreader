@@ -105,7 +105,7 @@ namespace PersianProofreader.Core.Tests
         [TestMethod]
         public void DetailedAnalysisHonorsInformationFilterAndMaximumIssues()
         {
-            var engine = new AnalysisEngine(new[] { new FixedAnalyzer(), new FixedAnalyzer() });
+            var engine = new AnalysisEngine(new[] { new FixedAnalyzer() });
             var filtered = engine.Analyze("abc", new AnalysisOptions { IncludeInformational = false },
                 CancellationToken.None);
             Assert.AreEqual(0, filtered.Issues.Count);
@@ -154,6 +154,30 @@ namespace PersianProofreader.Core.Tests
         {
             public readonly List<AnalysisProgress> Items = new List<AnalysisProgress>();
             public void Report(AnalysisProgress value) { Items.Add(value); }
+        }
+
+        private sealed class CancellingNormalizer : IPersianTextNormalizer
+        {
+            private readonly CancellationTokenSource _source;
+            public CancellingNormalizer(CancellationTokenSource source) { _source = source; }
+            public NormalizedText Normalize(string text)
+            {
+                var result = new DefaultPersianTextNormalizer().Normalize(text);
+                _source.Cancel();
+                return result;
+            }
+        }
+
+        private sealed class CancellingTokenizer : IPersianTokenizer
+        {
+            private readonly CancellationTokenSource _source;
+            public CancellingTokenizer(CancellationTokenSource source) { _source = source; }
+            public IReadOnlyList<PersianToken> Tokenize(string text)
+            {
+                var result = new DefaultPersianTokenizer().Tokenize(text);
+                _source.Cancel();
+                return result;
+            }
         }
 
 
@@ -348,6 +372,51 @@ namespace PersianProofreader.Core.Tests
             Assert.ThrowsException<ArgumentException>(() =>
                 new TextAnalysisContext("متن", normalized,
                     new PersianToken[] { null }, new AnalysisOptions()));
+        }
+
+        [TestMethod]
+        public void EngineRejectsDuplicateAnalyzerIds()
+        {
+            Assert.ThrowsException<ArgumentException>(() =>
+                new AnalysisEngine(new ITextAnalyzer[] { new FixedAnalyzer(), new FixedAnalyzer() }));
+        }
+
+        [TestMethod]
+        public void CancellationDuringNormalizationStopsBeforeTokenization()
+        {
+            using (var source = new CancellationTokenSource())
+            {
+                var tokenizer = new TrackingTokenizer();
+                var engine = new AnalysisEngine(new[] { new FixedAnalyzer() },
+                    new CancellingNormalizer(source), tokenizer);
+                var result = engine.Analyze("abc", new AnalysisOptions(), source.Token);
+                Assert.IsTrue(result.IsCancelled);
+                Assert.AreEqual(0, result.Issues.Count);
+                Assert.IsFalse(tokenizer.WasCalled);
+            }
+        }
+
+        [TestMethod]
+        public void CancellationDuringTokenizationStopsBeforeAnalyzers()
+        {
+            using (var source = new CancellationTokenSource())
+            {
+                var engine = new AnalysisEngine(new[] { new FixedAnalyzer() },
+                    new DefaultPersianTextNormalizer(), new CancellingTokenizer(source));
+                var result = engine.Analyze("abc", new AnalysisOptions(), source.Token);
+                Assert.IsTrue(result.IsCancelled);
+                Assert.AreEqual(0, result.Issues.Count);
+            }
+        }
+
+        private sealed class TrackingTokenizer : IPersianTokenizer
+        {
+            public bool WasCalled { get; private set; }
+            public IReadOnlyList<PersianToken> Tokenize(string text)
+            {
+                WasCalled = true;
+                return new DefaultPersianTokenizer().Tokenize(text);
+            }
         }
 
         [TestMethod]
