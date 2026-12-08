@@ -2,21 +2,22 @@
 
 ## آخرین اجرای تأییدشده
 
-- Workflow: [GitHub Actions — run 127](https://github.com/mohamadm810/PersianProofreader/actions/runs/48113365555)
-- Commit: `5f2efd007a6135a32744b9d7a4e68c0efcc56581`
+- Workflow: [GitHub Actions — run 132](https://github.com/mohamadm810/PersianProofreader/actions/runs/48113820629)
+- Commit: `d1152a10866ca558676b9e22a84b689d6e847a20`
 - Build Release: موفق، ۰ هشدار و ۰ خطا
 
 | پروژه | کل | موفق | شکست | پرش |
 |---|---:|---:|---:|---:|
-| Core.Tests | 38 | 38 | 0 | 0 |
+| Core.Tests | 39 | 39 | 0 | 0 |
 | Rules.Tests | 23 | 23 | 0 | 0 |
 | Corpus.Tests | 1 | 1 | 0 | 0 |
-| **مجموع** | **62** | **62** | **0** | **0** |
+| **مجموع** | **63** | **63** | **0** | **0** |
 
 آزمون Corpus شامل ۱۲۶ نمونه مستقل است؛ بنابراین یک TestMethod تمام ۱۲۶ ردیف داده را بررسی می‌کند.
 
 ## پوشش فعلی
 - نرمال‌سازی نویسه‌های فارسی/عربی و نگاشت offset در متن اصلی.
+- اعتبارسنجی متقابل دو نگاشت original-to-normalized و normalized-to-original، علاوه بر بررسی محدوده و ترتیب.
 - نگه‌داشتن نشانه‌های ترکیبی (combining marks) کنار نویسه پایه.
 - توکن‌سازی emojiهای supplementary، توالی‌های ZWJ، variation selector و skin-tone modifier.
 - پوشش پیوسته offsetها در UTF-16؛ بدون gap یا overlap و با بازسازی دقیق متن اصلی از توکن‌ها.
