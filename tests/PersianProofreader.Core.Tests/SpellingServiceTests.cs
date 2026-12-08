@@ -90,7 +90,7 @@ namespace PersianProofreader.Core.Tests
                 "persian-dictionary-" + System.Guid.NewGuid().ToString("N") + ".dic");
             try
             {
-                System.IO.File.WriteAllLines(path, new[] { "2", "کتاب", "خانه" });
+                System.IO.File.WriteAllLines(path, new[] { "3", "کتاب", "خانه" });
                 Assert.ThrowsException<System.IO.InvalidDataException>(() =>
                     DictionaryWordIndex.LoadHunspell(path));
             }
