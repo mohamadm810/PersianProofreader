@@ -12,9 +12,9 @@
 ## اتصال در پروژه Word VSTO
 
 1. در Visual Studio یک **Word VSTO Add-in** با نام `PersianProofreader.AddIn` و .NET Framework 4.8 بسازید.
-2. Referenceهای پروژه را به Core، Rules و WordIntegration اضافه کنید؛ همچنین Windows Forms و Microsoft Office Core/Word PIA از نصب Office Developer Tools را انتخاب کنید.
+2. Referenceهای پروژه را به Core، Rules و WordIntegration اضافه کنید؛ همچنین Windows Forms و Microsoft Office Core/Word PIA از نصب Office Developer Tools را انتخاب کنید. لایه Controller و Ribbon در پروژه CI مستقل کامپایل می‌شوند؛ فایل‌های `ThisAddIn.cs` و `VstoTaskPaneHost.cs` فقط در پروژه میزبان VSTO و با اسمبلی‌های واقعی VSTO کامپایل می‌شوند.
 3. چهار فایل C# این پوشه را به پروژه اضافه کنید؛ `ThisAddIn.cs` باید با partial class تولیدشده توسط قالب VSTO هم‌namespace باشد.
-4. در کلاس partial تولیدشده `ThisAddIn` یک فیلد از نوع `ProofreaderAddInController` نگه دارید؛ در رویداد Startup آن را با `new ProofreaderAddInController(this.Application, this.CustomTaskPanes)` بسازید و در Shutdown، Dispose کنید.
+4. در کلاس partial تولیدشده `ThisAddIn` یک فیلد از نوع `ProofreaderAddInController` نگه دارید؛ در رویداد Startup آن را با `new ProofreaderAddInController(this.Application, new VstoTaskPaneHost(this.CustomTaskPanes))` بسازید و در Shutdown، Dispose کنید.
 5. در `ThisAddIn` متد `CreateRibbonExtensibilityObject` را override کنید و `new ProofreaderRibbon(() => _proofreaderController)` برگردانید. چون Ribbon ممکن است پیش از رویداد Startup ساخته شود، Controller باید با `Func` و به‌صورت lazy از فیلد افزونه خوانده شود.
 6. فایل‌های واژه‌نامه و affix باید در مسیر داده مورد انتظار `ApplicationPaths` در دسترس باشند.
 
