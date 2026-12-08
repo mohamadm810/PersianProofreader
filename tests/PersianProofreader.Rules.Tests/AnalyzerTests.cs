@@ -63,6 +63,38 @@ namespace PersianProofreader.Rules.Tests
                 x.StartOffset == source.IndexOf(",b", System.StringComparison.Ordinal) + 1));
         }
 
+
+        [TestMethod]
+        public void HalfSpaceAnalyzerDetectsMissingPrefixAndSuffixSeparators()
+        {
+            var analyzer = new HalfSpaceAnalyzer();
+            var issues = analyzer.Analyze("میروم کتابها کتابهای زیباترین").ToArray();
+            CollectionAssert.IsSubsetOf(
+                new[] { "ZWNJ-MISSING-MI-PREFIX", "ZWNJ-MISSING-PLURAL-HA",
+                    "ZWNJ-MISSING-PLURAL-HAYE", "ZWNJ-MISSING-SUFFIX-TARIN" },
+                issues.Select(x => x.RuleId).ToArray());
+            Assert.IsTrue(issues.All(x => x.IsValidFor("میروم کتابها کتابهای زیباترین")));
+        }
+
+        [TestMethod]
+        public void HalfSpaceAnalyzerProtectsNamedWordsAndDetectsDuplicate()
+        {
+            var analyzer = new HalfSpaceAnalyzer();
+            var issues = analyzer.Analyze("شهرها دکتر کتاب‌‌ها").ToArray();
+            Assert.IsFalse(issues.Any(x => x.RuleId == "ZWNJ-MISSING-PLURAL-HA" && x.OriginalText == "شهرها"));
+            Assert.IsTrue(issues.Any(x => x.RuleId == "ZWNJ-DUPLICATE"));
+            Assert.IsFalse(issues.Any(x => x.RuleId == "ZWNJ-EXTRA"));
+        }
+
+        [TestMethod]
+        public void HalfSpaceAnalyzerReportsSpacesAroundZwnj()
+        {
+            var issue = new HalfSpaceAnalyzer().Analyze("کتاب ‌ها")
+                .Single(x => x.RuleId == "SPACE-AROUND-ZWNJ");
+            Assert.AreEqual(" ‌", issue.OriginalText);
+            Assert.AreEqual("\\u200C", issue.Suggestions[0].Replacement);
+        }
+
         [TestMethod]
         public void ArabicYehIsReportedWithoutChangingSource()
         {
