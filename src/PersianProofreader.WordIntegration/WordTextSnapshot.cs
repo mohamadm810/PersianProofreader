@@ -1,0 +1,43 @@
+using System;
+using PersianProofreader.Core.Analysis;
+
+namespace PersianProofreader.WordIntegration
+{
+    /// <summary>
+    /// Immutable plain-text snapshot captured from a Word range on Word's main thread.
+    /// It deliberately holds no COM objects, so analysis can run on a worker thread.
+    /// </summary>
+    public sealed class WordTextSnapshot
+    {
+        public string Text { get; private set; }
+        public int WordStart { get; private set; }
+        public int WordEnd { get { return checked(WordStart + Text.Length); } }
+
+        public WordTextSnapshot(string text, int wordStart)
+        {
+            if (text == null) throw new ArgumentNullException(nameof(text));
+            if (wordStart < 0) throw new ArgumentOutOfRangeException(nameof(wordStart));
+            Text = text;
+            WordStart = wordStart;
+        }
+
+        public int GetAbsoluteStart(TextIssue issue)
+        {
+            ValidateIssue(issue);
+            return checked(WordStart + issue.StartOffset);
+        }
+
+        public int GetAbsoluteEnd(TextIssue issue)
+        {
+            ValidateIssue(issue);
+            return checked(WordStart + issue.StartOffset + issue.Length);
+        }
+
+        private void ValidateIssue(TextIssue issue)
+        {
+            if (issue == null) throw new ArgumentNullException(nameof(issue));
+            if (!issue.IsValidFor(Text))
+                throw new ArgumentException("The issue does not belong to this Word text snapshot.", nameof(issue));
+        }
+    }
+}
