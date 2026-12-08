@@ -1,6 +1,8 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PersianProofreader.Core.Analysis;
 using PersianProofreader.WordIntegration;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace PersianProofreader.WordIntegration.Tests
 {
@@ -25,6 +27,21 @@ namespace PersianProofreader.WordIntegration.Tests
             Assert.AreEqual(131, snapshot.GetAbsoluteStart(issue));
             Assert.AreEqual(135, snapshot.GetAbsoluteEnd(issue));
             Assert.AreEqual(135, snapshot.WordEnd);
+        }
+
+        [TestMethod]
+        public async Task WordSnapshotAnalysisRunsWithoutWordComObjects()
+        {
+            var engine = new AnalysisEngine(new ITextAnalyzer[0]);
+            var bridge = new WordDocumentBridge(engine);
+            var snapshot = new WordTextSnapshot("متن نمونه", 40);
+
+            AnalysisResult result = await bridge.AnalyzeAsync(snapshot, new AnalysisOptions(),
+                CancellationToken.None);
+
+            Assert.AreEqual("متن نمونه", result.OriginalText);
+            Assert.AreEqual(0, result.Issues.Count);
+            Assert.IsFalse(result.Cancelled);
         }
 
         [TestMethod]
