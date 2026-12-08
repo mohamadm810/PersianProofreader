@@ -30,7 +30,6 @@ namespace PersianProofreader.AddIn
             _word = word ?? throw new ArgumentNullException(nameof(word));
             _bridge = bridge ?? throw new ArgumentNullException(nameof(bridge));
             RightToLeft = RightToLeft.Yes;
-            RightToLeftLayout = true;
             BackColor = Color.White;
             Font = new Font("Tahoma", 9F);
 
