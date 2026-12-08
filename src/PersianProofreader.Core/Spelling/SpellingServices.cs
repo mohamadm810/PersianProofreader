@@ -195,7 +195,8 @@ namespace PersianProofreader.Core.Spelling
             {
                 string local = Path.Combine(RootDirectory, "persian-dictionary.txt");
                 if (File.Exists(local)) return local;
-                string bundled = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data", "persian-dictionary.txt");
+                string assemblyDirectory = Path.GetDirectoryName(typeof(ApplicationPaths).Assembly.Location);
+                string bundled = Path.Combine(assemblyDirectory, "data", "persian-dictionary.txt");
                 return File.Exists(bundled) ? bundled : local;
             }
         }
