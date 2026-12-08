@@ -188,3 +188,17 @@
 - Rules.Tests: 27 passed, 0 failed, 0 skipped.
 - Corpus.Tests: 1 passed, 0 failed, 0 skipped; the test validates all 126 corpus rows.
 - Total automated tests: 103 passed, 0 failed, 0 skipped.
+
+
+## 2026-12-08 — Protected URL boundary handling
+- Tokenizer now preserves balanced parentheses and square brackets inside protected URLs while separating unmatched closing punctuation and sentence-ending punctuation.
+- Added regression coverage for balanced and unmatched URL parentheses and exact source reconstruction.
+
+## Latest verified CI
+- Workflow run 183: https://github.com/mohamadm810/PersianProofreader/actions/runs/48131650599
+- Verified commit: `05036cd731962c8f25b40cca98284bd52e06108f`
+- Release build: successful, 0 warnings, 0 errors.
+- Core.Tests: 76 passed, 0 failed, 0 skipped.
+- Rules.Tests: 27 passed, 0 failed, 0 skipped.
+- Corpus.Tests: 1 passed, 0 failed, 0 skipped; the test validates all 126 corpus rows.
+- Total automated tests: 104 passed, 0 failed, 0 skipped.

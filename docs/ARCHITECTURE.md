@@ -20,7 +20,7 @@
 - `TextIssueFactory`: substring دقیق، context قبل/بعد و شناسه پایدار.
 - `AnalysisEngine`: اعتبارسنجی، فیلتر، deduplication، مرتب‌سازی، cancellation و progress.
 - Normalizer با نگاشت دوطرفه offset و حفظ متن اصلی؛ اعراب ترکیبی بلوک‌های عربی بر اساس Unicode category حذف می‌شوند، اما accent لاتین حفظ می‌شود.
-- Tokenizer روی متن اصلی با حفاظت URL، ایمیل و مسیرها؛ توکن‌ها باید کل متن را با offsetهای پیوسته و substring دقیق پوشش دهند.
+- Tokenizer روی متن اصلی با حفاظت URL، ایمیل و مسیرها؛ پرانتزهای متوازن داخل URL حفظ و نشانه‌های پایانی جدا می‌شوند؛ توکن‌ها باید کل متن را با offsetهای پیوسته و substring دقیق پوشش دهند.
 - Spelling services: DictionaryWordIndex، HunspellWordDictionary، PersonalVocabulary، Damerau-Levenshtein و suggestion service با bucketهای طول واژه برای کاهش جست‌وجو.
 - واژه‌نامه Lilak/Hunspell بیش از ۱۰۰ هزار مدخل دارد. Loader پرچم‌های long، NEEDAFFIX، ONLYINCOMPOUND و NOSUGGEST، شمارنده مدخل‌ها، قواعد پیشوند/پسوند و continuation classها را پردازش می‌کند؛ پرچم‌های مدخل‌های هم‌نام جدا نگهداری می‌شوند و الگوهای شرط affix هنگام بارگذاری اعتبارسنجی و با timeout محدود اجرا می‌شوند. ترکیب‌سازی واژه‌ها و cross-product affixها پشتیبانی نمی‌شوند و گروه cross-product با خطای صریح رد می‌شود.
 - مسیرهای محلی در `ApplicationPaths`.
