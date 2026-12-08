@@ -20,7 +20,7 @@ namespace PersianProofreader.Rules.Tests
         [TestMethod]
         public void ArabicCharacterAnalyzerUsesDistinctRuleIds()
         {
-            const string source = "\\u064A \\u0643 \\u0649 \\u0640 \\u064E \\u200B";
+            const string source = "\u064A \u0643 \u0649 \u0640 \u064E \u200B";
             var issues = new ArabicCharacterAnalyzer().Analyze(source).ToArray();
             CollectionAssert.AreEquivalent(
                 new[] { "CHAR-ARABIC-YEH", "CHAR-ARABIC-KAF", "CHAR-ALEF-MAKSURA",
@@ -46,7 +46,7 @@ namespace PersianProofreader.Rules.Tests
         [TestMethod]
         public void BracketSpacingAndTrailingWhitespaceAreReported()
         {
-            const string source = "( متن )\\nپایان  \\n";
+            const string source = "( متن )\nپایان  \n";
             var issues = new WhitespaceAnalyzer().Analyze(source).ToArray();
             Assert.AreEqual(1, issues.Count(x => x.RuleId == "SPACE-AFTER-OPENING-BRACKET"));
             Assert.AreEqual(1, issues.Count(x => x.RuleId == "SPACE-BEFORE-CLOSING-BRACKET"));
@@ -92,7 +92,7 @@ namespace PersianProofreader.Rules.Tests
             var issue = new HalfSpaceAnalyzer().Analyze("کتاب ‌ها")
                 .Single(x => x.RuleId == "SPACE-AROUND-ZWNJ");
             Assert.AreEqual(" ‌", issue.OriginalText);
-            Assert.AreEqual("\\u200C", issue.Suggestions[0].Replacement);
+            Assert.AreEqual("\u200C", issue.Suggestions[0].Replacement);
         }
 
 
