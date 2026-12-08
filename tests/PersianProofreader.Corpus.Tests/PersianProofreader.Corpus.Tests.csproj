@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net48</TargetFramework><IsPackable>false</IsPackable><IsTestProject>true</IsTestProject></PropertyGroup>
+  <ItemGroup><PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" /><PackageReference Include="MSTest.TestAdapter" Version="3.6.4" /><PackageReference Include="MSTest.TestFramework" Version="3.6.4" /><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="..\..\src\PersianProofreader.Core\PersianProofreader.Core.csproj" /><ProjectReference Include="..\..\src\PersianProofreader.Rules\PersianProofreader.Rules.csproj" /></ItemGroup>
+</Project>
