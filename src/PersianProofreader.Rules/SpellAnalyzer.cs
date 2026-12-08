@@ -62,12 +62,12 @@ namespace PersianProofreader.Rules
         private bool IsKnownAffixedWord(string word)
         {
             string zwnj = "\u200C";
-            string[] prefixes = { "نمی" + zwnj, "می" + zwnj };
+            string[] prefixes = { "نمی" + zwnj, "می" + zwnj, "بی" + zwnj, "هم" + zwnj };
             foreach (string prefix in prefixes)
                 if (word.StartsWith(prefix, StringComparison.Ordinal) && _dictionary.Contains(word.Substring(prefix.Length)))
                     return true;
 
-            string[] suffixes = { zwnj + "ترین", zwnj + "تر", zwnj + "های", zwnj + "ها" };
+            string[] suffixes = { zwnj + "هایی", zwnj + "ترین", zwnj + "های", zwnj + "تر", zwnj + "ها", zwnj + "ام", zwnj + "ات", zwnj + "اش", zwnj + "مان", zwnj + "تان", zwnj + "شان", zwnj + "ای" };
             foreach (string suffix in suffixes)
                 if (word.EndsWith(suffix, StringComparison.Ordinal) && _dictionary.Contains(word.Substring(0, word.Length - suffix.Length)))
                     return true;
