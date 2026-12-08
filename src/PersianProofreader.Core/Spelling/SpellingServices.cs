@@ -37,7 +37,7 @@ namespace PersianProofreader.Core.Spelling
         }
 
         public int Count { get { return _words.Count; } }
-        public IEnumerable<string> Words { get { return _words; } }
+        public IEnumerable<string> Words { get { return _words.ToArray(); } }
 
         public bool Contains(string word)
         {
