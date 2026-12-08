@@ -200,6 +200,10 @@ namespace PersianProofreader.Core.Tests
                 new AnalysisOptions { DisabledRuleIds = { "TEST" } }, CancellationToken.None);
             Assert.AreEqual(0, disabled.Issues.Count);
 
+            var categoryDisabled = engine.Analyze("abc",
+                new AnalysisOptions { DisabledCategories = { IssueCategory.Spelling } }, CancellationToken.None);
+            Assert.AreEqual(0, categoryDisabled.Issues.Count);
+
             var lowConfidence = engine.Analyze("abc",
                 new AnalysisOptions { MinimumConfidence = IssueConfidence.CertainError }, CancellationToken.None);
             Assert.AreEqual(0, lowConfidence.Issues.Count);
