@@ -1,23 +1,46 @@
 # Build and Change Log
 
-## 2026-12-08 — Initial repository bootstrap
-- Created a clean headless solution targeting .NET Framework 4.8.
-- Added Core and Rules projects with reference-assemblies package for CI compilation.
-- Added three MSTest projects and an initial smoke-test corpus.
-- Added Windows Server 2022 GitHub Actions workflow for restore, Release build, tests, and TRX artifact upload.
-- No build or test result is claimed yet; the workflow must run on GitHub Actions.
+## 2026-12-08 — Headless foundation
+- Created the .NET Framework 4.8 Core and Rules projects, three MSTest projects, the headless solution, and a Windows Server 2022 GitHub Actions workflow.
+- Added reference assemblies so the net48 projects can be restored and built by the .NET 8 SDK on CI.
+- Kept WordAddIn and Installer outside the current solution and build scope.
 
-## 2026-12-08 — Integrity validation and CI test isolation
-- Files: src/PersianProofreader.Core/Analysis/TextIssue.cs; src/PersianProofreader.Core/Analysis/AnalysisEngine.cs; .github/workflows/build.yml
-- Problem: invalid analyzer offsets were silently discarded, zero-length insertion issues were rejected, and all test projects wrote to the same TRX filename (later projects overwrote earlier results).
-- Fix: expanded issue metadata and confidence/category enums; allowed valid zero-length insertion ranges; changed the engine to fail fast on null/invalid analyzer output; assigned unique TRX files and explicit test steps per project.
-- Reason: invalid offsets must fail tests rather than disappear, and CI evidence must preserve every project's results.
-- Commit: recorded by the GitHub contents API in the next commits.
+## 2026-12-08 — Core contracts and analysis engine
+- Added `ITextAnalyzer.AnalyzerId`, `Category`, and `Analyze(TextAnalysisContext, CancellationToken)`; `TextAnalyzerBase` supplies the compatibility string entry point.
+- Added `AnalysisOptions` with disabled RuleIds/Categories, confidence threshold, suggestion limit (default 5), issue limit, context length, and error policy.
+- Added progress and result contracts, including elapsed milliseconds.
+- Added `TextIssueFactory` with exact source substring, surrounding context, and deterministic SHA-256-based issue IDs.
+- The engine validates every issue against the original source, applies options, deduplicates by stable source-range identity, sorts results, and supports cancellation/progress.
+- Hardened normalized/original offset maps with range and monotonicity validation and defensive copies.
 
-## 2026-12-08 — Compile-failure correction round
-- Files: src/PersianProofreader.Rules/ArabicCharacterAnalyzer.cs; src/PersianProofreader.Rules/WhitespaceAnalyzer.cs; tests/PersianProofreader.Rules.Tests/AnalyzerTests.cs; src/PersianProofreader.Core/Text/PersianCharacterUtility.cs
-- Problem: changing Suggestions from string[] to CorrectionSuggestion[] exposed two stale string assignments/assertions; the first tokenizer foundation build also referenced a non-existent UnicodeCategory.Letter enum member.
-- Fix: converted both Analyzer suggestions to structured CorrectionSuggestion objects, asserted the Replacement property, and limited Latin letter detection to ASCII A-Z/a-z.
-- Reason: keep the public suggestion model strongly typed and compile against the actual .NET Framework 4.8 API.
-- Fix commits: e8544a779885a511173cb1bef066ea948ae9aeeb; 475ae1e335c102747a28747129e3dfe20dea830a; e94029875d8125d74c22bfc93269a41a9e659984; 6ad4b31b7eb324c90e990a180aa367a5365bff2c.
-- Verification: the first CI runs for these intermediate commits failed as expected; the run for 6ad4b31 is pending and must be inspected before declaring green.
+## 2026-12-08 — Offline spelling foundation
+- Added dictionary indexing, comment/blank-line filtering, personal vocabulary load/save, unrestricted Damerau-Levenshtein distance, and ranked spelling suggestions.
+- Dictionary lookup prefers a local user override and falls back to the bundled dictionary beside the Core assembly.
+- Empty dictionaries deliberately disable spelling findings; personal vocabulary and common ZWNJ affixes are protected.
+
+## 2026-12-08 — Nine analyzer implementations
+- Character: Arabic Yeh/Kaf, Alef Maksura, Tatweel, diacritics, and invisible controls.
+- Whitespace: repeated spaces, spacing before/after punctuation, bracket spacing, and trailing-line whitespace; protects indentation, URLs, email, technical tokens, and decimal numbers.
+- Half-space: missing ZWNJ for verb prefixes, plural and comparative suffixes, extra/duplicate ZWNJ, and spaces around ZWNJ.
+- Punctuation: Persian punctuation forms, duplicate/invalid sequences, balanced brackets/quotes; protects URLs, email, and decimal separators.
+- Repeated words, number style, dictionary-backed spelling, common writing patterns, and sentence-structure diagnostics.
+- Added a factory that composes the nine analyzers in the required order.
+
+## 2026-12-08 — Corpus and regression coverage
+- Added a 126-row Persian TSV corpus: 120+ positive/negative samples covering 38 expected rule IDs plus clean examples.
+- Expanded unit tests for normalization maps, tokenization, dictionary behavior, spelling safeguards, analyzer rules, issue validity, stable IDs, filtering, suggestion limits, deduplication, cancellation, and progress.
+- A CI build exposed test doubles that hid rather than overrode the new analyzer base method; corrected the test doubles before the verified run.
+
+## Verified CI result
+- Workflow run: https://github.com/mohamadm810/PersianProofreader/actions/runs/48109067103
+- Run number: 106
+- Verified commit: `68d9157fa9345a4d9e96b324b5118e9590491df7`
+- Release build: successful.
+- Core.Tests: 29 passed, 0 failed.
+- Rules.Tests: 23 passed, 0 failed.
+- Corpus.Tests: 1 passed, 0 failed; that test validates all 126 corpus rows.
+- Total automated tests: 53 passed, 0 failed, 0 skipped.
+- No C# compiler warnings/errors were reported. GitHub Actions emitted a Node.js 20 deprecation warning for runner actions; it is unrelated to the product build.
+
+## Explicitly not started
+- WordAddIn/VSTO integration, Word UI, installer, and in-Word end-to-end testing remain out of scope until the user explicitly starts the Word add-in phase.
