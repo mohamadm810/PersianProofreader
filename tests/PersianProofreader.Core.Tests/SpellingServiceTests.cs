@@ -150,7 +150,7 @@ namespace PersianProofreader.Core.Tests
                 System.IO.File.WriteAllLines(affixPath, new[]
                 {
                     "SET UTF-8", "FLAG long", "NEEDAFFIX AA", "ONLYINCOMPOUND OO",
-                    "SFX sd N 1", "SFX sd 0 ها/[ ."
+                    "SFX sd N 1", "SFX sd 0 ها ["
                 });
                 System.IO.File.WriteAllLines(dictionaryPath, new[] { "1", "کتاب/sd" });
                 Assert.ThrowsException<System.IO.InvalidDataException>(() =>
