@@ -1,0 +1,89 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using PersianProofreader.Core.Analysis;
+using PersianProofreader.Core.Spelling;
+using PersianProofreader.Core.Text;
+
+namespace PersianProofreader.Rules
+{
+    public sealed class SpellAnalyzer : ITextAnalyzer
+    {
+        private readonly IWordDictionary _dictionary;
+        private readonly IPersonalVocabulary _personalVocabulary;
+        private readonly ISpellingSuggestionService _suggestions;
+        private readonly IPersianTokenizer _tokenizer;
+
+        public SpellAnalyzer(IWordDictionary dictionary, IPersonalVocabulary personalVocabulary,
+            ISpellingSuggestionService suggestions, IPersianTokenizer tokenizer = null)
+        {
+            _dictionary = dictionary ?? throw new ArgumentNullException(nameof(dictionary));
+            _personalVocabulary = personalVocabulary;
+            _suggestions = suggestions ?? throw new ArgumentNullException(nameof(suggestions));
+            _tokenizer = tokenizer ?? new DefaultPersianTokenizer();
+        }
+
+        public string RuleId { get { return "SPELL-UNKNOWN-WORD"; } }
+
+        public IEnumerable<TextIssue> Analyze(string text)
+        {
+            if (text == null) throw new ArgumentNullException(nameof(text));
+            if (_dictionary.Count == 0) yield break;
+
+            var tokens = _tokenizer.Tokenize(text)
+                .Where(x => x.Type == PersianTokenType.Word && ContainsPersianLetter(x.Value))
+                .ToArray();
+            var counts = tokens.GroupBy(x => Normalize(x.Value), StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+
+            foreach (PersianToken token in tokens)
+            {
+                string word = Normalize(token.Value);
+                if (word.Length < 2 || _dictionary.Contains(word)) continue;
+                if (_personalVocabulary != null && _personalVocabulary.Contains(word)) continue;
+                if (counts[word] >= 3 || IsKnownAffixedWord(word)) continue;
+
+                IReadOnlyList<string> suggestions = _suggestions.Suggest(word, 5);
+                yield return new TextIssue
+                {
+                    Id = RuleId, RuleId = RuleId, Category = IssueCategory.Spelling,
+                    Severity = IssueSeverity.Warning, Confidence = IssueConfidence.ProbableError,
+                    StartOffset = token.StartOffset, Length = token.Length, OriginalText = token.Value,
+                    Message = "واژه در واژه‌نامه یافت نشد", Explanation = "این واژه در واژه‌نامه عمومی یا واژه‌نامه شخصی ثبت نشده است.",
+                    Suggestions = suggestions.Select((x, i) => new CorrectionSuggestion
+                    {
+                        Replacement = x, Description = "پیشنهاد املایی", Score = 1.0 / (i + 1)
+                    }).ToArray(),
+                    CanAutoReplace = false
+                };
+            }
+        }
+
+        private bool IsKnownAffixedWord(string word)
+        {
+            string zwnj = "\u200C";
+            string[] prefixes = { "نمی" + zwnj, "می" + zwnj };
+            foreach (string prefix in prefixes)
+                if (word.StartsWith(prefix, StringComparison.Ordinal) && _dictionary.Contains(word.Substring(prefix.Length)))
+                    return true;
+
+            string[] suffixes = { zwnj + "ترین", zwnj + "تر", zwnj + "های", zwnj + "ها" };
+            foreach (string suffix in suffixes)
+                if (word.EndsWith(suffix, StringComparison.Ordinal) && _dictionary.Contains(word.Substring(0, word.Length - suffix.Length)))
+                    return true;
+            return false;
+        }
+
+        private static string Normalize(string value)
+        {
+            return new DefaultPersianTextNormalizer().Normalize(value).Value;
+        }
+
+        private static bool ContainsPersianLetter(string value)
+        {
+            for (int i = 0; i < value.Length; i++)
+                if (PersianCharacterUtility.IsPersianLetter(value[i])) return true;
+            return false;
+        }
+    }
+}
