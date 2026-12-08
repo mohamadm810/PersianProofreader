@@ -25,6 +25,7 @@ namespace PersianProofreader.Core.Spelling
 
     public sealed class DictionaryWordIndex : IWordDictionary
     {
+        private static readonly IPersianTextNormalizer Normalizer = new DefaultPersianTextNormalizer();
         private readonly HashSet<string> _words;
 
         public DictionaryWordIndex(IEnumerable<string> words)
@@ -103,12 +104,13 @@ namespace PersianProofreader.Core.Spelling
 
         private static string NormalizeWord(string word)
         {
-            return new DefaultPersianTextNormalizer().Normalize(word.Trim()).Value;
+            return Normalizer.Normalize(word.Trim()).Value;
         }
     }
 
     public sealed class PersonalVocabulary : IPersonalVocabulary
     {
+        private static readonly IPersianTextNormalizer Normalizer = new DefaultPersianTextNormalizer();
         private readonly HashSet<string> _words;
 
         public PersonalVocabulary(IEnumerable<string> words = null)
@@ -116,7 +118,7 @@ namespace PersianProofreader.Core.Spelling
             _words = new HashSet<string>(StringComparer.Ordinal);
             if (words == null) return;
             foreach (string word in words)
-                if (!string.IsNullOrWhiteSpace(word)) _words.Add(new DefaultPersianTextNormalizer().Normalize(word.Trim()).Value);
+                if (!string.IsNullOrWhiteSpace(word)) _words.Add(Normalizer.Normalize(word.Trim()).Value);
         }
 
         public static PersonalVocabulary Load(string path)

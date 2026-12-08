@@ -260,6 +260,9 @@ namespace PersianProofreader.Rules.Tests
             Assert.IsTrue(dictionary.Contains("کتاب"));
             Assert.IsTrue(dictionary.Contains("خانه"));
             Assert.IsTrue(dictionary.Contains("دانشگاه"));
+            var suggestions = new PersianProofreader.Core.Spelling.DictionarySpellingSuggestionService(dictionary)
+                .Suggest("کتبا", 5);
+            Assert.IsTrue(suggestions.Contains("کتاب"));
         }
 
         [TestMethod]

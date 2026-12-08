@@ -101,6 +101,26 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void PersonalVocabularySaveLoadRoundTripsNormalizedWords()
+        {
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+                "personal-vocabulary-" + System.Guid.NewGuid().ToString("N") + ".txt");
+            try
+            {
+                var vocabulary = new PersonalVocabulary();
+                Assert.IsTrue(vocabulary.Add("علي"));
+                vocabulary.Save(path);
+                var loaded = PersonalVocabulary.Load(path);
+                Assert.IsTrue(loaded.Contains("علی"));
+                Assert.AreEqual(1, loaded.GetWords().Count);
+            }
+            finally
+            {
+                if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+            }
+        }
+
+        [TestMethod]
         public void PersonalVocabularySupportsAddAndRemove()
         {
             var vocabulary = new PersonalVocabulary();

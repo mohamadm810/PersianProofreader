@@ -9,6 +9,7 @@ namespace PersianProofreader.Rules
 {
     public sealed class SpellAnalyzer : TextAnalyzerBase
     {
+        private static readonly IPersianTextNormalizer Normalizer = new DefaultPersianTextNormalizer();
         private readonly IWordDictionary _dictionary;
         private readonly IPersonalVocabulary _personalVocabulary;
         private readonly ISpellingSuggestionService _suggestions;
@@ -92,7 +93,7 @@ namespace PersianProofreader.Rules
 
         private static string Normalize(string value)
         {
-            return new DefaultPersianTextNormalizer().Normalize(value).Value;
+            return Normalizer.Normalize(value).Value;
         }
 
         private static bool ContainsPersianLetter(string value)
