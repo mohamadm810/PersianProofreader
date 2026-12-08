@@ -21,6 +21,20 @@ namespace PersianProofreader.Core.Tests
             }
         }
 
+        private sealed class InvalidClassificationAnalyzer : TextAnalyzerBase
+        {
+            public override string AnalyzerId { get { return "TEST-INVALID-CLASSIFICATION"; } }
+            public override IssueCategory Category { get { return IssueCategory.Spelling; } }
+            public override IEnumerable<TextIssue> Analyze(string text)
+            {
+                yield return new TextIssue
+                {
+                    RuleId = RuleId, Category = (IssueCategory)999,
+                    StartOffset = 0, Length = 1, OriginalText = text.Substring(0, 1)
+                };
+            }
+        }
+
         private sealed class InvalidAnalyzer : TextAnalyzerBase
         {
             public override string AnalyzerId { get { return "TEST-INVALID"; } }
@@ -219,6 +233,13 @@ namespace PersianProofreader.Core.Tests
         public void InvalidAnalyzerRangeFailsFast()
         {
             var engine = new AnalysisEngine(new[] { new InvalidAnalyzer() });
+            Assert.ThrowsException<InvalidOperationException>(() => engine.Analyze("abc"));
+        }
+
+        [TestMethod]
+        public void InvalidIssueClassificationFailsFast()
+        {
+            var engine = new AnalysisEngine(new[] { new InvalidClassificationAnalyzer() });
             Assert.ThrowsException<InvalidOperationException>(() => engine.Analyze("abc"));
         }
 

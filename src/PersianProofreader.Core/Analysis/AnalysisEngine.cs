@@ -112,6 +112,10 @@ namespace PersianProofreader.Core.Analysis
                             throw new InvalidOperationException("Analyzer '" + analyzer.AnalyzerId + "' returned an issue with an invalid source range or OriginalText.");
                         if (string.IsNullOrWhiteSpace(issue.RuleId))
                             throw new InvalidOperationException("Analyzer '" + analyzer.AnalyzerId + "' returned an issue without a RuleId.");
+                        if (!Enum.IsDefined(typeof(IssueCategory), issue.Category) ||
+                            !Enum.IsDefined(typeof(IssueSeverity), issue.Severity) ||
+                            !Enum.IsDefined(typeof(IssueConfidence), issue.Confidence))
+                            throw new InvalidOperationException("Analyzer '" + analyzer.AnalyzerId + "' returned an issue with invalid classification metadata.");
                         if (!options.IsRuleEnabled(issue.RuleId) || !options.IsCategoryEnabled(issue.Category)) continue;
                         if (issue.Confidence < options.MinimumConfidence) continue;
                         if (!options.IncludeInformational && issue.Severity == IssueSeverity.Information) continue;
