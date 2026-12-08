@@ -31,3 +31,27 @@
 
 ## تفسیر نتیجه
 این نتیجه فقط هسته Headless و قواعد را روی Windows Server 2022 و هدف net48 تأیید می‌کند. هنوز آزمون داخل Microsoft Word، افزونه VSTO، رابط کاربری، نصب‌کننده و سازگاری عملی با Word 2021 اجرا نشده‌اند.
+
+
+## آزمون‌های افزوده‌شده در سخت‌سازی اخیر
+- بررسی لغو تحلیل از callbackهای `Analyzing`، `AnalyzerSkipped` و `AnalyzerCompleted`.
+- جلوگیری از شروع Analyzer پس از لغو در callback پیش از اجرا.
+- رد کردن Category ناسازگار با Analyzer و payload نامعتبر Suggestion.
+- بازسازی ContextBefore/ContextAfter از متن اصلی و بازه معتبر Issue.
+- آزمون بارگذاری Hunspell، حذف پرچم‌ها، رد ورودی‌های نیازمند affix/محدود به ترکیب و اعتبارسنجی شمارنده سربرگ.
+- آزمون واژه‌نامه واقعی بسته‌بندی‌شده با بیش از ۹۰ هزار مدخل و آزمون پیشنهادهای املایی محدود و قطعی.
+- آزمون حفاظت از پسوندهای رایج فارسی دارای نیم‌فاصله.
+
+## آخرین CI تأییدشده
+- Workflow: [GitHub Actions — run 137](https://github.com/mohamadm810/PersianProofreader/actions/runs/48116824354)
+- Commit: `c04cd314a6d66ac0e180286fa875f0a176ae1f10`
+- Build Release: موفق، ۰ هشدار و ۰ خطا
+
+| پروژه | کل | موفق | شکست | پرش |
+|---|---:|---:|---:|---:|
+| Core.Tests | 53 | 53 | 0 | 0 |
+| Rules.Tests | 25 | 25 | 0 | 0 |
+| Corpus.Tests | 1 | 1 | 0 | 0 |
+| **مجموع** | **79** | **79** | **0** | **0** |
+
+Corpus شامل ۱۲۶ نمونه است و یک TestMethod همه ردیف‌ها را اعتبارسنجی می‌کند. این CI فقط Headless Core و Rules را روی Windows Server 2022 و هدف net48 تأیید می‌کند؛ آزمون Word/VSTO هنوز اجرا نشده است.

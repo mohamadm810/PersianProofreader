@@ -5,5 +5,8 @@
   <ItemGroup>
     <None Include="..\..\data\upstream\fa_IR\fa-IR.dic" Link="data\fa-IR.dic" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\fa_IR\fa-IR.aff" Link="data\fa-IR.aff" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\upstream\fa_IR\LICENSE" Link="data\fa_IR\LICENSE" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\upstream\fa_IR\APACHE-2.0.txt" Link="data\fa_IR\APACHE-2.0.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\upstream\fa_IR\README_fa_IR.txt" Link="data\fa_IR\README_fa_IR.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

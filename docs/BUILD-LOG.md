@@ -50,3 +50,25 @@
 
 ## Explicitly not started
 - WordAddIn/VSTO integration, Word UI, installer, and in-Word end-to-end testing remain out of scope until the user explicitly starts the Word add-in phase.
+
+
+## 2026-12-08 — Analysis engine contract hardening
+- Cancellation requested by progress callbacks is now checked immediately after skipped/analyzing/completed notifications; an analyzer is not started after an `Analyzing` callback cancels the operation.
+- Cancellation raised by the final analyzer progress callback is reflected in `AnalysisResult.IsCancelled`.
+- Engine validates issue classification, requires each issue category to match its analyzer's declared category, validates correction suggestions, and rebuilds context snippets from the authoritative source range.
+
+## 2026-12-08 — Spelling performance and dictionary expansion
+- Suggestion lookup now snapshots dictionary words into length buckets and considers only candidates within the mathematically necessary edit-distance length bound.
+- Suggestion generation is capped for tokens longer than 64 UTF-16 code units to avoid pathological matrix allocation.
+- Bundled the Persian Lilak Hunspell dictionary from LibreOffice/dictionaries, pinned to upstream commit `79195b017e6d70151337856c59e7d13d311d6630`.
+- Added strict Hunspell entry-count validation, flag stripping, and handling for `NEEDAFFIX` / `ONLYINCOMPOUND` entries. The current engine indexes standalone roots; it does not yet execute the complete Hunspell affix grammar.
+- Added common Persian inflection suffix recognition in SpellAnalyzer and retained the source `.aff`, `.dic`, attribution, and Apache 2.0 license materials.
+
+## Latest verified CI
+- Workflow run: https://github.com/mohamadm810/PersianProofreader/actions/runs/48116824354
+- Verified commit: `c04cd314a6d66ac0e180286fa875f0a176ae1f10`
+- Release build: successful, 0 warnings, 0 errors.
+- Core.Tests: 53 passed, 0 failed, 0 skipped.
+- Rules.Tests: 25 passed, 0 failed, 0 skipped.
+- Corpus.Tests: 1 passed, 0 failed, 0 skipped; that test validates all 126 corpus rows.
+- Total automated tests: 79 passed, 0 failed, 0 skipped.
