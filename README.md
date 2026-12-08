@@ -1,22 +1,30 @@
 # Persian Proofreader
 
-افزونه آفلاین ویراستاری فارسی برای Microsoft Word 2021 (64-bit)، با هسته مستقل و بدون تغییر خودکار متن سند.
+هسته آفلاین ویراستاری فارسی برای افزونه آینده Microsoft Word 2021 نسخه ۶۴ بیتی. هسته فقط ایراد و پیشنهاد تولید می‌کند و متن سند را خودکار تغییر نمی‌دهد.
 
 ## وضعیت فعلی
-این مخزن از صفر راه‌اندازی شده است. در این مرحله فقط هسته مستقل و قواعد اولیه ساخته می‌شوند؛ اتصال VSTO و آزمون داخل Word هنوز انجام نشده‌اند.
+- هسته Headless مبتنی بر .NET Framework 4.8
+- ۹ Analyzer پیاده‌سازی‌شده
+- واژه‌نامه و پیشنهاد املایی کاملاً آفلاین
+- Corpus فارسی ۱۲۶ نمونه‌ای
+- WordAddIn/VSTO و Installer هنوز شروع نشده‌اند.
 
-## ساخت و آزمون هسته
-نیازمند Windows و .NET SDK 8 است:
+## ساخت و آزمون
+روی Windows با .NET SDK 8:
 ```powershell
 dotnet restore PersianProofreader.Headless.sln
 dotnet build PersianProofreader.Headless.sln -c Release --no-restore
 dotnet test PersianProofreader.Headless.sln -c Release --no-build
 ```
 
-هدف نهایی: Windows 10، Word 2021 نسخه ۶۴ بیتی، .NET Framework 4.8، VSTO، اجرای کاملاً آفلاین.
+## آخرین CI تأییدشده
+[GitHub Actions run 106](https://github.com/mohamadm810/PersianProofreader/actions/runs/48109067103)
 
-## وضعیت اعتبارسنجی
-وضعیت سبز فقط وقتی معتبر است که اجرای GitHub Actions روی آخرین commit با Build و هر سه مرحله آزمون Core، Rules و Corpus موفق شده باشد. سبز بودن اجرای اولیه به معنی تکمیل مشخصات محصول نیست.
+- Build Release: موفق
+- Core.Tests: 29 موفق
+- Rules.Tests: 23 موفق
+- Corpus.Tests: 126 نمونه در یک آزمون جامع، موفق
+- مجموع: 53 تست خودکار موفق، بدون شکست
 
-## محدوده فعلی
-WordAddIn و Installer عمداً در فاز Headless وارد Build نشده‌اند و تا دستور صریح کاربر برای شروع فاز افزونه Word ساخته نخواهند شد.
+## هدف نهایی
+Windows 10، Microsoft Word 2021 نسخه ۶۴ بیتی، VSTO، .NET Framework 4.8 و اجرای کاملاً آفلاین. فاز WordAddIn و Installer فقط پس از دستور صریح کاربر آغاز می‌شود.
