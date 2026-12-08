@@ -65,6 +65,27 @@ namespace PersianProofreader.Core.Text
                     var type = persian && latin ? PersianTokenType.Mixed : latin ? PersianTokenType.Latin : PersianTokenType.Word;
                     tokens.Add(Make(type, originalText, start, i)); continue;
                 }
+                if (char.IsHighSurrogate(c) && i + 1 < originalText.Length && char.IsLowSurrogate(originalText[i + 1]))
+                {
+                    i += 2;
+                    while (i < originalText.Length)
+                    {
+                        if (IsVariationSelector(originalText[i]) || IsEmojiModifier(originalText[i]))
+                        {
+                            i++;
+                            continue;
+                        }
+                        if (originalText[i] == '\\u200D' && i + 2 < originalText.Length &&
+                            char.IsHighSurrogate(originalText[i + 1]) && char.IsLowSurrogate(originalText[i + 2]))
+                        {
+                            i += 3;
+                            continue;
+                        }
+                        break;
+                    }
+                    tokens.Add(Make(PersianTokenType.Symbol, originalText, start, i));
+                    continue;
+                }
                 i++;
                 var category = char.GetUnicodeCategory(c);
                 var tokenType = char.IsPunctuation(c) || category == System.Globalization.UnicodeCategory.OtherPunctuation
