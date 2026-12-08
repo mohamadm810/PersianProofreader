@@ -33,6 +33,38 @@ namespace PersianProofreader.Core.Tests
             Assert.AreEqual(source.Length, range.Length);
         }
 
+
+        [TestMethod]
+        public void OffsetMapsHandleDeletedCharactersAtEveryBoundary()
+        {
+            const string source = "\u064Eس\u064E\u0640ل\u064Eام\u0640";
+            var result = new DefaultPersianTextNormalizer().Normalize(source);
+            Assert.AreEqual("سلام", result.Value);
+            Assert.AreEqual(1, result.MapToNormalized(0));
+            Assert.AreEqual(1, result.MapToNormalized(2));
+            Assert.AreEqual(source.Length, result.MapToOriginal(result.Value.Length - 1, 1).Start +
+                result.MapToOriginal(result.Value.Length - 1, 1).Length);
+            var whole = result.MapToOriginal(0, result.Value.Length);
+            Assert.AreEqual(0, whole.Start);
+            Assert.AreEqual(source.Length, whole.Length);
+        }
+
+        [TestMethod]
+        public void OffsetMapsSupportEmptyAndAllDeletedInputs()
+        {
+            var normalizer = new DefaultPersianTextNormalizer();
+            var empty = normalizer.Normalize(string.Empty);
+            Assert.AreEqual(string.Empty, empty.Value);
+            Assert.AreEqual(0, empty.MapToNormalized(0));
+            Assert.AreEqual(0, empty.MapToOriginal(0, 0).Start);
+
+            const string deleted = "\u064E\u0640\u0650";
+            var allDeleted = normalizer.Normalize(deleted);
+            Assert.AreEqual(string.Empty, allDeleted.Value);
+            Assert.AreEqual(deleted.Length, allDeleted.MapToNormalized(deleted.Length));
+            Assert.AreEqual(deleted.Length, allDeleted.MapToOriginal(0, 0).Start);
+        }
+
         [TestMethod]
         public void MultipleSpacesAreNotCollapsed()
         {
