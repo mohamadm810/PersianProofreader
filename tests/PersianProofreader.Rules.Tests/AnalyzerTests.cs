@@ -1,4 +1,8 @@
 using System.Linq;
+using System.Collections.Generic;
+using System.Threading;
+using PersianProofreader.Core.Analysis;
+using PersianProofreader.Core.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PersianProofreader.Rules;
 
@@ -7,6 +11,14 @@ namespace PersianProofreader.Rules.Tests
     [TestClass]
     public class AnalyzerTests
     {
+        private sealed class ThrowingTokenizer : IPersianTokenizer
+        {
+            public IReadOnlyList<PersianToken> Tokenize(string originalText)
+            {
+                throw new System.InvalidOperationException("The context-based analyzer must reuse supplied tokens.");
+            }
+        }
+
         [TestMethod]
         public void RepeatedSpacesAreReportedAtExactOffset()
         {
@@ -164,6 +176,19 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void NumberStyleAnalyzerDoesNotMistakeThousandsGroupsForDecimals()
+        {
+            const string source = "مقدار 1,234,567 و 1,234.56 و 1,5 و 2٫5 و 1٬234";
+            var issues = new NumberStyleAnalyzer().Analyze(source)
+                .Where(x => x.RuleId == "NUM-DECIMAL-SEPARATOR").ToArray();
+            Assert.AreEqual(2, issues.Length);
+            Assert.IsTrue(issues.Any(x => x.OriginalText == "1,234.56" &&
+                x.Suggestions[0].Replacement == "1,234٫56"));
+            Assert.IsTrue(issues.Any(x => x.OriginalText == "1,5" &&
+                x.Suggestions[0].Replacement == "1٫5"));
+        }
+
+        [TestMethod]
         public void NumberStyleAnalyzerSeparatesMixedDigitsAndStyleSuggestions()
         {
             var issues = new NumberStyleAnalyzer().Analyze("سال 2026 و عدد ۱۲3 و مقدار 1.5").ToArray();
@@ -216,6 +241,24 @@ namespace PersianProofreader.Rules.Tests
             Assert.AreEqual(PersianProofreader.Core.Analysis.IssueConfidence.Suspicious, issue.Confidence);
         }
 
+
+        [TestMethod]
+        public void SpellAnalyzerReusesContextTokensAndHonorsCancellation()
+        {
+            var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(new[] { "کتاب" });
+            var analyzer = new SpellAnalyzer(dictionary, null,
+                new PersianProofreader.Core.Spelling.DictionarySpellingSuggestionService(dictionary),
+                new ThrowingTokenizer());
+            const string source = "غلطواژه کتاب";
+            var context = new TextAnalysisContext(source,
+                new DefaultPersianTextNormalizer().Normalize(source),
+                new DefaultPersianTokenizer().Tokenize(source), new AnalysisOptions());
+
+            var issues = analyzer.Analyze(context, CancellationToken.None).ToArray();
+            Assert.AreEqual(1, issues.Length);
+            Assert.AreEqual("غلطواژه", issues[0].OriginalText);
+            Assert.AreEqual(0, analyzer.Analyze(context, new CancellationToken(true)).Count());
+        }
 
         [TestMethod]
         public void SpellAnalyzerUsesDictionaryAndPersonalVocabularySafely()

@@ -143,7 +143,7 @@ namespace PersianProofreader.Core.Tests
         [TestMethod]
         public void TokenizerFindsMultipleProtectedRangesWithoutLosingTrailingPunctuation()
         {
-            const string source = "https://a.example/x, test@example.com; C:\\temp\\file.txt https://b.example/y.";
+            const string source = "https://a.example/x, test@example.com; C:\\Program Files\\file.txt https://b.example/y.";
             var tokens = new DefaultPersianTokenizer().Tokenize(source);
             var protectedTokens = tokens.Where(token => token.Type == PersianTokenType.Symbol)
                 .Select(token => token.Value).ToArray();
