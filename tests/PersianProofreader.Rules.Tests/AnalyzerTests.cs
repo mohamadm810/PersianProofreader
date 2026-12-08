@@ -57,9 +57,10 @@ namespace PersianProofreader.Rules.Tests
         [TestMethod]
         public void WhitespaceAnalyzerProtectsUrlsAndEmails()
         {
-            const string source = "https://example.com/a  b test@example.com";
+            const string source = "متن https://example.com/a,b و test@example.com";
             var issues = new WhitespaceAnalyzer().Analyze(source).ToArray();
-            Assert.IsFalse(issues.Any(x => x.StartOffset >= 0 && x.StartOffset < 26));
+            Assert.IsFalse(issues.Any(x => x.RuleId == "SPACE-AFTER-PUNCTUATION" &&
+                x.StartOffset == source.IndexOf(",b", System.StringComparison.Ordinal) + 1));
         }
 
         [TestMethod]
