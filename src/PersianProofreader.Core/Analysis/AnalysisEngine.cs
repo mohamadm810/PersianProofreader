@@ -106,6 +106,10 @@ namespace PersianProofreader.Core.Analysis
                         if (results.Count >= options.MaximumIssues) break;
                     }
                 }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    cancelled = true;
+                }
                 catch (Exception ex)
                 {
                     if (!options.ContinueOnAnalyzerError) throw;
