@@ -155,3 +155,18 @@ Corpus شامل ۱۲۶ نمونه است و یک TestMethod همه ردیف‌ه
 | **مجموع** | **100** | **100** | **0** | **0** |
 
 آزمون جدید، الگوی نامعتبر شرط affix در فایل Hunspell را هنگام بارگذاری رد می‌کند. آزمون Corpus همه ۱۲۶ نمونه را اعتبارسنجی می‌کند. این اجرا فقط Headless Core و Rules را روی Windows و net48 تأیید می‌کند؛ Word/VSTO هنوز اجرا نشده است.
+
+
+## آخرین اجرای تأییدشده — Workflow 181
+- Workflow: [GitHub Actions run 181](https://github.com/mohamadm810/PersianProofreader/actions/runs/48131223463)
+- Commit: `d348d28dd39656f227ff343edc007796274e3dd0`
+- Build Release: موفق، ۰ هشدار و ۰ خطا
+
+| پروژه | کل | موفق | شکست | پرش |
+|---|---:|---:|---:|---:|
+| Core.Tests | 75 | 75 | 0 | 0 |
+| Rules.Tests | 27 | 27 | 0 | 0 |
+| Corpus.Tests | 1 | 1 | 0 | 0 |
+| **مجموع** | **103** | **103** | **0** | **0** |
+
+آزمون‌های جدید، حفظ مستقل پرچم‌های مدخل‌های هم‌نام Hunspell و حذف اعراب ترکیبی بلوک‌های عربی بدون حذف accent لاتین را بررسی می‌کنند. این اجرا فقط Headless Core و Rules را روی Windows و net48 تأیید می‌کند؛ Word/VSTO هنوز اجرا نشده است.

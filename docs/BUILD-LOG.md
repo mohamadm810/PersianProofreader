@@ -173,3 +173,18 @@
 - Rules.Tests: 27 passed, 0 failed, 0 skipped.
 - Corpus.Tests: 1 passed, 0 failed, 0 skipped; the test validates all 126 corpus rows.
 - Total automated tests: 100 passed, 0 failed, 0 skipped.
+
+
+## 2026-12-08 — Unicode diacritics and Hunspell homograph correctness
+- Arabic combining marks throughout the BMP Arabic blocks U+0600–U+08FF are normalized by Unicode category, while Latin combining accents remain intact.
+- Hunspell dictionary entries with the same spelling now retain separate flag sets. An `ONLYINCOMPOUND` homograph can no longer suppress or contaminate affix flags belonging to a separate standalone entry.
+- Added regression coverage for Arabic Extended combining marks, Latin accent preservation and duplicate Hunspell entries with conflicting flags.
+
+## Latest verified CI
+- Workflow run 181: https://github.com/mohamadm810/PersianProofreader/actions/runs/48131223463
+- Verified commit: `d348d28dd39656f227ff343edc007796274e3dd0`
+- Release build: successful, 0 warnings, 0 errors.
+- Core.Tests: 75 passed, 0 failed, 0 skipped.
+- Rules.Tests: 27 passed, 0 failed, 0 skipped.
+- Corpus.Tests: 1 passed, 0 failed, 0 skipped; the test validates all 126 corpus rows.
+- Total automated tests: 103 passed, 0 failed, 0 skipped.
