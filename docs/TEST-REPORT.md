@@ -239,3 +239,20 @@ Tokenizer اکنون پرانتزهای متوازن داخل URL را حفظ م
 | **مجموع** | **109** | **109** | **0** | **0** |
 
 این CI کامپایل پنل WinForms و لایه اتصال Word را تأیید می‌کند. فایل‌های میزبان VSTO و Ribbon به اسمبلی‌های نصب‌شده Office Developer Tools وابسته‌اند و هنوز در محیط واقعی Visual Studio/Word 2021 ساخته و آزمایش نشده‌اند. این موفقیت به‌معنای تأیید نصب یا اجرای افزونه در Word نیست.
+
+
+## آخرین اجرای تأییدشده — Workflow 226
+- Workflow: [GitHub Actions run 226](https://github.com/mohamadm810/PersianProofreader/actions/runs/48150922963)
+- Commit: `c4d5b7a1ba288a27eb0c1324e48ec299e05699c8`
+- Build Release: موفق، ۰ هشدار و ۰ خطا
+- پروژه WinForms UI شامل Task Pane، Controller و Ribbon در Solution کامپایل شد.
+
+| پروژه | کل | موفق | شکست | پرش |
+|---|---:|---:|---:|---:|
+| Core.Tests | 78 | 78 | 0 | 0 |
+| Rules.Tests | 27 | 27 | 0 | 0 |
+| Corpus.Tests | 1 | 1 | 0 | 0 |
+| WordIntegration.Tests | 3 | 3 | 0 | 0 |
+| **مجموع** | **109** | **109** | **0** | **0** |
+
+فایل‌های `ThisAddIn.cs` و `VstoTaskPaneHost.cs` به اسمبلی‌های اختصاصی VSTO وابسته‌اند و در این CI مستقل کامپایل نمی‌شوند. آزمون واقعی Word 2021 x64 و ساخت/امضای نصب‌کننده همچنان الزامی است.
