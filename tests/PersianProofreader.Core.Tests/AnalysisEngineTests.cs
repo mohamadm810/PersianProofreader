@@ -111,6 +111,14 @@ namespace PersianProofreader.Core.Tests
             Assert.IsFalse(issue.IsValidFor("y"));
         }
 
+
+        [TestMethod]
+        public void IssueRequiresExplicitOriginalTextEvenForInsertion()
+        {
+            var issue = new TextIssue { StartOffset = 1, Length = 0, OriginalText = null };
+            Assert.IsFalse(issue.IsValidFor("abc"));
+        }
+
         [TestMethod]
         public void NullTextIsRejected()
         {
