@@ -22,7 +22,7 @@ namespace PersianProofreader.Rules
 
             foreach (Match m in Regex.Matches(text, @" {2,}"))
             {
-                if (IsLineIndentation(text, m.Index) || Overlaps(protectedRanges, m.Index, m.Index + m.Length)) continue;
+                if (IsLineIndentation(text, m.Index) || IsSpecialSpacingRun(text, m.Index, m.Length) || Overlaps(protectedRanges, m.Index, m.Index + m.Length)) continue;
                 yield return Create("SPACE-MULTIPLE", text, m.Index, m.Length, "فاصله‌های متوالی",
                     "بین واژه‌ها معمولاً یک فاصله کافی است.", " ", IssueConfidence.ProbableError);
             }
@@ -93,6 +93,16 @@ namespace PersianProofreader.Rules
                 }},
                 CanAutoReplace = true
             };
+        }
+
+
+        private static bool IsSpecialSpacingRun(string text, int start, int length)
+        {
+            int after = start + length;
+            if (after >= text.Length || text[after] == '\\r' || text[after] == '\\n' ||
+                IsPunctuation(text[after]) || IsClosing(text[after])) return true;
+            if (start > 0 && "([<{«“‘".IndexOf(text[start - 1]) >= 0) return true;
+            return false;
         }
 
         private static bool IsLineIndentation(string text, int index)
