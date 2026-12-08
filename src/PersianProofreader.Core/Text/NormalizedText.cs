@@ -24,10 +24,28 @@ namespace PersianProofreader.Core.Text
         {
             OriginalText = originalText ?? throw new ArgumentNullException(nameof(originalText));
             Value = value ?? throw new ArgumentNullException(nameof(value));
-            _normalizedToOriginal = normalizedToOriginal ?? throw new ArgumentNullException(nameof(normalizedToOriginal));
-            _originalToNormalized = originalToNormalized ?? throw new ArgumentNullException(nameof(originalToNormalized));
+            _normalizedToOriginal = (int[])(normalizedToOriginal ?? throw new ArgumentNullException(nameof(normalizedToOriginal))).Clone();
+            _originalToNormalized = (int[])(originalToNormalized ?? throw new ArgumentNullException(nameof(originalToNormalized))).Clone();
             if (_normalizedToOriginal.Length != Value.Length || _originalToNormalized.Length != OriginalText.Length + 1)
                 throw new ArgumentException("Offset maps do not match text lengths.");
+
+            int previous = -1;
+            for (int i = 0; i < _normalizedToOriginal.Length; i++)
+            {
+                int mapped = _normalizedToOriginal[i];
+                if (mapped < 0 || mapped >= OriginalText.Length || mapped < previous)
+                    throw new ArgumentException("Normalized-to-original offsets must be monotonic and in range.");
+                previous = mapped;
+            }
+
+            previous = -1;
+            for (int i = 0; i < _originalToNormalized.Length; i++)
+            {
+                int mapped = _originalToNormalized[i];
+                if (mapped < 0 || mapped > Value.Length || mapped < previous)
+                    throw new ArgumentException("Original-to-normalized offsets must be monotonic and in range.");
+                previous = mapped;
+            }
         }
 
         public OriginalTextRange MapToOriginal(int normalizedStart, int normalizedLength)
