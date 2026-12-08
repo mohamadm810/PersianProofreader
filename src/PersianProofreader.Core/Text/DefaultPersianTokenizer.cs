@@ -8,7 +8,7 @@ namespace PersianProofreader.Core.Text
     public sealed class DefaultPersianTokenizer : IPersianTokenizer
     {
         private static readonly Regex Protected = new Regex(
-            @"(?:https?://|ftp://|www\.)[^\s]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|[A-Za-z]:\\(?:[^\\/:*?""<>|\r\n]+\\?)*",
+            @"(?:https?://|ftp://|www\.)[^\s]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|[A-Za-z]:\\(?:[^\\/:*?""<>|\s]+\\?)*",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         public IReadOnlyList<PersianToken> Tokenize(string originalText)
