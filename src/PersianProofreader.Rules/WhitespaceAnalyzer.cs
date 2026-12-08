@@ -7,15 +7,16 @@ using PersianProofreader.Core.Text;
 
 namespace PersianProofreader.Rules
 {
-    public sealed class WhitespaceAnalyzer : ITextAnalyzer
+    public sealed class WhitespaceAnalyzer : TextAnalyzerBase
     {
         private static readonly Regex Protected = new Regex(
             @"(?:https?://|ftp://|www\.)[^\s]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|[A-Za-z]:\\[^\s]+|[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+|[A-Za-z0-9_]+[_][A-Za-z0-9_]+",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-        public string RuleId { get { return "SPACE"; } }
+        public override string AnalyzerId { get { return "SPACE"; } }
+        public override IssueCategory Category { get { return IssueCategory.Whitespace; } }
 
-        public IEnumerable<TextIssue> Analyze(string text)
+        public override IEnumerable<TextIssue> Analyze(string text)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
             var protectedRanges = Protected.Matches(text).Cast<Match>()
