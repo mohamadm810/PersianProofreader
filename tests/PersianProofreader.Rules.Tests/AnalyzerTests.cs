@@ -16,6 +16,52 @@ namespace PersianProofreader.Rules.Tests
             Assert.AreEqual(" ", issue.Suggestions[0].Replacement);
         }
 
+
+        [TestMethod]
+        public void ArabicCharacterAnalyzerUsesDistinctRuleIds()
+        {
+            const string source = "\\u064A \\u0643 \\u0649 \\u0640 \\u064E \\u200B";
+            var issues = new ArabicCharacterAnalyzer().Analyze(source).ToArray();
+            CollectionAssert.AreEquivalent(
+                new[] { "CHAR-ARABIC-YEH", "CHAR-ARABIC-KAF", "CHAR-ALEF-MAKSURA",
+                    "CHAR-TATWEEL", "CHAR-DIACRITIC", "CHAR-INVISIBLE" },
+                issues.Select(x => x.RuleId).ToArray());
+            Assert.IsTrue(issues.All(x => x.Category == PersianProofreader.Core.Analysis.IssueCategory.Character));
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
+        }
+
+        [TestMethod]
+        public void MissingSpaceAfterPersianPunctuationIsInsertionIssue()
+        {
+            const string source = "سلام،دنیا";
+            var issue = new WhitespaceAnalyzer().Analyze(source)
+                .Single(x => x.RuleId == "SPACE-AFTER-PUNCTUATION");
+            Assert.AreEqual(5, issue.StartOffset);
+            Assert.AreEqual(0, issue.Length);
+            Assert.AreEqual(string.Empty, issue.OriginalText);
+            Assert.AreEqual(" ", issue.Suggestions[0].Replacement);
+            Assert.IsTrue(issue.IsValidFor(source));
+        }
+
+        [TestMethod]
+        public void BracketSpacingAndTrailingWhitespaceAreReported()
+        {
+            const string source = "( متن )\\nپایان  \\n";
+            var issues = new WhitespaceAnalyzer().Analyze(source).ToArray();
+            Assert.AreEqual(1, issues.Count(x => x.RuleId == "SPACE-AFTER-OPENING-BRACKET"));
+            Assert.AreEqual(1, issues.Count(x => x.RuleId == "SPACE-BEFORE-CLOSING-BRACKET"));
+            Assert.AreEqual(1, issues.Count(x => x.RuleId == "SPACE-TRAILING-LINE"));
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
+        }
+
+        [TestMethod]
+        public void WhitespaceAnalyzerProtectsUrlsAndEmails()
+        {
+            const string source = "https://example.com/a  b test@example.com";
+            var issues = new WhitespaceAnalyzer().Analyze(source).ToArray();
+            Assert.IsFalse(issues.Any(x => x.StartOffset >= 0 && x.StartOffset < 26));
+        }
+
         [TestMethod]
         public void ArabicYehIsReportedWithoutChangingSource()
         {
