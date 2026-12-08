@@ -1,0 +1,77 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+namespace PersianProofreader.Core.Text
+{
+    public sealed class DefaultPersianTokenizer : IPersianTokenizer
+    {
+        private static readonly Regex Protected = new Regex(
+            @"(?:https?://|ftp://|www\.)[^\s]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|[A-Za-z]:\\(?:[^\\/:*?""<>|\r\n]+\\?)*",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        public IReadOnlyList<PersianToken> Tokenize(string originalText)
+        {
+            if (originalText == null) throw new ArgumentNullException(nameof(originalText));
+            var protectedRanges = Protected.Matches(originalText).Cast<Match>().Select(m => Tuple.Create(m.Index, m.Length)).ToList();
+            var tokens = new List<PersianToken>();
+            int i = 0;
+            while (i < originalText.Length)
+            {
+                var range = protectedRanges.FirstOrDefault(r => r.Item1 == i);
+                if (range != null)
+                {
+                    tokens.Add(new PersianToken(PersianTokenType.Symbol, originalText.Substring(i, range.Item2), i, range.Item2));
+                    i += range.Item2; continue;
+                }
+
+                int start = i;
+                char c = originalText[i];
+                if (char.IsWhiteSpace(c) || PersianCharacterUtility.IsSpace(c))
+                {
+                    i++;
+                    while (i < originalText.Length && (char.IsWhiteSpace(originalText[i]) || PersianCharacterUtility.IsSpace(originalText[i]))) i++;
+                    tokens.Add(Make(PersianTokenType.Whitespace, originalText, start, i)); continue;
+                }
+                if (PersianCharacterUtility.IsDigit(c))
+                {
+                    i++;
+                    while (i < originalText.Length && (PersianCharacterUtility.IsDigit(originalText[i]) || IsDecimalSeparator(originalText[i]) && i + 1 < originalText.Length && PersianCharacterUtility.IsDigit(originalText[i + 1]))) i++;
+                    tokens.Add(Make(PersianTokenType.Number, originalText, start, i)); continue;
+                }
+                if (char.IsLetter(c) || c == PersianCharacterUtility.Zwnj)
+                {
+                    bool persian = false, latin = false;
+                    i++;
+                    while (i < originalText.Length)
+                    {
+                        char x = originalText[i];
+                        if (char.IsLetter(x) || x == PersianCharacterUtility.Zwnj || x == '\u0647' || x == '\u0627')
+                        {
+                            persian |= PersianCharacterUtility.IsPersianLetter(x);
+                            latin |= PersianCharacterUtility.IsLatinLetter(x);
+                            i++;
+                        }
+                        else break;
+                    }
+                    var type = persian && latin ? PersianTokenType.Mixed : latin ? PersianTokenType.Latin : PersianTokenType.Word;
+                    tokens.Add(Make(type, originalText, start, i)); continue;
+                }
+                i++;
+                var category = char.GetUnicodeCategory(c);
+                var tokenType = char.IsPunctuation(c) || category == System.Globalization.UnicodeCategory.OtherPunctuation
+                    ? PersianTokenType.Punctuation
+                    : char.IsSymbol(c) ? PersianTokenType.Symbol : PersianTokenType.Other;
+                tokens.Add(Make(tokenType, originalText, start, i));
+            }
+            return tokens.AsReadOnly();
+        }
+
+        private static bool IsDecimalSeparator(char c) { return c == '.' || c == ',' || c == '\u066B' || c == '\u066C'; }
+        private static PersianToken Make(PersianTokenType type, string text, int start, int end)
+        {
+            return new PersianToken(type, text.Substring(start, end - start), start, end - start);
+        }
+    }
+}
