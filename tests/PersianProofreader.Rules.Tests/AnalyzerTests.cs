@@ -13,6 +13,7 @@ namespace PersianProofreader.Rules.Tests
             var issue = new WhitespaceAnalyzer().Analyze("الف  ب").Single();
             Assert.AreEqual(3, issue.StartOffset);
             Assert.AreEqual("  ", issue.OriginalText);
+            Assert.AreEqual(" ", issue.Suggestions[0].Replacement);
         }
 
         [TestMethod]
@@ -22,7 +23,7 @@ namespace PersianProofreader.Rules.Tests
             var issue = new ArabicCharacterAnalyzer().Analyze(source).Single();
             Assert.AreEqual(2, issue.StartOffset);
             Assert.AreEqual(source, "علي");
-            Assert.AreEqual("\u06CC", issue.Suggestions[0]);
+            Assert.AreEqual("\u06CC", issue.Suggestions[0].Replacement);
         }
     }
 }
