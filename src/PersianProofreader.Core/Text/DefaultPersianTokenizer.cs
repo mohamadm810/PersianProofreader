@@ -29,9 +29,7 @@ namespace PersianProofreader.Core.Text
                 if (range != null) protectedIndex++;
                 if (range != null)
                 {
-                    int protectedLength = range.Item2;
-                    while (protectedLength > 0 && IsTrailingSentencePunctuation(originalText[i + protectedLength - 1]))
-                        protectedLength--;
+                    int protectedLength = TrimProtectedTrailingPunctuation(originalText, i, range.Item2);
                     if (protectedLength > 0)
                     {
                         tokens.Add(Make(PersianTokenType.Symbol, originalText, i, i + protectedLength));
@@ -196,10 +194,37 @@ namespace PersianProofreader.Core.Text
             return c == '.' || c == ',' || c == '\u066B' || c == '\u066C';
         }
 
-        private static bool IsTrailingSentencePunctuation(char c)
+        private static int TrimProtectedTrailingPunctuation(string text, int start, int length)
         {
-            return c == '.' || c == ',' || c == '!' || c == '?' || c == '،' ||
-                c == '؛' || c == '؟' || c == ')' || c == ']';
+            int end = start + length;
+            while (end > start)
+            {
+                char last = text[end - 1];
+                if (last == '.' || last == ',' || last == '!' || last == '?' ||
+                    last == '،' || last == '؛' || last == '؟')
+                {
+                    end--;
+                    continue;
+                }
+
+                if (last == ')' || last == ']')
+                {
+                    char opening = last == ')' ? '(' : '[';
+                    int balance = 0;
+                    for (int i = start; i < end; i++)
+                    {
+                        if (text[i] == opening) balance++;
+                        else if (text[i] == last) balance--;
+                    }
+                    if (balance < 0)
+                    {
+                        end--;
+                        continue;
+                    }
+                }
+                break;
+            }
+            return end - start;
         }
 
         private static PersianToken Make(PersianTokenType type, string text, int start, int end)

@@ -148,6 +148,23 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void TokenizerPreservesBalancedUrlParenthesesAndSeparatesUnmatchedClosers()
+        {
+            const string source = "https://example.com/a_(b). https://example.com/a_(b)).";
+            var tokens = new DefaultPersianTokenizer().Tokenize(source);
+            var protectedTokens = tokens.Where(token => token.Type == PersianTokenType.Symbol)
+                .Select(token => token.Value).ToArray();
+            CollectionAssert.AreEqual(new[]
+            {
+                "https://example.com/a_(b)",
+                "https://example.com/a_(b)"
+            }, protectedTokens);
+            Assert.IsTrue(tokens.Any(token => token.Value == ")"));
+            Assert.IsTrue(tokens.Any(token => token.Value == "."));
+            Assert.AreEqual(source, string.Concat(tokens.Select(token => token.Value)));
+        }
+
+        [TestMethod]
         public void TokenizerFindsMultipleProtectedRangesWithoutLosingTrailingPunctuation()
         {
             const string source = "https://a.example/x, test@example.com; C:\\Program Files\\file.txt https://b.example/y.";
