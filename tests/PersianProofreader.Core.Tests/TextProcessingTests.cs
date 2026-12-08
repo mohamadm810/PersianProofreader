@@ -115,6 +115,17 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void TokenizerClassifiesSingleLatinLetterAndEmojiModifierSequence()
+        {
+            const string tonedEmoji = "\\U0001F44D\\U0001F3FD";
+            var tokens = new DefaultPersianTokenizer().Tokenize("A " + tonedEmoji);
+            Assert.AreEqual(PersianTokenType.Latin, tokens[0].Type);
+            Assert.AreEqual(1, tokens[0].Length);
+            Assert.AreEqual(PersianTokenType.Symbol, tokens[2].Type);
+            Assert.AreEqual(tonedEmoji, tokens[2].Value);
+        }
+
+        [TestMethod]
         public void TokenizerPreservesContiguousUtf16Coverage()
         {
             const string source = "الف\r\n\U0001F469\u200D\U0001F467 cafe\u0301 ۱۲.۵";
