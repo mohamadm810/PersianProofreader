@@ -6,7 +6,7 @@ using PersianProofreader.Core.Text;
 
 namespace PersianProofreader.Rules
 {
-    public sealed class CommonWritingAnalyzer : ITextAnalyzer
+    public sealed class CommonWritingAnalyzer : TextAnalyzerBase
     {
         private sealed class PatternRule
         {
@@ -41,9 +41,10 @@ namespace PersianProofreader.Rules
             };
         }
 
-        public string RuleId { get { return "WRITE"; } }
+        public override string AnalyzerId { get { return "WRITE"; } }
+        public override IssueCategory Category { get { return IssueCategory.WritingStyle; } }
 
-        public IEnumerable<TextIssue> Analyze(string text)
+        public override IEnumerable<TextIssue> Analyze(string text)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
             NormalizedText normalized = _normalizer.Normalize(text);
