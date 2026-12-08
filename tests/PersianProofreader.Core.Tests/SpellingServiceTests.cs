@@ -22,6 +22,15 @@ namespace PersianProofreader.Core.Tests
             Assert.AreEqual(2, dictionary.Count);
         }
 
+
+        [TestMethod]
+        public void DictionaryCommentsDoNotMakeAnEmptyDictionaryNonEmpty()
+        {
+            var dictionary = new DictionaryWordIndex(new[] { "# comment", "   ", "" });
+            Assert.AreEqual(0, dictionary.Count);
+            Assert.IsFalse(dictionary.Contains("comment"));
+        }
+
         [TestMethod]
         public void PersonalVocabularySupportsAddAndRemove()
         {
