@@ -275,6 +275,8 @@ namespace PersianProofreader.Rules.Tests
             var misspelling = analyzer.Analyze("این متن کتبب است")
                 .Single(issue => issue.OriginalText == "کتبب");
             Assert.IsTrue(misspelling.Suggestions.Any(item => item.Replacement == "کتاب"));
+            Assert.IsTrue(analyzer.Analyze("کتابترین").Any(issue => issue.OriginalText == "کتابترین"),
+                "Hunspell suffixes must not be accepted unless the dictionary stem carries the matching flag.");
         }
 
         [TestMethod]

@@ -63,6 +63,16 @@ namespace PersianProofreader.Rules
 
         private bool IsKnownAffixedWord(string word)
         {
+            if (_dictionary is HunspellWordDictionary)
+            {
+                string[] unmodeledPrefixes = { "نمی\u200C", "می\u200C", "هم\u200C" };
+                foreach (string prefix in unmodeledPrefixes)
+                    if (word.StartsWith(prefix, StringComparison.Ordinal) &&
+                        _dictionary.Contains(word.Substring(prefix.Length)))
+                        return true;
+                return false;
+            }
+
             string zwnj = "\u200C";
             string[] prefixes = { "نمی" + zwnj, "می" + zwnj, "بی" + zwnj, "هم" + zwnj };
             foreach (string prefix in prefixes)
