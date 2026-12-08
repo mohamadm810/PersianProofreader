@@ -67,6 +67,20 @@ namespace PersianProofreader.Core.Spelling
                 if (!string.IsNullOrWhiteSpace(word)) _words.Add(new DefaultPersianTextNormalizer().Normalize(word.Trim()).Value);
         }
 
+        public static PersonalVocabulary Load(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("A vocabulary path is required.", nameof(path));
+            return new PersonalVocabulary(File.Exists(path) ? File.ReadAllLines(path) : new string[0]);
+        }
+
+        public void Save(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("A vocabulary path is required.", nameof(path));
+            string directory = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!Directory.Exists(directory)) Directory.CreateDirectory(directory);
+            File.WriteAllLines(path, _words.OrderBy(x => x, StringComparer.Ordinal));
+        }
+
         public bool Contains(string word)
         {
             return !string.IsNullOrWhiteSpace(word) &&
