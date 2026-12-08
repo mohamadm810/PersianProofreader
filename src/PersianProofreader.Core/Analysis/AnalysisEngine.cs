@@ -12,7 +12,8 @@ namespace PersianProofreader.Core.Analysis
         {
             if (analyzers == null) throw new ArgumentNullException(nameof(analyzers));
             _analyzers = analyzers.ToList();
-            if (_analyzers.Any(a => a == null)) throw new ArgumentException("Analyzer collection cannot contain null.", nameof(analyzers));
+            if (_analyzers.Any(a => a == null))
+                throw new ArgumentException("Analyzer collection cannot contain null.", nameof(analyzers));
         }
 
         public IReadOnlyList<TextIssue> Analyze(string text)
@@ -22,10 +23,15 @@ namespace PersianProofreader.Core.Analysis
             foreach (var analyzer in _analyzers)
             {
                 var issues = analyzer.Analyze(text);
-                if (issues == null) continue;
+                if (issues == null)
+                    throw new InvalidOperationException("Analyzer '" + analyzer.RuleId + "' returned a null issue collection.");
                 foreach (var issue in issues)
                 {
-                    if (issue != null && issue.IsValidFor(text)) results.Add(issue);
+                    if (issue == null)
+                        throw new InvalidOperationException("Analyzer '" + analyzer.RuleId + "' returned a null issue.");
+                    if (!issue.IsValidFor(text))
+                        throw new InvalidOperationException("Analyzer '" + analyzer.RuleId + "' returned an issue with an invalid source range or OriginalText.");
+                    results.Add(issue);
                 }
             }
 
