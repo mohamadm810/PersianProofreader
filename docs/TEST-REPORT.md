@@ -222,3 +222,20 @@ Tokenizer اکنون پرانتزهای متوازن داخل URL را حفظ م
 - بازه Issue پیش از استفاده مجدد با متن زنده سند تطبیق داده می‌شود تا نتیجه stale به محدوده اشتباه اشاره نکند.
 - دو آزمون مستقل برای نگاشت offsetهای UTF-16 و اجرای تحلیل snapshot اضافه شده‌اند.
 - این پروژه هنوز پوسته VSTO، Ribbon، نصب‌کننده یا آزمون end-to-end در Word نیست؛ نتیجه CI جدید باید پیش از تأیید این لایه بررسی شود.
+
+
+## آخرین اجرای تأییدشده — Workflow 220
+- Workflow: [GitHub Actions run 220](https://github.com/mohamadm810/PersianProofreader/actions/runs/48150289556)
+- Commit: `73cc72aba07078e8d0e9519d5885b1d6e686370e`
+- Build Release: موفق، ۰ هشدار و ۰ خطا
+- پروژه رابط کاربری `PersianProofreader.AddIn.UI` نیز در Solution کامپایل شد.
+
+| پروژه | کل | موفق | شکست | پرش |
+|---|---:|---:|---:|---:|
+| Core.Tests | 78 | 78 | 0 | 0 |
+| Rules.Tests | 27 | 27 | 0 | 0 |
+| Corpus.Tests | 1 | 1 | 0 | 0 |
+| WordIntegration.Tests | 3 | 3 | 0 | 0 |
+| **مجموع** | **109** | **109** | **0** | **0** |
+
+این CI کامپایل پنل WinForms و لایه اتصال Word را تأیید می‌کند. فایل‌های میزبان VSTO و Ribbon به اسمبلی‌های نصب‌شده Office Developer Tools وابسته‌اند و هنوز در محیط واقعی Visual Studio/Word 2021 ساخته و آزمایش نشده‌اند. این موفقیت به‌معنای تأیید نصب یا اجرای افزونه در Word نیست.
