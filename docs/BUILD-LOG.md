@@ -123,3 +123,19 @@
 - Rules.Tests: 25 passed, 0 failed, 0 skipped.
 - Corpus.Tests: 1 passed, 0 failed, 0 skipped; the test validates all 126 corpus rows.
 - Total automated tests: 88 passed, 0 failed, 0 skipped.
+
+
+## 2026-12-08 — Affix capability boundary and exhaustive offset-map checks
+- Hunspell cross-product affix groups are now rejected explicitly; the bundled Lilak affix file uses non-cross-product groups.
+- Added a regression test for unsupported cross-product input.
+- Added 625 short Unicode-sequence combinations to verify NormalizedText forward offsets and every normalized substring's round-trip source range.
+- Updated the architecture description to match the actual supported Hunspell subset.
+
+## Latest verified CI
+- Workflow run 164: https://github.com/mohamadm810/PersianProofreader/actions/runs/48127066852
+- Commit: `cb97df3b1a891b17d763a09b04d1058b88b1588f`
+- Release build: successful, 0 warnings, 0 errors.
+- Core.Tests: 64 passed, 0 failed, 0 skipped.
+- Rules.Tests: 25 passed, 0 failed, 0 skipped.
+- Corpus.Tests: 1 passed, 0 failed, 0 skipped; the test validates all 126 corpus rows.
+- Total automated tests: 90 passed, 0 failed, 0 skipped.

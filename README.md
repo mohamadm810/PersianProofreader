@@ -21,14 +21,14 @@ dotnet test PersianProofreader.Headless.sln -c Release --no-build
 ```
 
 ## آخرین CI تأییدشده
-[GitHub Actions run 155](https://github.com/mohamadm810/PersianProofreader/actions/runs/48121500982)
+[GitHub Actions run 164](https://github.com/mohamadm810/PersianProofreader/actions/runs/48127066852)
 
-- Commit: `c4960de4f3f3aa008b4636e85be457c50468ef11`
+- Commit: `cb97df3b1a891b17d763a09b04d1058b88b1588f`
 - Build Release: موفق، ۰ هشدار و ۰ خطا
-- Core.Tests: ۶۲ موفق
+- Core.Tests: ۶۴ موفق
 - Rules.Tests: ۲۵ موفق
 - Corpus.Tests: ۱ موفق؛ این تست تمام ۱۲۶ ردیف corpus را اعتبارسنجی می‌کند
-- مجموع: ۸۸ تست موفق، بدون شکست یا تست ردشده
+- مجموع: ۹۰ تست موفق، بدون شکست یا تست ردشده
 
 ## هدف نهایی
 Windows 10، Microsoft Word 2021 نسخه ۶۴ بیتی، VSTO، .NET Framework 4.8 و اجرای کاملاً آفلاین. فاز WordAddIn و Installer فقط پس از دستور صریح کاربر آغاز می‌شود.

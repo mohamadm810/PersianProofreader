@@ -110,3 +110,18 @@ Corpus شامل ۱۲۶ نمونه است و یک TestMethod همه ردیف‌ه
 | **مجموع** | **88** | **88** | **0** | **0** |
 
 این اجرا نسخه فعلی Headless را تأیید می‌کند؛ آزمون Word/VSTO هنوز در محدوده اجرا نیست.
+
+
+## آخرین اجرای تأییدشده — Workflow 164
+- Workflow: [GitHub Actions — run 164](https://github.com/mohamadm810/PersianProofreader/actions/runs/48127066852)
+- Commit: `cb97df3b1a891b17d763a09b04d1058b88b1588f`
+- Build Release: موفق، ۰ هشدار و ۰ خطا
+
+| پروژه | کل | موفق | شکست | پرش |
+|---|---:|---:|---:|---:|
+| Core.Tests | 64 | 64 | 0 | 0 |
+| Rules.Tests | 25 | 25 | 0 | 0 |
+| Corpus.Tests | 1 | 1 | 0 | 0 |
+| **مجموع** | **90** | **90** | **0** | **0** |
+
+آزمون جدید نگاشت offset، ۶۲۵ رشته کوتاه Unicode را بررسی می‌کند. آزمون Hunspell نیز رد صریح affixهای cross-product پشتیبانی‌نشده را تأیید می‌کند. این CI فقط Headless Core و Rules را روی Windows و net48 تأیید می‌کند؛ Word/VSTO هنوز در این فاز نیست.
