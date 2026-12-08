@@ -20,7 +20,7 @@ namespace PersianProofreader.Rules
                     RuleId = RuleId, Category = IssueCategory.Orthography, Severity = IssueSeverity.Warning,
                     StartOffset = i, Length = 1, OriginalText = text.Substring(i, 1),
                     Message = "نویسه عربی در متن فارسی", Explanation = "در متن فارسی معمولاً شکل فارسی این نویسه به‌کار می‌رود.",
-                    Suggestions = new[] { suggestion }, CanAutoReplace = true
+                    Suggestions = new[] { new CorrectionSuggestion { Replacement = suggestion, Description = "جایگزینی با نویسه فارسی", Score = 1.0 } }, CanAutoReplace = true
                 };
             }
         }
