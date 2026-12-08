@@ -179,6 +179,17 @@ namespace PersianProofreader.Rules.Tests
             Assert.IsTrue(issues[0].IsValidFor(source));
         }
 
+
+        [TestMethod]
+        public void SpellAnalyzerProtectsCommonPersianZwnjAffixes()
+        {
+            var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(
+                new[] { "کتاب", "نظیر", "زمان" });
+            var analyzer = new SpellAnalyzer(dictionary, null,
+                new PersianProofreader.Core.Spelling.DictionarySpellingSuggestionService(dictionary));
+            Assert.AreEqual(0, analyzer.Analyze("کتاب‌هایی بی‌نظیر هم‌زمان کتاب‌مان").Count());
+        }
+
         [TestMethod]
         public void SpellAnalyzerDoesNothingWhenDictionaryIsEmpty()
         {
