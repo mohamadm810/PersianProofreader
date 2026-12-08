@@ -4,11 +4,12 @@ using PersianProofreader.Core.Text;
 
 namespace PersianProofreader.Rules
 {
-    public sealed class ArabicCharacterAnalyzer : ITextAnalyzer
+    public sealed class ArabicCharacterAnalyzer : TextAnalyzerBase
     {
-        public string RuleId { get { return "CHAR"; } }
+        public override string AnalyzerId { get { return "CHAR"; } }
+        public override IssueCategory Category { get { return IssueCategory.Character; } }
 
-        public IEnumerable<TextIssue> Analyze(string text)
+        public override IEnumerable<TextIssue> Analyze(string text)
         {
             if (text == null) throw new System.ArgumentNullException(nameof(text));
             for (int i = 0; i < text.Length; i++)
