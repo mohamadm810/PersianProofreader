@@ -1,0 +1,85 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Threading;
+using PersianProofreader.Core.Text;
+
+namespace PersianProofreader.Core.Analysis
+{
+    public sealed class AnalysisOptions
+    {
+        public int MaximumIssues { get; set; } = int.MaxValue;
+        public int ContextLength { get; set; } = 40;
+        public bool IncludeInformational { get; set; } = true;
+        public bool ContinueOnAnalyzerError { get; set; } = false;
+
+        public void Validate()
+        {
+            if (MaximumIssues < 1) throw new ArgumentOutOfRangeException(nameof(MaximumIssues));
+            if (ContextLength < 0 || ContextLength > 1000) throw new ArgumentOutOfRangeException(nameof(ContextLength));
+        }
+    }
+
+    public sealed class AnalysisProgress
+    {
+        public string Stage { get; private set; }
+        public string CurrentAnalyzerRuleId { get; private set; }
+        public int CompletedAnalyzers { get; private set; }
+        public int TotalAnalyzers { get; private set; }
+        public int IssuesFound { get; private set; }
+        public int PercentComplete { get; private set; }
+
+        public AnalysisProgress(string stage, string currentAnalyzerRuleId, int completedAnalyzers,
+            int totalAnalyzers, int issuesFound)
+        {
+            Stage = stage ?? string.Empty;
+            CurrentAnalyzerRuleId = currentAnalyzerRuleId ?? string.Empty;
+            CompletedAnalyzers = completedAnalyzers;
+            TotalAnalyzers = totalAnalyzers;
+            IssuesFound = issuesFound;
+            PercentComplete = totalAnalyzers <= 0 ? 100 :
+                Math.Max(0, Math.Min(100, completedAnalyzers * 100 / totalAnalyzers));
+        }
+    }
+
+    public sealed class AnalysisResult
+    {
+        public string OriginalText { get; private set; }
+        public IReadOnlyList<TextIssue> Issues { get; private set; }
+        public TimeSpan Elapsed { get; private set; }
+        public bool IsCancelled { get; private set; }
+        public IReadOnlyList<string> AnalyzerErrors { get; private set; }
+
+        public AnalysisResult(string originalText, IEnumerable<TextIssue> issues, TimeSpan elapsed,
+            bool isCancelled, IEnumerable<string> analyzerErrors = null)
+        {
+            OriginalText = originalText ?? throw new ArgumentNullException(nameof(originalText));
+            Issues = new ReadOnlyCollection<TextIssue>(new List<TextIssue>(issues ?? throw new ArgumentNullException(nameof(issues))));
+            Elapsed = elapsed;
+            IsCancelled = isCancelled;
+            AnalyzerErrors = new ReadOnlyCollection<string>(new List<string>(analyzerErrors ?? new string[0]));
+        }
+    }
+
+    public sealed class TextAnalysisContext
+    {
+        public string OriginalText { get; private set; }
+        public NormalizedText NormalizedText { get; private set; }
+        public IReadOnlyList<PersianToken> Tokens { get; private set; }
+        public AnalysisOptions Options { get; private set; }
+
+        public TextAnalysisContext(string originalText, NormalizedText normalizedText,
+            IReadOnlyList<PersianToken> tokens, AnalysisOptions options)
+        {
+            OriginalText = originalText ?? throw new ArgumentNullException(nameof(originalText));
+            NormalizedText = normalizedText ?? throw new ArgumentNullException(nameof(normalizedText));
+            Tokens = tokens ?? throw new ArgumentNullException(nameof(tokens));
+            Options = options ?? throw new ArgumentNullException(nameof(options));
+        }
+    }
+
+    public interface IContextualTextAnalyzer : ITextAnalyzer
+    {
+        IEnumerable<TextIssue> Analyze(TextAnalysisContext context, CancellationToken cancellationToken);
+    }
+}
