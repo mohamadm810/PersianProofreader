@@ -23,7 +23,7 @@ namespace PersianProofreader.Core.Tests
         {
             public override string AnalyzerId { get { return "TEST-INVALID"; } }
             public override IssueCategory Category { get { return IssueCategory.Spelling; } }
-            public IEnumerable<TextIssue> Analyze(string text)
+            public override IEnumerable<TextIssue> Analyze(string text)
             {
                 yield return new TextIssue { RuleId = RuleId, StartOffset = 0, Length = 1, OriginalText = "not-the-source" };
             }
@@ -54,7 +54,7 @@ namespace PersianProofreader.Core.Tests
         {
             public override string AnalyzerId { get { return "TEST-INSERTION"; } }
             public override IssueCategory Category { get { return IssueCategory.Spelling; } }
-            public IEnumerable<TextIssue> Analyze(string text)
+            public override IEnumerable<TextIssue> Analyze(string text)
             {
                 yield return new TextIssue { RuleId = RuleId, StartOffset = 1, Length = 0, OriginalText = string.Empty };
             }
