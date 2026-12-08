@@ -140,6 +140,39 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void HunspellLookupRetainsAffixRulesWithEmptySurfaceAdditions()
+        {
+            string stem = "hunspell-empty-add-" + System.Guid.NewGuid().ToString("N");
+            string dictionaryPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), stem + ".dic");
+            string affixPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), stem + ".aff");
+            try
+            {
+                System.IO.File.WriteAllLines(affixPath, new[]
+                {
+                    "SET UTF-8", "FLAG long", "NEEDAFFIX AA", "ONLYINCOMPOUND OO",
+                    "PFX pa N 1", "PFX pa foo 0 .",
+                    "SFX sd N 1", "SFX sd 0 bar ."
+                });
+                System.IO.File.WriteAllLines(dictionaryPath, new[]
+                {
+                    "2", "fooکتاب/pa", "خانهbar/sd"
+                });
+
+                var dictionary = HunspellWordDictionary.Load(dictionaryPath, affixPath);
+                Assert.IsTrue(dictionary.Contains("کتاب"),
+                    "A prefix rule with an empty surface addition must remain eligible.");
+                Assert.IsTrue(dictionary.Contains("خانه"),
+                    "A suffix rule with an empty surface addition must remain eligible.");
+                Assert.IsFalse(dictionary.Contains("میز"));
+            }
+            finally
+            {
+                if (System.IO.File.Exists(dictionaryPath)) System.IO.File.Delete(dictionaryPath);
+                if (System.IO.File.Exists(affixPath)) System.IO.File.Delete(affixPath);
+            }
+        }
+
+        [TestMethod]
         public void HunspellDuplicateEntriesKeepAffixFlagsScopedToEachEntry()
         {
             string stem = "hunspell-duplicates-" + System.Guid.NewGuid().ToString("N");
