@@ -305,6 +305,7 @@ namespace PersianProofreader.Core.Spelling
             public string Add { get; private set; }
             public IReadOnlyList<string> ContinuationFlags { get; private set; }
             public string Condition { get; private set; }
+            private readonly Regex _conditionRegex;
 
             public AffixRule(bool isPrefix, string flag, string strip, string add,
                 IEnumerable<string> continuationFlags, string condition)
@@ -315,6 +316,19 @@ namespace PersianProofreader.Core.Spelling
                 Add = add;
                 ContinuationFlags = continuationFlags.ToArray();
                 Condition = condition;
+                if (Condition != ".")
+                {
+                    string pattern = IsPrefix ? "^" + Condition : Condition + "$";
+                    try
+                    {
+                        _conditionRegex = new Regex(pattern, RegexOptions.CultureInvariant,
+                            TimeSpan.FromMilliseconds(100));
+                    }
+                    catch (ArgumentException ex)
+                    {
+                        throw new InvalidDataException("Hunspell affix condition is not a valid pattern.", ex);
+                    }
+                }
             }
 
             public bool TryReverse(string word, out string stem)
@@ -331,9 +345,7 @@ namespace PersianProofreader.Core.Spelling
                     stem = word.Substring(0, word.Length - Add.Length) + Strip;
                 }
 
-                if (Condition == ".") return true;
-                string pattern = IsPrefix ? "^" + Condition : Condition + "$";
-                return Regex.IsMatch(stem, pattern, RegexOptions.CultureInvariant);
+                return _conditionRegex == null || _conditionRegex.IsMatch(stem);
             }
         }
     }
