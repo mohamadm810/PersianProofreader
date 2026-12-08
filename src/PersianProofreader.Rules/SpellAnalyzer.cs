@@ -7,7 +7,7 @@ using PersianProofreader.Core.Text;
 
 namespace PersianProofreader.Rules
 {
-    public sealed class SpellAnalyzer : ITextAnalyzer
+    public sealed class SpellAnalyzer : TextAnalyzerBase
     {
         private readonly IWordDictionary _dictionary;
         private readonly IPersonalVocabulary _personalVocabulary;
@@ -23,9 +23,10 @@ namespace PersianProofreader.Rules
             _tokenizer = tokenizer ?? new DefaultPersianTokenizer();
         }
 
-        public string RuleId { get { return "SPELL-UNKNOWN-WORD"; } }
+        public override string AnalyzerId { get { return "SPELL-UNKNOWN-WORD"; } }
+        public override IssueCategory Category { get { return IssueCategory.Spelling; } }
 
-        public IEnumerable<TextIssue> Analyze(string text)
+        public override IEnumerable<TextIssue> Analyze(string text)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
             if (_dictionary.Count == 0) yield break;
