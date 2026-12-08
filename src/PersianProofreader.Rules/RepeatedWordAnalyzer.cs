@@ -1,0 +1,48 @@
+using System;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using PersianProofreader.Core.Analysis;
+
+namespace PersianProofreader.Rules
+{
+    public sealed class RepeatedWordAnalyzer : ITextAnalyzer
+    {
+        private static readonly Regex Repeated = new Regex(
+            @"(?<![\u0600-\u06FF])(?<first>[\u0600-\u06FF]+) (?<second>[\u0600-\u06FF]+)(?![\u0600-\u06FF])",
+            RegexOptions.Compiled);
+        private static readonly string[] Intentional = { "آرام", "یواش", "کم" };
+
+        public string RuleId { get { return "WORD-ACCIDENTAL-REPETITION"; } }
+
+        public IEnumerable<TextIssue> Analyze(string text)
+        {
+            if (text == null) throw new ArgumentNullException(nameof(text));
+            foreach (Match m in Repeated.Matches(text))
+            {
+                string first = m.Groups["first"].Value;
+                string second = m.Groups["second"].Value;
+                if (!string.Equals(first, second, StringComparison.Ordinal)) continue;
+                if (IsIntentional(first)) continue;
+                yield return new TextIssue
+                {
+                    Id = RuleId, RuleId = RuleId, Category = IssueCategory.Repetition,
+                    Severity = IssueSeverity.Warning, Confidence = IssueConfidence.ProbableError,
+                    StartOffset = m.Index, Length = m.Length, OriginalText = m.Value,
+                    Message = "تکرار ناخواسته واژه", Explanation = "یک واژه دو بار و با یک فاصله تکرار شده است.",
+                    Suggestions = new[] { new CorrectionSuggestion
+                    {
+                        Replacement = first, Description = "حذف تکرار واژه", Score = 1.0
+                    }},
+                    CanAutoReplace = true
+                };
+            }
+        }
+
+        private static bool IsIntentional(string word)
+        {
+            foreach (string value in Intentional)
+                if (string.Equals(word, value, StringComparison.Ordinal)) return true;
+            return false;
+        }
+    }
+}
