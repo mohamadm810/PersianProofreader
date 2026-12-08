@@ -122,10 +122,35 @@ namespace PersianProofreader.Core.Tests
             Assert.AreEqual(0, result.Issues.Count);
         }
 
+
+        private sealed class CancellingProgress : IProgress<AnalysisProgress>
+        {
+            private readonly CancellationTokenSource _source;
+            public CancellingProgress(CancellationTokenSource source) { _source = source; }
+            public void Report(AnalysisProgress value)
+            {
+                if (value.Stage == "Analyzing") _source.Cancel();
+            }
+        }
+
         private sealed class ProgressCollector : IProgress<AnalysisProgress>
         {
             public readonly List<AnalysisProgress> Items = new List<AnalysisProgress>();
             public void Report(AnalysisProgress value) { Items.Add(value); }
+        }
+
+
+        [TestMethod]
+        public void DetailedAnalysisHonorsCancellationDuringProgressCallback()
+        {
+            var engine = new AnalysisEngine(new[] { new FixedAnalyzer() });
+            using (var source = new CancellationTokenSource())
+            {
+                var result = engine.Analyze("abc", new AnalysisOptions(), source.Token,
+                    new CancellingProgress(source));
+                Assert.IsTrue(result.IsCancelled);
+                Assert.AreEqual(0, result.Issues.Count);
+            }
         }
 
         [TestMethod]
