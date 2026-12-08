@@ -13,10 +13,11 @@
 
 1. در Visual Studio یک **Word VSTO Add-in** با نام `PersianProofreader.AddIn` و .NET Framework 4.8 بسازید.
 2. Referenceهای پروژه را به Core، Rules و WordIntegration اضافه کنید؛ همچنین Windows Forms و Microsoft Office Core/Word PIA از نصب Office Developer Tools را انتخاب کنید. لایه Controller و Ribbon در پروژه CI مستقل کامپایل می‌شوند؛ فایل‌های `ThisAddIn.cs` و `VstoTaskPaneHost.cs` فقط در پروژه میزبان VSTO و با اسمبلی‌های واقعی VSTO کامپایل می‌شوند.
-3. چهار فایل C# این پوشه را به پروژه اضافه کنید؛ `ThisAddIn.cs` باید با partial class تولیدشده توسط قالب VSTO هم‌namespace باشد.
-4. در کلاس partial تولیدشده `ThisAddIn` یک فیلد از نوع `ProofreaderAddInController` نگه دارید؛ در رویداد Startup آن را با `new ProofreaderAddInController(this.Application, new VstoTaskPaneHost(this.CustomTaskPanes))` بسازید و در Shutdown، Dispose کنید.
-5. در `ThisAddIn` متد `CreateRibbonExtensibilityObject` را override کنید و `new ProofreaderRibbon(() => _proofreaderController)` برگردانید. چون Ribbon ممکن است پیش از رویداد Startup ساخته شود، Controller باید با `Func` و به‌صورت lazy از فیلد افزونه خوانده شود.
-6. فایل‌های واژه‌نامه و affix باید در مسیر داده مورد انتظار `ApplicationPaths` در دسترس باشند.
+3. این پنج فایل را از مخزن به پروژه VSTO اضافه کنید: `ProofreaderAddInController.cs`، `ProofreaderTaskPaneControl.cs`، `ProofreaderRibbon.cs`، `VstoTaskPaneHost.cs` و `ThisAddIn.cs`.
+4. قالب Word VSTO از قبل فایل `ThisAddIn.cs` و partial class اصلی را ایجاد می‌کند. کد `ThisAddIn.cs` مخزن را با کد همان فایل قالب ادغام کنید؛ فایل یا متد `InternalStartup` را دوبار تعریف نکنید. `ThisAddIn` باید همان namespace و همان partial class تولیدشده را ادامه دهد.
+5. فیلد `_proofreaderController` و متدهای Startup/Shutdown و `CreateRibbonExtensibilityObject` را از نسخه مخزن نگه دارید. Startup باید Controller را با `new ProofreaderAddInController(this.Application, new VstoTaskPaneHost(this.CustomTaskPanes))` بسازد و Shutdown آن را Dispose کند. اگر قالب، اتصال رویدادهای Startup/Shutdown را در `InternalStartup` دارد، همان اتصال را حفظ کنید و فقط یک بار انجام دهید.
+6. `CreateRibbonExtensibilityObject` باید `new ProofreaderRibbon(() => _proofreaderController)` برگرداند. چون Ribbon ممکن است پیش از رویداد Startup ساخته شود، Controller با `Func` و به‌صورت lazy از فیلد افزونه خوانده می‌شود.
+7. فایل‌های واژه‌نامه و affix باید در مسیر داده مورد انتظار `ApplicationPaths` در دسترس باشند.
 
 ## محدودیت‌های ایمنی فعلی
 
