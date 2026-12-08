@@ -51,6 +51,12 @@ namespace PersianProofreader.Core.Analysis
                 }
 
                 ITextAnalyzer analyzer = _analyzers[analyzerIndex];
+                if (!options.IsCategoryEnabled(analyzer.Category) || !options.IsRuleEnabled(analyzer.AnalyzerId))
+                {
+                    progress?.Report(new AnalysisProgress("AnalyzerSkipped", analyzer.AnalyzerId,
+                        analyzerIndex + 1, _analyzers.Count, results.Count));
+                    continue;
+                }
                 progress?.Report(new AnalysisProgress("Analyzing", analyzer.AnalyzerId,
                     analyzerIndex, _analyzers.Count, results.Count));
 
@@ -58,7 +64,7 @@ namespace PersianProofreader.Core.Analysis
                 {
                     IEnumerable<TextIssue> issues = analyzer.Analyze(context, cancellationToken);
                     if (issues == null)
-                        throw new InvalidOperationException("Analyzer '" + analyzer.RuleId + "' returned a null issue collection.");
+                        throw new InvalidOperationException("Analyzer '" + analyzer.AnalyzerId + "' returned a null issue collection.");
 
                     foreach (TextIssue issue in issues)
                     {
@@ -68,10 +74,16 @@ namespace PersianProofreader.Core.Analysis
                             break;
                         }
                         if (issue == null)
-                            throw new InvalidOperationException("Analyzer '" + analyzer.RuleId + "' returned a null issue.");
+                            throw new InvalidOperationException("Analyzer '" + analyzer.AnalyzerId + "' returned a null issue.");
                         if (!issue.IsValidFor(text))
-                            throw new InvalidOperationException("Analyzer '" + analyzer.RuleId + "' returned an issue with an invalid source range or OriginalText.");
+                            throw new InvalidOperationException("Analyzer '" + analyzer.AnalyzerId + "' returned an issue with an invalid source range or OriginalText.");
+                        if (string.IsNullOrWhiteSpace(issue.RuleId))
+                            throw new InvalidOperationException("Analyzer '" + analyzer.AnalyzerId + "' returned an issue without a RuleId.");
+                        if (!options.IsRuleEnabled(issue.RuleId) || !options.IsCategoryEnabled(issue.Category)) continue;
+                        if (issue.Confidence < options.MinimumConfidence) continue;
                         if (!options.IncludeInformational && issue.Severity == IssueSeverity.Information) continue;
+                        if (issue.Id == null || string.Equals(issue.Id, issue.RuleId, StringComparison.Ordinal))
+                            issue.Id = TextIssueFactory.CreateStableId(text, issue.RuleId, issue.StartOffset, issue.Length);
 
                         if (issue.ContextBefore == null || issue.ContextAfter == null)
                         {
@@ -84,6 +96,8 @@ namespace PersianProofreader.Core.Analysis
                                     afterEnd - (issue.StartOffset + issue.Length));
                         }
 
+                        if (issue.Suggestions != null && issue.Suggestions.Length > options.MaxSuggestionsPerIssue)
+                            issue.Suggestions = issue.Suggestions.Take(options.MaxSuggestionsPerIssue).ToArray();
                         results.Add(issue);
                         if (results.Count >= options.MaximumIssues) break;
                     }
@@ -91,16 +105,19 @@ namespace PersianProofreader.Core.Analysis
                 catch (Exception ex)
                 {
                     if (!options.ContinueOnAnalyzerError) throw;
-                    errors.Add(analyzer.RuleId + ": " + ex.GetType().Name);
+                    errors.Add(analyzer.AnalyzerId + ": " + ex.GetType().Name);
                 }
 
                 if (cancelled || results.Count >= options.MaximumIssues) break;
-                progress?.Report(new AnalysisProgress("AnalyzerCompleted", analyzer.RuleId,
+                progress?.Report(new AnalysisProgress("AnalyzerCompleted", analyzer.AnalyzerId,
                     analyzerIndex + 1, _analyzers.Count, results.Count));
             }
 
             stopwatch.Stop();
-            var ordered = results.OrderBy(x => x.StartOffset)
+            var ordered = results
+                .GroupBy(x => x.RuleId + "\\0" + x.StartOffset + "\\0" + x.Length + "\\0" + x.OriginalText, StringComparer.Ordinal)
+                .Select(group => group.First())
+                .OrderBy(x => x.StartOffset)
                 .ThenBy(x => x.Length)
                 .ThenBy(x => x.RuleId, StringComparer.Ordinal)
                 .ToList();
@@ -111,28 +128,8 @@ namespace PersianProofreader.Core.Analysis
 
         public IReadOnlyList<TextIssue> Analyze(string text)
         {
-            if (text == null) throw new ArgumentNullException(nameof(text));
-            var results = new List<TextIssue>();
-            foreach (var analyzer in _analyzers)
-            {
-                var issues = analyzer.Analyze(text);
-                if (issues == null)
-                    throw new InvalidOperationException("Analyzer '" + analyzer.RuleId + "' returned a null issue collection.");
-                foreach (var issue in issues)
-                {
-                    if (issue == null)
-                        throw new InvalidOperationException("Analyzer '" + analyzer.RuleId + "' returned a null issue.");
-                    if (!issue.IsValidFor(text))
-                        throw new InvalidOperationException("Analyzer '" + analyzer.RuleId + "' returned an issue with an invalid source range or OriginalText.");
-                    results.Add(issue);
-                }
-            }
-
-            return results.OrderBy(x => x.StartOffset)
-                          .ThenBy(x => x.Length)
-                          .ThenBy(x => x.RuleId, StringComparer.Ordinal)
-                          .ToList()
-                          .AsReadOnly();
+            return Analyze(text, new AnalysisOptions(), CancellationToken.None).Issues;
         }
+
     }
 }
