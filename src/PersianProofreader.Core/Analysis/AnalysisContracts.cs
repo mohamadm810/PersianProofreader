@@ -10,13 +10,30 @@ namespace PersianProofreader.Core.Analysis
     {
         public int MaximumIssues { get; set; } = int.MaxValue;
         public int ContextLength { get; set; } = 40;
+        public int MaxSuggestionsPerIssue { get; set; } = 5;
+        public IssueConfidence MinimumConfidence { get; set; } = IssueConfidence.Suspicious;
         public bool IncludeInformational { get; set; } = true;
         public bool ContinueOnAnalyzerError { get; set; } = false;
+        public ISet<string> DisabledRuleIds { get; } = new HashSet<string>(StringComparer.Ordinal);
+        public ISet<IssueCategory> DisabledCategories { get; } = new HashSet<IssueCategory>();
+
+        public bool IsRuleEnabled(string ruleId)
+        {
+            return !string.IsNullOrWhiteSpace(ruleId) && !DisabledRuleIds.Contains(ruleId);
+        }
+
+        public bool IsCategoryEnabled(IssueCategory category)
+        {
+            return !DisabledCategories.Contains(category);
+        }
 
         public void Validate()
         {
             if (MaximumIssues < 1) throw new ArgumentOutOfRangeException(nameof(MaximumIssues));
             if (ContextLength < 0 || ContextLength > 1000) throw new ArgumentOutOfRangeException(nameof(ContextLength));
+            if (MaxSuggestionsPerIssue < 0 || MaxSuggestionsPerIssue > 100) throw new ArgumentOutOfRangeException(nameof(MaxSuggestionsPerIssue));
+            if (!Enum.IsDefined(typeof(IssueConfidence), MinimumConfidence))
+                throw new ArgumentOutOfRangeException(nameof(MinimumConfidence));
         }
     }
 
@@ -47,6 +64,7 @@ namespace PersianProofreader.Core.Analysis
         public string OriginalText { get; private set; }
         public IReadOnlyList<TextIssue> Issues { get; private set; }
         public TimeSpan Elapsed { get; private set; }
+        public double ElapsedMilliseconds { get { return Elapsed.TotalMilliseconds; } }
         public bool IsCancelled { get; private set; }
         public IReadOnlyList<string> AnalyzerErrors { get; private set; }
 
