@@ -140,6 +140,38 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void HunspellAffixConditionsAreAppliedToTheCorrectStemBoundary()
+        {
+            string stem = "hunspell-boundary-" + System.Guid.NewGuid().ToString("N");
+            string dictionaryPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), stem + ".dic");
+            string affixPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), stem + ".aff");
+            try
+            {
+                System.IO.File.WriteAllLines(affixPath, new[]
+                {
+                    "SET UTF-8", "FLAG long", "NEEDAFFIX AA", "ONLYINCOMPOUND OO",
+                    "PFX pa N 1", "PFX pa 0 بی‌ [ک]",
+                    "SFX sd N 1", "SFX sd 0 ها [ب]"
+                });
+                System.IO.File.WriteAllLines(dictionaryPath, new[]
+                {
+                    "3", "کتاب/pa", "کتاب/sd", "خانه/sd"
+                });
+
+                var dictionary = HunspellWordDictionary.Load(dictionaryPath, affixPath);
+                Assert.IsTrue(dictionary.Contains("بی‌کتاب"));
+                Assert.IsFalse(dictionary.Contains("بی‌خانه"));
+                Assert.IsTrue(dictionary.Contains("کتابها"));
+                Assert.IsFalse(dictionary.Contains("خانهها"));
+            }
+            finally
+            {
+                if (System.IO.File.Exists(dictionaryPath)) System.IO.File.Delete(dictionaryPath);
+                if (System.IO.File.Exists(affixPath)) System.IO.File.Delete(affixPath);
+            }
+        }
+
+        [TestMethod]
         public void HunspellLoaderRejectsMalformedAffixConditionAtLoadTime()
         {
             string stem = "hunspell-condition-" + System.Guid.NewGuid().ToString("N");
