@@ -17,6 +17,21 @@ namespace PersianProofreader.Rules.Tests
         }
 
 
+
+        [TestMethod]
+        public void EngineCanDisableOneRuleWithinMultiRuleAnalyzer()
+        {
+            var engine = new PersianProofreader.Core.Analysis.AnalysisEngine(
+                new PersianProofreader.Core.Analysis.ITextAnalyzer[] { new ArabicCharacterAnalyzer() });
+            var result = engine.Analyze("ي ك",
+                new PersianProofreader.Core.Analysis.AnalysisOptions
+                {
+                    DisabledRuleIds = { "CHAR-ARABIC-YEH" }
+                }, System.Threading.CancellationToken.None);
+            Assert.IsFalse(result.Issues.Any(x => x.RuleId == "CHAR-ARABIC-YEH"));
+            Assert.IsTrue(result.Issues.Any(x => x.RuleId == "CHAR-ARABIC-KAF"));
+        }
+
         [TestMethod]
         public void ArabicCharacterAnalyzerUsesDistinctRuleIds()
         {
