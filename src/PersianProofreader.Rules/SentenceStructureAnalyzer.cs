@@ -3,13 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using PersianProofreader.Core.Analysis;
+using PersianProofreader.Core.Text;
 
 namespace PersianProofreader.Rules
 {
     public sealed class SentenceStructureAnalyzer : ITextAnalyzer
     {
         private const int LongSentenceWordThreshold = 40;
-        private static readonly Regex Words = new Regex(@"[\u0600-\u06FF]+(?:\u200C[\u0600-\u06FF]+)*", RegexOptions.Compiled);
+        private static readonly Regex Words = new Regex(@"[\u0621-\u063A\u0641-\u064A\u066E-\u06D3\u06FA-\u06FC]+(?:\u200C[\u0621-\u063A\u0641-\u064A\u066E-\u06D3\u06FA-\u06FC]+)*", RegexOptions.Compiled);
         private static readonly Regex RepeatedConjunction = new Regex(
             @"(?<![\u0600-\u06FF])و\s+و(?![\u0600-\u06FF])", RegexOptions.Compiled);
 
@@ -96,7 +97,7 @@ namespace PersianProofreader.Rules
         private static bool HasPersianText(string text)
         {
             for (int i = 0; i < text.Length; i++)
-                if (text[i] >= '\u0600' && text[i] <= '\u06FF') return true;
+                if (PersianCharacterUtility.IsPersianLetter(text[i])) return true;
             return false;
         }
     }
