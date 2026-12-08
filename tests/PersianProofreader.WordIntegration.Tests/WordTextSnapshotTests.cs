@@ -41,7 +41,7 @@ namespace PersianProofreader.WordIntegration.Tests
 
             Assert.AreEqual("متن نمونه", result.OriginalText);
             Assert.AreEqual(0, result.Issues.Count);
-            Assert.IsFalse(result.Cancelled);
+            Assert.IsFalse(result.IsCancelled);
         }
 
         [TestMethod]
