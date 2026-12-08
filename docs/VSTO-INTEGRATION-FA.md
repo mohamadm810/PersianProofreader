@@ -1,0 +1,25 @@
+# اتصال پوسته VSTO به Word 2021
+
+این پوشه کدهای پوسته افزونه است؛ پروژه هنوز بسته نصب نهایی نیست. پروژه VSTO باید در Visual Studio 2022 با Workload مربوط به Office/SharePoint development ساخته شود تا فایل‌های Designer و manifest استاندارد VSTO توسط خود Visual Studio تولید شوند.
+
+## فایل‌های پیاده‌سازی‌شده
+
+- `ProofreaderAddInController`: ساخت موتور تحلیل و Task Pane و مدیریت چرخه عمر.
+- `ProofreaderTaskPaneControl`: رابط فارسی راست‌به‌چپ، اجرای تحلیل روی snapshot غیر COM، فهرست ایرادها، توضیح و پیشنهادها، و انتخاب محل ایراد در سند.
+- `ProofreaderRibbon`: XML تب اختصاصی Ribbon.
+
+## اتصال در پروژه Word VSTO
+
+1. در Visual Studio یک **Word VSTO Add-in** با نام `PersianProofreader.AddIn` و .NET Framework 4.8 بسازید.
+2. Referenceهای پروژه را به Core، Rules و WordIntegration اضافه کنید؛ همچنین Windows Forms و Microsoft Office Core/Word PIA از نصب Office Developer Tools را انتخاب کنید.
+3. سه فایل این پوشه را به پروژه اضافه کنید.
+4. در کلاس partial تولیدشده `ThisAddIn` یک فیلد از نوع `ProofreaderAddInController` نگه دارید؛ در رویداد Startup آن را با `new ProofreaderAddInController(this.Application, this.CustomTaskPanes)` بسازید و در Shutdown، Dispose کنید.
+5. در `ThisAddIn` متد `CreateRibbonExtensibilityObject` را override کنید و یک `ProofreaderRibbon` بسازید. همان نمونه Controller را به Ribbon بدهید.
+6. فایل‌های واژه‌نامه و affix باید در مسیر داده مورد انتظار `ApplicationPaths` در دسترس باشند.
+
+## محدودیت‌های ایمنی فعلی
+
+- این نسخه فقط گزارش می‌دهد؛ هیچ پیشنهاد یا اصلاحی به متن سند اعمال نمی‌شود.
+- تحلیل فقط روی متن snapshot اجرا می‌شود و هیچ شیء COM به Task پس‌زمینه منتقل نمی‌شود.
+- پیش از انتخاب محل ایراد، متن محدوده دوباره با متن اصلی Issue تطبیق داده می‌شود؛ اگر سند تغییر کرده باشد، انتخاب رد می‌شود.
+- آزمون واقعی Word 2021 x64، رویدادهای باز/بسته‌شدن سند، نصب VSTO و امضای بسته هنوز لازم است.
