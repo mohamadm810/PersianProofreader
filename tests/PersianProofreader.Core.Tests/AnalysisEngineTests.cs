@@ -38,7 +38,7 @@ namespace PersianProofreader.Core.Tests
             {
                 var issue = new TextIssue
                 {
-                    RuleId = "TEST-DUPLICATE-RULE", StartOffset = 0, Length = 1,
+                    Id = string.Empty, RuleId = "TEST-DUPLICATE-RULE", StartOffset = 0, Length = 1,
                     OriginalText = text.Substring(0, 1)
                 };
                 yield return issue;
@@ -233,6 +233,21 @@ namespace PersianProofreader.Core.Tests
             Assert.IsTrue(issue.IsValidFor("abc"));
         }
 
+
+
+        [TestMethod]
+        public void MaximumIssueLimitCountsUniqueIssuesOnly()
+        {
+            var engine = new AnalysisEngine(new ITextAnalyzer[]
+            {
+                new DuplicateAnalyzer(),
+                new FixedAnalyzer()
+            });
+            var result = engine.Analyze("abc",
+                new AnalysisOptions { MaximumIssues = 2 }, CancellationToken.None);
+            Assert.AreEqual(2, result.Issues.Count);
+            Assert.IsTrue(result.Issues.All(x => !string.IsNullOrEmpty(x.Id)));
+        }
 
         [TestMethod]
         public void EngineDeduplicatesIssuesWithIdenticalRuleAndSourceRange()
