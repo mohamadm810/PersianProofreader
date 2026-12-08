@@ -127,7 +127,7 @@ namespace PersianProofreader.Rules
         private static bool IsClosing(char c) { return ")]}»”’".IndexOf(c) >= 0; }
         private static bool IsDecimalPoint(string text, int index)
         {
-            return text[index] == '.' && index > 0 && index + 1 < text.Length &&
+            return (text[index] == '.' || text[index] == ',') && index > 0 && index + 1 < text.Length &&
                    char.IsDigit(text[index - 1]) && char.IsDigit(text[index + 1]);
         }
     }
