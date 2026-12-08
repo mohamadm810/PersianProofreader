@@ -69,7 +69,7 @@ namespace PersianProofreader.Rules
 
             foreach (Match m in Regex.Matches(text, @"[ \t]+(?=\r?$)", RegexOptions.Multiline))
             {
-                if (Overlaps(protectedRanges, m.Index, m.Index + m.Length)) continue;
+                if (IsLineIndentation(text, m.Index) || Overlaps(protectedRanges, m.Index, m.Index + m.Length)) continue;
                 yield return Create("SPACE-TRAILING-LINE", text, m.Index, m.Length,
                     "فاصله انتهای سطر", "فاصله انتهای سطر ضرورتی ندارد.",
                     string.Empty, IssueConfidence.ProbableError);
