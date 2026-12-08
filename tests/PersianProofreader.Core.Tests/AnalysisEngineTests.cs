@@ -50,6 +50,30 @@ namespace PersianProofreader.Core.Tests
             }
         }
 
+
+        private sealed class SuggestionAnalyzer : TextAnalyzerBase
+        {
+            public override string AnalyzerId { get { return "TEST-SUGGESTIONS"; } }
+            public override IssueCategory Category { get { return IssueCategory.Spelling; } }
+            public override IEnumerable<TextIssue> Analyze(string text)
+            {
+                yield return new TextIssue
+                {
+                    RuleId = "TEST-SUGGESTIONS", StartOffset = 0, Length = 1,
+                    OriginalText = text.Substring(0, 1),
+                    Suggestions = new[]
+                    {
+                        new CorrectionSuggestion { Replacement = "a" },
+                        new CorrectionSuggestion { Replacement = "b" },
+                        new CorrectionSuggestion { Replacement = "c" },
+                        new CorrectionSuggestion { Replacement = "d" },
+                        new CorrectionSuggestion { Replacement = "e" },
+                        new CorrectionSuggestion { Replacement = "f" }
+                    }
+                };
+            }
+        }
+
         private sealed class InsertionAnalyzer : TextAnalyzerBase
         {
             public override string AnalyzerId { get { return "TEST-INSERTION"; } }
@@ -207,6 +231,16 @@ namespace PersianProofreader.Core.Tests
             var lowConfidence = engine.Analyze("abc",
                 new AnalysisOptions { MinimumConfidence = IssueConfidence.CertainError }, CancellationToken.None);
             Assert.AreEqual(0, lowConfidence.Issues.Count);
+        }
+
+
+        [TestMethod]
+        public void EngineLimitsSuggestionsPerIssue()
+        {
+            var engine = new AnalysisEngine(new[] { new SuggestionAnalyzer() });
+            var result = engine.Analyze("abc", new AnalysisOptions { MaxSuggestionsPerIssue = 2 },
+                CancellationToken.None);
+            Assert.AreEqual(2, result.Issues[0].Suggestions.Length);
         }
 
         [TestMethod]
