@@ -26,7 +26,7 @@ namespace PersianProofreader.Core.Text
 
         public static bool IsLatinLetter(char c)
         {
-            return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || char.GetUnicodeCategory(c) == UnicodeCategory.Letter && c < 128;
+            return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
         }
 
         public static bool IsPersianDigit(char c) { return c >= '\u06F0' && c <= '\u06F9'; }
