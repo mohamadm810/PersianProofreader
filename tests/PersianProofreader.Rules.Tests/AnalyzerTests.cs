@@ -113,6 +113,15 @@ namespace PersianProofreader.Rules.Tests
             Assert.IsFalse(issues.Any(x => x.RuleId == "PUNC-INVALID-SEQUENCE"));
         }
 
+
+        [TestMethod]
+        public void PersianGuillemetsAreValidatedAsQuotationMarks()
+        {
+            var issues = new PunctuationAnalyzer().Analyze("«سلام").ToArray();
+            Assert.IsTrue(issues.Any(x => x.RuleId == "PUNC-UNBALANCED-QUOTES"));
+            Assert.IsFalse(issues.Any(x => x.RuleId == "PUNC-UNBALANCED-PARENTHESES"));
+        }
+
         [TestMethod]
         public void RepeatedWordAnalyzerProtectsIntentionalReduplication()
         {
