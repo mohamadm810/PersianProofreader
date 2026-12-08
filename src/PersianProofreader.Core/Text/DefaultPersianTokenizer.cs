@@ -22,8 +22,15 @@ namespace PersianProofreader.Core.Text
                 var range = protectedRanges.FirstOrDefault(r => r.Item1 == i);
                 if (range != null)
                 {
-                    tokens.Add(new PersianToken(PersianTokenType.Symbol, originalText.Substring(i, range.Item2), i, range.Item2));
-                    i += range.Item2; continue;
+                    int protectedLength = range.Item2;
+                    while (protectedLength > 0 && IsTrailingSentencePunctuation(originalText[i + protectedLength - 1]))
+                        protectedLength--;
+                    if (protectedLength > 0)
+                    {
+                        tokens.Add(new PersianToken(PersianTokenType.Symbol, originalText.Substring(i, protectedLength), i, protectedLength));
+                        i += protectedLength;
+                        continue;
+                    }
                 }
 
                 int start = i;
@@ -69,6 +76,10 @@ namespace PersianProofreader.Core.Text
         }
 
         private static bool IsDecimalSeparator(char c) { return c == '.' || c == ',' || c == '\u066B' || c == '\u066C'; }
+        private static bool IsTrailingSentencePunctuation(char c)
+        {
+            return c == '.' || c == ',' || c == '!' || c == '?' || c == '،' || c == '؛' || c == '؟' || c == ')' || c == ']';
+        }
         private static PersianToken Make(PersianTokenType type, string text, int start, int end)
         {
             return new PersianToken(type, text.Substring(start, end - start), start, end - start);
