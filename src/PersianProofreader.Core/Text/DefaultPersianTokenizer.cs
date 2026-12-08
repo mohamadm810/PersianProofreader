@@ -70,9 +70,14 @@ namespace PersianProofreader.Core.Text
                     i += 2;
                     while (i < originalText.Length)
                     {
-                        if (IsVariationSelector(originalText[i]) || IsEmojiModifier(originalText[i]))
+                        if (IsVariationSelector(originalText, i))
                         {
-                            i++;
+                            i += IsSupplementaryVariationSelector(originalText, i) ? 2 : 1;
+                            continue;
+                        }
+                        if (IsEmojiModifier(originalText, i))
+                        {
+                            i += 2;
                             continue;
                         }
                         if (originalText[i] == '\\u200D' && i + 2 < originalText.Length &&
