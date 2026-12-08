@@ -189,7 +189,16 @@ namespace PersianProofreader.Core.Spelling
             }
         }
 
-        public static string DictionaryPath { get { return Path.Combine(RootDirectory, "persian-dictionary.txt"); } }
+        public static string DictionaryPath
+        {
+            get
+            {
+                string local = Path.Combine(RootDirectory, "persian-dictionary.txt");
+                if (File.Exists(local)) return local;
+                string bundled = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data", "persian-dictionary.txt");
+                return File.Exists(bundled) ? bundled : local;
+            }
+        }
         public static string PersonalVocabularyPath { get { return Path.Combine(RootDirectory, "personal-vocabulary.txt"); } }
     }
 }
