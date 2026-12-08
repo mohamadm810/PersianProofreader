@@ -31,6 +31,8 @@ namespace PersianProofreader.Core.Spelling
         {
             if (words == null) throw new ArgumentNullException(nameof(words));
             _words = new HashSet<string>(words.Where(x => !string.IsNullOrWhiteSpace(x))
+                .Select(x => x.Trim())
+                .Where(x => !x.StartsWith("#", StringComparison.Ordinal))
                 .Select(NormalizeWord), StringComparer.Ordinal);
         }
 
