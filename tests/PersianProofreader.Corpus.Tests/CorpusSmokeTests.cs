@@ -18,7 +18,7 @@ namespace PersianProofreader.Corpus.Tests
             Assert.IsTrue(File.Exists(path), "Corpus file was not copied to the test output directory.");
             var rows = File.ReadAllLines(path).Skip(1)
                 .Where(x => !string.IsNullOrWhiteSpace(x))
-                .Select(x => x.Split(new[] { '\\t' }, 2))
+                .Select(x => x.Split(new[] { '\t' }, 2))
                 .ToArray();
             Assert.AreEqual(120, rows.Length, "Corpus must contain exactly 120 cases.");
 
