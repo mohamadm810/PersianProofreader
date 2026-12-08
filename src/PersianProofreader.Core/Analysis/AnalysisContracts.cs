@@ -50,6 +50,13 @@ namespace PersianProofreader.Core.Analysis
             if (MaxSuggestionsPerIssue < 0 || MaxSuggestionsPerIssue > 100) throw new ArgumentOutOfRangeException(nameof(MaxSuggestionsPerIssue));
             if (!Enum.IsDefined(typeof(IssueConfidence), MinimumConfidence))
                 throw new ArgumentOutOfRangeException(nameof(MinimumConfidence));
+            foreach (string ruleId in DisabledRuleIds)
+                if (string.IsNullOrWhiteSpace(ruleId))
+                    throw new ArgumentException("Disabled rule IDs cannot be null, empty, or whitespace.", nameof(DisabledRuleIds));
+            foreach (IssueCategory category in DisabledCategories)
+                if (!Enum.IsDefined(typeof(IssueCategory), category))
+                    throw new ArgumentOutOfRangeException(nameof(DisabledCategories),
+                        "Disabled categories must contain defined IssueCategory values.");
         }
     }
 

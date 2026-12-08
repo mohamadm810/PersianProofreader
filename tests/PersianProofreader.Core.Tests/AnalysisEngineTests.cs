@@ -648,6 +648,29 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void AnalysisOptionsRejectInvalidDisabledRuleIds()
+        {
+            var options = new AnalysisOptions();
+            options.DisabledRuleIds.Add(" ");
+            Assert.ThrowsException<System.ArgumentException>(() => options.Validate());
+        }
+
+        [TestMethod]
+        public void AnalysisOptionsRejectUndefinedDisabledCategories()
+        {
+            var options = new AnalysisOptions();
+            options.DisabledCategories.Add((IssueCategory)999);
+            Assert.ThrowsException<System.ArgumentOutOfRangeException>(() => options.Validate());
+        }
+
+        [TestMethod]
+        public void AnalysisOptionsRejectInvalidConfidenceValues()
+        {
+            var options = new AnalysisOptions { MinimumConfidence = (IssueConfidence)999 };
+            Assert.ThrowsException<System.ArgumentOutOfRangeException>(() => options.Validate());
+        }
+
+        [TestMethod]
         public void NullTextIsRejected()
         {
             var engine = new AnalysisEngine(new ITextAnalyzer[0]);
