@@ -1,0 +1,68 @@
+using System;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using PersianProofreader.Core.Analysis;
+using PersianProofreader.Core.Text;
+
+namespace PersianProofreader.Rules
+{
+    public sealed class NumberStyleAnalyzer : ITextAnalyzer
+    {
+        private static readonly Regex Number = new Regex(
+            @"(?<![\p{L}\d])(?<value>[0-9\u0660-\u0669\u06F0-\u06F9]+(?:[.,\u066B][0-9\u0660-\u0669\u06F0-\u06F9]+)?)(?![\p{L}\d])",
+            RegexOptions.Compiled);
+
+        public string RuleId { get { return "NUM"; } }
+
+        public IEnumerable<TextIssue> Analyze(string text)
+        {
+            if (text == null) throw new ArgumentNullException(nameof(text));
+            foreach (Match m in Number.Matches(text))
+            {
+                string value = m.Groups["value"].Value;
+                bool hasLatin = false, hasArabic = false, hasPersian = false;
+                for (int i = 0; i < value.Length; i++)
+                {
+                    char c = value[i];
+                    hasLatin |= PersianCharacterUtility.IsLatinDigit(c);
+                    hasArabic |= PersianCharacterUtility.IsArabicDigit(c);
+                    hasPersian |= PersianCharacterUtility.IsPersianDigit(c);
+                }
+
+                if ((hasLatin ? 1 : 0) + (hasArabic ? 1 : 0) + (hasPersian ? 1 : 0) > 1)
+                    yield return Create("NUM-MIXED-DIGITS", text, m.Index, m.Length,
+                        PersianCharacterUtility.ConvertDigitsToPersian(value),
+                        "در یک عدد از چند گونه رقم استفاده شده است.");
+                else if (hasLatin && PersianCharacterUtility.IsPersianContext(text, m.Index))
+                    yield return Create("NUM-LATIN-DIGITS-IN-PERSIAN", text, m.Index, m.Length,
+                        PersianCharacterUtility.ConvertDigitsToPersian(value),
+                        "ارقام فارسی در متن فارسی یکدست‌تر هستند.");
+
+                int decimalIndex = value.IndexOfAny(new[] { '.', ',' });
+                if (decimalIndex > 0 && decimalIndex < value.Length - 1)
+                {
+                    string replacement = value.Substring(0, decimalIndex) + '\u066B' + value.Substring(decimalIndex + 1);
+                    yield return Create("NUM-DECIMAL-SEPARATOR", text, m.Index, m.Length,
+                        replacement, "برای جداکننده اعشار از نشانه اعشار معیار استفاده شود.");
+                }
+            }
+        }
+
+        private static TextIssue Create(string id, string source, int start, int length,
+            string replacement, string explanation)
+        {
+            return new TextIssue
+            {
+                Id = id, RuleId = id, Category = IssueCategory.NumberStyle,
+                Severity = IssueSeverity.Information, Confidence = IssueConfidence.StyleSuggestion,
+                StartOffset = start, Length = length, OriginalText = source.Substring(start, length),
+                Message = "یکدست‌سازی شیوه نگارش عدد", Explanation = explanation,
+                Suggestions = new[] { new CorrectionSuggestion
+                {
+                    Replacement = replacement, Description = "یکدست‌سازی عدد", Score = 0.9
+                }},
+                CanAutoReplace = false
+            };
+        }
+    }
+}
