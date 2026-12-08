@@ -277,26 +277,40 @@ namespace PersianProofreader.Core.Spelling
             get
             {
                 string localHunspell = Path.Combine(RootDirectory, "fa-IR.dic");
-                if (File.Exists(localHunspell)) return localHunspell;
+                string localAffix = Path.Combine(RootDirectory, "fa-IR.aff");
+                string assemblyDirectory = Path.GetDirectoryName(typeof(ApplicationPaths).Assembly.Location);
+                string dataDirectory = Path.Combine(assemblyDirectory, "data");
+                string bundledHunspell = Path.Combine(dataDirectory, "fa-IR.dic");
+                string bundledAffix = Path.Combine(dataDirectory, "fa-IR.aff");
+
+                // A custom Hunspell dictionary is usable only with its matching local affix file.
+                if (File.Exists(localHunspell) && File.Exists(localAffix)) return localHunspell;
+                // Prefer the complete bundled dictionary over a legacy user text list.
+                if (File.Exists(bundledHunspell) && File.Exists(bundledAffix)) return bundledHunspell;
+
                 string localLegacy = Path.Combine(RootDirectory, "persian-dictionary.txt");
                 if (File.Exists(localLegacy)) return localLegacy;
+                string bundledLegacy = Path.Combine(dataDirectory, "persian-dictionary.txt");
+                if (File.Exists(bundledLegacy)) return bundledLegacy;
 
-                string assemblyDirectory = Path.GetDirectoryName(typeof(ApplicationPaths).Assembly.Location);
-                string bundledHunspell = Path.Combine(assemblyDirectory, "data", "fa-IR.dic");
-                if (File.Exists(bundledHunspell)) return bundledHunspell;
-                string bundledLegacy = Path.Combine(assemblyDirectory, "data", "persian-dictionary.txt");
-                return File.Exists(bundledLegacy) ? bundledLegacy : localHunspell;
+                return localHunspell;
             }
         }
+
         public static string AffixPath
         {
             get
             {
-                string local = Path.Combine(RootDirectory, "fa-IR.aff");
-                if (File.Exists(local)) return local;
+                string localHunspell = Path.Combine(RootDirectory, "fa-IR.dic");
+                string localAffix = Path.Combine(RootDirectory, "fa-IR.aff");
+                if (File.Exists(localHunspell) && File.Exists(localAffix)) return localAffix;
+
                 string assemblyDirectory = Path.GetDirectoryName(typeof(ApplicationPaths).Assembly.Location);
-                string bundled = Path.Combine(assemblyDirectory, "data", "fa-IR.aff");
-                return File.Exists(bundled) ? bundled : local;
+                string dataDirectory = Path.Combine(assemblyDirectory, "data");
+                string bundledHunspell = Path.Combine(dataDirectory, "fa-IR.dic");
+                string bundledAffix = Path.Combine(dataDirectory, "fa-IR.aff");
+                if (File.Exists(bundledHunspell) && File.Exists(bundledAffix)) return bundledAffix;
+                return localAffix;
             }
         }
 
