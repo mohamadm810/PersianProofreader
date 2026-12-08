@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Threading.Tasks;
 using PersianProofreader.Core.Analysis;
 using Word = Microsoft.Office.Interop.Word;
 
@@ -33,6 +34,17 @@ namespace PersianProofreader.WordIntegration
         {
             if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
             return _engine.Analyze(snapshot.Text, options, cancellationToken);
+        }
+
+        /// <summary>
+        /// Runs analysis away from Word's STA thread. Only the immutable snapshot crosses
+        /// the thread boundary; no Office COM object is captured or accessed by the task.
+        /// </summary>
+        public Task<AnalysisResult> AnalyzeAsync(WordTextSnapshot snapshot, AnalysisOptions options,
+            CancellationToken cancellationToken)
+        {
+            if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
+            return Task.Run(() => _engine.Analyze(snapshot.Text, options, cancellationToken));
         }
 
         /// <summary>
