@@ -32,6 +32,32 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void SuggestionServiceReturnsBoundedDeterministicResults()
+        {
+            var dictionary = new DictionaryWordIndex(new[]
+            {
+                "کتاب", "کتبا", "کباب", "کتابا", "کتابب", "سلام", "کتاب"
+            });
+            var service = new DictionarySpellingSuggestionService(dictionary);
+            var suggestions = service.Suggest("کتاب", 3);
+            Assert.AreEqual(3, suggestions.Count);
+            Assert.IsFalse(suggestions.Contains("کتاب"));
+            Assert.IsTrue(suggestions.All(word => DamerauLevenshtein.Distance("کتاب", word) <= 1));
+            CollectionAssert.AreEqual(
+                suggestions.OrderBy(word => DamerauLevenshtein.Distance("کتاب", word))
+                    .ThenBy(word => word, System.StringComparer.Ordinal).ToArray(),
+                suggestions.ToArray());
+        }
+
+        [TestMethod]
+        public void SuggestionServiceSkipsUnreasonablyLongTokens()
+        {
+            var dictionary = new DictionaryWordIndex(new[] { new string('ا', 70) });
+            var service = new DictionarySpellingSuggestionService(dictionary);
+            Assert.AreEqual(0, service.Suggest(new string('ب', 70), 5).Count);
+        }
+
+        [TestMethod]
         public void PersonalVocabularySupportsAddAndRemove()
         {
             var vocabulary = new PersonalVocabulary();

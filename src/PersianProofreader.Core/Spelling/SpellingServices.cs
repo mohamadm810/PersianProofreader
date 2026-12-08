@@ -155,25 +155,44 @@ namespace PersianProofreader.Core.Spelling
 
     public sealed class DictionarySpellingSuggestionService : ISpellingSuggestionService
     {
-        private readonly IWordDictionary _dictionary;
+        private readonly Dictionary<int, string[]> _wordsByLength;
 
         public DictionarySpellingSuggestionService(IWordDictionary dictionary)
         {
-            _dictionary = dictionary ?? throw new ArgumentNullException(nameof(dictionary));
+            if (dictionary == null) throw new ArgumentNullException(nameof(dictionary));
+            _wordsByLength = dictionary.Words
+                .Where(word => !string.IsNullOrEmpty(word))
+                .GroupBy(word => word.Length)
+                .ToDictionary(group => group.Key,
+                    group => group.OrderBy(word => word, StringComparer.Ordinal).ToArray());
         }
 
         public IReadOnlyList<string> Suggest(string word, int maximumCount)
         {
-            if (string.IsNullOrWhiteSpace(word) || maximumCount <= 0 || _dictionary.Count == 0)
+            if (string.IsNullOrWhiteSpace(word) || maximumCount <= 0 || word.Length > 64 ||
+                _wordsByLength.Count == 0)
                 return new string[0];
+
             int maximumDistance = word.Length <= 4 ? 1 : 2;
-            return _dictionary.Words
-                .Select(candidate => new { Word = candidate, Distance = DamerauLevenshtein.Distance(word, candidate) })
-                .Where(x => x.Distance > 0 && x.Distance <= maximumDistance)
-                .OrderBy(x => x.Distance)
-                .ThenBy(x => x.Word, StringComparer.Ordinal)
+            int minimumLength = Math.Max(1, word.Length - maximumDistance);
+            int maximumLength = word.Length + maximumDistance;
+            var candidates = new List<Tuple<string, int>>();
+            for (int length = minimumLength; length <= maximumLength; length++)
+            {
+                if (!_wordsByLength.TryGetValue(length, out string[] words)) continue;
+                foreach (string candidate in words)
+                {
+                    int distance = DamerauLevenshtein.Distance(word, candidate);
+                    if (distance > 0 && distance <= maximumDistance)
+                        candidates.Add(Tuple.Create(candidate, distance));
+                }
+            }
+
+            return candidates
+                .OrderBy(item => item.Item2)
+                .ThenBy(item => item.Item1, StringComparer.Ordinal)
                 .Take(maximumCount)
-                .Select(x => x.Word)
+                .Select(item => item.Item1)
                 .ToArray();
         }
     }
