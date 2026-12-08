@@ -47,8 +47,58 @@ namespace PersianProofreader.Core.Spelling
         public static DictionaryWordIndex Load(string path)
         {
             if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("A dictionary path is required.", nameof(path));
+            if (string.Equals(Path.GetExtension(path), ".dic", StringComparison.OrdinalIgnoreCase))
+                return LoadHunspell(path);
             if (!File.Exists(path)) return new DictionaryWordIndex(new string[0]);
             return new DictionaryWordIndex(File.ReadAllLines(path));
+        }
+
+        public static DictionaryWordIndex LoadHunspell(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("A dictionary path is required.", nameof(path));
+            if (!File.Exists(path)) throw new FileNotFoundException("Hunspell dictionary file was not found.", path);
+
+            string[] lines = File.ReadAllLines(path);
+            int firstEntryLine = 0;
+            while (firstEntryLine < lines.Length && string.IsNullOrWhiteSpace(lines[firstEntryLine]))
+                firstEntryLine++;
+
+            int declaredEntryCount = -1;
+            if (firstEntryLine < lines.Length &&
+                int.TryParse(lines[firstEntryLine].Trim(), System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out int parsedCount))
+            {
+                declaredEntryCount = parsedCount;
+                firstEntryLine++;
+            }
+
+            var words = new List<string>();
+            int actualEntryCount = 0;
+            for (int i = firstEntryLine; i < lines.Length; i++)
+            {
+                string line = lines[i].Trim();
+                if (line.Length == 0 || line.StartsWith("#", StringComparison.Ordinal)) continue;
+                actualEntryCount++;
+
+                int flagSeparator = line.LastIndexOf('/');
+                string word = flagSeparator < 0 ? line : line.Substring(0, flagSeparator);
+                string flags = flagSeparator < 0 ? string.Empty : line.Substring(flagSeparator + 1);
+                bool requiresAffix = false;
+                bool onlyInCompound = false;
+                for (int flagIndex = 0; flagIndex + 1 < flags.Length; flagIndex += 2)
+                {
+                    string flag = flags.Substring(flagIndex, 2);
+                    if (flag == "AA") requiresAffix = true;
+                    if (flag == "OO") onlyInCompound = true;
+                }
+
+                if (!requiresAffix && !onlyInCompound && word.Length > 0)
+                    words.Add(word);
+            }
+
+            if (declaredEntryCount >= 0 && actualEntryCount != declaredEntryCount)
+                throw new InvalidDataException("Hunspell dictionary entry count does not match its header.");
+            return new DictionaryWordIndex(words);
         }
 
         private static string NormalizeWord(string word)
@@ -214,11 +264,16 @@ namespace PersianProofreader.Core.Spelling
         {
             get
             {
-                string local = Path.Combine(RootDirectory, "persian-dictionary.txt");
-                if (File.Exists(local)) return local;
+                string localHunspell = Path.Combine(RootDirectory, "fa-IR.dic");
+                if (File.Exists(localHunspell)) return localHunspell;
+                string localLegacy = Path.Combine(RootDirectory, "persian-dictionary.txt");
+                if (File.Exists(localLegacy)) return localLegacy;
+
                 string assemblyDirectory = Path.GetDirectoryName(typeof(ApplicationPaths).Assembly.Location);
-                string bundled = Path.Combine(assemblyDirectory, "data", "persian-dictionary.txt");
-                return File.Exists(bundled) ? bundled : local;
+                string bundledHunspell = Path.Combine(assemblyDirectory, "data", "fa-IR.dic");
+                if (File.Exists(bundledHunspell)) return bundledHunspell;
+                string bundledLegacy = Path.Combine(assemblyDirectory, "data", "persian-dictionary.txt");
+                return File.Exists(bundledLegacy) ? bundledLegacy : localHunspell;
             }
         }
         public static string PersonalVocabularyPath { get { return Path.Combine(RootDirectory, "personal-vocabulary.txt"); } }

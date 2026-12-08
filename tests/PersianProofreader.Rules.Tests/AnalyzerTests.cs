@@ -241,6 +241,17 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void BundledPersianDictionaryContainsBroadVocabulary()
+        {
+            string path = PersianProofreader.Core.Spelling.ApplicationPaths.DictionaryPath;
+            var dictionary = PersianProofreader.Core.Spelling.DictionaryWordIndex.Load(path);
+            Assert.IsTrue(dictionary.Count > 90000);
+            Assert.IsTrue(dictionary.Contains("کتاب"));
+            Assert.IsTrue(dictionary.Contains("خانه"));
+            Assert.IsTrue(dictionary.Contains("دانشگاه"));
+        }
+
+        [TestMethod]
         public void ArabicYehIsReportedWithoutChangingSource()
         {
             const string source = "علي";

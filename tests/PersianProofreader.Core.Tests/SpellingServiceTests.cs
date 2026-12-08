@@ -59,6 +59,48 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void HunspellLoaderStripsFlagsAndExcludesNonStandaloneEntries()
+        {
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+                "persian-dictionary-" + System.Guid.NewGuid().ToString("N") + ".dic");
+            try
+            {
+                System.IO.File.WriteAllLines(path, new[]
+                {
+                    "5", "کتاب/sd", "آزمایش", "ممنوع/AA", "بخش/OO", "علی/sa"
+                });
+                var dictionary = DictionaryWordIndex.LoadHunspell(path);
+                Assert.AreEqual(3, dictionary.Count);
+                Assert.IsTrue(dictionary.Contains("کتاب"));
+                Assert.IsTrue(dictionary.Contains("آزمایش"));
+                Assert.IsTrue(dictionary.Contains("علی"));
+                Assert.IsFalse(dictionary.Contains("ممنوع"));
+                Assert.IsFalse(dictionary.Contains("بخش"));
+            }
+            finally
+            {
+                if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+            }
+        }
+
+        [TestMethod]
+        public void HunspellLoaderRejectsMismatchedEntryCount()
+        {
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+                "persian-dictionary-" + System.Guid.NewGuid().ToString("N") + ".dic");
+            try
+            {
+                System.IO.File.WriteAllLines(path, new[] { "2", "کتاب", "خانه" });
+                Assert.ThrowsException<System.IO.InvalidDataException>(() =>
+                    DictionaryWordIndex.LoadHunspell(path));
+            }
+            finally
+            {
+                if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+            }
+        }
+
+        [TestMethod]
         public void PersonalVocabularySupportsAddAndRemove()
         {
             var vocabulary = new PersonalVocabulary();
