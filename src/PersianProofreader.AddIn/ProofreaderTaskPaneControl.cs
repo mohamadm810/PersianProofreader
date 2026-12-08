@@ -22,6 +22,7 @@ namespace PersianProofreader.AddIn
         private readonly TextBox _details;
         private CancellationTokenSource _cancellation;
         private WordTextSnapshot _snapshot;
+        private string _snapshotDocumentFullName;
         private IReadOnlyList<TextIssue> _currentIssues = new TextIssue[0];
 
         public ProofreaderTaskPaneControl(Word.Application word, WordDocumentBridge bridge)
@@ -61,6 +62,7 @@ namespace PersianProofreader.AddIn
 
                 // COM is touched only here, on Word's UI/STA thread.
                 _snapshot = _bridge.Capture(document.Content);
+                _snapshotDocumentFullName = document.FullName;
                 _currentIssues = new TextIssue[0];
                 _issues.Items.Clear();
                 _details.Clear();
@@ -123,6 +125,12 @@ namespace PersianProofreader.AddIn
             try
             {
                 Word.Document document = _word.ActiveDocument;
+                if (document == null || !string.Equals(document.FullName, _snapshotDocumentFullName, StringComparison.Ordinal) ||
+                    !string.Equals(document.Content.Text ?? string.Empty, _snapshot.Text, StringComparison.Ordinal))
+                {
+                    _status.Text = "سند از زمان بررسی تغییر کرده یا سند دیگری فعال است؛ دوباره بررسی کنید.";
+                    return;
+                }
                 Word.Range range;
                 if (!_bridge.TryGetCurrentIssueRange(document, _snapshot, issue, out range))
                 {
