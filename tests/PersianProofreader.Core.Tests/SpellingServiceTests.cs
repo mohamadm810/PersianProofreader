@@ -140,6 +140,30 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void HunspellLoaderRejectsUnsupportedCrossProductAffixes()
+        {
+            string stem = "hunspell-cross-" + System.Guid.NewGuid().ToString("N");
+            string dictionaryPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), stem + ".dic");
+            string affixPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), stem + ".aff");
+            try
+            {
+                System.IO.File.WriteAllLines(affixPath, new[]
+                {
+                    "SET UTF-8", "FLAG long", "NEEDAFFIX AA", "ONLYINCOMPOUND OO",
+                    "PFX pa Y 1", "PFX pa 0 بی‌/FFUU ."
+                });
+                System.IO.File.WriteAllLines(dictionaryPath, new[] { "1", "نظیر/pa" });
+                Assert.ThrowsException<System.NotSupportedException>(() =>
+                    HunspellWordDictionary.Load(dictionaryPath, affixPath));
+            }
+            finally
+            {
+                if (System.IO.File.Exists(dictionaryPath)) System.IO.File.Delete(dictionaryPath);
+                if (System.IO.File.Exists(affixPath)) System.IO.File.Delete(affixPath);
+            }
+        }
+
+        [TestMethod]
         public void HunspellLoaderRejectsMalformedLongFlags()
         {
             string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(),

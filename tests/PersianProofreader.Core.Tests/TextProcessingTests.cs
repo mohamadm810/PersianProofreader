@@ -75,6 +75,46 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void NormalizerOffsetMapsAreConsistentAcrossShortUnicodeSequences()
+        {
+            char[] alphabet = { 'ا', '\u064E', '\u0640', '\u064A', '\u200B' };
+            var normalizer = new DefaultPersianTextNormalizer();
+            for (int encoded = 0; encoded < 625; encoded++)
+            {
+                int value = encoded;
+                var chars = new char[4];
+                for (int i = 0; i < chars.Length; i++)
+                {
+                    chars[i] = alphabet[value % alphabet.Length];
+                    value /= alphabet.Length;
+                }
+
+                string source = new string(chars);
+                NormalizedText normalized = normalizer.Normalize(source);
+                int retainedBefore = 0;
+                for (int originalOffset = 0; originalOffset <= source.Length; originalOffset++)
+                {
+                    Assert.AreEqual(retainedBefore, normalized.MapToNormalized(originalOffset),
+                        "Incorrect forward map at offset " + originalOffset + " in " + encoded);
+                    if (originalOffset < source.Length &&
+                        source[originalOffset] != '\u064E' && source[originalOffset] != '\u0640')
+                        retainedBefore++;
+                }
+
+                for (int start = 0; start < normalized.Value.Length; start++)
+                {
+                    for (int length = 1; length <= normalized.Value.Length - start; length++)
+                    {
+                        OriginalTextRange range = normalized.MapToOriginal(start, length);
+                        string remapped = normalizer.Normalize(source.Substring(range.Start, range.Length)).Value;
+                        Assert.AreEqual(normalized.Value.Substring(start, length), remapped,
+                            "Round-trip range mismatch in source " + encoded);
+                    }
+                }
+            }
+        }
+
+        [TestMethod]
         public void MultipleSpacesAreNotCollapsed()
         {
             Assert.AreEqual("الف   ب", new DefaultPersianTextNormalizer().Normalize("الف   ب").Value);

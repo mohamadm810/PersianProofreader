@@ -95,3 +95,18 @@ Corpus شامل ۱۲۶ نمونه است و یک TestMethod همه ردیف‌ه
 | **مجموع** | **86** | **86** | **0** | **0** |
 
 Corpus شامل ۱۲۶ نمونه است و یک TestMethod همه ردیف‌ها را اعتبارسنجی می‌کند. این CI فقط Headless Core و Rules را روی Windows Server 2022 و هدف net48 تأیید می‌کند؛ آزمون Word/VSTO هنوز اجرا نشده است.
+
+
+## آخرین اجرای تأییدشده — ۸ دسامبر ۲۰۲۶
+- Workflow: [GitHub Actions — run 155](https://github.com/mohamadm810/PersianProofreader/actions/runs/48121500982)
+- Commit: `c4960de4f3f3aa008b4636e85be457c50468ef11`
+- Build Release: موفق، ۰ هشدار و ۰ خطا
+
+| پروژه | کل | موفق | شکست | پرش |
+|---|---:|---:|---:|---:|
+| Core.Tests | 62 | 62 | 0 | 0 |
+| Rules.Tests | 25 | 25 | 0 | 0 |
+| Corpus.Tests | 1 | 1 | 0 | 0 |
+| **مجموع** | **88** | **88** | **0** | **0** |
+
+این اجرا نسخه فعلی Headless را تأیید می‌کند؛ آزمون Word/VSTO هنوز در محدوده اجرا نیست.

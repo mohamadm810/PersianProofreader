@@ -21,8 +21,8 @@
 - `AnalysisEngine`: اعتبارسنجی، فیلتر، deduplication، مرتب‌سازی، cancellation و progress.
 - Normalizer با نگاشت دوطرفه offset و حفظ متن اصلی.
 - Tokenizer روی متن اصلی با حفاظت URL، ایمیل و مسیرها؛ توکن‌ها باید کل متن را با offsetهای پیوسته و substring دقیق پوشش دهند.
-- Spelling services: DictionaryWordIndex، PersonalVocabulary، Damerau-Levenshtein و suggestion service با bucketهای طول واژه برای کاهش جست‌وجو.
-- واژه‌نامه پایه از Lilak/Hunspell با بیش از ۱۰۰ هزار مدخل ریشه‌ای بارگذاری می‌شود؛ Loader شمارنده فایل و پرچم‌های NEEDAFFIX/ONLYINCOMPOUND را بررسی می‌کند. قواعد کامل صرفی Hunspell هنوز اجرا نمی‌شوند و SpellAnalyzer چند پسوند رایج فارسی را جداگانه پوشش می‌دهد.
+- Spelling services: DictionaryWordIndex، HunspellWordDictionary، PersonalVocabulary، Damerau-Levenshtein و suggestion service با bucketهای طول واژه برای کاهش جست‌وجو.
+- واژه‌نامه Lilak/Hunspell بیش از ۱۰۰ هزار مدخل دارد. Loader پرچم‌های long، NEEDAFFIX، ONLYINCOMPOUND و NOSUGGEST، شمارنده مدخل‌ها، قواعد پیشوند/پسوند و continuation classها را پردازش می‌کند. ترکیب‌سازی واژه‌ها و cross-product affixها پشتیبانی نمی‌شوند و گروه cross-product با خطای صریح رد می‌شود.
 - مسیرهای محلی در `ApplicationPaths`.
 
 ## Rules — ۹ Analyzer
@@ -37,7 +37,7 @@
 9. `SentenceStructureAnalyzer`: جمله طولانی، پایان نامشخص و تکرار حرف ربط.
 
 ## داده و آزمون
-- منبع واژه‌نامه فارسی Lilak در `data/upstream/fa_IR/` و نسخه Hunspell بسته‌بندی‌شده در خروجی Rules با نام `data/fa-IR.dic` قرار دارد.
+- منبع واژه‌نامه فارسی Lilak در `data/upstream/fa_IR/` و فایل‌های `.dic` و `.aff` در خروجی Rules با مسیرهای `data/fa-IR.dic` و `data/fa-IR.aff` قرار دارند.
 - واژه‌نامه شخصی و legacy text dictionary در مسیر محلی کاربر همچنان قابل استفاده‌اند.
 - Corpus در `data/persian-corpus.tsv` با ۱۲۶ نمونه و ۳۸ RuleId مورد انتظار.
 - سه پروژه آزمون مستقل Core، Rules و Corpus در Workflow ویندوز.

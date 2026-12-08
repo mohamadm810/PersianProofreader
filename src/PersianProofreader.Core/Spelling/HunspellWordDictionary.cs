@@ -207,6 +207,8 @@ namespace PersianProofreader.Core.Spelling
                 if (parts[0] != "PFX" && parts[0] != "SFX") continue;
                 if (parts.Length == 4 && (parts[2] == "Y" || parts[2] == "N"))
                 {
+                    if (parts[2] == "Y")
+                        throw new NotSupportedException("Hunspell cross-product affix groups are not supported.");
                     if (!int.TryParse(parts[3], NumberStyles.None, CultureInfo.InvariantCulture, out int count) || count < 0)
                         throw new InvalidDataException("Malformed Hunspell affix rule count.");
                     string key = parts[0] + "\0" + parts[1];

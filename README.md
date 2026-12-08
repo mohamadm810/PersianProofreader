@@ -5,8 +5,8 @@
 ## وضعیت فعلی
 - هسته Headless مبتنی بر .NET Framework 4.8
 - ۹ Analyzer پیاده‌سازی‌شده
-- واژه‌نامه آفلاین Lilak با بیش از ۱۰۰ هزار مدخل پایه، تشخیص پسوندهای رایج فارسی و پیشنهاد املایی محلی
-- قواعد کامل صرفی Hunspell هنوز اجرا نمی‌شوند؛ این محدودیت در مستندات ثبت شده است
+- واژه‌نامه آفلاین Lilak با بیش از ۱۰۰ هزار مدخل پایه، پشتیبانی از قواعد پیشوند/پسوند و continuation classهای Hunspell و پیشنهاد املایی محلی
+- ترکیب‌سازی واژه‌ها و cross-product affixهای Hunspell پشتیبانی نمی‌شوند؛ cross-product در زمان بارگذاری صریحاً رد می‌شود
 - Corpus فارسی ۱۲۶ نمونه‌ای
 - توکن‌سازی نویسه‌های ترکیبی و emojiهای چندبخشی با حفظ offsetهای UTF-16
 - آزمون‌های رگرسیون برای تحلیل، توکن‌سازی، نگاشت offset، شناسه Issue، حذف تکراری و cancellation
@@ -21,14 +21,14 @@ dotnet test PersianProofreader.Headless.sln -c Release --no-build
 ```
 
 ## آخرین CI تأییدشده
-[GitHub Actions run 151](https://github.com/mohamadm810/PersianProofreader/actions/runs/48119032578)
+[GitHub Actions run 155](https://github.com/mohamadm810/PersianProofreader/actions/runs/48121500982)
 
-- Commit: `f5cae456e61d0c29d87d0e01b9d04f825e6a57b3`
+- Commit: `c4960de4f3f3aa008b4636e85be457c50468ef11`
 - Build Release: موفق، ۰ هشدار و ۰ خطا
-- Core.Tests: ۶۰ موفق
+- Core.Tests: ۶۲ موفق
 - Rules.Tests: ۲۵ موفق
 - Corpus.Tests: ۱ موفق؛ این تست تمام ۱۲۶ ردیف corpus را اعتبارسنجی می‌کند
-- مجموع: ۸۶ تست موفق، بدون شکست یا تست ردشده
+- مجموع: ۸۸ تست موفق، بدون شکست یا تست ردشده
 
 ## هدف نهایی
 Windows 10، Microsoft Word 2021 نسخه ۶۴ بیتی، VSTO، .NET Framework 4.8 و اجرای کاملاً آفلاین. فاز WordAddIn و Installer فقط پس از دستور صریح کاربر آغاز می‌شود.
