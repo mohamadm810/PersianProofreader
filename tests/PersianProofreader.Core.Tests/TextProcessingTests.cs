@@ -95,18 +95,18 @@ namespace PersianProofreader.Core.Tests
         [TestMethod]
         public void TokenizerKeepsCombiningMarksWithTheirBaseWord()
         {
-            const string source = "س\\u064Eلام cafe\\u0301";
+            const string source = "س\u064Eلام cafe\u0301";
             var tokens = new DefaultPersianTokenizer().Tokenize(source);
-            Assert.AreEqual("س\\u064Eلام", tokens[0].Value);
+            Assert.AreEqual("س\u064Eلام", tokens[0].Value);
             Assert.AreEqual(PersianTokenType.Word, tokens[0].Type);
-            Assert.AreEqual("cafe\\u0301", tokens[2].Value);
+            Assert.AreEqual("cafe\u0301", tokens[2].Value);
             Assert.AreEqual(PersianTokenType.Latin, tokens[2].Type);
         }
 
         [TestMethod]
         public void TokenizerKeepsEmojiSurrogateAndJoinerSequencesTogether()
         {
-            const string family = "\\U0001F469\\u200D\\U0001F469\\u200D\\U0001F467";
+            const string family = "\U0001F469\u200D\U0001F469\u200D\U0001F467";
             var tokens = new DefaultPersianTokenizer().Tokenize(family);
             Assert.AreEqual(1, tokens.Count);
             Assert.AreEqual(PersianTokenType.Symbol, tokens[0].Type);
@@ -117,7 +117,7 @@ namespace PersianProofreader.Core.Tests
         [TestMethod]
         public void TokenizerPreservesContiguousUtf16Coverage()
         {
-            const string source = "الف\\r\\n\\U0001F469\\u200D\\U0001F467 cafe\\u0301 ۱۲.۵";
+            const string source = "الف\r\n\U0001F469\u200D\U0001F467 cafe\u0301 ۱۲.۵";
             var tokens = new DefaultPersianTokenizer().Tokenize(source);
             int nextOffset = 0;
             var rebuilt = new System.Text.StringBuilder();
