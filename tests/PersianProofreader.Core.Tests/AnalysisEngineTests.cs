@@ -122,6 +122,47 @@ namespace PersianProofreader.Core.Tests
             Assert.IsFalse(issue.IsValidFor("abc"));
         }
 
+
+        [TestMethod]
+        public void AnalysisOptionsCanDisableRulesAndCategories()
+        {
+            var options = new AnalysisOptions();
+            Assert.IsTrue(options.IsRuleEnabled("TEST"));
+            Assert.IsTrue(options.IsCategoryEnabled(IssueCategory.Spelling));
+            options.DisabledRuleIds.Add("TEST");
+            options.DisabledCategories.Add(IssueCategory.Spelling);
+            Assert.IsFalse(options.IsRuleEnabled("TEST"));
+            Assert.IsFalse(options.IsCategoryEnabled(IssueCategory.Spelling));
+            Assert.AreEqual(5, options.MaxSuggestionsPerIssue);
+        }
+
+        [TestMethod]
+        public void TextIssueFactoryCreatesExactStableRangeAndContext()
+        {
+            var issue = TextIssueFactory.Create("abcdef", "TEST-RULE", IssueCategory.Spelling,
+                IssueSeverity.Warning, IssueConfidence.ProbableError, 2, 2,
+                "message", "explanation", contextLength: 2);
+            var same = TextIssueFactory.Create("abcdef", "TEST-RULE", IssueCategory.Spelling,
+                IssueSeverity.Warning, IssueConfidence.ProbableError, 2, 2,
+                "message", "explanation", contextLength: 2);
+            Assert.AreEqual("cd", issue.OriginalText);
+            Assert.AreEqual("ab", issue.ContextBefore);
+            Assert.AreEqual("ef", issue.ContextAfter);
+            Assert.AreEqual(issue.Id, same.Id);
+            Assert.IsTrue(issue.IsValidFor("abcdef"));
+        }
+
+        [TestMethod]
+        public void TextIssueFactorySupportsInsertionRanges()
+        {
+            var issue = TextIssueFactory.Create("abc", "TEST-INSERT", IssueCategory.Whitespace,
+                IssueSeverity.Warning, IssueConfidence.ProbableError, 1, 0,
+                "insert", "explanation");
+            Assert.AreEqual(string.Empty, issue.OriginalText);
+            Assert.AreEqual(1, issue.StartOffset);
+            Assert.IsTrue(issue.IsValidFor("abc"));
+        }
+
         [TestMethod]
         public void NullTextIsRejected()
         {
