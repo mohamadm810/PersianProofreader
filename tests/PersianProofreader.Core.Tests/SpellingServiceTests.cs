@@ -75,7 +75,7 @@ namespace PersianProofreader.Core.Tests
                 Assert.IsTrue(dictionary.Contains("آزمایش"));
                 Assert.IsTrue(dictionary.Contains("علی"));
                 Assert.IsFalse(dictionary.Contains("ممنوع"));
-                Assert.IsFalse(dictionary.Contains("بخش"));
+                Assert.IsFalse(dictionary.Contains("بخش"), "An ONLYINCOMPOUND root must not be accepted alone.");
             }
             finally
             {
@@ -122,15 +122,15 @@ namespace PersianProofreader.Core.Tests
                 });
 
                 var dictionary = HunspellWordDictionary.Load(dictionaryPath, affixPath);
-                Assert.AreEqual(4, dictionary.Count);
-                Assert.IsTrue(dictionary.Contains("کتابها"));
-                Assert.IsTrue(dictionary.Contains("بی‌نظیر"));
-                Assert.IsTrue(dictionary.Contains("زیباترین‌ها"));
-                Assert.IsTrue(dictionary.Contains("پایه‌ترین"));
-                Assert.IsFalse(dictionary.Contains("پایه"));
+                Assert.AreEqual(4, dictionary.Count, "Standalone entry filtering must exclude NEEDAFFIX and ONLYINCOMPOUND roots.");
+                Assert.IsTrue(dictionary.Contains("کتابها"), "A direct suffix rule must be applied.");
+                Assert.IsTrue(dictionary.Contains("بی‌نظیر"), "A prefix rule must be applied.");
+                Assert.IsTrue(dictionary.Contains("زیباترین‌ها"), "A continuation class must permit a second suffix.");
+                Assert.IsTrue(dictionary.Contains("پایه‌ترین"), "NEEDAFFIX roots must be accepted only with an authorized affix.");
+                Assert.IsFalse(dictionary.Contains("پایه"), "A NEEDAFFIX root must not be accepted alone.");
                 Assert.IsFalse(dictionary.Contains("بخش"));
-                Assert.IsTrue(dictionary.Contains("ممنوع"));
-                Assert.IsFalse(dictionary.Words.Contains("ممنوع"));
+                Assert.IsTrue(dictionary.Contains("ممنوع"), "NOSUGGEST must not make a valid word unknown.");
+                Assert.IsFalse(dictionary.Words.Contains("ممنوع"), "NOSUGGEST entries must be excluded from suggestions.");
             }
             finally
             {
