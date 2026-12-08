@@ -7,15 +7,16 @@ using PersianProofreader.Core.Text;
 
 namespace PersianProofreader.Rules
 {
-    public sealed class PunctuationAnalyzer : ITextAnalyzer
+    public sealed class PunctuationAnalyzer : TextAnalyzerBase
     {
         private static readonly Regex Protected = new Regex(
             @"(?:https?://|ftp://|www\.)[^\s]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-        public string RuleId { get { return "PUNC"; } }
+        public override string AnalyzerId { get { return "PUNC"; } }
+        public override IssueCategory Category { get { return IssueCategory.Punctuation; } }
 
-        public IEnumerable<TextIssue> Analyze(string text)
+        public override IEnumerable<TextIssue> Analyze(string text)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
             var protectedRanges = Protected.Matches(text).Cast<Match>()
