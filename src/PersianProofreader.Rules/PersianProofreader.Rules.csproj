@@ -2,4 +2,7 @@
   <PropertyGroup><TargetFramework>net48</TargetFramework><LangVersion>latest</LangVersion><Nullable>disable</Nullable></PropertyGroup>
   <ItemGroup><ProjectReference Include="..\PersianProofreader.Core\PersianProofreader.Core.csproj" /></ItemGroup>
   <ItemGroup><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" /></ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\data\persian-dictionary.txt" Link="data\persian-dictionary.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
