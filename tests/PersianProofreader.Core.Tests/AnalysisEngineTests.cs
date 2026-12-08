@@ -4,6 +4,7 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Threading;
 using PersianProofreader.Core.Analysis;
+using PersianProofreader.Core.Text;
 
 namespace PersianProofreader.Core.Tests
 {
@@ -311,6 +312,42 @@ namespace PersianProofreader.Core.Tests
             var result = engine.Analyze("abc", new AnalysisOptions { MaxSuggestionsPerIssue = 2 },
                 CancellationToken.None);
             Assert.AreEqual(2, result.Issues[0].Suggestions.Length);
+        }
+
+
+        [TestMethod]
+        public void AnalysisContextTakesImmutableSnapshotOfTokens()
+        {
+            var sourceTokens = new List<PersianToken>
+            {
+                new PersianToken(PersianTokenType.Word, "سلام", 0, 4)
+            };
+            var normalized = new DefaultPersianTextNormalizer().Normalize("سلام");
+            var context = new TextAnalysisContext("سلام", normalized, sourceTokens, new AnalysisOptions());
+
+            sourceTokens.Clear();
+            Assert.AreEqual(1, context.Tokens.Count);
+            Assert.ThrowsException<NotSupportedException>(() =>
+                ((IList<PersianToken>)context.Tokens).Add(
+                    new PersianToken(PersianTokenType.Word, "متن", 0, 3)));
+        }
+
+        [TestMethod]
+        public void AnalysisContextRejectsNormalizedTextFromDifferentSource()
+        {
+            var normalized = new DefaultPersianTextNormalizer().Normalize("متن دیگر");
+            Assert.ThrowsException<ArgumentException>(() =>
+                new TextAnalysisContext("متن", normalized,
+                    new List<PersianToken>(), new AnalysisOptions()));
+        }
+
+        [TestMethod]
+        public void AnalysisContextRejectsNullTokens()
+        {
+            var normalized = new DefaultPersianTextNormalizer().Normalize("متن");
+            Assert.ThrowsException<ArgumentException>(() =>
+                new TextAnalysisContext("متن", normalized,
+                    new PersianToken[] { null }, new AnalysisOptions()));
         }
 
         [TestMethod]
