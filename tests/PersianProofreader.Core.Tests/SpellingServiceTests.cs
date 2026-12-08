@@ -101,6 +101,23 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void HunspellLoaderRejectsMalformedLongFlags()
+        {
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+                "persian-dictionary-" + System.Guid.NewGuid().ToString("N") + ".dic");
+            try
+            {
+                System.IO.File.WriteAllLines(path, new[] { "1", "کتاب/s" });
+                Assert.ThrowsException<System.IO.InvalidDataException>(() =>
+                    DictionaryWordIndex.LoadHunspell(path));
+            }
+            finally
+            {
+                if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+            }
+        }
+
+        [TestMethod]
         public void PersonalVocabularySaveLoadRoundTripsNormalizedWords()
         {
             string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(),

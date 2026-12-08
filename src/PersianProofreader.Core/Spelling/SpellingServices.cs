@@ -84,6 +84,8 @@ namespace PersianProofreader.Core.Spelling
                 int flagSeparator = line.LastIndexOf('/');
                 string word = flagSeparator < 0 ? line : line.Substring(0, flagSeparator);
                 string flags = flagSeparator < 0 ? string.Empty : line.Substring(flagSeparator + 1);
+                if (word.Length == 0 || flags.Length % 2 != 0)
+                    throw new InvalidDataException("Hunspell long-flag entry is malformed.");
                 bool requiresAffix = false;
                 bool onlyInCompound = false;
                 for (int flagIndex = 0; flagIndex + 1 < flags.Length; flagIndex += 2)
