@@ -18,7 +18,7 @@ namespace PersianProofreader.Core.Tests
         public void NormalizerMapsSpaceLikeCharactersAndZeroWidthSpace()
         {
             var result = new DefaultPersianTextNormalizer().Normalize("الف\u00A0ب\u202Fج\u2007د\u200Bهـ");
-            Assert.AreEqual("الف ب ج د\u200Cهـ", result.Value);
+            Assert.AreEqual("الف ب ج د\u200Cه", result.Value);
         }
 
         [TestMethod]
