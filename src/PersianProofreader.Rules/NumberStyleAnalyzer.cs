@@ -6,15 +6,16 @@ using PersianProofreader.Core.Text;
 
 namespace PersianProofreader.Rules
 {
-    public sealed class NumberStyleAnalyzer : ITextAnalyzer
+    public sealed class NumberStyleAnalyzer : TextAnalyzerBase
     {
         private static readonly Regex Number = new Regex(
             @"(?<![\p{L}\d])(?<value>[0-9\u0660-\u0669\u06F0-\u06F9]+(?:[.,\u066B][0-9\u0660-\u0669\u06F0-\u06F9]+)?)(?![\p{L}\d])",
             RegexOptions.Compiled);
 
-        public string RuleId { get { return "NUM"; } }
+        public override string AnalyzerId { get { return "NUM"; } }
+        public override IssueCategory Category { get { return IssueCategory.NumberStyle; } }
 
-        public IEnumerable<TextIssue> Analyze(string text)
+        public override IEnumerable<TextIssue> Analyze(string text)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
             foreach (Match m in Number.Matches(text))
