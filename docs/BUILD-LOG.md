@@ -202,3 +202,18 @@
 - Rules.Tests: 27 passed, 0 failed, 0 skipped.
 - Corpus.Tests: 1 passed, 0 failed, 0 skipped; the test validates all 126 corpus rows.
 - Total automated tests: 104 passed, 0 failed, 0 skipped.
+
+
+## 2026-12-08 — Dictionary override precedence
+- Dictionary path resolution now prefers a complete local Hunspell `.dic` + `.aff` pair, then a user's legacy `persian-dictionary.txt`, then the bundled Hunspell dictionary.
+- An incomplete local Hunspell pair no longer shadows a valid legacy user dictionary.
+- Added isolated temporary-directory tests for all three precedence cases.
+
+## Latest verified CI
+- Workflow run 185: https://github.com/mohamadm810/PersianProofreader/actions/runs/48132180617
+- Verified commit: `6bc0033e4d2c6cf75543bb063ea723992bea85f9`
+- Release build: successful, 0 warnings, 0 errors.
+- Core.Tests: 77 passed, 0 failed, 0 skipped.
+- Rules.Tests: 27 passed, 0 failed, 0 skipped.
+- Corpus.Tests: 1 passed, 0 failed, 0 skipped; the test validates all 126 corpus rows.
+- Total automated tests: 105 passed, 0 failed, 0 skipped.
