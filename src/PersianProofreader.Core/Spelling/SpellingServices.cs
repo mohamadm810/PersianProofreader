@@ -95,22 +95,45 @@ namespace PersianProofreader.Core.Spelling
             if (source == null) throw new ArgumentNullException(nameof(source));
             if (target == null) throw new ArgumentNullException(nameof(target));
             int n = source.Length, m = target.Length;
-            if (n == 0) return m;
-            if (m == 0) return n;
-            var d = new int[n + 1, m + 1];
-            for (int i = 0; i <= n; i++) d[i, 0] = i;
-            for (int j = 0; j <= m; j++) d[0, j] = j;
+            int maximum = n + m;
+            var d = new int[n + 2, m + 2];
+            d[0, 0] = maximum;
+            for (int i = 0; i <= n; i++)
+            {
+                d[i + 1, 0] = maximum;
+                d[i + 1, 1] = i;
+            }
+            for (int j = 0; j <= m; j++)
+            {
+                d[0, j + 1] = maximum;
+                d[1, j + 1] = j;
+            }
+
+            var lastRow = new Dictionary<char, int>();
             for (int i = 1; i <= n; i++)
             {
+                int lastMatchColumn = 0;
                 for (int j = 1; j <= m; j++)
                 {
-                    int cost = source[i - 1] == target[j - 1] ? 0 : 1;
-                    d[i, j] = Math.Min(Math.Min(d[i - 1, j] + 1, d[i, j - 1] + 1), d[i - 1, j - 1] + cost);
-                    if (i > 1 && j > 1 && source[i - 1] == target[j - 2] && source[i - 2] == target[j - 1])
-                        d[i, j] = Math.Min(d[i, j], d[i - 2, j - 2] + cost);
+                    int i1 = lastRow.TryGetValue(target[j - 1], out int previousRow) ? previousRow : 0;
+                    int j1 = lastMatchColumn;
+                    int cost = 1;
+                    if (source[i - 1] == target[j - 1])
+                    {
+                        cost = 0;
+                        lastMatchColumn = j;
+                    }
+
+                    int substitution = d[i, j] + cost;
+                    int insertion = d[i + 1, j] + 1;
+                    int deletion = d[i, j + 1] + 1;
+                    int transposition = d[i1, j1] + (i - i1 - 1) + 1 + (j - j1 - 1);
+                    d[i + 1, j + 1] = Math.Min(Math.Min(substitution, insertion),
+                        Math.Min(deletion, transposition));
                 }
+                lastRow[source[i - 1]] = i;
             }
-            return d[n, m];
+            return d[n + 1, m + 1];
         }
     }
 
