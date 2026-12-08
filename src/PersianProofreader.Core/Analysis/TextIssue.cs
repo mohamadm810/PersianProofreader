@@ -38,9 +38,9 @@ namespace PersianProofreader.Core.Analysis
 
         public bool IsValidFor(string source)
         {
-            if (source == null || StartOffset < 0 || Length < 0 || StartOffset > source.Length - Length)
+            if (source == null || OriginalText == null || StartOffset < 0 || Length < 0 || StartOffset > source.Length - Length)
                 return false;
-            return string.Equals(source.Substring(StartOffset, Length), OriginalText ?? string.Empty, StringComparison.Ordinal);
+            return string.Equals(source.Substring(StartOffset, Length), OriginalText, StringComparison.Ordinal);
         }
     }
 }
