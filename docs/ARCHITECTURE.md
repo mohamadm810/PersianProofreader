@@ -22,7 +22,7 @@
 - Normalizer با نگاشت دوطرفه offset و حفظ متن اصلی.
 - Tokenizer روی متن اصلی با حفاظت URL، ایمیل و مسیرها؛ توکن‌ها باید کل متن را با offsetهای پیوسته و substring دقیق پوشش دهند.
 - Spelling services: DictionaryWordIndex، HunspellWordDictionary، PersonalVocabulary، Damerau-Levenshtein و suggestion service با bucketهای طول واژه برای کاهش جست‌وجو.
-- واژه‌نامه Lilak/Hunspell بیش از ۱۰۰ هزار مدخل دارد. Loader پرچم‌های long، NEEDAFFIX، ONLYINCOMPOUND و NOSUGGEST، شمارنده مدخل‌ها، قواعد پیشوند/پسوند و continuation classها را پردازش می‌کند. ترکیب‌سازی واژه‌ها و cross-product affixها پشتیبانی نمی‌شوند و گروه cross-product با خطای صریح رد می‌شود.
+- واژه‌نامه Lilak/Hunspell بیش از ۱۰۰ هزار مدخل دارد. Loader پرچم‌های long، NEEDAFFIX، ONLYINCOMPOUND و NOSUGGEST، شمارنده مدخل‌ها، قواعد پیشوند/پسوند و continuation classها را پردازش می‌کند؛ الگوهای شرط affix هنگام بارگذاری اعتبارسنجی و با timeout محدود اجرا می‌شوند. ترکیب‌سازی واژه‌ها و cross-product affixها پشتیبانی نمی‌شوند و گروه cross-product با خطای صریح رد می‌شود.
 - مسیرهای محلی در `ApplicationPaths`.
 
 ## Rules — ۹ Analyzer

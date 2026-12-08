@@ -158,3 +158,18 @@
 - Rules.Tests: 27 passed, 0 failed, 0 skipped.
 - Corpus.Tests: 1 passed, 0 failed, 0 skipped; the test validates all 126 corpus rows.
 - Total automated tests: 99 passed, 0 failed, 0 skipped.
+
+
+## 2026-12-08 — Hunspell condition validation
+- Hunspell affix conditions are compiled and validated at dictionary-load time rather than first use.
+- Invalid condition patterns now fail with a clear `InvalidDataException`; valid patterns use a bounded regex timeout.
+- Added a regression test that isolates malformed condition syntax from other dictionary-format errors.
+
+## Latest verified CI
+- Workflow run 175: https://github.com/mohamadm810/PersianProofreader/actions/runs/48130446766
+- Verified commit: `37a320da83be49c47f1faac8a8d659ca20699f0f`
+- Release build: successful, 0 warnings, 0 errors.
+- Core.Tests: 72 passed, 0 failed, 0 skipped.
+- Rules.Tests: 27 passed, 0 failed, 0 skipped.
+- Corpus.Tests: 1 passed, 0 failed, 0 skipped; the test validates all 126 corpus rows.
+- Total automated tests: 100 passed, 0 failed, 0 skipped.
