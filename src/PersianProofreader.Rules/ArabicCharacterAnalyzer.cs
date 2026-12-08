@@ -1,26 +1,68 @@
 using System.Collections.Generic;
 using PersianProofreader.Core.Analysis;
+using PersianProofreader.Core.Text;
 
 namespace PersianProofreader.Rules
 {
     public sealed class ArabicCharacterAnalyzer : ITextAnalyzer
     {
-        public string RuleId { get { return "FA.CHAR.ARABIC_FORMS"; } }
+        public string RuleId { get { return "CHAR"; } }
 
         public IEnumerable<TextIssue> Analyze(string text)
         {
+            if (text == null) throw new System.ArgumentNullException(nameof(text));
             for (int i = 0; i < text.Length; i++)
             {
-                string suggestion = null;
-                if (text[i] == '\u064A') suggestion = "\u06CC"; // Arabic Yeh -> Persian Yeh
-                else if (text[i] == '\u0643') suggestion = "\u06A9"; // Arabic Kaf -> Persian Kaf
-                if (suggestion == null) continue;
+                char c = text[i];
+                string id = null;
+                string replacement = null;
+                string message = null;
+                if (c == PersianCharacterUtility.ArabicYeh)
+                {
+                    id = "CHAR-ARABIC-YEH"; replacement = PersianCharacterUtility.PersianYeh.ToString();
+                    message = "ی عربی به‌جای ی فارسی";
+                }
+                else if (c == PersianCharacterUtility.ArabicKaf)
+                {
+                    id = "CHAR-ARABIC-KAF"; replacement = PersianCharacterUtility.PersianKaf.ToString();
+                    message = "ک عربی به‌جای ک فارسی";
+                }
+                else if (c == PersianCharacterUtility.AlefMaksura)
+                {
+                    id = "CHAR-ALEF-MAKSURA"; replacement = PersianCharacterUtility.PersianYeh.ToString();
+                    message = "الف مقصوره در متن فارسی";
+                }
+                else if (c == PersianCharacterUtility.Tatweel)
+                {
+                    id = "CHAR-TATWEEL"; replacement = string.Empty;
+                    message = "کشیده در متن";
+                }
+                else if (PersianCharacterUtility.IsArabicDiacritic(c))
+                {
+                    id = "CHAR-DIACRITIC"; replacement = string.Empty;
+                    message = "اعراب‌گذاری عربی در متن فارسی";
+                }
+                else if (PersianCharacterUtility.IsInvisibleControl(c))
+                {
+                    id = "CHAR-INVISIBLE"; replacement = string.Empty;
+                    message = "نویسه نامرئی یا کنترلی";
+                }
 
-                yield return new TextIssue {
-                    RuleId = RuleId, Category = IssueCategory.Orthography, Severity = IssueSeverity.Warning,
-                    StartOffset = i, Length = 1, OriginalText = text.Substring(i, 1),
-                    Message = "نویسه عربی در متن فارسی", Explanation = "در متن فارسی معمولاً شکل فارسی این نویسه به‌کار می‌رود.",
-                    Suggestions = new[] { new CorrectionSuggestion { Replacement = suggestion, Description = "جایگزینی با نویسه فارسی", Score = 1.0 } }, CanAutoReplace = true
+                if (id == null) continue;
+                yield return new TextIssue
+                {
+                    Id = id, RuleId = id, Category = IssueCategory.Character,
+                    Severity = IssueSeverity.Warning, Confidence = IssueConfidence.ProbableError,
+                    StartOffset = i, Length = 1, OriginalText = c.ToString(),
+                    Message = message,
+                    Explanation = "این نویسه ممکن است باعث ناهماهنگی نمایش، جست‌وجو یا پردازش متن شود.",
+                    Suggestions = new[] { new CorrectionSuggestion
+                    {
+                        Replacement = replacement,
+                        Description = replacement.Length == 0 ? "حذف نویسه" : "جایگزینی با نویسه معیار",
+                        Score = 1.0
+                    }},
+                    CanAutoReplace = true
                 };
             }
         }
