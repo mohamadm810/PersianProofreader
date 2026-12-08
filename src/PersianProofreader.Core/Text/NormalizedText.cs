@@ -46,6 +46,17 @@ namespace PersianProofreader.Core.Text
                     throw new ArgumentException("Original-to-normalized offsets must be monotonic and in range.");
                 previous = mapped;
             }
+
+            int expectedNormalizedOffset = 0;
+            for (int originalOffset = 0; originalOffset < _originalToNormalized.Length; originalOffset++)
+            {
+                while (expectedNormalizedOffset < _normalizedToOriginal.Length &&
+                    _normalizedToOriginal[expectedNormalizedOffset] < originalOffset)
+                    expectedNormalizedOffset++;
+
+                if (_originalToNormalized[originalOffset] != expectedNormalizedOffset)
+                    throw new ArgumentException("Offset maps are not mutually consistent.");
+            }
         }
 
         public OriginalTextRange MapToOriginal(int normalizedStart, int normalizedLength)
