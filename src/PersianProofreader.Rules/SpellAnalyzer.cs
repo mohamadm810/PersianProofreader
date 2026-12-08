@@ -68,7 +68,22 @@ namespace PersianProofreader.Rules
                 if (word.StartsWith(prefix, StringComparison.Ordinal) && _dictionary.Contains(word.Substring(prefix.Length)))
                     return true;
 
-            string[] suffixes = { zwnj + "هایی", zwnj + "ترین", zwnj + "های", zwnj + "تر", zwnj + "ها", zwnj + "ام", zwnj + "ات", zwnj + "اش", zwnj + "مان", zwnj + "تان", zwnj + "شان", zwnj + "ای" };
+            string[] suffixes =
+            {
+                zwnj + "هایمان", zwnj + "هایتان", zwnj + "هایشان",
+                zwnj + "هایم", zwnj + "هایت", zwnj + "هایش",
+                zwnj + "هایی", zwnj + "های", zwnj + "هاست", zwnj + "ها",
+                zwnj + "ترین", zwnj + "تر",
+                zwnj + "ایم", zwnj + "اید", zwnj + "اند", zwnj + "ست",
+                zwnj + "ام", zwnj + "ات", zwnj + "اش", zwnj + "مان",
+                zwnj + "تان", zwnj + "شان", zwnj + "یم", zwnj + "ید",
+                zwnj + "ند", zwnj + "ای", zwnj + "ی"
+            };
+            string[] unseparatedSuffixes = { "هایی", "های", "ها", "ترین", "تر" };
+            foreach (string suffix in unseparatedSuffixes)
+                if (word.EndsWith(suffix, StringComparison.Ordinal) &&
+                    _dictionary.Contains(word.Substring(0, word.Length - suffix.Length)))
+                    return true;
             foreach (string suffix in suffixes)
                 if (word.EndsWith(suffix, StringComparison.Ordinal) && _dictionary.Contains(word.Substring(0, word.Length - suffix.Length)))
                     return true;

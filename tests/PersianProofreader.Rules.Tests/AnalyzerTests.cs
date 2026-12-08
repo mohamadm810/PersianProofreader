@@ -232,6 +232,17 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void SpellAnalyzerProtectsHunspellStylePersianInflections()
+        {
+            var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(
+                new[] { "رفته", "کتاب", "خانه", "زیبا" });
+            var analyzer = new SpellAnalyzer(dictionary, null,
+                new PersianProofreader.Core.Spelling.DictionarySpellingSuggestionService(dictionary));
+            const string source = "رفته‌اند کتاب‌هایشان خانه‌ها زیباترین";
+            Assert.AreEqual(0, analyzer.Analyze(source).Count());
+        }
+
+        [TestMethod]
         public void SpellAnalyzerDoesNothingWhenDictionaryIsEmpty()
         {
             var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(new string[0]);
