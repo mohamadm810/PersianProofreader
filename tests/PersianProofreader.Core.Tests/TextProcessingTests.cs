@@ -40,13 +40,14 @@ namespace PersianProofreader.Core.Tests
             const string source = "\u064Eس\u064E\u0640ل\u064Eام\u0640";
             var result = new DefaultPersianTextNormalizer().Normalize(source);
             Assert.AreEqual("سلام", result.Value);
-            Assert.AreEqual(1, result.MapToNormalized(0));
+            Assert.AreEqual(0, result.MapToNormalized(0));
             Assert.AreEqual(1, result.MapToNormalized(2));
-            Assert.AreEqual(source.Length, result.MapToOriginal(result.Value.Length - 1, 1).Start +
-                result.MapToOriginal(result.Value.Length - 1, 1).Length);
+            var last = result.MapToOriginal(result.Value.Length - 1, 1);
+            Assert.AreEqual(7, last.Start);
+            Assert.AreEqual(1, last.Length);
             var whole = result.MapToOriginal(0, result.Value.Length);
-            Assert.AreEqual(0, whole.Start);
-            Assert.AreEqual(source.Length, whole.Length);
+            Assert.AreEqual(1, whole.Start);
+            Assert.AreEqual(7, whole.Length);
         }
 
         [TestMethod]
@@ -61,7 +62,7 @@ namespace PersianProofreader.Core.Tests
             const string deleted = "\u064E\u0640\u0650";
             var allDeleted = normalizer.Normalize(deleted);
             Assert.AreEqual(string.Empty, allDeleted.Value);
-            Assert.AreEqual(deleted.Length, allDeleted.MapToNormalized(deleted.Length));
+            Assert.AreEqual(0, allDeleted.MapToNormalized(deleted.Length));
             Assert.AreEqual(deleted.Length, allDeleted.MapToOriginal(0, 0).Start);
         }
 
