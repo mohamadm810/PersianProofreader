@@ -6,9 +6,8 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="ProofreaderAddInController.cs" />
-    <Compile Remove="ProofreaderRibbon.cs" />
     <Compile Remove="ThisAddIn.cs" />
+    <Compile Remove="VstoTaskPaneHost.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
