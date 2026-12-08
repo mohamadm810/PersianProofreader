@@ -138,19 +138,19 @@ namespace PersianProofreader.Core.Spelling
         public bool Contains(string word)
         {
             return !string.IsNullOrWhiteSpace(word) &&
-                _words.Contains(new DefaultPersianTextNormalizer().Normalize(word.Trim()).Value);
+                _words.Contains(Normalizer.Normalize(word.Trim()).Value);
         }
 
         public bool Add(string word)
         {
             if (string.IsNullOrWhiteSpace(word)) return false;
-            return _words.Add(new DefaultPersianTextNormalizer().Normalize(word.Trim()).Value);
+            return _words.Add(Normalizer.Normalize(word.Trim()).Value);
         }
 
         public bool Remove(string word)
         {
             if (string.IsNullOrWhiteSpace(word)) return false;
-            return _words.Remove(new DefaultPersianTextNormalizer().Normalize(word.Trim()).Value);
+            return _words.Remove(Normalizer.Normalize(word.Trim()).Value);
         }
 
         public IReadOnlyCollection<string> GetWords() { return _words.ToArray(); }
