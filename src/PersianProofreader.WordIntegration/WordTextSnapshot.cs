@@ -17,6 +17,8 @@ namespace PersianProofreader.WordIntegration
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
             if (wordStart < 0) throw new ArgumentOutOfRangeException(nameof(wordStart));
+            if (text.Length > int.MaxValue - wordStart)
+                throw new ArgumentOutOfRangeException(nameof(wordStart), "The Word range exceeds the supported position range.");
             Text = text;
             WordStart = wordStart;
         }
