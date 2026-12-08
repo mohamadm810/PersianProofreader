@@ -149,7 +149,7 @@ namespace PersianProofreader.Core.Tests
                 .Select(token => token.Value).ToArray();
             CollectionAssert.AreEqual(new[]
             {
-                "https://a.example/x", "test@example.com", "C:\\temp\\file.txt",
+                "https://a.example/x", "test@example.com", "C:\\Program Files\\file.txt",
                 "https://b.example/y"
             }, protectedTokens);
             Assert.IsTrue(tokens.Any(token => token.Value == ","));
