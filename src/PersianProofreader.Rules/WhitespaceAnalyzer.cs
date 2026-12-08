@@ -100,7 +100,7 @@ namespace PersianProofreader.Rules
         private static bool IsSpecialSpacingRun(string text, int start, int length)
         {
             int after = start + length;
-            if (after >= text.Length || text[after] == '\\r' || text[after] == '\\n' ||
+            if (after >= text.Length || text[after] == '\r' || text[after] == '\n' ||
                 IsPunctuation(text[after]) || IsClosing(text[after])) return true;
             if (start > 0 && "([<{«“‘".IndexOf(text[start - 1]) >= 0) return true;
             return false;
