@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using PersianProofreader.Core.Analysis;
+using PersianProofreader.Core.Text;
 
 namespace PersianProofreader.Rules
 {
@@ -103,6 +104,6 @@ namespace PersianProofreader.Rules
             return false;
         }
 
-        private static bool IsPersian(char c) { return c >= '\u0600' && c <= '\u06FF'; }
+        private static bool IsPersian(char c) { return PersianCharacterUtility.IsPersianLetter(c); }
     }
 }
