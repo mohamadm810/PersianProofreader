@@ -263,6 +263,13 @@ namespace PersianProofreader.Rules.Tests
             var suggestions = new PersianProofreader.Core.Spelling.DictionarySpellingSuggestionService(dictionary)
                 .Suggest("کتبا", 5);
             Assert.IsTrue(suggestions.Contains("کتاب"));
+
+            var analyzer = new SpellAnalyzer(dictionary, new PersianProofreader.Core.Spelling.PersonalVocabulary(),
+                new PersianProofreader.Core.Spelling.DictionarySpellingSuggestionService(dictionary));
+            Assert.AreEqual(0, analyzer.Analyze("این متن فارسی برای بررسی برنامه است").Count());
+            var misspelling = analyzer.Analyze("این متن کتبا است")
+                .Single(issue => issue.OriginalText == "کتبا");
+            Assert.IsTrue(misspelling.Suggestions.Any(item => item.Replacement == "کتاب"));
         }
 
         [TestMethod]
