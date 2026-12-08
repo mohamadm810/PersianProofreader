@@ -162,6 +162,32 @@ namespace PersianProofreader.Rules.Tests
             Assert.AreEqual(PersianProofreader.Core.Analysis.IssueConfidence.Suspicious, issue.Confidence);
         }
 
+
+        [TestMethod]
+        public void SpellAnalyzerUsesDictionaryAndPersonalVocabularySafely()
+        {
+            var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(
+                new[] { "کتاب", "سلام", "ناشناخته" });
+            var personal = new PersianProofreader.Core.Spelling.PersonalVocabulary(new[] { "نام‌خاص" });
+            var service = new PersianProofreader.Core.Spelling.DictionarySpellingSuggestionService(dictionary);
+            var analyzer = new SpellAnalyzer(dictionary, personal, service);
+            const string source = "کتاب کتااب نام‌خاص غلطواژه غلطواژه غلطواژه";
+            var issues = analyzer.Analyze(source).ToArray();
+            Assert.AreEqual(1, issues.Length);
+            Assert.AreEqual("کتااب", issues[0].OriginalText);
+            Assert.IsTrue(issues[0].Suggestions.Any(x => x.Replacement == "کتاب"));
+            Assert.IsTrue(issues[0].IsValidFor(source));
+        }
+
+        [TestMethod]
+        public void SpellAnalyzerDoesNothingWhenDictionaryIsEmpty()
+        {
+            var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(new string[0]);
+            var analyzer = new SpellAnalyzer(dictionary, null,
+                new PersianProofreader.Core.Spelling.DictionarySpellingSuggestionService(dictionary));
+            Assert.AreEqual(0, analyzer.Analyze("هر واژه‌ای").Count());
+        }
+
         [TestMethod]
         public void ArabicYehIsReportedWithoutChangingSource()
         {
