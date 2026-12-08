@@ -5,16 +5,17 @@ using PersianProofreader.Core.Analysis;
 
 namespace PersianProofreader.Rules
 {
-    public sealed class RepeatedWordAnalyzer : ITextAnalyzer
+    public sealed class RepeatedWordAnalyzer : TextAnalyzerBase
     {
         private static readonly Regex Repeated = new Regex(
             @"(?=(?<pair>(?<first>[\u0600-\u06FF]+) (?<second>[\u0600-\u06FF]+))(?![\u0600-\u06FF]))",
             RegexOptions.Compiled);
         private static readonly string[] Intentional = { "آرام", "یواش", "کم" };
 
-        public string RuleId { get { return "WORD-ACCIDENTAL-REPETITION"; } }
+        public override string AnalyzerId { get { return "WORD-ACCIDENTAL-REPETITION"; } }
+        public override IssueCategory Category { get { return IssueCategory.Repetition; } }
 
-        public IEnumerable<TextIssue> Analyze(string text)
+        public override IEnumerable<TextIssue> Analyze(string text)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
             foreach (Match m in Repeated.Matches(text))
