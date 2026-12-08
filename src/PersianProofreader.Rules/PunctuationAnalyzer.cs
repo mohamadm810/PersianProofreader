@@ -23,7 +23,7 @@ namespace PersianProofreader.Rules
 
             for (int i = 0; i < text.Length; i++)
             {
-                if (Overlaps(protectedRanges, i, i + 1)) continue;
+                if (Overlaps(protectedRanges, i, i + 1) || IsDecimalSeparator(text, i)) continue;
                 if (!PersianCharacterUtility.IsPersianContext(text, i)) continue;
 
                 if (text[i] == '?')
@@ -138,6 +138,13 @@ namespace PersianProofreader.Rules
                 }},
                 CanAutoReplace = replacement.Length > 0
             };
+        }
+
+
+        private static bool IsDecimalSeparator(string text, int index)
+        {
+            return (text[index] == '.' || text[index] == ',') && index > 0 && index + 1 < text.Length &&
+                   char.IsDigit(text[index - 1]) && char.IsDigit(text[index + 1]);
         }
 
         private static bool IsPunctuation(char c) { return "،؛,:;.!?؟".IndexOf(c) >= 0; }
