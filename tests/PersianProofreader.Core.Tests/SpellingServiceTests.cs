@@ -151,7 +151,7 @@ namespace PersianProofreader.Core.Tests
                 {
                     "SET UTF-8", "FLAG long", "NEEDAFFIX AA", "ONLYINCOMPOUND OO",
                     "PFX pa N 1", "PFX pa foo 0 .",
-                    "SFX sd N 1", "SFX sd 0 bar ."
+                    "SFX sd N 1", "SFX sd bar 0 ."
                 });
                 System.IO.File.WriteAllLines(dictionaryPath, new[]
                 {
