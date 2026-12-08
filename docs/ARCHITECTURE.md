@@ -1,27 +1,45 @@
 # معماری PersianProofreader
 
-## هدف و مرزهای فاز فعلی
-این مخزن برای افزونه آفلاین ویراستاری فارسی Word طراحی می‌شود. فاز فعلی فقط هسته مستقل و قواعد قابل آزمون را هدف می‌گیرد؛ WordAddIn و Installer عمداً هنوز در Solution هِدلس نیستند.
+## مرز فاز فعلی
+فاز فعلی، هسته مستقل و قواعد قابل آزمون برای افزونه آفلاین ویراستاری فارسی است. WordAddIn/VSTO و Installer عمداً هنوز ساخته یا وارد Build نشده‌اند.
 
-## اصول غیرقابل مذاکره
-- Core به Word، VSTO، WinForms یا UI وابسته نمی‌شود.
+## اصول
+- Core به Word، VSTO، WinForms یا UI وابسته نیست.
 - Rules فقط به Core وابسته است.
-- تحلیل فقط روی نسخه تحلیلی/توکن‌ها انجام می‌شود؛ متن اصلی سند تغییر نمی‌کند.
-- هر Issue باید بازه معتبر متن اصلی و OriginalText منطبق با substring داشته باشد.
-- اعمال پیشنهاد فقط در UI و پس از اقدام صریح کاربر مجاز است.
-- هیچ متن سندی به سرویس بیرونی ارسال نمی‌شود.
+- متن اصلی سند تغییر نمی‌کند؛ همه تشخیص‌ها با offsetهای متن اصلی گزارش می‌شوند.
+- اعمال پیشنهاد فقط پس از اقدام صریح کاربر در لایه UI مجاز خواهد بود.
+- پردازش هسته و واژه‌نامه کاملاً محلی است؛ متن سند به سرویس بیرونی ارسال نمی‌شود.
+- هر Issue باید RuleId، Category، بازه معتبر و OriginalText دقیقاً برابر substring متن اصلی داشته باشد.
 
-## وضعیت پیاده‌سازی فعلی
-- Core فعلاً شامل مدل اولیه Issue، قرارداد Analyzer و موتور پایه است.
-- Rules فعلاً دو Analyzer ابتدایی دارد: نویسه‌های عربی و فاصله‌های تکراری.
-- آزمون‌ها در حال گسترش‌اند؛ مجموعه کامل مدل‌ها، نرمال‌ساز، توکنایزر، واژه‌نامه و ۹ Analyzer هنوز تکمیل نشده‌اند.
-- این سند وضعیت فعلی را از معماری هدف تفکیک می‌کند؛ موارد تکمیل‌نشده را نباید قابلیت موجود فرض کرد.
+## Core
+- مدل‌های Issue، Suggestion، Category، Severity و Confidence.
+- `ITextAnalyzer`: شناسه Analyzer، دسته‌بندی و تحلیل مبتنی بر `TextAnalysisContext` و `CancellationToken`.
+- `TextAnalyzerBase`: پل سازگاری برای Analyzerهای همگام.
+- `AnalysisOptions`: غیرفعال‌سازی Rule/Category، حداقل اطمینان، سقف پیشنهاد، سقف Issue و طول context.
+- `AnalysisProgress` و `AnalysisResult`.
+- `TextIssueFactory`: substring دقیق، context قبل/بعد و شناسه پایدار.
+- `AnalysisEngine`: اعتبارسنجی، فیلتر، deduplication، مرتب‌سازی، cancellation و progress.
+- Normalizer با نگاشت دوطرفه offset و حفظ متن اصلی.
+- Tokenizer روی متن اصلی با حفاظت URL، ایمیل و مسیرها.
+- Spelling services: DictionaryWordIndex، PersonalVocabulary، Damerau-Levenshtein و suggestion service.
+- مسیرهای محلی در `ApplicationPaths`.
 
-## معماری هدف
-1. Core: مدل‌ها، قراردادها، نرمال‌ساز با نقشه offset، tokenizer، واژه‌نامه و موتور تحلیل.
-2. Rules: Analyzerهای مستقل با RuleId پایدار.
-3. WordAddIn: لایه VSTO و UI؛ فقط بعد از سبز شدن Headless.
-4. Installer: بسته نصب ویندوز؛ فقط بعد از تثبیت افزونه.
+## Rules — ۹ Analyzer
+1. `ArabicCharacterAnalyzer`: نویسه‌های عربی، کشیده، اعراب و نویسه‌های نامرئی.
+2. `WhitespaceAnalyzer`: فاصله‌های تکراری و فاصله‌گذاری نشانه‌ها/پرانتزها/انتهای سطر.
+3. `HalfSpaceAnalyzer`: نیم‌فاصله پیشوندها و پسوندها و ZWNJ نامعتبر.
+4. `PunctuationAnalyzer`: شکل فارسی نشانه‌ها، توالی‌های تکراری/نامعتبر و جفت نشانه‌ها.
+5. `RepeatedWordAnalyzer`: تکرار ناخواسته واژه با استثناهای تکرار عمدی.
+6. `NumberStyleAnalyzer`: ارقام مخلوط، رقم لاتین در متن فارسی و جداکننده اعشار.
+7. `SpellAnalyzer`: واژه‌نامه آفلاین و واژه‌نامه شخصی با حفاظت از پیشوندها/پسوندهای ZWNJ.
+8. `CommonWritingAnalyzer`: خطاهای رایج و عبارت‌های طولانی با نگاشت به متن اصلی.
+9. `SentenceStructureAnalyzer`: جمله طولانی، پایان نامشخص و تکرار حرف ربط.
 
-## اعتبارسنجی Issue
-موتور باید در صورت دریافت Issue با offset/length نامعتبر یا OriginalText ناسازگار، خطا بدهد. Issue با Length صفر برای پیشنهاد درج در نقطه مشخص مجاز است؛ OriginalText آن باید رشته خالی باشد.
+## داده و آزمون
+- واژه‌نامه پایه در `data/persian-dictionary.txt`.
+- واژه‌نامه شخصی در مسیر محلی کاربر.
+- Corpus در `data/persian-corpus.tsv` با ۱۲۶ نمونه و ۳۸ RuleId مورد انتظار.
+- سه پروژه آزمون مستقل Core، Rules و Corpus در Workflow ویندوز.
+
+## محدوده خارج از فاز
+VSTO UI، تغییر متن Word، WordAddIn، Installer و آزمون end-to-end در Word فقط پس از دستور صریح شروع فاز افزونه Word انجام می‌شوند.
