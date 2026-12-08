@@ -78,8 +78,4 @@ namespace PersianProofreader.Core.Analysis
         }
     }
 
-    public interface IContextualTextAnalyzer : ITextAnalyzer
-    {
-        IEnumerable<TextIssue> Analyze(TextAnalysisContext context, CancellationToken cancellationToken);
-    }
 }
