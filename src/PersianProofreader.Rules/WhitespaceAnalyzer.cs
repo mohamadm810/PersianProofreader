@@ -16,7 +16,7 @@ namespace PersianProofreader.Rules
                     RuleId = RuleId, Category = IssueCategory.Spacing, Severity = IssueSeverity.Warning,
                     StartOffset = match.Index, Length = match.Length, OriginalText = match.Value,
                     Message = "فاصله‌های متوالی", Explanation = "بین واژه‌ها معمولاً یک فاصله کافی است.",
-                    Suggestions = new[] { " " }, CanAutoReplace = true
+                    Suggestions = new[] { new CorrectionSuggestion { Replacement = " ", Description = "تبدیل به یک فاصله", Score = 1.0 } }, CanAutoReplace = true
                 };
         }
     }
