@@ -101,6 +101,45 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void HunspellDictionaryAppliesAffixesAndContinuationClasses()
+        {
+            string stem = "hunspell-" + System.Guid.NewGuid().ToString("N");
+            string dictionaryPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), stem + ".dic");
+            string affixPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), stem + ".aff");
+            try
+            {
+                System.IO.File.WriteAllLines(affixPath, new[]
+                {
+                    "SET UTF-8", "FLAG long", "NEEDAFFIX AA", "ONLYINCOMPOUND OO", "NOSUGGEST !!",
+                    "PFX pa N 1", "PFX pa 0 بی‌/FFUU .",
+                    "SFX sd N 1", "SFX sd 0 ها/FFWW .",
+                    "SFX st N 1", "SFX st 0 ترین/sg .",
+                    "SFX sg N 1", "SFX sg 0 ‌ها/FFWW ."
+                });
+                System.IO.File.WriteAllLines(dictionaryPath, new[]
+                {
+                    "6", "کتاب/sd", "نظیر/pa", "زیبا/st", "پایه/AAst", "بخش/OO", "ممنوع/!!sd"
+                });
+
+                var dictionary = HunspellWordDictionary.Load(dictionaryPath, affixPath);
+                Assert.AreEqual(4, dictionary.Count);
+                Assert.IsTrue(dictionary.Contains("کتابها"));
+                Assert.IsTrue(dictionary.Contains("بی‌نظیر"));
+                Assert.IsTrue(dictionary.Contains("زیباترین‌ها"));
+                Assert.IsTrue(dictionary.Contains("پایه‌ترین"));
+                Assert.IsFalse(dictionary.Contains("پایه"));
+                Assert.IsFalse(dictionary.Contains("بخش"));
+                Assert.IsTrue(dictionary.Contains("ممنوع"));
+                Assert.IsFalse(dictionary.Words.Contains("ممنوع"));
+            }
+            finally
+            {
+                if (System.IO.File.Exists(dictionaryPath)) System.IO.File.Delete(dictionaryPath);
+                if (System.IO.File.Exists(affixPath)) System.IO.File.Delete(affixPath);
+            }
+        }
+
+        [TestMethod]
         public void HunspellLoaderRejectsMalformedLongFlags()
         {
             string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(),

@@ -280,6 +280,18 @@ namespace PersianProofreader.Core.Spelling
                 return File.Exists(bundledLegacy) ? bundledLegacy : localHunspell;
             }
         }
+        public static string AffixPath
+        {
+            get
+            {
+                string local = Path.Combine(RootDirectory, "fa-IR.aff");
+                if (File.Exists(local)) return local;
+                string assemblyDirectory = Path.GetDirectoryName(typeof(ApplicationPaths).Assembly.Location);
+                string bundled = Path.Combine(assemblyDirectory, "data", "fa-IR.aff");
+                return File.Exists(bundled) ? bundled : local;
+            }
+        }
+
         public static string PersonalVocabularyPath { get { return Path.Combine(RootDirectory, "personal-vocabulary.txt"); } }
     }
 }

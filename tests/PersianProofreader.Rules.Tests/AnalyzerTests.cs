@@ -255,11 +255,16 @@ namespace PersianProofreader.Rules.Tests
         public void BundledPersianDictionaryContainsBroadVocabulary()
         {
             string path = PersianProofreader.Core.Spelling.ApplicationPaths.DictionaryPath;
-            var dictionary = PersianProofreader.Core.Spelling.DictionaryWordIndex.Load(path);
+            var dictionary = PersianProofreader.Core.Spelling.HunspellWordDictionary.Load(
+                path, PersianProofreader.Core.Spelling.ApplicationPaths.AffixPath);
             Assert.IsTrue(dictionary.Count > 90000);
             Assert.IsTrue(dictionary.Contains("کتاب"));
             Assert.IsTrue(dictionary.Contains("خانه"));
             Assert.IsTrue(dictionary.Contains("دانشگاه"));
+            Assert.IsTrue(dictionary.Contains("کتاب‌ها"));
+            Assert.IsTrue(dictionary.Contains("بی‌نظیر"));
+            Assert.IsTrue(dictionary.Contains("زیباترین"));
+            Assert.IsTrue(dictionary.Contains("رفته‌اند"));
             var suggestions = new PersianProofreader.Core.Spelling.DictionarySpellingSuggestionService(dictionary)
                 .Suggest("کتبا", 5);
             Assert.IsTrue(suggestions.Contains("کتاب"));

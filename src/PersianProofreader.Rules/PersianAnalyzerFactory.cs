@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.IO;
 using PersianProofreader.Core.Analysis;
 using PersianProofreader.Core.Spelling;
 
@@ -9,7 +11,13 @@ namespace PersianProofreader.Rules
         public static IReadOnlyList<ITextAnalyzer> Create(
             IWordDictionary dictionary = null, IPersonalVocabulary personalVocabulary = null)
         {
-            dictionary = dictionary ?? DictionaryWordIndex.Load(ApplicationPaths.DictionaryPath);
+            if (dictionary == null)
+            {
+                string dictionaryPath = ApplicationPaths.DictionaryPath;
+                dictionary = string.Equals(Path.GetExtension(dictionaryPath), ".dic", StringComparison.OrdinalIgnoreCase)
+                    ? (IWordDictionary)HunspellWordDictionary.Load(dictionaryPath, ApplicationPaths.AffixPath)
+                    : DictionaryWordIndex.Load(dictionaryPath);
+            }
             personalVocabulary = personalVocabulary ?? PersonalVocabulary.Load(ApplicationPaths.PersonalVocabularyPath);
             var suggestions = new DictionarySpellingSuggestionService(dictionary);
 
