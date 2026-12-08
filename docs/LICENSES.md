@@ -16,7 +16,7 @@
 - upstream commit: `79195b017e6d70151337856c59e7d13d311d6630`
 - پدیدآورنده: Mostafa Sedaghat Joo، 2015
 - مجوز فایل‌های واژه‌نامه: Apache License 2.0
-- فایل‌های منبع `fa-IR.dic`، `fa-IR.aff`، `LICENSE` و `README_fa_IR.txt` در `data/upstream/fa_IR/` نگهداری می‌شوند.
+- فایل‌های منبع `fa-IR.dic`، `fa-IR.aff`، `LICENSE`، `README_fa_IR.txt` و متن کامل `APACHE-2.0.txt` در `data/upstream/fa_IR/` نگهداری و همراه خروجی Rules کپی می‌شوند.
 - موتور فعلی، ریشه‌های مستقل را از فایل Hunspell استخراج می‌کند و پرچم‌های `NEEDAFFIX` و `ONLYINCOMPOUND` را به‌عنوان واژه مستقل نمی‌پذیرد. اجرای کامل قواعد صرفی Hunspell هنوز پیاده‌سازی نشده است.
 
 متن مجوز Apache 2.0 همراه فایل upstream نگهداری می‌شود.

@@ -72,3 +72,20 @@
 - Rules.Tests: 25 passed, 0 failed, 0 skipped.
 - Corpus.Tests: 1 passed, 0 failed, 0 skipped; that test validates all 126 corpus rows.
 - Total automated tests: 79 passed, 0 failed, 0 skipped.
+
+
+## 2026-12-08 — Token context integrity and spelling persistence
+- `TextAnalysisContext` now validates token enum values, positive lengths, exact source substrings, contiguous offsets, and complete coverage of the original UTF-16 text.
+- Added regression tests for token gaps, source/value mismatch, incomplete coverage, and immutable snapshots.
+- Personal vocabulary now has a save/load round-trip test covering Persian character normalization.
+- Reused stateless normalizer instances in dictionary, personal-vocabulary, and spelling-analyzer hot paths.
+- Added an integration assertion that spelling suggestions can retrieve `کتاب` from the bundled 100k+ Lilak word list for the transposition typo `کتبا`.
+
+## Latest verified CI
+- Workflow run: https://github.com/mohamadm810/PersianProofreader/actions/runs/48117709939
+- Verified commit: `517136ab3645388b600d85988cd802f1f48e3702`
+- Release build: successful, 0 warnings, 0 errors.
+- Core.Tests: 57 passed, 0 failed, 0 skipped.
+- Rules.Tests: 25 passed, 0 failed, 0 skipped.
+- Corpus.Tests: 1 passed, 0 failed, 0 skipped; that test validates all 126 corpus rows.
+- Total automated tests: 83 passed, 0 failed, 0 skipped.

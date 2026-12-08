@@ -20,7 +20,7 @@
 - `TextIssueFactory`: substring دقیق، context قبل/بعد و شناسه پایدار.
 - `AnalysisEngine`: اعتبارسنجی، فیلتر، deduplication، مرتب‌سازی، cancellation و progress.
 - Normalizer با نگاشت دوطرفه offset و حفظ متن اصلی.
-- Tokenizer روی متن اصلی با حفاظت URL، ایمیل و مسیرها.
+- Tokenizer روی متن اصلی با حفاظت URL، ایمیل و مسیرها؛ توکن‌ها باید کل متن را با offsetهای پیوسته و substring دقیق پوشش دهند.
 - Spelling services: DictionaryWordIndex، PersonalVocabulary، Damerau-Levenshtein و suggestion service با bucketهای طول واژه برای کاهش جست‌وجو.
 - واژه‌نامه پایه از Lilak/Hunspell با بیش از ۱۰۰ هزار مدخل ریشه‌ای بارگذاری می‌شود؛ Loader شمارنده فایل و پرچم‌های NEEDAFFIX/ONLYINCOMPOUND را بررسی می‌کند. قواعد کامل صرفی Hunspell هنوز اجرا نمی‌شوند و SpellAnalyzer چند پسوند رایج فارسی را جداگانه پوشش می‌دهد.
 - مسیرهای محلی در `ApplicationPaths`.
@@ -39,7 +39,6 @@
 ## داده و آزمون
 - منبع واژه‌نامه فارسی Lilak در `data/upstream/fa_IR/` و نسخه Hunspell بسته‌بندی‌شده در خروجی Rules با نام `data/fa-IR.dic` قرار دارد.
 - واژه‌نامه شخصی و legacy text dictionary در مسیر محلی کاربر همچنان قابل استفاده‌اند.
-- واژه‌نامه شخصی در مسیر محلی کاربر.
 - Corpus در `data/persian-corpus.tsv` با ۱۲۶ نمونه و ۳۸ RuleId مورد انتظار.
 - سه پروژه آزمون مستقل Core، Rules و Corpus در Workflow ویندوز.
 

@@ -55,3 +55,23 @@
 | **مجموع** | **79** | **79** | **0** | **0** |
 
 Corpus شامل ۱۲۶ نمونه است و یک TestMethod همه ردیف‌ها را اعتبارسنجی می‌کند. این CI فقط Headless Core و Rules را روی Windows Server 2022 و هدف net48 تأیید می‌کند؛ آزمون Word/VSTO هنوز اجرا نشده است.
+
+
+## پوشش رگرسیون تکمیلی
+- Token collection در TextAnalysisContext باید تمام متن اصلی را بدون gap یا overlap و با تطابق دقیق substring پوشش دهد.
+- PersonalVocabulary ذخیره و دوباره بارگذاری می‌شود و شکل‌های عربی/فارسی حروف پس از round-trip یکسان باقی می‌مانند.
+- پیشنهاد املایی با واژه‌نامه واقعی Lilak بررسی می‌شود؛ خطای جابه‌جایی حروف `کتبا` باید واژه `کتاب` را پیشنهاد دهد.
+
+## آخرین CI تأییدشده
+- Workflow: [GitHub Actions — run 143](https://github.com/mohamadm810/PersianProofreader/actions/runs/48117709939)
+- Commit: `517136ab3645388b600d85988cd802f1f48e3702`
+- Build Release: موفق، ۰ هشدار و ۰ خطا
+
+| پروژه | کل | موفق | شکست | پرش |
+|---|---:|---:|---:|---:|
+| Core.Tests | 57 | 57 | 0 | 0 |
+| Rules.Tests | 25 | 25 | 0 | 0 |
+| Corpus.Tests | 1 | 1 | 0 | 0 |
+| **مجموع** | **83** | **83** | **0** | **0** |
+
+Corpus شامل ۱۲۶ نمونه است و یک TestMethod همه ردیف‌ها را اعتبارسنجی می‌کند. این CI فقط Headless Core و Rules را روی Windows Server 2022 و هدف net48 تأیید می‌کند؛ آزمون Word/VSTO هنوز اجرا نشده است.
