@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System.Threading;
 using PersianProofreader.Core.Analysis;
 
 namespace PersianProofreader.Core.Tests
@@ -33,6 +34,50 @@ namespace PersianProofreader.Core.Tests
             {
                 yield return new TextIssue { RuleId = RuleId, StartOffset = 1, Length = 0, OriginalText = string.Empty };
             }
+        }
+
+
+        [TestMethod]
+        public void DetailedAnalysisAddsContextAndReportsProgress()
+        {
+            var engine = new AnalysisEngine(new[] { new FixedAnalyzer() });
+            var progress = new ProgressCollector();
+            var result = engine.Analyze("abc", new AnalysisOptions { ContextLength = 1 },
+                CancellationToken.None, progress);
+            Assert.AreEqual(1, result.Issues.Count);
+            Assert.AreEqual("a", result.Issues[0].ContextBefore);
+            Assert.AreEqual("c", result.Issues[0].ContextAfter);
+            Assert.IsFalse(result.IsCancelled);
+            Assert.IsTrue(progress.Items.Count >= 2);
+            Assert.AreEqual(100, progress.Items[progress.Items.Count - 1].PercentComplete);
+        }
+
+        [TestMethod]
+        public void DetailedAnalysisHonorsInformationFilterAndMaximumIssues()
+        {
+            var engine = new AnalysisEngine(new[] { new FixedAnalyzer(), new FixedAnalyzer() });
+            var filtered = engine.Analyze("abc", new AnalysisOptions { IncludeInformational = false },
+                CancellationToken.None);
+            Assert.AreEqual(0, filtered.Issues.Count);
+
+            var limited = engine.Analyze("abc", new AnalysisOptions { MaximumIssues = 1 },
+                CancellationToken.None);
+            Assert.AreEqual(1, limited.Issues.Count);
+        }
+
+        [TestMethod]
+        public void DetailedAnalysisHonorsCancellationBeforeStarting()
+        {
+            var engine = new AnalysisEngine(new[] { new FixedAnalyzer() });
+            var result = engine.Analyze("abc", new AnalysisOptions(), new CancellationToken(true));
+            Assert.IsTrue(result.IsCancelled);
+            Assert.AreEqual(0, result.Issues.Count);
+        }
+
+        private sealed class ProgressCollector : IProgress<AnalysisProgress>
+        {
+            public readonly List<AnalysisProgress> Items = new List<AnalysisProgress>();
+            public void Report(AnalysisProgress value) { Items.Add(value); }
         }
 
         [TestMethod]
