@@ -36,6 +36,14 @@ namespace PersianProofreader.Core.Text
 
                 int start = i;
                 char c = originalText[i];
+                int keycapEnd = GetKeycapEnd(originalText, i);
+                if (keycapEnd > i)
+                {
+                    tokens.Add(Make(PersianTokenType.Symbol, originalText, i, keycapEnd));
+                    i = keycapEnd;
+                    continue;
+                }
+
                 if (char.IsWhiteSpace(c) || PersianCharacterUtility.IsSpace(c))
                 {
                     i++;
@@ -87,6 +95,14 @@ namespace PersianProofreader.Core.Text
                 if (char.IsHighSurrogate(c) && i + 1 < originalText.Length &&
                     char.IsLowSurrogate(originalText[i + 1]))
                 {
+                    if (IsRegionalIndicator(originalText, i))
+                    {
+                        i += 2;
+                        if (IsRegionalIndicator(originalText, i)) i += 2;
+                        tokens.Add(Make(PersianTokenType.Symbol, originalText, start, i));
+                        continue;
+                    }
+
                     i += 2;
                     while (i < originalText.Length)
                     {
@@ -122,6 +138,24 @@ namespace PersianProofreader.Core.Text
                 tokens.Add(Make(tokenType, originalText, start, i));
             }
             return tokens.AsReadOnly();
+        }
+
+        private static int GetKeycapEnd(string text, int start)
+        {
+            if (start >= text.Length) return start;
+            char first = text[start];
+            if (!((first >= '0' && first <= '9') || first == '#' || first == '*'))
+                return start;
+
+            int cursor = start + 1;
+            if (cursor < text.Length && text[cursor] == '\uFE0F') cursor++;
+            return cursor < text.Length && text[cursor] == '\u20E3' ? cursor + 1 : start;
+        }
+
+        private static bool IsRegionalIndicator(string text, int index)
+        {
+            return index + 1 < text.Length && text[index] == '\uD83C' &&
+                text[index + 1] >= '\uDDE6' && text[index + 1] <= '\uDDFF';
         }
 
         private static bool IsCombiningMark(char c)

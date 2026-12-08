@@ -163,6 +163,27 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void TokenizerKeepsRegionalIndicatorFlagPairsTogether()
+        {
+            const string flag = "\U0001F1FA\U0001F1F8";
+            var tokens = new DefaultPersianTokenizer().Tokenize(flag);
+            Assert.AreEqual(1, tokens.Count);
+            Assert.AreEqual(PersianTokenType.Symbol, tokens[0].Type);
+            Assert.AreEqual(flag, tokens[0].Value);
+            Assert.AreEqual(4, tokens[0].Length);
+        }
+
+        [TestMethod]
+        public void TokenizerKeepsKeycapEmojiTogether()
+        {
+            const string keycap = "1\uFE0F\u20E3";
+            var tokens = new DefaultPersianTokenizer().Tokenize(keycap);
+            Assert.AreEqual(1, tokens.Count);
+            Assert.AreEqual(PersianTokenType.Symbol, tokens[0].Type);
+            Assert.AreEqual(keycap, tokens[0].Value);
+        }
+
+        [TestMethod]
         public void TokenizerClassifiesSingleLatinLetterAndEmojiModifierSequence()
         {
             const string tonedEmoji = "\U0001F44D\U0001F3FD";
