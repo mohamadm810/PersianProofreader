@@ -99,11 +99,25 @@ namespace PersianProofreader.Core.Analysis
                 throw new ArgumentException("Normalized text must have the same original source.", nameof(normalizedText));
             if (tokens == null) throw new ArgumentNullException(nameof(tokens));
             var tokenSnapshot = new List<PersianToken>(tokens.Count);
+            int expectedOffset = 0;
             for (int i = 0; i < tokens.Count; i++)
             {
-                if (tokens[i] == null) throw new ArgumentException("Token collection cannot contain null.", nameof(tokens));
-                tokenSnapshot.Add(tokens[i]);
+                PersianToken token = tokens[i];
+                if (token == null) throw new ArgumentException("Token collection cannot contain null.", nameof(tokens));
+                if (!Enum.IsDefined(typeof(PersianTokenType), token.Type) ||
+                    token.Value == null || token.Length <= 0 ||
+                    token.StartOffset != expectedOffset ||
+                    token.StartOffset > OriginalText.Length - token.Length ||
+                    token.Value.Length != token.Length ||
+                    !string.Equals(OriginalText.Substring(token.StartOffset, token.Length),
+                        token.Value, StringComparison.Ordinal))
+                    throw new ArgumentException("Tokens must provide valid, contiguous ranges over the original text.", nameof(tokens));
+
+                tokenSnapshot.Add(token);
+                expectedOffset = token.EndOffset;
             }
+            if (expectedOffset != OriginalText.Length)
+                throw new ArgumentException("Token collection must cover the complete original text.", nameof(tokens));
             Tokens = new ReadOnlyCollection<PersianToken>(tokenSnapshot);
             Options = options ?? throw new ArgumentNullException(nameof(options));
         }

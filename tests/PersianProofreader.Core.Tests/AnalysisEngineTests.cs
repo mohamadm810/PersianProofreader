@@ -527,6 +527,39 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void AnalysisContextRejectsTokenGapsAndOverlaps()
+        {
+            var normalized = new DefaultPersianTextNormalizer().Normalize("abc");
+            Assert.ThrowsException<ArgumentException>(() =>
+                new TextAnalysisContext("abc", normalized,
+                    new[]
+                    {
+                        new PersianToken(PersianTokenType.Word, "a", 0, 1),
+                        new PersianToken(PersianTokenType.Word, "c", 2, 1)
+                    }, new AnalysisOptions()));
+        }
+
+        [TestMethod]
+        public void AnalysisContextRejectsTokenTextThatDoesNotMatchSource()
+        {
+            var normalized = new DefaultPersianTextNormalizer().Normalize("abc");
+            Assert.ThrowsException<ArgumentException>(() =>
+                new TextAnalysisContext("abc", normalized,
+                    new[] { new PersianToken(PersianTokenType.Word, "xyz", 0, 3) },
+                    new AnalysisOptions()));
+        }
+
+        [TestMethod]
+        public void AnalysisContextRejectsIncompleteTokenCoverage()
+        {
+            var normalized = new DefaultPersianTextNormalizer().Normalize("abc");
+            Assert.ThrowsException<ArgumentException>(() =>
+                new TextAnalysisContext("abc", normalized,
+                    new[] { new PersianToken(PersianTokenType.Word, "ab", 0, 2) },
+                    new AnalysisOptions()));
+        }
+
+        [TestMethod]
         public void EngineRejectsDuplicateAnalyzerIds()
         {
             Assert.ThrowsException<ArgumentException>(() =>
