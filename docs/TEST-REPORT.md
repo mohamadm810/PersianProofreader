@@ -308,3 +308,21 @@ Tokenizer اکنون پرانتزهای متوازن داخل URL را حفظ م
 | **مجموع** | **109** | **109** | **0** | **0** |
 
 محدودیت: UI با stubهای compile-only برای سطح VSTO ساخته می‌شود. این نتیجه اثبات‌کننده اجرای واقعی افزونه، COM، Ribbon یا Task Pane در Word 2021 نیست.
+
+
+## آخرین اجرای تأییدشده — Workflow 239 (۹ دسامبر ۲۰۲۶)
+- Workflow: [GitHub Actions — run 239](https://github.com/mohamadm810/PersianProofreader/actions/runs/48220847382)
+- Commit: `f684fccbadf93f0e1a3db8261cbfdbfc79cdee3e`
+- Build Release و Build رابط Add-in UI: موفق، هر کدام ۰ هشدار و ۰ خطا
+- بررسی وجود واژه‌نامه و فایل affix در خروجی Add-in: موفق
+- تغییر رابط برای پشتیبانی از تحلیل متن انتخاب‌شده و کل سند: کامپایل موفق
+
+| پروژه | کل | موفق | شکست | پرش |
+|---|---:|---:|---:|---:|
+| Core.Tests | 78 | 78 | 0 | 0 |
+| Rules.Tests | 27 | 27 | 0 | 0 |
+| Corpus.Tests | 1 | 1 | 0 | 0 |
+| WordIntegration.Tests | 3 | 3 | 0 | 0 |
+| **مجموع** | **109** | **109** | **0** | **0** |
+
+محدودیت: آزمون UI از stubهای compile-only برای VSTO استفاده می‌کند. اجرای واقعی Word 2021 x64 و آزمون عملی انتخاب متن، Ribbon، Task Pane و نصب هنوز باقی است.
