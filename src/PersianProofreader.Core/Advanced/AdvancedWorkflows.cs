@@ -242,6 +242,49 @@ namespace PersianProofreader.Core.Advanced
         public TerminologyEntry Entry { get; set; }
     }
 
+    public static class PersianDigitConverter
+    {
+        private const string PersianDigits = "۰۱۲۳۴۵۶۷۸۹";
+
+        /// <summary>
+        /// Converts ASCII digit runs only when their local textual context is Persian.
+        /// Latin identifiers (e.g. Word 2021, ISO 17025, 64-bit) are preserved.
+        /// </summary>
+        public static string ConvertInPersianContext(string text)
+        {
+            if (text == null) throw new ArgumentNullException(nameof(text));
+            var chars = text.ToCharArray();
+            int i = 0;
+            while (i < chars.Length)
+            {
+                if (chars[i] < '0' || chars[i] > '9') { i++; continue; }
+                int start = i;
+                while (i < chars.Length && chars[i] >= '0' && chars[i] <= '9') i++;
+                int end = i;
+                bool latin = HasAdjacentLatinLetter(chars, start - 1, -1) || HasAdjacentLatinLetter(chars, end, 1);
+                bool persian = HasAdjacentPersianLetter(chars, start - 1, -1) || HasAdjacentPersianLetter(chars, end, 1);
+                if (persian && !latin)
+                    for (int p = start; p < end; p++) chars[p] = PersianDigits[chars[p] - '0'];
+            }
+            return new string(chars);
+        }
+
+        private static bool HasAdjacentLatinLetter(char[] chars, int index, int direction)
+        {
+            while (index >= 0 && index < chars.Length && char.IsWhiteSpace(chars[index])) index += direction;
+            return index >= 0 && index < chars.Length &&
+                ((chars[index] >= 'A' && chars[index] <= 'Z') || (chars[index] >= 'a' && chars[index] <= 'z'));
+        }
+
+        private static bool HasAdjacentPersianLetter(char[] chars, int index, int direction)
+        {
+            while (index >= 0 && index < chars.Length && char.IsWhiteSpace(chars[index])) index += direction;
+            if (index < 0 || index >= chars.Length) return false;
+            char c = chars[index];
+            return (c >= '\u0600' && c <= '\u06FF') || (c >= '\u0750' && c <= '\u077F');
+        }
+    }
+
     public static class PersianDateConverter
     {
         private static readonly PersianCalendar Calendar = new PersianCalendar();
