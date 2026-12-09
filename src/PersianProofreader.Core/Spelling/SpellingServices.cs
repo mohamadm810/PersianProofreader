@@ -277,11 +277,19 @@ namespace PersianProofreader.Core.Spelling
             get
             {
                 string assemblyDirectory = Path.GetDirectoryName(typeof(ApplicationPaths).Assembly.Location);
-                return ResolveDictionaryPath(RootDirectory, assemblyDirectory);
+                string installDirectory = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "Programs", "PersianProofreader");
+                return ResolveDictionaryPath(RootDirectory, assemblyDirectory, installDirectory);
             }
         }
 
         public static string ResolveDictionaryPath(string rootDirectory, string assemblyDirectory)
+        {
+            return ResolveDictionaryPath(rootDirectory, assemblyDirectory, null);
+        }
+
+        public static string ResolveDictionaryPath(string rootDirectory, string assemblyDirectory, string installDirectory)
         {
             if (string.IsNullOrWhiteSpace(rootDirectory))
                 throw new ArgumentException("A dictionary root directory is required.", nameof(rootDirectory));
@@ -301,6 +309,19 @@ namespace PersianProofreader.Core.Spelling
             string localLegacy = Path.Combine(rootDirectory, "persian-dictionary.txt");
             if (File.Exists(localLegacy)) return localLegacy;
 
+            // Prefer the stable installer directory over Assembly.Location: VSTO can
+            // shadow-load referenced assemblies from a cache even when the add-in itself
+            // was installed with |vstolocal.
+            if (!string.IsNullOrWhiteSpace(installDirectory))
+            {
+                string installedData = Path.Combine(installDirectory, "data");
+                string installedHunspell = Path.Combine(installedData, "fa-IR.dic");
+                string installedAffix = Path.Combine(installedData, "fa-IR.aff");
+                if (File.Exists(installedHunspell) && File.Exists(installedAffix)) return installedHunspell;
+                string installedLegacy = Path.Combine(installedData, "persian-dictionary.txt");
+                if (File.Exists(installedLegacy)) return installedLegacy;
+            }
+
             if (File.Exists(bundledHunspell) && File.Exists(bundledAffix)) return bundledHunspell;
             string bundledLegacy = Path.Combine(dataDirectory, "persian-dictionary.txt");
             if (File.Exists(bundledLegacy)) return bundledLegacy;
@@ -315,6 +336,13 @@ namespace PersianProofreader.Core.Spelling
                 string localHunspell = Path.Combine(RootDirectory, "fa-IR.dic");
                 string localAffix = Path.Combine(RootDirectory, "fa-IR.aff");
                 if (File.Exists(localHunspell) && File.Exists(localAffix)) return localAffix;
+
+                string installDirectory = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "Programs", "PersianProofreader", "data");
+                string installedHunspell = Path.Combine(installDirectory, "fa-IR.dic");
+                string installedAffix = Path.Combine(installDirectory, "fa-IR.aff");
+                if (File.Exists(installedHunspell) && File.Exists(installedAffix)) return installedAffix;
 
                 string assemblyDirectory = Path.GetDirectoryName(typeof(ApplicationPaths).Assembly.Location);
                 string dataDirectory = Path.Combine(assemblyDirectory, "data");
