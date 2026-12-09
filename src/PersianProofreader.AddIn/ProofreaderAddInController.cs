@@ -15,7 +15,7 @@ namespace PersianProofreader.AddIn
 
     public interface IProofreaderPaneHost
     {
-        IProofreaderPaneHandle Add(Control view, string title);
+        IProofreaderPaneHandle Add(UserControl view, string title);
     }
 
     /// <summary>UI/controller layer independent of VSTO-specific CustomTaskPane types.</summary>
