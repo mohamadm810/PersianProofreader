@@ -39,10 +39,14 @@ jobs:
           name: vsto-template-snapshot
           path: vsto-template-snapshot
           if-no-files-found: error
-      - name: Validate PowerShell preflight script syntax
+      - name: Validate PowerShell script syntax
         shell: pwsh
         run: |
           $null = [scriptblock]::Create((Get-Content 'scripts/Test-WordVstoEnvironment.ps1' -Raw))
+          $null = [scriptblock]::Create((Get-Content 'scripts/Build-WordVstoHost.ps1' -Raw))
+      - name: Build actual Word VSTO host
+        shell: pwsh
+        run: ./scripts/Build-WordVstoHost.ps1
       - name: Restore
         run: dotnet restore PersianProofreader.Headless.sln
       - name: Build Release
