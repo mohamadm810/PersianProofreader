@@ -9,7 +9,6 @@
 - رابط WinForms فارسی شامل بررسی کل سند، بررسی متن انتخاب‌شده، نمایش ایرادها و پیشنهادها و انتخاب محل ایراد در Word پیاده‌سازی شده است.
 - لایه Word Integration snapshot متن، نگاشت offset و کنترل کهنه‌شدن نتیجه را فراهم می‌کند.
 - بارگذاری موتور و واژه‌نامه به اولین درخواست بررسی موکول شده و خارج از ترد اصلی Word انجام می‌شود تا زمان شروع Word بی‌جهت افزایش پیدا نکند.
-- رابط UI در CI کامپایل می‌شود و فایل‌های واژه‌نامه در خروجی آن کنترل می‌شوند.
 - اسکریپت preflight برای بررسی نصب Word، معماری Office، VSTO Runtime و .NET Framework اضافه شده است؛ این ابزار فقط پیش‌نیازها را تشخیص می‌دهد و جایگزین آزمون داخل Word نیست.
 - **میزبان واقعی VSTO، اجرای عملی داخل Word 2021، امضای کد و نصب‌کننده هنوز تکمیل و تأیید نشده‌اند.** کامپایل UI در CI با stubهای compile-only انجام می‌شود و اثبات اجرای واقعی Office نیست.
 
@@ -45,17 +44,22 @@ powershell -ExecutionPolicy Bypass -File scripts/Test-WordVstoEnvironment.ps1
 powershell -ExecutionPolicy Bypass -File scripts/Test-WordVstoEnvironment.ps1 -RequireAddinRegistration
 ```
 
-این پروژه UI برای کنترل کامپایل کدهای WinForms و سطح اتصال، از stubهای VSTO استفاده می‌کند. برای ساخت افزونه واقعی باید کدها در پروژه Word VSTO با Office Developer Tools و اسمبلی‌های واقعی VSTO/Office میزبانی شوند؛ دستورالعمل در [راهنمای اتصال VSTO](docs/VSTO-INTEGRATION-FA.md) است.
+برای ساخت افزونه واقعی باید کدها در پروژه Word VSTO با Office Developer Tools و اسمبلی‌های واقعی VSTO/Office میزبانی شوند؛ دستورالعمل در [راهنمای اتصال VSTO](docs/VSTO-INTEGRATION-FA.md) است.
 
 ## آخرین اجرای تأییدشده
 
-[GitHub Actions run 249](https://github.com/mohamadm810/PersianProofreader/actions/runs/48233620366)
+[GitHub Actions run 253](https://github.com/mohamadm810/PersianProofreader/actions/runs/48236459296)
 
-- Build Release و کامپایل Add-in UI: موفق
+- اعتبارسنجی syntax اسکریپت PowerShell: موفق
+- Build Release و کامپایل Add-in UI: موفق، هر کدام ۰ هشدار و ۰ خطا
 - بررسی وجود فایل‌های `fa-IR.dic` و `fa-IR.aff` در خروجی Add-in: موفق
-- آزمون‌ها: ۱۱۲ موفق، بدون شکست یا تست ردشده
+- Core.Tests: ۸۱ موفق
+- Rules.Tests: ۲۷ موفق
+- Corpus.Tests: ۱ موفق
+- WordIntegration.Tests: ۷ موفق
+- **مجموع: ۱۱۶ آزمون موفق، صفر شکست و صفر تست ردشده**
 
-تست‌های مرزی جدید snapshot و اعتبارسنجی syntax اسکریپت preflight در حال اجرا هستند؛ نتیجه آن‌ها پس از اتمام workflow ثبت خواهد شد. گزارش تفصیلی در [TEST-REPORT](docs/TEST-REPORT.md) نگهداری می‌شود.
+این نتایج هنوز آزمون اجرای واقعی VSTO در Word 2021 x64 نیستند. گزارش تفصیلی در [TEST-REPORT](docs/TEST-REPORT.md) نگهداری می‌شود.
 
 ## هدف نهایی
 
