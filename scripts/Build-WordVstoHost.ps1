@@ -86,7 +86,7 @@ $vstoToolsPath = Join-Path $installPath 'MSBuild\Microsoft\VisualStudio\v17.0'
 if (!(Test-Path $msbuild)) { throw "MSBuild.exe was not found: $msbuild" }
 
 # VSTO requires signed ClickOnce manifests. Use a short-lived CI-only code-signing certificate.
-$certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=PersianProofreader CI Build' -CertStoreLocation 'Cert:\CurrentUser\My' -KeyExportPolicy Exportable -KeyLength 2048 -HashAlgorithm SHA256 -NotAfter (Get-Date).AddDays(7)
+$certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=PersianProofreader CI Build' -CertStoreLocation 'Cert:\CurrentUser\My' -KeyExportPolicy Exportable -KeyLength 2048 -HashAlgorithm SHA256 -NotAfter (Get-Date).AddDays(365)
 if (!$certificate) { throw 'Could not create the temporary CI manifest-signing certificate.' }
 
 Write-Host "Building real Word VSTO host project: $ProjectDirectory"
@@ -96,4 +96,5 @@ if ($LASTEXITCODE -ne 0) { throw "Real Word VSTO host build failed with exit cod
 $output = Join-Path $ProjectDirectory 'bin\Release'
 $assembly = Join-Path $output 'PersianProofreader.AddIn.dll'
 if (!(Test-Path $assembly)) { throw "VSTO host assembly was not produced: $assembly" }
+Export-Certificate -Cert $certificate -FilePath (Join-Path $output 'PersianProofreader-CI.cer') -Force | Out-Null
 Write-Host "REAL_VSTO_BUILD_OK: $assembly"
