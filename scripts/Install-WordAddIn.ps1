@@ -75,6 +75,24 @@ if (!(Test-Path $certificatePath) -or !(Test-Path $manifestSource)) {
 New-Item -ItemType Directory -Path $installDirectory -Force | Out-Null
 Copy-Item -Path (Join-Path $appSource '*') -Destination $installDirectory -Recurse -Force
 
+# The VSTO loader may shadow-load referenced assemblies from a cache directory.
+# Install the Hunspell pair into the stable per-user data directory used by ApplicationPaths
+# so spelling initialization never depends on Assembly.Location or the VSTO load context.
+$dictionarySource = Join-Path $appSource 'data'
+$dictionaryRoot = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'PersianProofreader'
+$dictionaryFile = Join-Path $dictionarySource 'fa-IR.dic'
+$affixFile = Join-Path $dictionarySource 'fa-IR.aff'
+if (!(Test-Path $dictionaryFile) -or !(Test-Path $affixFile)) {
+    throw 'واژه‌نامه فارسی یا فایل قواعد Hunspell در بسته نصب پیدا نشد.'
+}
+New-Item -ItemType Directory -Path $dictionaryRoot -Force | Out-Null
+Copy-Item -Path $dictionaryFile -Destination (Join-Path $dictionaryRoot 'fa-IR.dic') -Force
+Copy-Item -Path $affixFile -Destination (Join-Path $dictionaryRoot 'fa-IR.aff') -Force
+if (!(Test-Path (Join-Path $dictionaryRoot 'fa-IR.dic')) -or
+    !(Test-Path (Join-Path $dictionaryRoot 'fa-IR.aff'))) {
+    throw 'کپی واژه‌نامه فارسی در پوشه داده‌های کاربر تأیید نشد.'
+}
+
 $certificatePath = Join-Path $installDirectory 'PersianProofreader-CI.cer'
 $manifestPath = Join-Path $installDirectory 'PersianProofreader.AddIn.vsto'
 Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
