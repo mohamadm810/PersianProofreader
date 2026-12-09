@@ -113,6 +113,17 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void HalfSpaceAnalyzerDoesNotDemandZwnjAfterNonJoiningLetters()
+        {
+            var issues = new HalfSpaceAnalyzer().Analyze("ایرادها ایرادهای بالاتر کتابها کتابهای بزرگتر").ToArray();
+            Assert.IsFalse(issues.Any(x => x.OriginalText == "ایرادها" || x.OriginalText == "ایرادهای"));
+            Assert.IsFalse(issues.Any(x => x.OriginalText == "بالاتر"));
+            Assert.IsTrue(issues.Any(x => x.OriginalText == "کتابها" && x.RuleId == "ZWNJ-MISSING-PLURAL-HA"));
+            Assert.IsTrue(issues.Any(x => x.OriginalText == "کتابهای" && x.RuleId == "ZWNJ-MISSING-PLURAL-HAYE"));
+            Assert.IsTrue(issues.Any(x => x.OriginalText == "بزرگتر" && x.RuleId == "ZWNJ-MISSING-SUFFIX-TAR"));
+        }
+
+        [TestMethod]
         public void HalfSpaceAnalyzerProtectsNamedWordsAndDetectsDuplicate()
         {
             var analyzer = new HalfSpaceAnalyzer();
