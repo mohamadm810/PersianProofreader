@@ -86,7 +86,7 @@ jobs:
           $prerequisites = Join-Path $bundleRoot 'prerequisites'
           New-Item -ItemType Directory -Path $app,$prerequisites -Force | Out-Null
           Copy-Item 'src/PersianProofreader.WordAddIn/bin/Release/*' $app -Recurse -Force
-          Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/?linkid=140384' -OutFile (Join-Path $prerequisites 'vstor_redist.exe')
+          Invoke-WebRequest -Uri 'https://download.microsoft.com/download/c/0/e/c0e39fdf-68c9-4332-b745-5268ed69cb54/vstor_redist.exe' -OutFile (Join-Path $prerequisites 'vstor_redist.exe')
           $runtime = Get-AuthenticodeSignature (Join-Path $prerequisites 'vstor_redist.exe')
           if ($runtime.Status -ne 'Valid' -or $runtime.SignerCertificate.Subject -notmatch 'Microsoft Corporation') {
             throw 'The downloaded VSTO Runtime installer did not pass Microsoft Authenticode validation.'
