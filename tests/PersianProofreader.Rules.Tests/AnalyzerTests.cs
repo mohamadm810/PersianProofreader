@@ -199,6 +199,14 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void NumberStyleAnalyzerIgnoresPersianDigitsAndLatinTechnicalIdentifiers()
+        {
+            const string source = "نسخه ۶۴ بیتی Word 2021 و اتصال 64-bit و مقدار ۱۲۳";
+            var issues = new NumberStyleAnalyzer().Analyze(source).ToArray();
+            Assert.IsFalse(issues.Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN"));
+        }
+
+        [TestMethod]
         public void CommonWritingAnalyzerMapsNormalizedRangesToOriginalText()
         {
             const string source = "بمن میباشد در رابطه با موضوع";
