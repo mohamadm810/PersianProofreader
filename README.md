@@ -8,6 +8,7 @@
 - واژه‌نامه آفلاین Lilak/Hunspell به‌همراه فایل‌های `.dic` و `.aff` وجود دارد؛ قواعد پیشوند/پسوند و continuation classهای پشتیبانی‌شده پردازش می‌شوند.
 - رابط WinForms فارسی شامل بررسی کل سند، بررسی متن انتخاب‌شده، نمایش ایرادها و پیشنهادها و انتخاب محل ایراد در Word پیاده‌سازی شده است.
 - لایه Word Integration snapshot متن، نگاشت offset و کنترل کهنه‌شدن نتیجه را فراهم می‌کند.
+- بارگذاری موتور و واژه‌نامه به اولین درخواست بررسی موکول شده و خارج از ترد اصلی Word انجام می‌شود تا زمان شروع Word بی‌جهت افزایش پیدا نکند.
 - رابط UI در CI کامپایل می‌شود و فایل‌های واژه‌نامه در خروجی آن کنترل می‌شوند.
 - **میزبان واقعی VSTO، اجرای عملی داخل Word 2021، امضای کد و نصب‌کننده هنوز تکمیل و تأیید نشده‌اند.** کامپایل UI در CI با stubهای compile-only انجام می‌شود و اثبات اجرای واقعی Office نیست.
 
@@ -35,9 +36,9 @@ dotnet build src/PersianProofreader.AddIn/PersianProofreader.AddIn.UI.csproj -c 
 
 ## آخرین اجرای تأییدشده
 
-[GitHub Actions run 242](https://github.com/mohamadm810/PersianProofreader/actions/runs/48222780946)
+[GitHub Actions run 246](https://github.com/mohamadm810/PersianProofreader/actions/runs/48233341117)
 
-- Build Release و کامپایل Add-in UI: موفق
+- Build Release و کامپایل Add-in UI: موفق، هر کدام ۰ هشدار و ۰ خطا
 - بررسی وجود فایل‌های `fa-IR.dic` و `fa-IR.aff` در خروجی Add-in: موفق
 - Core.Tests: ۸۱ موفق
 - Rules.Tests: ۲۷ موفق
@@ -45,7 +46,7 @@ dotnet build src/PersianProofreader.AddIn/PersianProofreader.AddIn.UI.csproj -c 
 - WordIntegration.Tests: ۳ موفق
 - مجموع: ۱۱۲ آزمون موفق، بدون شکست یا تست ردشده
 
-سه آزمون رگرسیون برای مسیر انتخاب واژه‌نامه نیز در این اجرا موفق شدند. گزارش تفصیلی در [TEST-REPORT](docs/TEST-REPORT.md) نگهداری می‌شود.
+این اجرا تغییر بارگذاری تنبل و غیرهم‌زمان موتور/واژه‌نامه را نیز از نظر کامپایل UI و آزمون‌های موجود تأیید می‌کند. گزارش تفصیلی در [TEST-REPORT](docs/TEST-REPORT.md) نگهداری می‌شود.
 
 ## هدف نهایی
 
