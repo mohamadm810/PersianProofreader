@@ -51,28 +51,70 @@ namespace PersianProofreader.Rules
             var counts = tokens.GroupBy(x => Normalize(x.Value), StringComparer.Ordinal)
                 .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
 
-            foreach (PersianToken token in tokens)
+            for (int tokenIndex = 0; tokenIndex < tokens.Length; tokenIndex++)
             {
                 if (cancellationToken.IsCancellationRequested) yield break;
+                PersianToken token = tokens[tokenIndex];
                 string word = Normalize(token.Value);
                 if (word.Length < 2 || _dictionary.Contains(word)) continue;
                 if (_personalVocabulary != null && _personalVocabulary.Contains(word)) continue;
                 if (counts[word] >= 3 || IsKnownAffixedWord(word)) continue;
 
-                IReadOnlyList<string> suggestions = _suggestions.Suggest(word, 5);
+                CorrectionSuggestion[] suggestions = BuildContextualSuggestions(word, tokens, tokenIndex, counts);
                 yield return new TextIssue
                 {
                     Id = RuleId, RuleId = RuleId, Category = IssueCategory.Spelling,
-                    Severity = IssueSeverity.Warning, Confidence = IssueConfidence.ProbableError,
+                    Severity = IssueSeverity.Information, Confidence = IssueConfidence.Suspicious,
                     StartOffset = token.StartOffset, Length = token.Length, OriginalText = token.Value,
-                    Message = "واژه در واژه‌نامه یافت نشد", Explanation = "این واژه در واژه‌نامه عمومی یا واژه‌نامه شخصی ثبت نشده است.",
-                    Suggestions = suggestions.Select((x, i) => new CorrectionSuggestion
-                    {
-                        Replacement = x, Description = "پیشنهاد املایی", Score = 1.0 / (i + 1)
-                    }).ToArray(),
+                    Message = "این واژه در واژه‌نامه پیدا نشد؛ لزوماً غلط نیست",
+                    Explanation = "تشخیص بر پایه واژه‌نامه است، نه حکم قطعی درباره درست‌بودن واژه. پیشنهادها با فاصله املایی، شکل واژه و تکرار واژه‌های معتبر در همین سند رتبه‌بندی شده‌اند؛ پیش از پذیرش، معنی جمله را بررسی کنید.",
+                    Suggestions = suggestions,
                     CanAutoReplace = false
                 };
             }
+        }
+
+
+        private CorrectionSuggestion[] BuildContextualSuggestions(string word, PersianToken[] tokens,
+            int tokenIndex, IDictionary<string, int> documentWordCounts)
+        {
+            // Suggestions must be real dictionary entries. The document context is a
+            // conservative ranking signal, not a claim of full semantic understanding.
+            var candidates = _suggestions.Suggest(word, 20)
+                .Where(candidate => !string.IsNullOrWhiteSpace(candidate) &&
+                    _dictionary.Contains(candidate) && ContainsPersianLetter(candidate))
+                .Distinct(StringComparer.Ordinal)
+                .Select(candidate =>
+                {
+                    int distance = DamerauLevenshtein.Distance(word, Normalize(candidate));
+                    double score = 1.0 / (1.0 + distance);
+                    if (documentWordCounts.TryGetValue(Normalize(candidate), out int occurrences))
+                        score += Math.Min(0.18, occurrences * 0.06);
+                    if (HasMatchingPersianEnding(word, Normalize(candidate))) score += 0.04;
+                    if (candidate.Length > 0 && word.Length > 0 && candidate[0] == word[0]) score += 0.02;
+                    return new CorrectionSuggestion
+                    {
+                        Replacement = candidate,
+                        Description = "پیشنهاد واژه‌نامه‌ای؛ نیازمند بررسی بافت جمله",
+                        Score = score
+                    };
+                })
+                .OrderByDescending(item => item.Score)
+                .ThenBy(item => item.Replacement, StringComparer.Ordinal)
+                .Take(5)
+                .ToArray();
+
+            return candidates;
+        }
+
+        private static bool HasMatchingPersianEnding(string source, string candidate)
+        {
+            string[] endings = { "\u200Cها", "\u200Cهای", "\u200Cتر", "\u200Cترین", "ها", "های", "تر", "ترین" };
+            foreach (string ending in endings)
+                if (source.EndsWith(ending, StringComparison.Ordinal) &&
+                    candidate.EndsWith(ending, StringComparison.Ordinal))
+                    return true;
+            return false;
         }
 
         private bool IsKnownAffixedWord(string word)

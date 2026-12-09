@@ -41,7 +41,9 @@ namespace PersianProofreader.Rules
                         "ارقام فارسی در متن فارسی یکدست‌تر هستند.");
 
                 int decimalIndex = FindDecimalSeparatorIndex(value);
-                if (decimalIndex > 0 && decimalIndex < value.Length - 1 && value[decimalIndex] != '\u066B')
+                if (decimalIndex > 0 && decimalIndex < value.Length - 1 && value[decimalIndex] != '\u066B' &&
+                    PersianCharacterUtility.IsPersianContext(text, m.Index) &&
+                    !IsPartOfLatinIdentifier(text, m.Index, m.Length))
                 {
                     string replacement = value.Substring(0, decimalIndex) + '\u066B' + value.Substring(decimalIndex + 1);
                     yield return Create("NUM-DECIMAL-SEPARATOR", text, m.Index, m.Length,
@@ -53,16 +55,38 @@ namespace PersianProofreader.Rules
 
         private static bool IsPartOfLatinIdentifier(string text, int start, int length)
         {
-            int left = start - 1;
-            while (left >= 0 && char.IsWhiteSpace(text[left])) left--;
-            int right = start + length;
-            while (right < text.Length && char.IsWhiteSpace(text[right])) right++;
-            // Preserve technical labels such as "Word 2021" and "64-bit".
-            if (left >= 0 && PersianCharacterUtility.IsLatinLetter(text[left])) return true;
-            if (right < text.Length && PersianCharacterUtility.IsLatinLetter(text[right])) return true;
-            if (right + 1 < text.Length && (text[right] == '-' || text[right] == '\u2011') &&
-                PersianCharacterUtility.IsLatinLetter(text[right + 1])) return true;
-            return false;
+            // A numeric suffix in a technical identifier remains Latin even when it
+            // follows Persian prose, for example "نسخهٔ 64-bit".
+            int after = start + length;
+            if (after < text.Length && (text[after] == '-' || text[after] == '\u2011'))
+            {
+                int next = after + 1;
+                while (next < text.Length && char.IsWhiteSpace(text[next])) next++;
+                if (next < text.Length && PersianCharacterUtility.IsLatinLetter(text[next])) return true;
+            }
+
+            int previousScript = FindNearestScript(text, start - 1, -1);
+            if (previousScript != 0) return previousScript < 0;
+            int nextScript = FindNearestScript(text, after, 1);
+            return nextScript < 0;
+        }
+
+        // Returns -1 for Latin, +1 for Persian/Arabic-script text, and 0 if
+        // no language token can safely be associated with the number.
+        private static int FindNearestScript(string text, int index, int direction)
+        {
+            int inspected = 0;
+            for (int i = index; i >= 0 && i < text.Length && inspected < 48; i += direction, inspected++)
+            {
+                char c = text[i];
+                if (PersianCharacterUtility.IsPersianLetter(c)) return 1;
+                if (PersianCharacterUtility.IsLatinLetter(c)) return -1;
+                if (c == '\r' || c == '\n' || c == '.' || c == '!' || c == '?' || c == '؟') break;
+                if (char.IsDigit(c)) break;
+                if (char.IsWhiteSpace(c) || ",،؛;:()[]{}<>«»\u2011-–—/".IndexOf(c) >= 0) continue;
+                if (char.IsLetter(c)) break;
+            }
+            return 0;
         }
 
         private static int FindDecimalSeparatorIndex(string value)

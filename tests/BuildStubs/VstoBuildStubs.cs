@@ -17,6 +17,7 @@ namespace Microsoft.Office.Interop.Word
     {
         string FullName { get; }
         Range Content { get; }
+        Paragraphs Paragraphs { get; }
         Range Range(ref object start, ref object end);
     }
 
@@ -29,8 +30,25 @@ namespace Microsoft.Office.Interop.Word
     {
         int Start { get; }
         int End { get; }
-        string Text { get; }
+        string Text { get; set; }
+        ParagraphFormat ParagraphFormat { get; }
         void Select();
+    }
+
+    public interface Paragraphs
+    {
+        int Count { get; }
+        Paragraph this[int index] { get; }
+    }
+
+    public interface Paragraph
+    {
+        Range Range { get; }
+    }
+
+    public interface ParagraphFormat
+    {
+        float FirstLineIndent { get; set; }
     }
 }
 

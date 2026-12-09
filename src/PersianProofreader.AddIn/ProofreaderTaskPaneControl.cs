@@ -11,7 +11,7 @@ using Word = Microsoft.Office.Interop.Word;
 
 namespace PersianProofreader.AddIn
 {
-    /// <summary>Read-only Persian issue browser. It never writes to the Word document.</summary>
+    /// <summary>Persian proofreading pane. Document edits happen only after explicit user actions.</summary>
     public sealed class ProofreaderTaskPaneControl : UserControl
     {
         private readonly Word.Application _word;
@@ -24,6 +24,10 @@ namespace PersianProofreader.AddIn
         private readonly TextBox _details;
         private readonly ListBox _suggestions;
         private readonly Button _applyButton;
+        private readonly Button _applyRuleButton;
+        private readonly Button _paragraphCheckButton;
+        private readonly Button _paragraphFixButton;
+        private const float StandardFirstLineIndentPoints = 28.3465f;
         private CancellationTokenSource _cancellation;
         private WordTextSnapshot _snapshot;
         private string _snapshotDocumentFullName;
@@ -43,12 +47,18 @@ namespace PersianProofreader.AddIn
             _issues = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, HorizontalScrollbar = true };
             _details = new TextBox { Dock = DockStyle.Bottom, Height = 125, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, RightToLeft = RightToLeft.Yes, BorderStyle = BorderStyle.FixedSingle };
             _suggestions = new ListBox { Dock = DockStyle.Bottom, Height = 82, IntegralHeight = false, RightToLeft = RightToLeft.Yes, HorizontalScrollbar = true };
-            _applyButton = new Button { Text = "اعمال پیشنهاد انتخاب‌شده", Dock = DockStyle.Bottom, Height = 38, Enabled = false };
+            _applyButton = new Button { Text = "اعمال پیشنهاد انتخاب‌شده", Dock = DockStyle.Bottom, Height = 36, Enabled = false };
+            _applyRuleButton = new Button { Text = "اصلاح همه موارد امن از همین نوع", Dock = DockStyle.Bottom, Height = 34, Enabled = false };
+            _paragraphCheckButton = new Button { Text = "بررسی تورفتگی اول پاراگراف (۱ سانتی‌متر)", Dock = DockStyle.Top, Height = 30 };
+            _paragraphFixButton = new Button { Text = "اصلاح تورفتگی پاراگراف‌ها", Dock = DockStyle.Top, Height = 30 };
             Controls.Add(_issues);
             Controls.Add(_suggestions);
+            Controls.Add(_applyRuleButton);
             Controls.Add(_applyButton);
             Controls.Add(_details);
             Controls.Add(_status);
+            Controls.Add(_paragraphFixButton);
+            Controls.Add(_paragraphCheckButton);
             Controls.Add(_analyzeButton);
             Controls.Add(_analyzeSelectionButton);
             _analyzeButton.Click += AnalyzeButton_Click;
@@ -56,6 +66,9 @@ namespace PersianProofreader.AddIn
             _issues.SelectedIndexChanged += Issues_SelectedIndexChanged;
             _suggestions.SelectedIndexChanged += (s, e) => _applyButton.Enabled = _issues.SelectedItem != null && _suggestions.SelectedItem != null;
             _applyButton.Click += ApplySuggestion_Click;
+            _applyRuleButton.Click += ApplyRuleSuggestions_Click;
+            _paragraphCheckButton.Click += CheckParagraphIndent_Click;
+            _paragraphFixButton.Click += FixParagraphIndent_Click;
             Disposed += (s, e) =>
             {
                 CancelAnalysis();
@@ -124,6 +137,7 @@ namespace PersianProofreader.AddIn
                 _details.Clear();
                 _suggestions.Items.Clear();
                 _applyButton.Enabled = false;
+                _applyRuleButton.Enabled = false;
                 _cancellation = new CancellationTokenSource();
                 CancellationToken token = _cancellation.Token;
                 _analyzeButton.Text = "توقف بررسی";
@@ -206,6 +220,9 @@ namespace PersianProofreader.AddIn
                 _suggestions.Items.Add(new SuggestionListItem(suggestion));
             if (_suggestions.Items.Count > 0) _suggestions.SelectedIndex = 0;
             _applyButton.Enabled = _suggestions.Items.Count > 0;
+            _applyRuleButton.Enabled = issue.CanAutoReplace && _currentIssues.Any(x =>
+                x.RuleId == issue.RuleId && x.CanAutoReplace && x.HasSuggestions &&
+                x.Confidence >= IssueConfidence.ProbableError);
 
             Word.Document document = null;
             try
@@ -319,6 +336,7 @@ namespace PersianProofreader.AddIn
                 _suggestions.Items.Clear();
                 _details.Text = string.Empty;
                 _applyButton.Enabled = false;
+                _applyRuleButton.Enabled = false;
                 _status.Text = "اصلاح اعمال شد. برای به‌روزرسانی فهرست، سند را دوباره بررسی کنید.";
             }
             catch (Exception ex) { _status.Text = "اعمال اصلاح انجام نشد: " + ex.Message; }
@@ -343,6 +361,221 @@ namespace PersianProofreader.AddIn
                 case "NUM-MIXED-DIGITS": return "ترکیب چند نوع رقم در یک عدد";
                 case "NUM-DECIMAL-SEPARATOR": return "نشانه اعشار ناهماهنگ";
                 default: return string.IsNullOrWhiteSpace(fallback) ? "ایراد نگارشی" : fallback;
+            }
+        }
+
+
+        private void ApplyRuleSuggestions_Click(object sender, EventArgs e)
+        {
+            var selected = _issues.SelectedItem as IssueListItem;
+            if (selected == null || _snapshot == null || _currentIssues == null) return;
+
+            var candidates = _currentIssues
+                .Where(issue => issue.RuleId == selected.Issue.RuleId &&
+                    issue.CanAutoReplace && issue.Confidence >= IssueConfidence.ProbableError &&
+                    issue.HasSuggestions && issue.IsValidFor(_snapshot.Text))
+                .Select(issue => new BatchCandidate(issue,
+                    issue.Suggestions.OrderByDescending(item => item.Score).First()))
+                .Where(item => !string.Equals(item.Issue.OriginalText,
+                    item.Suggestion.Replacement ?? string.Empty, StringComparison.Ordinal))
+                .OrderBy(item => item.Issue.StartOffset)
+                .ThenByDescending(item => item.Issue.Length)
+                .ToList();
+
+            // Overlapping detections must never be edited in the same batch.
+            var safe = new List<BatchCandidate>();
+            foreach (BatchCandidate candidate in candidates)
+            {
+                if (safe.Count > 0)
+                {
+                    TextIssue previous = safe[safe.Count - 1].Issue;
+                    if (candidate.Issue.StartOffset < previous.StartOffset + previous.Length ||
+                        candidate.Issue.StartOffset == previous.StartOffset)
+                        continue;
+                }
+                safe.Add(candidate);
+            }
+
+            if (safe.Count == 0)
+            {
+                _status.Text = "برای این قاعده مورد امنی جهت اصلاح گروهی وجود ندارد.";
+                return;
+            }
+
+            var preview = new System.Text.StringBuilder();
+            preview.AppendLine("فقط موارد همین قاعده و فقط پیشنهادهای امن اعمال می‌شوند.");
+            preview.AppendLine("تعداد تغییرها: " + safe.Count);
+            preview.AppendLine();
+            foreach (BatchCandidate candidate in safe.Take(12))
+            {
+                preview.AppendLine("«" + candidate.Issue.OriginalText + "»  ←  «" +
+                    (candidate.Suggestion.Replacement ?? string.Empty) + "»");
+            }
+            if (safe.Count > 12) preview.AppendLine("و " + (safe.Count - 12) + " مورد دیگر…");
+            preview.AppendLine();
+            preview.Append("پیش از تغییر، کل متن سند دوباره اعتبارسنجی می‌شود. ادامه می‌دهید؟");
+
+            if (MessageBox.Show(preview.ToString(), "پیش‌نمایش اصلاح گروهی",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                return;
+
+            Word.Document document = null;
+            int applied = 0;
+            try
+            {
+                document = _word.ActiveDocument;
+                if (document == null || !IsSnapshotCurrent(document))
+                {
+                    _status.Text = "سند پس از بررسی تغییر کرده است؛ برای اصلاح گروهی دوباره بررسی کنید.";
+                    return;
+                }
+
+                // Apply from the end of the document toward the beginning so earlier
+                // Word character offsets remain valid after each replacement.
+                foreach (BatchCandidate candidate in safe.OrderByDescending(x => x.Issue.StartOffset))
+                {
+                    object start = _snapshot.GetAbsoluteStart(candidate.Issue);
+                    object end = _snapshot.GetAbsoluteEnd(candidate.Issue);
+                    Word.Range range = document.Range(ref start, ref end);
+                    try
+                    {
+                        if (!string.Equals(range.Text ?? string.Empty,
+                            candidate.Issue.OriginalText, StringComparison.Ordinal))
+                            throw new InvalidOperationException("یکی از بخش‌های متن تغییر کرده است؛ عملیات متوقف شد.");
+                        range.Text = candidate.Suggestion.Replacement ?? string.Empty;
+                        applied++;
+                    }
+                    finally
+                    {
+                        System.Runtime.InteropServices.Marshal.ReleaseComObject(range);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _status.Text = "اصلاح گروهی پس از " + applied + " تغییر متوقف شد: " + ex.Message;
+            }
+            finally
+            {
+                if (document != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+            }
+
+            if (applied > 0)
+            {
+                _snapshot = null;
+                _currentIssues = new TextIssue[0];
+                _issues.Items.Clear();
+                _suggestions.Items.Clear();
+                _details.Clear();
+                _applyButton.Enabled = false;
+                _applyRuleButton.Enabled = false;
+                if (applied == safe.Count)
+                    _status.Text = "اصلاح گروهی کامل شد: " + applied + " مورد. برای بررسی مجدد سند، دکمه بررسی را بزنید.";
+            }
+        }
+
+        private void CheckParagraphIndent_Click(object sender, EventArgs e)
+        {
+            Word.Document document = null;
+            try
+            {
+                document = _word.ActiveDocument;
+                if (document == null) { _status.Text = "سند فعالی وجود ندارد."; return; }
+                int scanned;
+                int needsFix = ProcessParagraphIndentation(document, false, out scanned);
+                _status.Text = "تورفتگی سطر اول: " + needsFix + " پاراگراف از " + scanned +
+                    " پاراگراف غیرخالی با مقدار ۱ سانتی‌متر فاصله دارد.";
+            }
+            catch (Exception ex) { _status.Text = "بررسی تورفتگی انجام نشد: " + ex.Message; }
+            finally
+            {
+                if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+            }
+        }
+
+        private void FixParagraphIndent_Click(object sender, EventArgs e)
+        {
+            Word.Document document = null;
+            try
+            {
+                document = _word.ActiveDocument;
+                if (document == null) { _status.Text = "سند فعالی وجود ندارد."; return; }
+                int scanned;
+                int needsFix = ProcessParagraphIndentation(document, false, out scanned);
+                if (needsFix == 0)
+                {
+                    _status.Text = "تمام پاراگراف‌های غیرخالی تورفتگی سطر اول یک سانتی‌متری دارند.";
+                    return;
+                }
+
+                string prompt = "برای " + needsFix + " پاراگراف از " + scanned +
+                    " پاراگراف غیرخالی، تورفتگی سطر اول روی ۱ سانتی‌متر تنظیم شود؟" +
+                    Environment.NewLine + Environment.NewLine +
+                    "این کار قالب‌بندی پاراگراف‌ها را تغییر می‌دهد، نه متن آن‌ها.";
+                if (MessageBox.Show(prompt, "تأیید اصلاح تورفتگی",
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                    return;
+
+                int changed = ProcessParagraphIndentation(document, true, out scanned);
+                _status.Text = "تورفتگی سطر اول " + changed + " پاراگراف روی ۱ سانتی‌متر تنظیم شد.";
+            }
+            catch (Exception ex) { _status.Text = "اصلاح تورفتگی انجام نشد: " + ex.Message; }
+            finally
+            {
+                if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+            }
+        }
+
+        private static int ProcessParagraphIndentation(Word.Document document, bool apply, out int scanned)
+        {
+            scanned = 0;
+            int changed = 0;
+            Word.Paragraphs paragraphs = null;
+            try
+            {
+                paragraphs = document.Paragraphs;
+                for (int i = 1; i <= paragraphs.Count; i++)
+                {
+                    Word.Paragraph paragraph = null;
+                    Word.Range range = null;
+                    Word.ParagraphFormat format = null;
+                    try
+                    {
+                        paragraph = paragraphs[i];
+                        range = paragraph.Range;
+                        string paragraphText = (range.Text ?? string.Empty).Trim('\r', '\n', '\a', ' ', '\t');
+                        if (paragraphText.Length == 0) continue;
+                        scanned++;
+                        format = range.ParagraphFormat;
+                        if (Math.Abs(format.FirstLineIndent - StandardFirstLineIndentPoints) <= 0.75f)
+                            continue;
+                        changed++;
+                        if (apply) format.FirstLineIndent = StandardFirstLineIndentPoints;
+                    }
+                    finally
+                    {
+                        if (format != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(format);
+                        if (range != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(range);
+                        if (paragraph != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(paragraph);
+                    }
+                }
+            }
+            finally
+            {
+                if (paragraphs != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(paragraphs);
+            }
+            return changed;
+        }
+
+        private sealed class BatchCandidate
+        {
+            public TextIssue Issue { get; private set; }
+            public CorrectionSuggestion Suggestion { get; private set; }
+            public BatchCandidate(TextIssue issue, CorrectionSuggestion suggestion)
+            {
+                Issue = issue;
+                Suggestion = suggestion;
             }
         }
 

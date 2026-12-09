@@ -218,6 +218,19 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void NumberStyleAnalyzerUsesTheNearestLanguageContext()
+        {
+            const string source = "متن Word 2021 در نسخه 2021 Word و اتصال 64-bit و سال ۲۰۲۶";
+            var issues = new NumberStyleAnalyzer().Analyze(source).ToArray();
+            Assert.IsFalse(issues.Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN" &&
+                x.OriginalText == "2021" && x.StartOffset < source.IndexOf("در نسخه", System.StringComparison.Ordinal)));
+            Assert.IsTrue(issues.Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN" &&
+                x.OriginalText == "2021" && x.StartOffset > source.IndexOf("در نسخه", System.StringComparison.Ordinal)));
+            Assert.IsFalse(issues.Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN" && x.OriginalText == "64"));
+            Assert.IsFalse(issues.Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN" && x.OriginalText == "۲۰۲۶"));
+        }
+
+        [TestMethod]
         public void CommonWritingAnalyzerMapsNormalizedRangesToOriginalText()
         {
             const string source = "بمن میباشد در رابطه با موضوع";
@@ -264,6 +277,20 @@ namespace PersianProofreader.Rules.Tests
             Assert.AreEqual(1, issues.Length);
             Assert.AreEqual("غلطواژه", issues[0].OriginalText);
             Assert.AreEqual(0, analyzer.Analyze(context, new CancellationToken(true)).Count());
+        }
+
+        [TestMethod]
+        public void UnknownDictionaryWordIsReportedAsTentativeNotDefiniteSpellingError()
+        {
+            var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(
+                new[] { "کتاب", "خانه", "زیبا" });
+            var analyzer = new SpellAnalyzer(dictionary, null,
+                new PersianProofreader.Core.Spelling.DictionarySpellingSuggestionService(dictionary));
+            var issue = analyzer.Analyze("این واژهٔ تخصصی").Single(x => x.OriginalText == "واژه");
+            Assert.AreEqual(PersianProofreader.Core.Analysis.IssueConfidence.Suspicious, issue.Confidence);
+            Assert.AreEqual(PersianProofreader.Core.Analysis.IssueSeverity.Information, issue.Severity);
+            Assert.IsFalse(issue.CanAutoReplace);
+            StringAssert.Contains(issue.Explanation, "لزوماً غلط نیست");
         }
 
         [TestMethod]
