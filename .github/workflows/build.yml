@@ -30,6 +30,9 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+      - name: Inspect installed VSTO build toolchain
+        shell: pwsh
+        run: ./scripts/Inspect-VstoToolchain.ps1
       - name: Validate PowerShell preflight script syntax
         shell: pwsh
         run: |
