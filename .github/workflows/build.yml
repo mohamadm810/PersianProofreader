@@ -30,6 +30,10 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+      - name: Validate PowerShell preflight script syntax
+        shell: pwsh
+        run: |
+          $null = [scriptblock]::Create((Get-Content 'scripts/Test-WordVstoEnvironment.ps1' -Raw))
       - name: Restore
         run: dotnet restore PersianProofreader.Headless.sln
       - name: Build Release
