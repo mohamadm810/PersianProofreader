@@ -1,6 +1,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PersianProofreader.Core.Analysis;
 using PersianProofreader.WordIntegration;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -59,8 +60,67 @@ namespace PersianProofreader.WordIntegration.Tests
                 OriginalText = "متن اشتباه"
             };
 
-            Assert.ThrowsException<System.ArgumentException>(() => snapshot.GetAbsoluteStart(issue));
-            Assert.ThrowsException<System.ArgumentException>(() => snapshot.GetAbsoluteEnd(issue));
+            Assert.ThrowsException<ArgumentException>(() => snapshot.GetAbsoluteStart(issue));
+            Assert.ThrowsException<ArgumentException>(() => snapshot.GetAbsoluteEnd(issue));
+        }
+
+        [TestMethod]
+        public void SnapshotRejectsNegativeWordPositionsAndIntegerOverflow()
+        {
+            Assert.ThrowsException<ArgumentOutOfRangeException>(
+                () => new WordTextSnapshot("متن", -1));
+            Assert.ThrowsException<ArgumentOutOfRangeException>(
+                () => new WordTextSnapshot("x", int.MaxValue));
+        }
+
+        [TestMethod]
+        public void SnapshotRejectsNullText()
+        {
+            Assert.ThrowsException<ArgumentNullException>(
+                () => new WordTextSnapshot(null, 0));
+        }
+
+        [TestMethod]
+        public void SnapshotMapsEmptyIssueAtEndBoundaryWithoutChangingOffsets()
+        {
+            var snapshot = new WordTextSnapshot("متن", 20);
+            var issue = new TextIssue
+            {
+                RuleId = "BOUNDARY",
+                Category = IssueCategory.Whitespace,
+                Severity = IssueSeverity.Information,
+                Confidence = IssueConfidence.Suspicious,
+                StartOffset = 3,
+                Length = 0,
+                OriginalText = string.Empty
+            };
+
+            Assert.AreEqual(23, snapshot.GetAbsoluteStart(issue));
+            Assert.AreEqual(23, snapshot.GetAbsoluteEnd(issue));
+            Assert.AreEqual(23, snapshot.WordEnd);
+        }
+
+        [TestMethod]
+        public void SnapshotRejectsNegativeAndOutOfRangeIssueOffsets()
+        {
+            var snapshot = new WordTextSnapshot("متن", 7);
+            var negative = new TextIssue
+            {
+                RuleId = "NEGATIVE",
+                StartOffset = -1,
+                Length = 1,
+                OriginalText = "م"
+            };
+            var beyondEnd = new TextIssue
+            {
+                RuleId = "BEYOND",
+                StartOffset = 3,
+                Length = 1,
+                OriginalText = "x"
+            };
+
+            Assert.ThrowsException<ArgumentException>(() => snapshot.GetAbsoluteStart(negative));
+            Assert.ThrowsException<ArgumentException>(() => snapshot.GetAbsoluteEnd(beyondEnd));
         }
     }
 }
