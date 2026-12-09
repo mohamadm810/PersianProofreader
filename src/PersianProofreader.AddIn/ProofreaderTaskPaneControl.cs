@@ -27,6 +27,7 @@ namespace PersianProofreader.AddIn
         private readonly Button _applyRuleButton;
         private readonly Button _paragraphCheckButton;
         private readonly Button _paragraphFixButton;
+        private readonly Button _addToDictionaryButton;
         private const float StandardFirstLineIndentPoints = 28.3465f;
         private CancellationTokenSource _cancellation;
         private WordTextSnapshot _snapshot;
@@ -51,10 +52,12 @@ namespace PersianProofreader.AddIn
             _applyRuleButton = new Button { Text = "اصلاح همه موارد امن از همین نوع", Dock = DockStyle.Bottom, Height = 34, Enabled = false };
             _paragraphCheckButton = new Button { Text = "بررسی تورفتگی اول پاراگراف (۱ سانتی‌متر)", Dock = DockStyle.Top, Height = 30 };
             _paragraphFixButton = new Button { Text = "اصلاح تورفتگی پاراگراف‌ها", Dock = DockStyle.Top, Height = 30 };
+            _addToDictionaryButton = new Button { Text = "افزودن واژه به واژه‌نامه شخصی", Dock = DockStyle.Bottom, Height = 34, Visible = false };
             Controls.Add(_issues);
             Controls.Add(_suggestions);
             Controls.Add(_applyRuleButton);
             Controls.Add(_applyButton);
+            Controls.Add(_addToDictionaryButton);
             Controls.Add(_details);
             Controls.Add(_status);
             Controls.Add(_paragraphFixButton);
@@ -69,6 +72,7 @@ namespace PersianProofreader.AddIn
             _applyRuleButton.Click += ApplyRuleSuggestions_Click;
             _paragraphCheckButton.Click += CheckParagraphIndent_Click;
             _paragraphFixButton.Click += FixParagraphIndent_Click;
+            _addToDictionaryButton.Click += AddToPersonalDictionary_Click;
             Disposed += (s, e) =>
             {
                 CancelAnalysis();
@@ -223,6 +227,8 @@ namespace PersianProofreader.AddIn
             _applyRuleButton.Enabled = issue.CanAutoReplace && _currentIssues.Any(x =>
                 x.RuleId == issue.RuleId && x.CanAutoReplace && x.HasSuggestions &&
                 x.Confidence >= IssueConfidence.ProbableError);
+            _addToDictionaryButton.Visible = issue.Category == IssueCategory.Spelling;
+            _addToDictionaryButton.Enabled = issue.Category == IssueCategory.Spelling;
 
             Word.Document document = null;
             try
@@ -358,12 +364,61 @@ namespace PersianProofreader.AddIn
                 case "ZWNJ-MISSING-SUFFIX-TAR": return "نیم‌فاصله پیش از پسوند «تر» لازم است";
                 case "ZWNJ-MISSING-SUFFIX-TARIN": return "نیم‌فاصله پیش از پسوند «ترین» لازم است";
                 case "NUM-LATIN-DIGITS-IN-PERSIAN": return "رقم لاتین در متن فارسی";
+                case "NUM-ARABIC-DIGITS-IN-PERSIAN": return "رقم عربی به‌جای رقم فارسی";
                 case "NUM-MIXED-DIGITS": return "ترکیب چند نوع رقم در یک عدد";
+                case "SPELL-UNKNOWN-WORD": return "واژه در واژه‌نامه نیست؛ نیازمند بررسی بافت";
                 case "NUM-DECIMAL-SEPARATOR": return "نشانه اعشار ناهماهنگ";
                 default: return string.IsNullOrWhiteSpace(fallback) ? "ایراد نگارشی" : fallback;
             }
         }
 
+
+
+        private void AddToPersonalDictionary_Click(object sender, EventArgs e)
+        {
+            var selected = _issues.SelectedItem as IssueListItem;
+            if (selected == null || selected.Issue.Category != IssueCategory.Spelling) return;
+
+            Word.Document document = null;
+            Word.Range range = null;
+            try
+            {
+                document = _word.ActiveDocument;
+                if (document == null || _snapshot == null || !IsSnapshotCurrent(document) ||
+                    !TryGetCurrentIssueRange(document, _snapshot, selected.Issue, out range))
+                {
+                    _status.Text = "سند پس از بررسی تغییر کرده است؛ ابتدا دوباره بررسی کنید.";
+                    return;
+                }
+
+                string path = PersianProofreader.Core.Spelling.ApplicationPaths.PersonalVocabularyPath;
+                var vocabulary = PersianProofreader.Core.Spelling.PersonalVocabulary.Load(path);
+                bool added = vocabulary.Add(selected.Issue.OriginalText);
+                if (added) vocabulary.Save(path);
+
+                _bridge = null; // Rebuild the analyser with the updated personal dictionary.
+                _snapshot = null;
+                _currentIssues = new TextIssue[0];
+                _issues.Items.Clear();
+                _suggestions.Items.Clear();
+                _details.Clear();
+                _applyButton.Enabled = false;
+                _applyRuleButton.Enabled = false;
+                _addToDictionaryButton.Visible = false;
+                _status.Text = added
+                    ? "واژه «" + selected.Issue.OriginalText + "» به واژه‌نامه شخصی افزوده شد؛ دوباره بررسی کنید."
+                    : "این واژه از قبل در واژه‌نامه شخصی ثبت شده است.";
+            }
+            catch (Exception ex)
+            {
+                _status.Text = "ذخیره واژه انجام نشد: " + ex.Message;
+            }
+            finally
+            {
+                if (range != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(range);
+                if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+            }
+        }
 
         private void ApplyRuleSuggestions_Click(object sender, EventArgs e)
         {

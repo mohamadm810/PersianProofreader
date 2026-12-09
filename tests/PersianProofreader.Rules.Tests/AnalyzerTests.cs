@@ -221,14 +221,13 @@ namespace PersianProofreader.Rules.Tests
         [TestMethod]
         public void NumberStyleAnalyzerUsesTheNearestLanguageContext()
         {
-            const string source = "متن Word 2021 در نسخه 2021 Word و اتصال 64-bit و سال ۲۰۲۶";
+            const string source = "متن Word 2021 در نسخه 2021 Word و اتصال 64-bit و سال 2026 میلادی و شماره ١٢٣ قرارداد";
             var issues = new NumberStyleAnalyzer().Analyze(source).ToArray();
-            Assert.IsFalse(issues.Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN" &&
-                x.OriginalText == "2021" && x.StartOffset < source.IndexOf("در نسخه", System.StringComparison.Ordinal)));
-            Assert.IsTrue(issues.Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN" &&
-                x.OriginalText == "2021" && x.StartOffset > source.IndexOf("در نسخه", System.StringComparison.Ordinal)));
+            Assert.IsFalse(issues.Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN" && x.OriginalText == "2021"));
             Assert.IsFalse(issues.Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN" && x.OriginalText == "64"));
-            Assert.IsFalse(issues.Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN" && x.OriginalText == "۲۰۲۶"));
+            Assert.IsTrue(issues.Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN" && x.OriginalText == "2026"));
+            Assert.IsTrue(issues.Any(x => x.RuleId == "NUM-ARABIC-DIGITS-IN-PERSIAN" &&
+                x.OriginalText == "١٢٣" && x.Suggestions[0].Replacement == "۱۲۳"));
         }
 
         [TestMethod]

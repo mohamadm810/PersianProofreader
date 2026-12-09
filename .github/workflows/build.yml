@@ -46,6 +46,7 @@ jobs:
           $null = [scriptblock]::Create((Get-Content 'scripts/Build-WordVstoHost.ps1' -Raw))
           $null = [scriptblock]::Create((Get-Content 'scripts/Install-WordAddIn.ps1' -Raw))
           $null = [scriptblock]::Create((Get-Content 'scripts/Uninstall-WordAddIn.ps1' -Raw))
+          $null = [scriptblock]::Create((Get-Content 'scripts/Apply-WordAddInUpdate.ps1' -Raw))
       - name: Build actual Word VSTO host
         shell: pwsh
         run: ./scripts/Build-WordVstoHost.ps1
@@ -113,6 +114,47 @@ jobs:
         run: dotnet test tests/PersianProofreader.Corpus.Tests/PersianProofreader.Corpus.Tests.csproj -c Release --no-build --logger "trx;LogFileName=corpus-results.trx" --results-directory test-results
       - name: Test Word Integration
         run: dotnet test tests/PersianProofreader.WordIntegration.Tests/PersianProofreader.WordIntegration.Tests.csproj -c Release --no-build --logger "trx;LogFileName=word-integration-results.trx" --results-directory test-results
+
+      - name: Build lightweight update package
+        shell: pwsh
+        run: |
+          $packageRoot = Join-Path $PWD 'dist/PersianProofreader-Word-Update'
+          $app = Join-Path $packageRoot 'app'
+          $scripts = Join-Path $packageRoot 'scripts'
+          New-Item -ItemType Directory -Path $app,$scripts -Force | Out-Null
+          Copy-Item 'src/PersianProofreader.WordAddIn/bin/Release/*' $app -Recurse -Force
+          Copy-Item 'scripts/Apply-WordAddInUpdate.ps1' $scripts
+          Copy-Item 'ApplyUpdate.bat' $packageRoot
+
+          $files = @(Get-ChildItem -LiteralPath $app -File -Recurse | ForEach-Object {
+            [PSCustomObject]@{
+              path = $_.FullName.Substring($app.Length + 1).Replace('\','/')
+              sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
+            }
+          })
+          $manifest = [ordered]@{
+            schemaVersion = 1
+            version = "0.0.$env:GITHUB_RUN_NUMBER"
+            files = $files
+          }
+          $manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $packageRoot 'manifest.json') -Encoding UTF8
+
+          if (Test-Path (Join-Path $packageRoot 'prerequisites/vstor_redist.exe')) {
+            throw 'The lightweight update package must not contain the VSTO Runtime installer.'
+          }
+          $zip = Join-Path $PWD 'dist/PersianProofreader-Word-Update.zip'
+          Compress-Archive -Path (Join-Path $packageRoot '*') -DestinationPath $zip -CompressionLevel Optimal -Force
+          if ((Get-Item $zip).Length -gt 20000000) {
+            throw 'The update package is larger than 20 MB; check that the VSTO Runtime was not included.'
+          }
+      - name: Upload lightweight update package
+        uses: actions/upload-artifact@v4
+        with:
+          name: word-update-package
+          path: dist/PersianProofreader-Word-Update.zip
+          retention-days: 30
+          if-no-files-found: error
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
