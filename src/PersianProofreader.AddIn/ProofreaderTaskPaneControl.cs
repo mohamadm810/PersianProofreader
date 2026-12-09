@@ -22,6 +22,8 @@ namespace PersianProofreader.AddIn
         private readonly Label _status;
         private readonly ListBox _issues;
         private readonly TextBox _details;
+        private readonly ListBox _suggestions;
+        private readonly Button _applyButton;
         private CancellationTokenSource _cancellation;
         private WordTextSnapshot _snapshot;
         private string _snapshotDocumentFullName;
@@ -39,8 +41,12 @@ namespace PersianProofreader.AddIn
             _analyzeSelectionButton = new Button { Text = "بررسی متن انتخاب‌شده", Dock = DockStyle.Top, Height = 34 };
             _status = new Label { Text = "برای شروع، سند را بررسی کنید.", Dock = DockStyle.Top, Height = 30, TextAlign = ContentAlignment.MiddleRight };
             _issues = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, HorizontalScrollbar = true };
-            _details = new TextBox { Dock = DockStyle.Bottom, Height = 145, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, RightToLeft = RightToLeft.Yes };
+            _details = new TextBox { Dock = DockStyle.Bottom, Height = 125, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, RightToLeft = RightToLeft.Yes, BorderStyle = BorderStyle.FixedSingle };
+            _suggestions = new ListBox { Dock = DockStyle.Bottom, Height = 82, IntegralHeight = false, RightToLeft = RightToLeft.Yes, HorizontalScrollbar = true };
+            _applyButton = new Button { Text = "اعمال پیشنهاد انتخاب‌شده", Dock = DockStyle.Bottom, Height = 38, Enabled = false };
             Controls.Add(_issues);
+            Controls.Add(_suggestions);
+            Controls.Add(_applyButton);
             Controls.Add(_details);
             Controls.Add(_status);
             Controls.Add(_analyzeButton);
@@ -48,6 +54,8 @@ namespace PersianProofreader.AddIn
             _analyzeButton.Click += AnalyzeButton_Click;
             _analyzeSelectionButton.Click += AnalyzeSelectionButton_Click;
             _issues.SelectedIndexChanged += Issues_SelectedIndexChanged;
+            _suggestions.SelectedIndexChanged += (s, e) => _applyButton.Enabled = _issues.SelectedItem != null && _suggestions.SelectedItem != null;
+            _applyButton.Click += ApplySuggestion_Click;
             Disposed += (s, e) =>
             {
                 CancelAnalysis();
@@ -114,6 +122,8 @@ namespace PersianProofreader.AddIn
                 _currentIssues = new TextIssue[0];
                 _issues.Items.Clear();
                 _details.Clear();
+                _suggestions.Items.Clear();
+                _applyButton.Enabled = false;
                 _cancellation = new CancellationTokenSource();
                 CancellationToken token = _cancellation.Token;
                 _analyzeButton.Text = "توقف بررسی";
@@ -188,11 +198,13 @@ namespace PersianProofreader.AddIn
             if (item == null || _snapshot == null || _bridge == null) return;
             TextIssue issue = item.Issue;
             _details.Text = string.Format(
-                "قاعده: {0}\r\nدسته: {1} | شدت: {2}\r\nمتن: «{3}»\r\nتوضیح: {4}\r\nپیشنهادها:\r\n{5}",
-                issue.RuleId, issue.Category, issue.Severity, issue.OriginalText,
-                issue.Explanation ?? issue.Message ?? string.Empty,
-                string.Join("\r\n", (issue.Suggestions ?? new PersianProofreader.Core.Analysis.CorrectionSuggestion[0])
-                    .Select(x => "• " + x.Replacement + (string.IsNullOrWhiteSpace(x.Description) ? "" : " — " + x.Description))));
+                "نوع ایراد: {0}\r\nمتن فعلی: «{1}»\r\nچرا ایراد است؟ {2}\r\nشناسه فنی: {3}",
+                FriendlyRuleName(issue.RuleId, issue.Message), issue.OriginalText,
+                issue.Explanation ?? issue.Message ?? "برای این مورد توضیح بیشتری ثبت نشده است.", issue.RuleId);
+            _suggestions.Items.Clear();
+            foreach (var suggestion in issue.Suggestions ?? new PersianProofreader.Core.Analysis.CorrectionSuggestion[0])
+                _suggestions.Items.Add(new SuggestionListItem(suggestion));
+            _applyButton.Enabled = _suggestions.Items.Count > 0;
 
             Word.Document document = null;
             try
@@ -274,6 +286,62 @@ namespace PersianProofreader.AddIn
             finally
             {
                 System.Runtime.InteropServices.Marshal.ReleaseComObject(liveRange);
+            }
+        }
+
+
+        private void ApplySuggestion_Click(object sender, EventArgs e)
+        {
+            var issueItem = _issues.SelectedItem as IssueListItem;
+            var suggestionItem = _suggestions.SelectedItem as SuggestionListItem;
+            if (issueItem == null || suggestionItem == null || _snapshot == null) return;
+            Word.Document document = null;
+            Word.Range range = null;
+            try
+            {
+                document = _word.ActiveDocument;
+                if (document == null || !IsSnapshotCurrent(document))
+                {
+                    _status.Text = "متن سند پس از بررسی تغییر کرده است؛ ابتدا دوباره بررسی کنید.";
+                    return;
+                }
+                if (!TryGetCurrentIssueRange(document, _snapshot, issueItem.Issue, out range))
+                {
+                    _status.Text = "متن این ایراد دیگر با نسخه بررسی‌شده یکسان نیست؛ دوباره بررسی کنید.";
+                    return;
+                }
+                // Replacement is performed only after an explicit click and live-range validation.
+                range.Text = suggestionItem.Suggestion.Replacement ?? string.Empty;
+                _snapshot = null;
+                _currentIssues = new TextIssue[0];
+                _issues.Items.Clear();
+                _suggestions.Items.Clear();
+                _details.Text = string.Empty;
+                _applyButton.Enabled = false;
+                _status.Text = "اصلاح اعمال شد. برای به‌روزرسانی فهرست، سند را دوباره بررسی کنید.";
+            }
+            catch (Exception ex) { _status.Text = "اعمال اصلاح انجام نشد: " + ex.Message; }
+            finally
+            {
+                if (range != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(range);
+                if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+            }
+        }
+
+        private static string FriendlyRuleName(string ruleId, string fallback)
+        {
+            switch (ruleId ?? string.Empty)
+            {
+                case "ZWNJ-MISSING-PLURAL-HA": return "نیم‌فاصله در پسوند «ها» رعایت نشده است";
+                case "ZWNJ-MISSING-PLURAL-HAYE": return "نیم‌فاصله در پسوند «های» رعایت نشده است";
+                case "ZWNJ-MISSING-MI-PREFIX": return "نیم‌فاصله پس از پیشوند «می» لازم است";
+                case "ZWNJ-MISSING-NEMI-PREFIX": return "نیم‌فاصله پس از پیشوند «نمی» لازم است";
+                case "ZWNJ-MISSING-SUFFIX-TAR": return "نیم‌فاصله پیش از پسوند «تر» لازم است";
+                case "ZWNJ-MISSING-SUFFIX-TARIN": return "نیم‌فاصله پیش از پسوند «ترین» لازم است";
+                case "NUM-LATIN-DIGITS-IN-PERSIAN": return "رقم لاتین در متن فارسی";
+                case "NUM-MIXED-DIGITS": return "ترکیب چند نوع رقم در یک عدد";
+                case "NUM-DECIMAL-SEPARATOR": return "نشانه اعشار ناهماهنگ";
+                default: return string.IsNullOrWhiteSpace(fallback) ? "ایراد نگارشی" : fallback;
             }
         }
 
