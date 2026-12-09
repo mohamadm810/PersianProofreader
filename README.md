@@ -1,39 +1,52 @@
 # Persian Proofreader
 
-هسته آفلاین ویراستاری فارسی برای افزونه آینده Microsoft Word 2021 نسخه ۶۴ بیتی. هسته فقط ایراد و پیشنهاد تولید می‌کند و متن سند را خودکار تغییر نمی‌دهد.
+افزونه ویراستاری فارسی آفلاین برای Microsoft Word 2021 نسخه ۶۴ بیتی؛ هدف اجرا روی Windows 10 با VSTO و .NET Framework 4.8 است.
 
-## وضعیت فعلی
-- هسته Headless مبتنی بر .NET Framework 4.8
-- ۹ Analyzer پیاده‌سازی‌شده
-- واژه‌نامه آفلاین Lilak با بیش از ۱۰۰ هزار مدخل پایه، پشتیبانی از قواعد پیشوند/پسوند و continuation classهای Hunspell و پیشنهاد املایی محلی
-- ترکیب‌سازی واژه‌ها و cross-product affixهای Hunspell پشتیبانی نمی‌شوند؛ cross-product در زمان بارگذاری صریحاً رد می‌شود
-- Corpus فارسی ۱۲۶ نمونه‌ای
-- توکن‌سازی نویسه‌های ترکیبی و emojiهای چندبخشی با حفظ offsetهای UTF-16
-- آزمون‌های رگرسیون برای تحلیل، توکن‌سازی، نگاشت offset، شناسه Issue، حذف تکراری و cancellation
-- WordAddIn/VSTO و Installer هنوز شروع نشده‌اند.
+## وضعیت واقعی پروژه
 
-## ساخت و آزمون
+- موتور مستقل Core و ۹ تحلیل‌گر فارسی پیاده‌سازی شده‌اند.
+- واژه‌نامه آفلاین Lilak/Hunspell به‌همراه فایل‌های `.dic` و `.aff` وجود دارد؛ قواعد پیشوند/پسوند و continuation classهای پشتیبانی‌شده پردازش می‌شوند.
+- رابط WinForms فارسی شامل بررسی کل سند، بررسی متن انتخاب‌شده، نمایش ایرادها و پیشنهادها و انتخاب محل ایراد در Word پیاده‌سازی شده است.
+- لایه Word Integration snapshot متن، نگاشت offset و کنترل کهنه‌شدن نتیجه را فراهم می‌کند.
+- رابط UI در CI کامپایل می‌شود و فایل‌های واژه‌نامه در خروجی آن کنترل می‌شوند.
+- **میزبان واقعی VSTO، اجرای عملی داخل Word 2021، امضای کد و نصب‌کننده هنوز تکمیل و تأیید نشده‌اند.** کامپایل UI در CI با stubهای compile-only انجام می‌شود و اثبات اجرای واقعی Office نیست.
+
+## ایمنی و حریم خصوصی
+
+نسخه فعلی فقط ایراد و پیشنهاد نمایش می‌دهد؛ هیچ اصلاحی به متن سند اعمال نمی‌کند. تحلیل روی snapshot متنی انجام می‌شود و شیء COM به ترد پس‌زمینه منتقل نمی‌شود. پیش از انتخاب محل ایراد، هویت سند و متن محدوده بررسی‌شده دوباره کنترل می‌شود. متن سند نباید در لاگ ذخیره یا به سرویس بیرونی ارسال شود.
+
+## ساخت و آزمون هسته
+
 روی Windows با .NET SDK 8:
+
 ```powershell
 dotnet restore PersianProofreader.Headless.sln
 dotnet build PersianProofreader.Headless.sln -c Release --no-restore
 dotnet test PersianProofreader.Headless.sln -c Release --no-build
 ```
 
-## آخرین CI تأییدشده
-[GitHub Actions run 190](https://github.com/mohamadm810/PersianProofreader/actions/runs/48132972470)
+کامپایل مستقل رابط UI در CI:
 
-- Commit: `92b90a981adf600f603905e8f48f4a56d13cfb5e`
-- Build Release: موفق، ۰ هشدار و ۰ خطا
+```powershell
+dotnet build src/PersianProofreader.AddIn/PersianProofreader.AddIn.UI.csproj -c Release
+```
+
+این پروژه UI برای کنترل کامپایل کدهای WinForms و سطح اتصال، از stubهای VSTO استفاده می‌کند. برای ساخت افزونه واقعی باید کدها در پروژه Word VSTO با Office Developer Tools و اسمبلی‌های واقعی VSTO/Office میزبانی شوند؛ دستورالعمل در [راهنمای اتصال VSTO](docs/VSTO-INTEGRATION-FA.md) است.
+
+## آخرین اجرای تأییدشده پیش از تغییرات آزمون مسیر واژه‌نامه
+
+[GitHub Actions run 239](https://github.com/mohamadm810/PersianProofreader/actions/runs/48220847382)
+
+- Build Release و کامپایل Add-in UI: موفق
+- بررسی وجود فایل‌های `fa-IR.dic` و `fa-IR.aff` در خروجی Add-in: موفق
 - Core.Tests: ۷۸ موفق
 - Rules.Tests: ۲۷ موفق
-- Corpus.Tests: ۱ موفق؛ این تست تمام ۱۲۶ ردیف corpus را اعتبارسنجی می‌کند
-- مجموع: ۱۰۶ تست موفق، بدون شکست یا تست ردشده
+- Corpus.Tests: ۱ موفق (اعتبارسنجی ۱۲۶ ردیف)
+- WordIntegration.Tests: ۳ موفق
+- مجموع: ۱۰۹ آزمون موفق، بدون شکست یا تست ردشده
 
-## وضعیت توسعه Word
-- هسته مستقل و قواعد در CI تأیید شده‌اند.
-- فاز بعدی: لایه اتصال Word و سپس پوسته VSTO برای Word 2021 نسخه ۶۴ بیتی.
-- اصل ایمنی: نسخه اول فقط ایرادها را نمایش می‌دهد؛ اعمال هر پیشنهاد نیازمند فرمان صریح کاربر است.
+تغییرات جدید آزمون مسیر واژه‌نامه هنوز باید در CI اجرا شوند؛ تا پایان اجرای موفق، نتیجه تازه‌ای اعلام نمی‌شود. گزارش تفصیلی در [TEST-REPORT](docs/TEST-REPORT.md) نگهداری می‌شود.
 
 ## هدف نهایی
-Windows 10، Microsoft Word 2021 نسخه ۶۴ بیتی، VSTO، .NET Framework 4.8 و اجرای کاملاً آفلاین. فاز WordAddIn و Installer فقط پس از دستور صریح کاربر آغاز می‌شود.
+
+افزونه VSTO واقعی و قابل نصب برای Word 2021 x64، کاملاً آفلاین، با رابط فارسی RTL، واژه‌نامه محلی و رفتار read-only در نسخه اول. تحویل نهایی فقط پس از دو دور Build/Release موفق و آزمون عملی در Word انجام می‌شود.
