@@ -122,8 +122,8 @@ namespace PersianProofreader.Core.Advanced
                 Encode(x.RuleId), x.SuggestionKey, ((int)x.Decision).ToString(CultureInfo.InvariantCulture),
                 x.PreferredReplacement == null ? "" : Encode(x.PreferredReplacement),
                 x.RecordedUtc.Ticks.ToString(CultureInfo.InvariantCulture))), new UTF8Encoding(false));
-            if (File.Exists(_path)) File.Delete(_path);
-            File.Move(temp, _path);
+            if (File.Exists(_path)) File.Replace(temp, _path, null);
+            else File.Move(temp, _path);
         }
 
         private static string Fingerprint(string value)
@@ -227,8 +227,8 @@ namespace PersianProofreader.Core.Advanced
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
             string tmp = _path + ".tmp";
             File.WriteAllLines(tmp, _entries.Select(x => string.Join("\t", E(x.Source), E(x.Preferred), E(x.Domain ?? ""), ((int)x.Kind).ToString(CultureInfo.InvariantCulture), x.CaseSensitive.ToString())), new UTF8Encoding(false));
-            if (File.Exists(_path)) File.Delete(_path);
-            File.Move(tmp, _path);
+            if (File.Exists(_path)) File.Replace(tmp, _path, null);
+            else File.Move(tmp, _path);
         }
         private static string E(string x) { return Convert.ToBase64String(Encoding.UTF8.GetBytes(x)); }
         private static string D(string x) { return Encoding.UTF8.GetString(Convert.FromBase64String(x)); }
