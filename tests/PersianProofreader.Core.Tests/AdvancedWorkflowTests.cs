@@ -48,6 +48,16 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void DigitConversionUsesPersianContextAndPreservesLatinIdentifiers()
+        {
+            Assert.AreEqual("سال ۱۴۰۰", PersianDigitConverter.ConvertInPersianContext("سال 1400"));
+            Assert.AreEqual("Word 2021 و ISO 17025", PersianDigitConverter.ConvertInPersianContext("Word 2021 و ISO 17025"));
+            Assert.AreEqual("نسخه ۲ و Word 2021", PersianDigitConverter.ConvertInPersianContext("نسخه 2 و Word 2021"));
+            Assert.AreEqual("64-bit", PersianDigitConverter.ConvertInPersianContext("64-bit"));
+            Assert.AreEqual("", PersianDigitConverter.ConvertInPersianContext(""));
+        }
+
+        [TestMethod]
         public void PersianDateConversionRequiresFullDateAndRoundTrips()
         {
             DateTime gregorian = new DateTime(2021, 3, 21);
