@@ -36,7 +36,7 @@ namespace PersianProofreader.Rules
             {
                 string stem = m.Groups["stem"].Value;
                 string suffix = m.Groups["suffix"].Value;
-                if (stem.Length < 2 || IsProtected(stem)) continue;
+                if (stem.Length < 2 || IsProtected(stem) || !NeedsZwnjBeforeSuffix(stem)) continue;
                 string id = suffix == "های" ? "ZWNJ-MISSING-PLURAL-HAYE" : "ZWNJ-MISSING-PLURAL-HA";
                 yield return Create(id, text, m.Index, m.Length, m.Value,
                     stem + "\u200C" + suffix, "نیم‌فاصله پیش از پسوند جمع جا افتاده است.");
@@ -46,7 +46,7 @@ namespace PersianProofreader.Rules
             {
                 string stem = m.Groups["stem"].Value;
                 string suffix = m.Groups["suffix"].Value;
-                if (stem.Length < 2 || IsProtected(stem)) continue;
+                if (stem.Length < 2 || IsProtected(stem) || !NeedsZwnjBeforeSuffix(stem)) continue;
                 string id = suffix == "ترین" ? "ZWNJ-MISSING-SUFFIX-TARIN" : "ZWNJ-MISSING-SUFFIX-TAR";
                 yield return Create(id, text, m.Index, m.Length, m.Value,
                     stem + "\u200C" + suffix, "نیم‌فاصله پیش از پسوند صفت جا افتاده است.");
@@ -96,6 +96,15 @@ namespace PersianProofreader.Rules
                 }},
                 CanAutoReplace = true
             };
+        }
+
+
+        private static bool NeedsZwnjBeforeSuffix(string stem)
+        {
+            if (string.IsNullOrEmpty(stem)) return false;
+            // After non-joining letters the natural glyph gap is sufficient.
+            char last = stem[stem.Length - 1];
+            return "ادذرزژوآ".IndexOf(last) < 0;
         }
 
         private static bool IsProtected(string value)
