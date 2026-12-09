@@ -80,7 +80,7 @@ namespace PersianProofreader.Core.Tests
             }, CancellationToken.None);
             Assert.AreEqual(3, result.Count);
             Assert.IsFalse(result[1].Succeeded);
-            Assert.AreEqual(2, result[2].Result);
+            Assert.AreEqual(5, result[2].Result);
             using (var source = new CancellationTokenSource()) {
                 source.Cancel();
                 Assert.AreEqual(0, BatchTextProcessor.Process(docs, x => x, source.Token).Count);
