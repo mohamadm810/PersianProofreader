@@ -108,6 +108,30 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void ApplicationPathsFindsDictionaryInStableVstoInstallDirectory()
+        {
+            string root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "pp-paths-" + System.Guid.NewGuid().ToString("N"));
+            string assembly = System.IO.Path.Combine(root, "shadow-loaded-assembly");
+            string install = System.IO.Path.Combine(root, "Programs", "PersianProofreader");
+            string installData = System.IO.Path.Combine(install, "data");
+            System.IO.Directory.CreateDirectory(assembly);
+            System.IO.Directory.CreateDirectory(installData);
+            try
+            {
+                string installedDic = System.IO.Path.Combine(installData, "fa-IR.dic");
+                System.IO.File.WriteAllText(installedDic, "1\\nنصب‌شده");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(installData, "fa-IR.aff"), "SET UTF-8");
+
+                Assert.AreEqual(installedDic,
+                    ApplicationPaths.ResolveDictionaryPath(root, assembly, install));
+            }
+            finally
+            {
+                if (System.IO.Directory.Exists(root)) System.IO.Directory.Delete(root, true);
+            }
+        }
+
+        [TestMethod]
         public void ApplicationPathsPreservesLegacyTextDictionaryOverride()
         {
             string root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "pp-paths-" + System.Guid.NewGuid().ToString("N"));
