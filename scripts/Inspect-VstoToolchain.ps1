@@ -13,26 +13,28 @@ if (!$installPath) {
 
 Write-Host "Visual Studio installation: $installPath"
 
-$targets = Get-ChildItem -Path $installPath -Filter 'Microsoft.VisualStudio.Tools.Office.targets' -Recurse -ErrorAction SilentlyContinue |
-    Select-Object -First 5 -ExpandProperty FullName
-
+$targetsCandidates = @(
+    (Join-Path $installPath 'MSBuild\Microsoft\VisualStudio\v17.0\OfficeTools\Microsoft.VisualStudio.Tools.Office.targets'),
+    (Join-Path $installPath 'MSBuild\Microsoft\VisualStudio\v16.0\OfficeTools\Microsoft.VisualStudio.Tools.Office.targets')
+)
+$targets = $targetsCandidates | Where-Object { Test-Path $_ }
 if (!$targets) {
-    throw 'VSTO MSBuild targets were not found in the selected Visual Studio installation.'
+    throw 'VSTO MSBuild targets were not found in the standard Visual Studio MSBuild locations.'
 }
 
 Write-Host 'VSTO MSBuild targets:'
 $targets | ForEach-Object { Write-Host "  $_" }
 
 $templateRoots = @(
-    (Join-Path $installPath 'Common7\IDE\ProjectTemplates'),
-    (Join-Path $installPath 'Common7\IDE\ItemTemplates')
+    (Join-Path $installPath 'Common7\IDE\ProjectTemplates\CSharp\Office'),
+    (Join-Path $installPath 'Common7\IDE\ProjectTemplates\VisualBasic\Office'),
+    (Join-Path $installPath 'Common7\IDE\ProjectTemplates')
 )
-
 foreach ($root in $templateRoots) {
     if (Test-Path $root) {
         Write-Host "Template root exists: $root"
-        Get-ChildItem -Path $root -Recurse -File -ErrorAction SilentlyContinue |
-            Where-Object { $_.Name -match 'Word.*AddIn|AddIn.*Word|WordAddIn' -or $_.Extension -eq '.vstemplate' } |
+        Get-ChildItem -Path $root -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -match 'Word|AddIn|Office' } |
             Select-Object -First 30 -ExpandProperty FullName |
             ForEach-Object { Write-Host "  $_" }
     }
