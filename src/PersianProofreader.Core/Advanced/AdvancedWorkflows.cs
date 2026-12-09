@@ -1,0 +1,394 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+
+namespace PersianProofreader.Core.Advanced
+{
+    public enum UserDecision { Accepted = 0, Rejected = 1, Edited = 2 }
+
+    public sealed class SuggestionFeedback
+    {
+        public string RuleId { get; set; }
+        public string SuggestionKey { get; set; }
+        public UserDecision Decision { get; set; }
+        public string PreferredReplacement { get; set; }
+        public DateTime RecordedUtc { get; set; }
+    }
+
+    /// <summary>
+    /// Local, privacy-preserving feedback memory. It stores rule/suggestion fingerprints and
+    /// decisions only; it never stores document text or surrounding context.
+    /// </summary>
+    public sealed class LocalLearningStore
+    {
+        private readonly string _path;
+        private readonly object _gate = new object();
+        private readonly List<SuggestionFeedback> _items = new List<SuggestionFeedback>();
+
+        public LocalLearningStore(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("A storage path is required.", nameof(path));
+            _path = path;
+            Load();
+        }
+
+        public void Record(string ruleId, string originalSuggestion, UserDecision decision, string editedReplacement = null)
+        {
+            if (string.IsNullOrWhiteSpace(ruleId)) throw new ArgumentException("Rule ID is required.", nameof(ruleId));
+            if (string.IsNullOrEmpty(originalSuggestion)) throw new ArgumentException("Suggestion is required.", nameof(originalSuggestion));
+            if (!Enum.IsDefined(typeof(UserDecision), decision)) throw new ArgumentOutOfRangeException(nameof(decision));
+            if (decision == UserDecision.Edited && string.IsNullOrEmpty(editedReplacement))
+                throw new ArgumentException("An edited replacement is required for Edited feedback.", nameof(editedReplacement));
+
+            var item = new SuggestionFeedback
+            {
+                RuleId = ruleId.Trim(),
+                SuggestionKey = Fingerprint(originalSuggestion),
+                Decision = decision,
+                PreferredReplacement = decision == UserDecision.Edited ? editedReplacement : null,
+                RecordedUtc = DateTime.UtcNow
+            };
+            lock (_gate)
+            {
+                _items.Add(item);
+                Persist();
+            }
+        }
+
+        public double GetPriorityMultiplier(string ruleId, string suggestion)
+        {
+            if (string.IsNullOrWhiteSpace(ruleId) || string.IsNullOrEmpty(suggestion)) return 1.0;
+            string key = Fingerprint(suggestion);
+            lock (_gate)
+            {
+                var matching = _items.Where(x => x.RuleId == ruleId && x.SuggestionKey == key).ToList();
+                int accepted = matching.Count(x => x.Decision == UserDecision.Accepted);
+                int rejected = matching.Count(x => x.Decision == UserDecision.Rejected);
+                int edited = matching.Count(x => x.Decision == UserDecision.Edited);
+                // Bounded multiplier: feedback reorders candidates; it never changes rule truth.
+                return Math.Max(0.55, Math.Min(1.35, 1.0 + accepted * 0.08 - rejected * 0.12 - edited * 0.04));
+            }
+        }
+
+        public string GetPreferredReplacement(string ruleId, string suggestion)
+        {
+            if (string.IsNullOrWhiteSpace(ruleId) || string.IsNullOrEmpty(suggestion)) return null;
+            string key = Fingerprint(suggestion);
+            lock (_gate)
+            {
+                return _items.Where(x => x.RuleId == ruleId && x.SuggestionKey == key &&
+                    x.Decision == UserDecision.Edited && !string.IsNullOrEmpty(x.PreferredReplacement))
+                    .OrderByDescending(x => x.RecordedUtc).Select(x => x.PreferredReplacement).FirstOrDefault();
+            }
+        }
+
+        private void Load()
+        {
+            if (!File.Exists(_path)) return;
+            lock (_gate)
+            {
+                foreach (string line in File.ReadAllLines(_path, Encoding.UTF8))
+                {
+                    string[] p = line.Split('\t');
+                    int decision;
+                    long ticks;
+                    if (p.Length != 5 || !int.TryParse(p[2], out decision) ||
+                        !Enum.IsDefined(typeof(UserDecision), decision) || !long.TryParse(p[4], out ticks)) continue;
+                    try
+                    {
+                        _items.Add(new SuggestionFeedback {
+                            RuleId = Decode(p[0]), SuggestionKey = p[1],
+                            Decision = (UserDecision)decision,
+                            PreferredReplacement = p[3].Length == 0 ? null : Decode(p[3]),
+                            RecordedUtc = new DateTime(ticks, DateTimeKind.Utc)
+                        });
+                    }
+                    catch { /* Ignore a corrupt individual record; preserve remaining feedback. */ }
+                }
+            }
+        }
+
+        private void Persist()
+        {
+            string directory = Path.GetDirectoryName(_path);
+            if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+            string temp = _path + ".tmp";
+            File.WriteAllLines(temp, _items.Select(x => string.Join("\t",
+                Encode(x.RuleId), x.SuggestionKey, ((int)x.Decision).ToString(CultureInfo.InvariantCulture),
+                x.PreferredReplacement == null ? "" : Encode(x.PreferredReplacement),
+                x.RecordedUtc.Ticks.ToString(CultureInfo.InvariantCulture))), new UTF8Encoding(false));
+            if (File.Exists(_path)) File.Delete(_path);
+            File.Move(temp, _path);
+        }
+
+        private static string Fingerprint(string value)
+        {
+            using (var sha = SHA256.Create())
+                return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(value))).Replace("-", "");
+        }
+        private static string Encode(string value) { return Convert.ToBase64String(Encoding.UTF8.GetBytes(value ?? "")); }
+        private static string Decode(string value) { return Encoding.UTF8.GetString(Convert.FromBase64String(value)); }
+    }
+
+    public enum TerminologyKind { PersianEquivalent = 0, TechnicalTerm = 1, ForbiddenForm = 2 }
+
+    public sealed class TerminologyEntry
+    {
+        public string Source { get; set; }
+        public string Preferred { get; set; }
+        public string Domain { get; set; }
+        public TerminologyKind Kind { get; set; }
+        public bool CaseSensitive { get; set; }
+    }
+
+    /// <summary>Personal, local terminology. Entries are user-controlled and never silently applied.</summary>
+    public sealed class TerminologyDictionary
+    {
+        private readonly string _path;
+        private readonly List<TerminologyEntry> _entries = new List<TerminologyEntry>();
+        private readonly object _gate = new object();
+
+        public TerminologyDictionary(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("A storage path is required.", nameof(path));
+            _path = path;
+            Load();
+        }
+
+        public IReadOnlyList<TerminologyEntry> Entries { get { lock (_gate) return _entries.Select(Clone).ToArray(); } }
+
+        public void AddOrUpdate(TerminologyEntry entry)
+        {
+            if (entry == null || string.IsNullOrWhiteSpace(entry.Source) || string.IsNullOrWhiteSpace(entry.Preferred))
+                throw new ArgumentException("Both source and preferred term are required.", nameof(entry));
+            if (entry.Source.Trim() == entry.Preferred.Trim()) throw new ArgumentException("Source and preferred term must differ.", nameof(entry));
+            if (!Enum.IsDefined(typeof(TerminologyKind), entry.Kind)) throw new ArgumentOutOfRangeException(nameof(entry));
+            lock (_gate)
+            {
+                int index = _entries.FindIndex(x => string.Equals(x.Source, entry.Source.Trim(),
+                    entry.CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(x.Domain ?? "", entry.Domain ?? "", StringComparison.OrdinalIgnoreCase));
+                if (index >= 0) _entries[index] = Clone(entry);
+                else _entries.Add(Clone(entry));
+                Persist();
+            }
+        }
+
+        public IReadOnlyList<TerminologyMatch> FindMatches(string text)
+        {
+            if (text == null) throw new ArgumentNullException(nameof(text));
+            var matches = new List<TerminologyMatch>();
+            TerminologyEntry[] snapshot;
+            lock (_gate) snapshot = _entries.Select(Clone).ToArray();
+            foreach (TerminologyEntry entry in snapshot)
+            {
+                StringComparison comparison = entry.CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+                int from = 0;
+                while (from <= text.Length - entry.Source.Length)
+                {
+                    int at = text.IndexOf(entry.Source, from, comparison);
+                    if (at < 0) break;
+                    int end = at + entry.Source.Length;
+                    if (IsBoundary(text, at - 1) && IsBoundary(text, end))
+                        matches.Add(new TerminologyMatch { Start = at, Length = entry.Source.Length, Entry = entry });
+                    from = at + Math.Max(1, entry.Source.Length);
+                }
+            }
+            return matches.OrderBy(x => x.Start).ThenByDescending(x => x.Length).ToArray();
+        }
+
+        private static bool IsBoundary(string text, int index)
+        {
+            if (index < 0 || index >= text.Length) return true;
+            char c = text[index];
+            return !char.IsLetterOrDigit(c) && c != '_' && c != '\u200c';
+        }
+        private void Load()
+        {
+            if (!File.Exists(_path)) return;
+            foreach (string line in File.ReadAllLines(_path, Encoding.UTF8))
+            {
+                string[] p = line.Split('\t');
+                int kind;
+                bool cs;
+                if (p.Length != 5 || !int.TryParse(p[3], out kind) || !bool.TryParse(p[4], out cs)) continue;
+                try { _entries.Add(new TerminologyEntry { Source = D(p[0]), Preferred = D(p[1]), Domain = D(p[2]), Kind = (TerminologyKind)kind, CaseSensitive = cs }); }
+                catch { }
+            }
+        }
+        private void Persist()
+        {
+            string dir = Path.GetDirectoryName(_path);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            string tmp = _path + ".tmp";
+            File.WriteAllLines(tmp, _entries.Select(x => string.Join("\t", E(x.Source), E(x.Preferred), E(x.Domain ?? ""), ((int)x.Kind).ToString(CultureInfo.InvariantCulture), x.CaseSensitive.ToString())), new UTF8Encoding(false));
+            if (File.Exists(_path)) File.Delete(_path);
+            File.Move(tmp, _path);
+        }
+        private static string E(string x) { return Convert.ToBase64String(Encoding.UTF8.GetBytes(x)); }
+        private static string D(string x) { return Encoding.UTF8.GetString(Convert.FromBase64String(x)); }
+        private static TerminologyEntry Clone(TerminologyEntry x) { return new TerminologyEntry { Source=x.Source, Preferred=x.Preferred, Domain=x.Domain, Kind=x.Kind, CaseSensitive=x.CaseSensitive }; }
+    }
+
+    public sealed class TerminologyMatch
+    {
+        public int Start { get; set; }
+        public int Length { get; set; }
+        public TerminologyEntry Entry { get; set; }
+    }
+
+    public static class PersianDateConverter
+    {
+        private static readonly PersianCalendar Calendar = new PersianCalendar();
+
+        /// <summary>Converts a complete Gregorian date. A bare year is intentionally rejected.</summary>
+        public static DateTime ToGregorian(int persianYear, int persianMonth, int persianDay)
+        {
+            return Calendar.ToDateTime(persianYear, persianMonth, persianDay, 0, 0, 0, 0);
+        }
+
+        public static string ToPersianDate(DateTime gregorianDate, string separator = "/")
+        {
+            int y = Calendar.GetYear(gregorianDate);
+            int m = Calendar.GetMonth(gregorianDate);
+            int d = Calendar.GetDayOfMonth(gregorianDate);
+            return y.ToString("0000", CultureInfo.InvariantCulture) + separator +
+                m.ToString("00", CultureInfo.InvariantCulture) + separator +
+                d.ToString("00", CultureInfo.InvariantCulture);
+        }
+
+        public static bool TryParseGregorianDate(string value, out DateTime date)
+        {
+            return DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out date);
+        }
+    }
+
+    public sealed class SimilarityResult
+    {
+        public double Score { get; set; }
+        public IReadOnlyList<string> SharedPhrases { get; set; }
+    }
+
+    /// <summary>Offline lexical similarity using normalized word shingles; not a plagiarism verdict.</summary>
+    public static class DocumentSimilarity
+    {
+        public static SimilarityResult Compare(string first, string second, int shingleSize = 3)
+        {
+            if (first == null) throw new ArgumentNullException(nameof(first));
+            if (second == null) throw new ArgumentNullException(nameof(second));
+            if (shingleSize < 1 || shingleSize > 10) throw new ArgumentOutOfRangeException(nameof(shingleSize));
+            var a = Shingles(first, shingleSize);
+            var b = Shingles(second, shingleSize);
+            int intersection = a.Intersect(b, StringComparer.Ordinal).Count();
+            int union = a.Union(b, StringComparer.Ordinal).Count();
+            double score = union == 0 ? (string.IsNullOrWhiteSpace(first) && string.IsNullOrWhiteSpace(second) ? 1.0 : 0.0) : (double)intersection / union;
+            var shared = a.Intersect(b, StringComparer.Ordinal).Take(20).ToArray();
+            return new SimilarityResult { Score = score, SharedPhrases = shared };
+        }
+
+        private static HashSet<string> Shingles(string text, int size)
+        {
+            string normalized = text.Replace('ي','ی').Replace('ك','ک').Replace('\u200c',' ');
+            var words = normalized.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            var result = new HashSet<string>(StringComparer.Ordinal);
+            if (words.Length == 0) return result;
+            if (words.Length < size) { result.Add(string.Join(" ", words)); return result; }
+            for (int i=0; i<=words.Length-size; i++) result.Add(string.Join(" ", words.Skip(i).Take(size)));
+            return result;
+        }
+    }
+
+    public sealed class BatchTextDocument
+    {
+        public string Name { get; set; }
+        public string Text { get; set; }
+    }
+    public sealed class BatchDocumentResult<T>
+    {
+        public string Name { get; set; }
+        public T Result { get; set; }
+        public string Error { get; set; }
+        public bool Succeeded { get { return Error == null; } }
+    }
+
+    /// <summary>Adapter-based batch processor; file/Word adapters can supply document text without COM on worker threads.</summary>
+    public static class BatchTextProcessor
+    {
+        public static IReadOnlyList<BatchDocumentResult<T>> Process<T>(IEnumerable<BatchTextDocument> documents,
+            Func<string, T> processor, CancellationToken cancellationToken)
+        {
+            if (documents == null) throw new ArgumentNullException(nameof(documents));
+            if (processor == null) throw new ArgumentNullException(nameof(processor));
+            var output = new List<BatchDocumentResult<T>>();
+            foreach (var document in documents)
+            {
+                if (cancellationToken.IsCancellationRequested) break;
+                if (document == null) { output.Add(new BatchDocumentResult<T> { Name = "(null)", Error = "Document entry is null." }); continue; }
+                try { output.Add(new BatchDocumentResult<T> { Name = document.Name, Result = processor(document.Text ?? string.Empty) }); }
+                catch (Exception ex) { output.Add(new BatchDocumentResult<T> { Name = document.Name, Error = ex.GetType().Name + ": " + ex.Message }); }
+            }
+            return output;
+        }
+
+        public static IReadOnlyList<BatchTextDocument> ReadTextFolder(string folder, bool includeMarkdown = true)
+        {
+            if (string.IsNullOrWhiteSpace(folder)) throw new ArgumentException("Folder is required.", nameof(folder));
+            if (!Directory.Exists(folder)) throw new DirectoryNotFoundException(folder);
+            var extensions = includeMarkdown ? new[] { ".txt", ".md" } : new[] { ".txt" };
+            return Directory.EnumerateFiles(folder, "*.*", SearchOption.TopDirectoryOnly)
+                .Where(x => extensions.Contains(Path.GetExtension(x), StringComparer.OrdinalIgnoreCase))
+                .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+                .Select(x => new BatchTextDocument { Name = Path.GetFileName(x), Text = File.ReadAllText(x, Encoding.UTF8) }).ToArray();
+        }
+    }
+
+    public sealed class StyleRewriteSuggestion
+    {
+        public int Start { get; set; }
+        public int Length { get; set; }
+        public string Original { get; set; }
+        public string Replacement { get; set; }
+        public string Explanation { get; set; }
+        public string Style { get; set; }
+        public bool RequiresHumanReview { get; set; }
+    }
+
+    /// <summary>
+    /// Conservative deterministic phrase-level style advisor. It does not claim semantic
+    /// understanding or rewrite tense without a context-aware grammar model.
+    /// </summary>
+    public static class AcademicStyleAdvisor
+    {
+        private static readonly Tuple<string,string,string>[] Rules = {
+            Tuple.Create("می باشد", "است", "در نثر علمی، فعل ساده و مستقیم معمولاً موجزتر است."),
+            Tuple.Create("می باشند", "هستند", "صورت ساده‌تر و روان‌تر فعل پیشنهاد می‌شود."),
+            Tuple.Create("می گردد", "می‌شود", "صورت رایج‌تر و مستقیم‌تر فعل پیشنهاد می‌شود."),
+            Tuple.Create("به عمل می‌آید", "می‌شود", "ساخت مجهول/اداری در صورت حفظ معنا ساده‌تر می‌شود."),
+            Tuple.Create("در راستای", "برای", "در صورت حفظ دقیق معنا، عبارت کوتاه‌تر مناسب‌تر است.")
+        };
+
+        public static IReadOnlyList<StyleRewriteSuggestion> Analyze(string text, string style = "علمی")
+        {
+            if (text == null) throw new ArgumentNullException(nameof(text));
+            var results = new List<StyleRewriteSuggestion>();
+            foreach (var rule in Rules)
+            {
+                int from = 0;
+                while (from <= text.Length - rule.Item1.Length)
+                {
+                    int at = text.IndexOf(rule.Item1, from, StringComparison.Ordinal);
+                    if (at < 0) break;
+                    results.Add(new StyleRewriteSuggestion { Start=at, Length=rule.Item1.Length, Original=rule.Item1,
+                        Replacement=rule.Item2, Explanation=rule.Item3, Style=style, RequiresHumanReview=true });
+                    from = at + rule.Item1.Length;
+                }
+            }
+            return results.OrderBy(x => x.Start).ToArray();
+        }
+    }
+}
