@@ -1,19 +1,30 @@
+# گزارش آزمون
 
+## آخرین اجرای تأییدشده — Workflow 253 (۹ دسامبر ۲۰۲۶)
 
-## آخرین اجرای تأییدشده — Workflow 246 (۹ دسامبر ۲۰۲۶)
-- Workflow: [GitHub Actions — run 246](https://github.com/mohamadm810/PersianProofreader/actions/runs/48233341117)
-- Commit: `82742f93290140485ef66ce411a4e10d9c3d1ab9`
-- Build Release و Build رابط Add-in UI: هر دو موفق، هر کدام ۰ هشدار و ۰ خطا
-- بررسی وجود `fa-IR.dic` و `fa-IR.aff` در خروجی Add-in: موفق
+- Workflow: [GitHub Actions — run 253](https://github.com/mohamadm810/PersianProofreader/actions/runs/48236459296)
+- Commit: `6b7b1a37b4098a49944e85139e5a8cf72bf8a01d`
+- اعتبارسنجی syntax اسکریپت PowerShell پیش‌نیازهای Word/VSTO: موفق
+- Restore و Build Release: موفق
+- Build سطح کامپایل رابط Add-in: موفق
+- کنترل حضور `fa-IR.dic` و `fa-IR.aff` در خروجی Add-in: موفق
+- Build Release و Build UI: هر کدام ۰ هشدار و ۰ خطا
 
 | پروژه | کل | موفق | شکست | پرش |
 |---|---:|---:|---:|---:|
 | Core.Tests | 81 | 81 | 0 | 0 |
 | Rules.Tests | 27 | 27 | 0 | 0 |
 | Corpus.Tests | 1 | 1 | 0 | 0 |
-| WordIntegration.Tests | 3 | 3 | 0 | 0 |
-| **مجموع** | **112** | **112** | **0** | **0** |
+| WordIntegration.Tests | 7 | 7 | 0 | 0 |
+| **مجموع** | **116** | **116** | **0** | **0** |
 
-در این تغییر، ساخت موتور تحلیل و بارگذاری واژه‌نامه از رویداد Startup افزونه خارج شد. اکنون Word هنگام شروع مجبور به بارگذاری واژه‌نامه بزرگ نیست؛ snapshot متن همچنان روی ترد اصلی Word و بدون انتقال COM گرفته می‌شود، سپس موتور/واژه‌نامه در اولین درخواست بررسی روی ترد پس‌زمینه بارگذاری می‌شود. CI کامپایل این مسیر را تأیید کرده است.
+چهار تست جدید به WordIntegration اضافه شد: رد موقعیت منفی و سرریز عددی، رد متن null، اعتبارسنجی issue با طول صفر در مرز انتهایی، و رد offsetهای خارج از محدوده. تست UTF-16 موجود نیز همچنان موفق است.
 
-محدودیت: این اجرا هنوز کامپایل واقعی VSTO و آزمون داخل Word 2021 x64 نیست؛ UI در CI با stubهای compile-only ساخته می‌شود.
+**محدودیت مهم:** این workflow، syntax اسکریپت را بررسی و لایه UI را با stubهای compile-only می‌سازد. هنوز میزبان واقعی VSTO با Office Developer Tools ساخته نشده و هیچ آزمون اجرایی داخل Word 2021 x64 انجام نشده است. بنابراین این نتیجه، تأیید موتور و سطح کامپایل فعلی است، نه تأیید نصب یا اجرای افزونه در Word.
+
+## اجرای قبلی — Workflow 249
+
+- [GitHub Actions — run 249](https://github.com/mohamadm810/PersianProofreader/actions/runs/48233620366)
+- Build Release و Build رابط Add-in UI موفق؛ ۰ هشدار و ۰ خطا
+- ۱۱۲ آزمون موفق، بدون شکست یا تست ردشده
+- تأیید بارگذاری تنبل موتور و واژه‌نامه در اولین درخواست بررسی
