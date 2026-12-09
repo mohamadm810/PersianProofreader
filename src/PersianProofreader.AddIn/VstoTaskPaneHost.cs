@@ -14,7 +14,7 @@ namespace PersianProofreader.AddIn
             _panes = panes ?? throw new ArgumentNullException(nameof(panes));
         }
 
-        public IProofreaderPaneHandle Add(Control view, string title)
+        public IProofreaderPaneHandle Add(UserControl view, string title)
         {
             return new VstoTaskPaneHandle(_panes.Add(view, title));
         }
