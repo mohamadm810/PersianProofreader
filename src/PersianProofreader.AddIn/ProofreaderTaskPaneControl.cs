@@ -356,7 +356,19 @@ namespace PersianProofreader.AddIn
             public IssueListItem(TextIssue issue) { Issue = issue; }
             public override string ToString()
             {
-                return string.Format("{0}  |  {1}", Issue.Severity, Issue.OriginalText.Replace("\r", " ").Replace("\n", " "));
+                return string.Format("{0}  |  {1}", FriendlyRuleName(Issue.RuleId, Issue.Message),
+                    Issue.OriginalText.Replace("\r", " ").Replace("\n", " "));
+            }
+        }
+
+        private sealed class SuggestionListItem
+        {
+            public CorrectionSuggestion Suggestion { get; private set; }
+            public SuggestionListItem(CorrectionSuggestion suggestion) { Suggestion = suggestion; }
+            public override string ToString()
+            {
+                return (Suggestion.Replacement ?? string.Empty) +
+                    (string.IsNullOrWhiteSpace(Suggestion.Description) ? string.Empty : "  —  " + Suggestion.Description);
             }
         }
     }
