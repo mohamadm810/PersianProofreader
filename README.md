@@ -7,7 +7,7 @@
 - موتور مستقل Core و ۹ تحلیل‌گر فارسی پیاده‌سازی شده‌اند.
 - واژه‌نامه آفلاین Lilak/Hunspell به‌همراه فایل‌های `.dic` و `.aff` وجود دارد؛ قواعد پیشوند/پسوند و continuation classهای پشتیبانی‌شده پردازش می‌شوند.
 - رابط WinForms فارسی شامل بررسی کل سند، بررسی متن انتخاب‌شده، نمایش ایرادها و پیشنهادها و انتخاب محل ایراد در Word پیاده‌سازی شده است.
-- لایه Word Integration snapshot متن، نگاشت offset و کنترل کهنه‌شدن نتیجه را فراهم می‌کند.
+- لایه Word Integration فقط snapshot، نگاشت offset و اجرای تحلیل روی متن مدیریت‌شده را نگه می‌دارد و وابستگی COM/Office PIA ندارد؛ دسترسی COM فقط در میزبان واقعی VSTO باقی می‌ماند.
 - بارگذاری موتور و واژه‌نامه به اولین درخواست بررسی موکول شده و خارج از ترد اصلی Word انجام می‌شود تا زمان شروع Word بی‌جهت افزایش پیدا نکند.
 - اسکریپت preflight برای بررسی نصب Word، معماری Office، VSTO Runtime و .NET Framework اضافه شده است؛ این ابزار فقط پیش‌نیازها را تشخیص می‌دهد و جایگزین آزمون داخل Word نیست.
 - **میزبان واقعی VSTO، اجرای عملی داخل Word 2021، امضای کد و نصب‌کننده هنوز تکمیل و تأیید نشده‌اند.** کامپایل UI در CI با stubهای compile-only انجام می‌شود و اثبات اجرای واقعی Office نیست.
@@ -44,7 +44,7 @@ powershell -ExecutionPolicy Bypass -File scripts/Test-WordVstoEnvironment.ps1
 powershell -ExecutionPolicy Bypass -File scripts/Test-WordVstoEnvironment.ps1 -RequireAddinRegistration
 ```
 
-برای ساخت افزونه واقعی باید کدها در پروژه Word VSTO با Office Developer Tools و اسمبلی‌های واقعی VSTO/Office میزبانی شوند؛ دستورالعمل در [راهنمای اتصال VSTO](docs/VSTO-INTEGRATION-FA.md) است.
+برای ساخت افزونه واقعی باید کدها در پروژه Word VSTO با Office Developer Tools و اسمبلی‌های واقعی VSTO/Office میزبانی شوند؛ Word PIA و Office Core PIA فقط در میزبان واقعی و از نصب Office Developer Tools ارجاع داده می‌شوند. دستورالعمل در [راهنمای اتصال VSTO](docs/VSTO-INTEGRATION-FA.md) است.
 
 ## آخرین اجرای تأییدشده
 
@@ -59,7 +59,7 @@ powershell -ExecutionPolicy Bypass -File scripts/Test-WordVstoEnvironment.ps1 -R
 - WordIntegration.Tests: ۷ موفق
 - **مجموع: ۱۱۶ آزمون موفق، صفر شکست و صفر تست ردشده**
 
-این نتایج هنوز آزمون اجرای واقعی VSTO در Word 2021 x64 نیستند. گزارش تفصیلی در [TEST-REPORT](docs/TEST-REPORT.md) نگهداری می‌شود.
+این نتایج مربوط به کد پیش از جداسازی جدید COM هستند و تا اجرای مجدد CI برای نسخه فعلی، نباید به‌عنوان تأیید build جدید تلقی شوند. این نتایج نیز آزمون اجرای واقعی VSTO در Word 2021 x64 نیستند. گزارش تفصیلی در [TEST-REPORT](docs/TEST-REPORT.md) نگهداری می‌شود.
 
 ## هدف نهایی
 
