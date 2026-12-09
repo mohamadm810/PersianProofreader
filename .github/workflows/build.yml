@@ -91,8 +91,9 @@ jobs:
           if ($runtime.Status -ne 'Valid' -or $runtime.SignerCertificate.Subject -notmatch 'Microsoft Corporation') {
             throw 'The downloaded VSTO Runtime installer did not pass Microsoft Authenticode validation.'
           }
-          Copy-Item 'scripts/Install-WordAddIn.ps1' $bundleRoot
-          Copy-Item 'scripts/Uninstall-WordAddIn.ps1' $bundleRoot
+          $scripts = Join-Path $bundleRoot 'scripts'
+          New-Item -ItemType Directory -Path $scripts -Force | Out-Null
+          Copy-Item 'scripts/Install-WordAddIn.ps1','scripts/Uninstall-WordAddIn.ps1' $scripts
           Copy-Item 'Install.bat','Uninstall.bat' $bundleRoot
           Copy-Item 'docs/WORD-TEST-BUNDLE-FA.md' (Join-Path $bundleRoot 'README.md')
           $zip = Join-Path $PWD 'dist/PersianProofreader-Word-Test-Bundle.zip'
