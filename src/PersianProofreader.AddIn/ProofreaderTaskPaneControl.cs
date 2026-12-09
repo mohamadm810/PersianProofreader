@@ -204,6 +204,7 @@ namespace PersianProofreader.AddIn
             _suggestions.Items.Clear();
             foreach (var suggestion in issue.Suggestions ?? new PersianProofreader.Core.Analysis.CorrectionSuggestion[0])
                 _suggestions.Items.Add(new SuggestionListItem(suggestion));
+            if (_suggestions.Items.Count > 0) _suggestions.SelectedIndex = 0;
             _applyButton.Enabled = _suggestions.Items.Count > 0;
 
             Word.Document document = null;
