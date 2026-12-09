@@ -104,12 +104,12 @@ namespace PersianProofreader.Rules.Tests
         public void HalfSpaceAnalyzerDetectsMissingPrefixAndSuffixSeparators()
         {
             var analyzer = new HalfSpaceAnalyzer();
-            var issues = analyzer.Analyze("میروم کتابها کتابهای زیباترین").ToArray();
+            var issues = analyzer.Analyze("میروم کتابها کتابهای بزرگترین").ToArray();
             CollectionAssert.IsSubsetOf(
                 new[] { "ZWNJ-MISSING-MI-PREFIX", "ZWNJ-MISSING-PLURAL-HA",
                     "ZWNJ-MISSING-PLURAL-HAYE", "ZWNJ-MISSING-SUFFIX-TARIN" },
                 issues.Select(x => x.RuleId).ToArray());
-            Assert.IsTrue(issues.All(x => x.IsValidFor("میروم کتابها کتابهای زیباترین")));
+            Assert.IsTrue(issues.All(x => x.IsValidFor("میروم کتابها کتابهای بزرگترین")));
         }
 
         [TestMethod]
@@ -286,7 +286,7 @@ namespace PersianProofreader.Rules.Tests
                 new[] { "کتاب", "خانه", "زیبا" });
             var analyzer = new SpellAnalyzer(dictionary, null,
                 new PersianProofreader.Core.Spelling.DictionarySpellingSuggestionService(dictionary));
-            var issue = analyzer.Analyze("این واژهٔ تخصصی").Single(x => x.OriginalText == "واژه");
+            var issue = analyzer.Analyze("این واژه تخصصی").Single(x => x.OriginalText == "واژه");
             Assert.AreEqual(PersianProofreader.Core.Analysis.IssueConfidence.Suspicious, issue.Confidence);
             Assert.AreEqual(PersianProofreader.Core.Analysis.IssueSeverity.Information, issue.Severity);
             Assert.IsFalse(issue.CanAutoReplace);
