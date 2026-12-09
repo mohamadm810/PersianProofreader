@@ -48,4 +48,19 @@ foreach ($root in $templateRoots) {
     }
 }
 
+
+$templatePath = Join-Path $installPath 'Common7\IDE\ProjectTemplates\CSharp\Office\Addins\1033\VSTOWord15AddInV4'
+if (!(Test-Path (Join-Path $templatePath 'WordAddIn.csproj'))) {
+    throw "The official Word VSTO add-in project template was not found: $templatePath"
+}
+
+$snapshot = Join-Path $PWD 'vsto-template-snapshot'
+if (Test-Path $snapshot) { Remove-Item $snapshot -Recurse -Force }
+New-Item -ItemType Directory -Path $snapshot -Force | Out-Null
+Copy-Item -Path (Join-Path $templatePath '*') -Destination $snapshot -Recurse -Force
+Copy-Item -Path $targets[0] -Destination (Join-Path $snapshot 'Microsoft.VisualStudio.Tools.Office.targets') -Force
+
+Write-Host "Official Word VSTO template snapshot prepared: $snapshot"
+Get-ChildItem -Path $snapshot -File | ForEach-Object { Write-Host "  $($_.Name) ($($_.Length) bytes)" }
+
 Write-Host 'VSTO toolchain inspection completed.'
