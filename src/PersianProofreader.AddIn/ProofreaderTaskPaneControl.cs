@@ -15,7 +15,8 @@ namespace PersianProofreader.AddIn
     public sealed class ProofreaderTaskPaneControl : UserControl
     {
         private readonly Word.Application _word;
-        private readonly WordDocumentBridge _bridge;
+        private readonly Func<WordDocumentBridge> _bridgeFactory;
+        private WordDocumentBridge _bridge;
         private readonly Button _analyzeButton;
         private readonly Button _analyzeSelectionButton;
         private readonly Label _status;
@@ -27,10 +28,10 @@ namespace PersianProofreader.AddIn
         private Word.Document _snapshotDocument;
         private IReadOnlyList<TextIssue> _currentIssues = new TextIssue[0];
 
-        public ProofreaderTaskPaneControl(Word.Application word, WordDocumentBridge bridge)
+        public ProofreaderTaskPaneControl(Word.Application word, Func<WordDocumentBridge> bridgeFactory)
         {
             _word = word ?? throw new ArgumentNullException(nameof(word));
-            _bridge = bridge ?? throw new ArgumentNullException(nameof(bridge));
+            _bridgeFactory = bridgeFactory ?? throw new ArgumentNullException(nameof(bridgeFactory));
             RightToLeft = RightToLeft.Yes;
             BackColor = Color.White;
             Font = new Font("Tahoma", 9F);
@@ -96,7 +97,10 @@ namespace PersianProofreader.AddIn
                     sourceRange = document.Content;
                 }
 
-                _snapshot = _bridge.Capture(sourceRange);
+                // Snapshot capture is deliberately independent of engine construction.
+                // This keeps all COM access on Word's STA thread and allows dictionary
+                // initialization to happen later, asynchronously, without blocking startup.
+                _snapshot = new WordTextSnapshot(sourceRange.Text ?? string.Empty, sourceRange.Start);
                 System.Runtime.InteropServices.Marshal.ReleaseComObject(sourceRange);
                 sourceRange = null;
                 if (selection != null)
@@ -114,6 +118,14 @@ namespace PersianProofreader.AddIn
                 CancellationToken token = _cancellation.Token;
                 _analyzeButton.Text = "توقف بررسی";
                 _analyzeSelectionButton.Enabled = false;
+
+                if (_bridge == null)
+                {
+                    _status.Text = "در حال بارگذاری موتور و واژه‌نامه آفلاین…";
+                    _bridge = await Task.Run(_bridgeFactory);
+                }
+
+                if (IsDisposed || token.IsCancellationRequested) return;
                 _status.Text = selectionOnly ? "در حال بررسی متن انتخاب‌شده…" : "در حال بررسی متن سند…";
 
                 AnalysisResult result = await _bridge.AnalyzeAsync(_snapshot, new AnalysisOptions
@@ -143,11 +155,11 @@ namespace PersianProofreader.AddIn
             }
             catch (OperationCanceledException)
             {
-                _status.Text = "بررسی متوقف شد.";
+                if (!IsDisposed) _status.Text = "بررسی متوقف شد.";
             }
             catch (Exception ex)
             {
-                _status.Text = "بررسی انجام نشد: " + ex.Message;
+                if (!IsDisposed) _status.Text = "بررسی انجام نشد: " + ex.Message;
             }
             finally
             {
@@ -171,7 +183,7 @@ namespace PersianProofreader.AddIn
         private void Issues_SelectedIndexChanged(object sender, EventArgs e)
         {
             var item = _issues.SelectedItem as IssueListItem;
-            if (item == null || _snapshot == null) return;
+            if (item == null || _snapshot == null || _bridge == null) return;
             TextIssue issue = item.Issue;
             _details.Text = string.Format(
                 "قاعده: {0}\r\nدسته: {1} | شدت: {2}\r\nمتن: «{3}»\r\nتوضیح: {4}\r\nپیشنهادها:\r\n{5}",
