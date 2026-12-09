@@ -4,6 +4,36 @@ using Microsoft.Office.Core;
 using Microsoft.Office.Tools;
 using Word = Microsoft.Office.Interop.Word;
 
+namespace Microsoft.Office.Interop.Word
+{
+    // Compile-only Word object-model contracts. The actual VSTO host uses the Office PIA.
+    public interface Application
+    {
+        Document ActiveDocument { get; }
+        Selection Selection { get; }
+    }
+
+    public interface Document
+    {
+        string FullName { get; }
+        Range Content { get; }
+        Range Range(ref object start, ref object end);
+    }
+
+    public interface Selection
+    {
+        Range Range { get; }
+    }
+
+    public interface Range
+    {
+        int Start { get; }
+        int End { get; }
+        string Text { get; }
+        void Select();
+    }
+}
+
 namespace Microsoft.Office.Core
 {
     // Compile-only contracts. The real host project references the Office PIA.
