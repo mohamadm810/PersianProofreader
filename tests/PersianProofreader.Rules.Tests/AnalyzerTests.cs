@@ -290,7 +290,7 @@ namespace PersianProofreader.Rules.Tests
             Assert.AreEqual(PersianProofreader.Core.Analysis.IssueConfidence.Suspicious, issue.Confidence);
             Assert.AreEqual(PersianProofreader.Core.Analysis.IssueSeverity.Information, issue.Severity);
             Assert.IsFalse(issue.CanAutoReplace);
-            StringAssert.Contains(issue.Explanation, "لزوماً غلط نیست");
+            StringAssert.Contains(issue.Explanation, "حکم قطعی");
         }
 
         [TestMethod]
