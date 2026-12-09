@@ -85,8 +85,12 @@ $msbuild = Join-Path $installPath 'MSBuild\Current\Bin\MSBuild.exe'
 $vstoToolsPath = Join-Path $installPath 'MSBuild\Microsoft\VisualStudio\v17.0'
 if (!(Test-Path $msbuild)) { throw "MSBuild.exe was not found: $msbuild" }
 
+# VSTO requires signed ClickOnce manifests. Use a short-lived CI-only code-signing certificate.
+$certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=PersianProofreader CI Build' -CertStoreLocation 'Cert:\CurrentUser\My' -KeyExportPolicy Exportable -KeyLength 2048 -HashAlgorithm SHA256 -NotAfter (Get-Date).AddDays(7)
+if (!$certificate) { throw 'Could not create the temporary CI manifest-signing certificate.' }
+
 Write-Host "Building real Word VSTO host project: $ProjectDirectory"
-& $msbuild (Join-Path $ProjectDirectory 'PersianProofreader.WordAddIn.csproj') /t:Rebuild /m /v:minimal /p:Configuration=Release /p:Platform=AnyCPU /p:VisualStudioVersion=17.0 "/p:VSToolsPath=$vstoToolsPath"
+& $msbuild (Join-Path $ProjectDirectory 'PersianProofreader.WordAddIn.csproj') /t:Rebuild /m /v:minimal /p:Configuration=Release /p:Platform=AnyCPU /p:VisualStudioVersion=17.0 /p:SignManifests=true "/p:ManifestCertificateThumbprint=$($certificate.Thumbprint)" "/p:VSToolsPath=$vstoToolsPath"
 if ($LASTEXITCODE -ne 0) { throw "Real Word VSTO host build failed with exit code $LASTEXITCODE." }
 
 $output = Join-Path $ProjectDirectory 'bin\Release'
