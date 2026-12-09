@@ -2,7 +2,7 @@
 param()
 
 $ErrorActionPreference = 'Stop'
-$packageRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+$packageRoot = Split-Path -Parent $PSScriptRoot
 $appSource = Join-Path $packageRoot 'app'
 $runtimeInstaller = Join-Path $packageRoot 'prerequisites\vstor_redist.exe'
 $installDirectory = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs\PersianProofreader'
