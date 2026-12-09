@@ -39,6 +39,10 @@ namespace PersianProofreader.Rules
                     yield return Create("NUM-LATIN-DIGITS-IN-PERSIAN", text, m.Index, m.Length,
                         PersianCharacterUtility.ConvertDigitsToPersian(value),
                         "ارقام فارسی در متن فارسی یکدست‌تر هستند.");
+                else if (hasArabic && PersianCharacterUtility.IsPersianContext(text, m.Index) && !IsPartOfLatinIdentifier(text, m.Index, m.Length))
+                    yield return Create("NUM-ARABIC-DIGITS-IN-PERSIAN", text, m.Index, m.Length,
+                        PersianCharacterUtility.ConvertDigitsToPersian(value),
+                        "از ارقام فارسی استفاده کنید؛ این ارقام عربی‌اند.");
 
                 int decimalIndex = FindDecimalSeparatorIndex(value);
                 if (decimalIndex > 0 && decimalIndex < value.Length - 1 && value[decimalIndex] != '\u066B' &&
@@ -66,9 +70,9 @@ namespace PersianProofreader.Rules
             }
 
             int previousScript = FindNearestScript(text, start - 1, -1);
-            if (previousScript != 0) return previousScript < 0;
             int nextScript = FindNearestScript(text, after, 1);
-            return nextScript < 0;
+            // English context on either side exempts technical identifiers.
+            return previousScript < 0 || nextScript < 0;
         }
 
         // Returns -1 for Latin, +1 for Persian/Arabic-script text, and 0 if

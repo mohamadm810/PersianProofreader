@@ -104,20 +104,21 @@ namespace PersianProofreader.Rules.Tests
         public void HalfSpaceAnalyzerDetectsMissingPrefixAndSuffixSeparators()
         {
             var analyzer = new HalfSpaceAnalyzer();
-            var issues = analyzer.Analyze("میروم کتابها کتابهای بزرگترین").ToArray();
+            var issues = analyzer.Analyze("میروم کتابها کتابهای زیباترین").ToArray();
             CollectionAssert.IsSubsetOf(
                 new[] { "ZWNJ-MISSING-MI-PREFIX", "ZWNJ-MISSING-PLURAL-HA",
                     "ZWNJ-MISSING-PLURAL-HAYE", "ZWNJ-MISSING-SUFFIX-TARIN" },
                 issues.Select(x => x.RuleId).ToArray());
-            Assert.IsTrue(issues.All(x => x.IsValidFor("میروم کتابها کتابهای بزرگترین")));
+            Assert.IsTrue(issues.All(x => x.IsValidFor("میروم کتابها کتابهای زیباترین")));
         }
 
         [TestMethod]
         public void HalfSpaceAnalyzerDoesNotDemandZwnjAfterNonJoiningLetters()
         {
-            var issues = new HalfSpaceAnalyzer().Analyze("ایرادها ایرادهای بالاتر کتابها کتابهای بزرگتر").ToArray();
+            var issues = new HalfSpaceAnalyzer().Analyze("ایرادها ایرادهای بالاتر کتابها کتابهای بزرگتر بهتر بیشتر کمتر").ToArray();
             Assert.IsFalse(issues.Any(x => x.OriginalText == "ایرادها" || x.OriginalText == "ایرادهای"));
-            Assert.IsFalse(issues.Any(x => x.OriginalText == "بالاتر"));
+            Assert.IsTrue(issues.Any(x => x.OriginalText == "بالاتر" && x.RuleId == "ZWNJ-MISSING-SUFFIX-TAR"));
+            Assert.IsFalse(issues.Any(x => new[] { "بهتر", "بیشتر", "کمتر" }.Contains(x.OriginalText) && x.RuleId.StartsWith("ZWNJ-MISSING-SUFFIX", System.StringComparison.Ordinal)));
             Assert.IsTrue(issues.Any(x => x.OriginalText == "کتابها" && x.RuleId == "ZWNJ-MISSING-PLURAL-HA"));
             Assert.IsTrue(issues.Any(x => x.OriginalText == "کتابهای" && x.RuleId == "ZWNJ-MISSING-PLURAL-HAYE"));
             Assert.IsTrue(issues.Any(x => x.OriginalText == "بزرگتر" && x.RuleId == "ZWNJ-MISSING-SUFFIX-TAR"));

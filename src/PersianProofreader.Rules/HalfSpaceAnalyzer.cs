@@ -46,7 +46,7 @@ namespace PersianProofreader.Rules
             {
                 string stem = m.Groups["stem"].Value;
                 string suffix = m.Groups["suffix"].Value;
-                if (stem.Length < 2 || IsProtected(stem) || !NeedsZwnjBeforeSuffix(stem)) continue;
+                if (stem.Length < 2 || IsProtected(stem) || IsComparativeException(stem + suffix)) continue;
                 string id = suffix == "ترین" ? "ZWNJ-MISSING-SUFFIX-TARIN" : "ZWNJ-MISSING-SUFFIX-TAR";
                 yield return Create(id, text, m.Index, m.Length, m.Value,
                     stem + "\u200C" + suffix, "نیم‌فاصله پیش از پسوند صفت جا افتاده است.");
@@ -98,6 +98,21 @@ namespace PersianProofreader.Rules
             };
         }
 
+
+        private static bool IsComparativeException(string word)
+        {
+            switch (word)
+            {
+                case "بهتر": case "بهترین":
+                case "بیشتر": case "بیشترین":
+                case "کمتر": case "کمترین":
+                case "مهتر": case "مهترین":
+                case "کهتر": case "کهترین":
+                    return true;
+                default:
+                    return false;
+            }
+        }
 
         private static bool NeedsZwnjBeforeSuffix(string stem)
         {
