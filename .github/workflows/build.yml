@@ -33,6 +33,12 @@ jobs:
       - name: Inspect installed VSTO build toolchain
         shell: pwsh
         run: ./scripts/Inspect-VstoToolchain.ps1
+      - name: Upload official Word VSTO template snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: vsto-template-snapshot
+          path: vsto-template-snapshot
+          if-no-files-found: error
       - name: Validate PowerShell preflight script syntax
         shell: pwsh
         run: |
