@@ -35,7 +35,7 @@ namespace PersianProofreader.Rules
                     yield return Create("NUM-MIXED-DIGITS", text, m.Index, m.Length,
                         PersianCharacterUtility.ConvertDigitsToPersian(value),
                         "در یک عدد از چند گونه رقم استفاده شده است.");
-                else if (hasLatin && PersianCharacterUtility.IsPersianContext(text, m.Index))
+                else if (hasLatin && PersianCharacterUtility.IsPersianContext(text, m.Index) && !IsPartOfLatinIdentifier(text, m.Index, m.Length))
                     yield return Create("NUM-LATIN-DIGITS-IN-PERSIAN", text, m.Index, m.Length,
                         PersianCharacterUtility.ConvertDigitsToPersian(value),
                         "ارقام فارسی در متن فارسی یکدست‌تر هستند.");
@@ -48,6 +48,21 @@ namespace PersianProofreader.Rules
                         replacement, "برای جداکننده اعشار از نشانه اعشار معیار استفاده شود.");
                 }
             }
+        }
+
+
+        private static bool IsPartOfLatinIdentifier(string text, int start, int length)
+        {
+            int left = start - 1;
+            while (left >= 0 && char.IsWhiteSpace(text[left])) left--;
+            int right = start + length;
+            while (right < text.Length && char.IsWhiteSpace(text[right])) right++;
+            // Preserve technical labels such as "Word 2021" and "64-bit".
+            if (left >= 0 && PersianCharacterUtility.IsLatinLetter(text[left])) return true;
+            if (right < text.Length && PersianCharacterUtility.IsLatinLetter(text[right])) return true;
+            if (right + 1 < text.Length && (text[right] == '-' || text[right] == '\u2011') &&
+                PersianCharacterUtility.IsLatinLetter(text[right + 1])) return true;
+            return false;
         }
 
         private static int FindDecimalSeparatorIndex(string value)
