@@ -17,6 +17,7 @@ namespace PersianProofreader.AddIn
         private readonly Word.Application _word;
         private readonly WordDocumentBridge _bridge;
         private readonly Button _analyzeButton;
+        private readonly Button _analyzeSelectionButton;
         private readonly Label _status;
         private readonly ListBox _issues;
         private readonly TextBox _details;
@@ -35,6 +36,7 @@ namespace PersianProofreader.AddIn
             Font = new Font("Tahoma", 9F);
 
             _analyzeButton = new Button { Text = "بررسی سند", Dock = DockStyle.Top, Height = 38 };
+            _analyzeSelectionButton = new Button { Text = "بررسی متن انتخاب‌شده", Dock = DockStyle.Top, Height = 34 };
             _status = new Label { Text = "برای شروع، سند را بررسی کنید.", Dock = DockStyle.Top, Height = 30, TextAlign = ContentAlignment.MiddleRight };
             _issues = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, HorizontalScrollbar = true };
             _details = new TextBox { Dock = DockStyle.Bottom, Height = 145, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, RightToLeft = RightToLeft.Yes };
@@ -42,7 +44,9 @@ namespace PersianProofreader.AddIn
             Controls.Add(_details);
             Controls.Add(_status);
             Controls.Add(_analyzeButton);
+            Controls.Add(_analyzeSelectionButton);
             _analyzeButton.Click += AnalyzeButton_Click;
+            _analyzeSelectionButton.Click += AnalyzeSelectionButton_Click;
             _issues.SelectedIndexChanged += Issues_SelectedIndexChanged;
             Disposed += (s, e) =>
             {
@@ -53,21 +57,54 @@ namespace PersianProofreader.AddIn
 
         private async void AnalyzeButton_Click(object sender, EventArgs e)
         {
+            await AnalyzeAsync(false);
+        }
+
+        private async void AnalyzeSelectionButton_Click(object sender, EventArgs e)
+        {
+            await AnalyzeAsync(true);
+        }
+
+        private async Task AnalyzeAsync(bool selectionOnly)
+        {
             if (_cancellation != null)
             {
                 CancelAnalysis();
                 return;
             }
 
+            Word.Selection selection = null;
+            Word.Range sourceRange = null;
             try
             {
                 Word.Document document = _word.ActiveDocument;
                 if (document == null) { _status.Text = "سند فعالی وجود ندارد."; return; }
 
-                // COM is touched only here, on Word's UI/STA thread.
-                Word.Range documentRange = document.Content;
-                try { _snapshot = _bridge.Capture(documentRange); }
-                finally { System.Runtime.InteropServices.Marshal.ReleaseComObject(documentRange); }
+                // Capture only on Word's UI/STA thread. The worker receives plain text only.
+                if (selectionOnly)
+                {
+                    selection = _word.Selection;
+                    sourceRange = selection.Range;
+                    if (sourceRange.Start == sourceRange.End)
+                    {
+                        _status.Text = "ابتدا بخشی از متن را در Word انتخاب کنید.";
+                        return;
+                    }
+                }
+                else
+                {
+                    sourceRange = document.Content;
+                }
+
+                _snapshot = _bridge.Capture(sourceRange);
+                System.Runtime.InteropServices.Marshal.ReleaseComObject(sourceRange);
+                sourceRange = null;
+                if (selection != null)
+                {
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(selection);
+                    selection = null;
+                }
+
                 _snapshotDocumentFullName = document.FullName;
                 _snapshotDocument = document;
                 _currentIssues = new TextIssue[0];
@@ -76,7 +113,8 @@ namespace PersianProofreader.AddIn
                 _cancellation = new CancellationTokenSource();
                 CancellationToken token = _cancellation.Token;
                 _analyzeButton.Text = "توقف بررسی";
-                _status.Text = "در حال بررسی متن سند…";
+                _analyzeSelectionButton.Enabled = false;
+                _status.Text = selectionOnly ? "در حال بررسی متن انتخاب‌شده…" : "در حال بررسی متن سند…";
 
                 AnalysisResult result = await _bridge.AnalyzeAsync(_snapshot, new AnalysisOptions
                 {
@@ -113,12 +151,20 @@ namespace PersianProofreader.AddIn
             }
             finally
             {
+                if (sourceRange != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(sourceRange);
+                if (selection != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(selection);
                 if (_cancellation != null)
                 {
                     _cancellation.Dispose();
                     _cancellation = null;
                 }
-                if (!IsDisposed) _analyzeButton.Text = "بررسی دوباره";
+                if (!IsDisposed)
+                {
+                    _analyzeButton.Text = "بررسی دوباره";
+                    _analyzeSelectionButton.Enabled = true;
+                }
             }
         }
 
@@ -163,14 +209,16 @@ namespace PersianProofreader.AddIn
                 !string.Equals(document.FullName, _snapshotDocumentFullName, StringComparison.Ordinal))
                 return false;
 
-            Word.Range liveContent = document.Content;
+            object start = _snapshot.WordStart;
+            object end = _snapshot.WordEnd;
+            Word.Range liveRange = document.Range(ref start, ref end);
             try
             {
-                return string.Equals(liveContent.Text ?? string.Empty, _snapshot.Text, StringComparison.Ordinal);
+                return string.Equals(liveRange.Text ?? string.Empty, _snapshot.Text, StringComparison.Ordinal);
             }
             finally
             {
-                System.Runtime.InteropServices.Marshal.ReleaseComObject(liveContent);
+                System.Runtime.InteropServices.Marshal.ReleaseComObject(liveRange);
             }
         }
 
