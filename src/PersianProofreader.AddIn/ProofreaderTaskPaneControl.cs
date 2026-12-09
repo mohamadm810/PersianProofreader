@@ -28,6 +28,10 @@ namespace PersianProofreader.AddIn
         private readonly Button _paragraphCheckButton;
         private readonly Button _paragraphFixButton;
         private readonly Button _addToDictionaryButton;
+        private TableLayoutPanel _layout;
+        private ComboBox _categoryFilter;
+        private Label _issueCount;
+        private Label _suggestionHeading;
         private const float StandardFirstLineIndentPoints = 28.3465f;
         private CancellationTokenSource _cancellation;
         private WordTextSnapshot _snapshot;
@@ -42,32 +46,84 @@ namespace PersianProofreader.AddIn
             BackColor = Color.White;
             Font = new Font("Tahoma", 9F);
 
-            _analyzeButton = new Button { Text = "بررسی سند", Dock = DockStyle.Top, Height = 38 };
-            _analyzeSelectionButton = new Button { Text = "بررسی متن انتخاب‌شده", Dock = DockStyle.Top, Height = 34 };
-            _status = new Label { Text = "برای شروع، سند را بررسی کنید.", Dock = DockStyle.Top, Height = 30, TextAlign = ContentAlignment.MiddleRight };
-            _issues = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, HorizontalScrollbar = true };
-            _details = new TextBox { Dock = DockStyle.Bottom, Height = 125, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, RightToLeft = RightToLeft.Yes, BorderStyle = BorderStyle.FixedSingle };
-            _suggestions = new ListBox { Dock = DockStyle.Bottom, Height = 82, IntegralHeight = false, RightToLeft = RightToLeft.Yes, HorizontalScrollbar = true };
-            _applyButton = new Button { Text = "اعمال پیشنهاد انتخاب‌شده", Dock = DockStyle.Bottom, Height = 36, Enabled = false };
-            _applyRuleButton = new Button { Text = "اصلاح همه موارد امن از همین نوع", Dock = DockStyle.Bottom, Height = 34, Enabled = false };
-            _paragraphCheckButton = new Button { Text = "بررسی تورفتگی اول پاراگراف (۱ سانتی‌متر)", Dock = DockStyle.Top, Height = 30 };
-            _paragraphFixButton = new Button { Text = "اصلاح تورفتگی پاراگراف‌ها", Dock = DockStyle.Top, Height = 30 };
-            _addToDictionaryButton = new Button { Text = "افزودن واژه به واژه‌نامه شخصی", Dock = DockStyle.Bottom, Height = 34, Visible = false };
-            Controls.Add(_issues);
-            Controls.Add(_suggestions);
-            Controls.Add(_applyRuleButton);
-            Controls.Add(_applyButton);
-            Controls.Add(_addToDictionaryButton);
-            Controls.Add(_details);
-            Controls.Add(_status);
-            Controls.Add(_paragraphFixButton);
-            Controls.Add(_paragraphCheckButton);
-            Controls.Add(_analyzeButton);
-            Controls.Add(_analyzeSelectionButton);
+            _analyzeButton = new Button { Text = "بررسی کامل سند", Height = 48, Enabled = true };
+            _analyzeSelectionButton = new Button { Text = "بررسی متن انتخاب‌شده", Height = 48 };
+            _status = new Label
+            {
+                Text = "برای شروع، سند را بررسی کنید.",
+                TextAlign = ContentAlignment.MiddleRight,
+                BackColor = Color.FromArgb(232, 241, 248),
+                ForeColor = Color.FromArgb(44, 69, 92),
+                Padding = new Padding(9, 0, 9, 0),
+                AutoEllipsis = true
+            };
+            _issues = new ListBox
+            {
+                IntegralHeight = false,
+                HorizontalScrollbar = false,
+                BorderStyle = BorderStyle.None,
+                BackColor = Color.White,
+                ForeColor = Color.FromArgb(30, 45, 62),
+                DrawMode = DrawMode.OwnerDrawFixed,
+                ItemHeight = 38,
+                Font = new Font("Tahoma", 8.5F)
+            };
+            _details = new TextBox
+            {
+                Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical,
+                RightToLeft = RightToLeft.Yes, BorderStyle = BorderStyle.None,
+                BackColor = Color.FromArgb(248, 250, 252),
+                ForeColor = Color.FromArgb(44, 58, 74),
+                Font = new Font("Tahoma", 8.5F)
+            };
+            _suggestions = new ListBox
+            {
+                IntegralHeight = false, RightToLeft = RightToLeft.Yes,
+                HorizontalScrollbar = false, BorderStyle = BorderStyle.FixedSingle,
+                BackColor = Color.White, Font = new Font("Tahoma", 8.5F),
+                ItemHeight = 31
+            };
+            _applyButton = new Button { Text = "اعمال پیشنهاد انتخاب‌شده", Enabled = false };
+            _applyRuleButton = new Button { Text = "اصلاح گروهیِ موارد امن همین قاعده", Enabled = false };
+            _paragraphCheckButton = new Button { Text = "بررسی تورفتگی ۱ سانتی‌متر" };
+            _paragraphFixButton = new Button { Text = "تنظیم تورفتگی پاراگراف‌ها" };
+            _addToDictionaryButton = new Button { Text = "افزودن واژه به واژه‌نامه شخصی", Visible = false };
+            _categoryFilter = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 132, Font = new Font("Tahoma", 8F) };
+            _categoryFilter.Items.Add(new CategoryFilterItem(null, "همه دسته‌ها"));
+            foreach (IssueCategory category in Enum.GetValues(typeof(IssueCategory)))
+                _categoryFilter.Items.Add(new CategoryFilterItem(category, FriendlyCategoryName(category)));
+            _categoryFilter.SelectedIndex = 0;
+            _issueCount = new Label
+            {
+                Text = "۰ مورد",
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleRight,
+                ForeColor = Color.FromArgb(91, 108, 126),
+                Font = new Font("Tahoma", 8F, FontStyle.Bold)
+            };
+            _suggestionHeading = new Label
+            {
+                Text = "پیشنهاد اصلاح",
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleRight,
+                ForeColor = Color.FromArgb(36, 54, 74),
+                Font = new Font("Tahoma", 8.5F, FontStyle.Bold)
+            };
+
+            StyleButton(_analyzeButton, Color.FromArgb(14, 116, 144), Color.White);
+            StyleButton(_analyzeSelectionButton, Color.FromArgb(225, 235, 243), Color.FromArgb(34, 57, 78));
+            StyleButton(_paragraphCheckButton, Color.FromArgb(239, 244, 248), Color.FromArgb(44, 69, 92));
+            StyleButton(_paragraphFixButton, Color.FromArgb(239, 244, 248), Color.FromArgb(44, 69, 92));
+            StyleButton(_applyButton, Color.FromArgb(14, 116, 144), Color.White);
+            StyleButton(_applyRuleButton, Color.FromArgb(37, 77, 117), Color.White);
+            StyleButton(_addToDictionaryButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
+            _issues.DrawItem += Issues_DrawItem;
+            BuildProfessionalLayout();
             _analyzeButton.Click += AnalyzeButton_Click;
             _analyzeSelectionButton.Click += AnalyzeSelectionButton_Click;
             _issues.SelectedIndexChanged += Issues_SelectedIndexChanged;
             _suggestions.SelectedIndexChanged += (s, e) => _applyButton.Enabled = _issues.SelectedItem != null && _suggestions.SelectedItem != null;
+            _categoryFilter.SelectedIndexChanged += (s, e) => RefreshIssueList(false);
             _applyButton.Click += ApplySuggestion_Click;
             _applyRuleButton.Click += ApplyRuleSuggestions_Click;
             _paragraphCheckButton.Click += CheckParagraphIndent_Click;
@@ -171,13 +227,12 @@ namespace PersianProofreader.AddIn
                     return;
                 }
                 _currentIssues = result.Issues;
-                foreach (TextIssue issue in _currentIssues)
-                    _issues.Items.Add(new IssueListItem(issue));
+                RefreshIssueList(true);
 
                 string suffix = result.AnalyzerErrors.Count == 0
                     ? string.Empty
-                    : " | خطای تحلیل‌گر: " + result.AnalyzerErrors.Count;
-                _status.Text = string.Format("تعداد ایرادها: {0} | زمان: {1:N0} ms{2}",
+                    : " | تحلیل‌گرهای ناموفق: " + result.AnalyzerErrors.Count;
+                _status.Text = string.Format("بررسی تمام شد • {0} مورد • {1:N0} میلی‌ثانیه{2}",
                     result.Issues.Count, result.ElapsedMilliseconds, suffix);
                 if (result.Issues.Count == 0) _details.Text = "موردی پیدا نشد.";
             }
@@ -216,9 +271,9 @@ namespace PersianProofreader.AddIn
             if (item == null || _snapshot == null || _bridge == null) return;
             TextIssue issue = item.Issue;
             _details.Text = string.Format(
-                "نوع ایراد: {0}\r\nمتن فعلی: «{1}»\r\nچرا ایراد است؟ {2}\r\nشناسه فنی: {3}",
+                "نوع مورد: {0}\r\nعبارت در متن: «{1}»\r\nتوضیح: {2}",
                 FriendlyRuleName(issue.RuleId, issue.Message), issue.OriginalText,
-                issue.Explanation ?? issue.Message ?? "برای این مورد توضیح بیشتری ثبت نشده است.", issue.RuleId);
+                issue.Explanation ?? issue.Message ?? "برای این مورد توضیح بیشتری ثبت نشده است.");
             _suggestions.Items.Clear();
             foreach (var suggestion in issue.Suggestions ?? new PersianProofreader.Core.Analysis.CorrectionSuggestion[0])
                 _suggestions.Items.Add(new SuggestionListItem(suggestion));
@@ -343,7 +398,8 @@ namespace PersianProofreader.AddIn
                 _details.Text = string.Empty;
                 _applyButton.Enabled = false;
                 _applyRuleButton.Enabled = false;
-                _status.Text = "اصلاح اعمال شد. برای به‌روزرسانی فهرست، سند را دوباره بررسی کنید.";
+                _addToDictionaryButton.Visible = false;
+                _status.Text = "اصلاح اعمال شد. برای به‌روزرسانی فهرست، دوباره سند را بررسی کنید.";
             }
             catch (Exception ex) { _status.Text = "اعمال اصلاح انجام نشد: " + ex.Message; }
             finally
@@ -351,6 +407,257 @@ namespace PersianProofreader.AddIn
                 if (range != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(range);
                 if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
             }
+        }
+
+
+        private static string FriendlyCategoryName(IssueCategory category)
+        {
+            switch (category)
+            {
+                case IssueCategory.Spelling: return "املایی";
+                case IssueCategory.HalfSpace: return "نیم‌فاصله";
+                case IssueCategory.Whitespace: return "فاصله‌گذاری";
+                case IssueCategory.Character: return "نویسه‌های فارسی";
+                case IssueCategory.Punctuation: return "نشانه‌گذاری";
+                case IssueCategory.Repetition: return "تکرار واژه";
+                case IssueCategory.NumberStyle: return "اعداد";
+                case IssueCategory.Grammar: return "دستور زبان";
+                case IssueCategory.WritingStyle: return "سبک نگارش";
+                case IssueCategory.SuspiciousStructure: return "ساختار جمله";
+                case IssueCategory.Orthography: return "رسم‌الخط";
+                case IssueCategory.Typography: return "تایپوگرافی";
+                case IssueCategory.Spacing: return "فاصله";
+                case IssueCategory.Style: return "سبک";
+                default: return "سایر";
+            }
+        }
+
+        private void RefreshIssueList(bool selectFirst)
+        {
+            string selectedId = null;
+            var oldSelection = _issues.SelectedItem as IssueListItem;
+            if (oldSelection != null) selectedId = oldSelection.Issue.Id;
+            var filter = _categoryFilter == null ? null : _categoryFilter.SelectedItem as CategoryFilterItem;
+            _issues.BeginUpdate();
+            _issues.Items.Clear();
+            IEnumerable<TextIssue> filtered = _currentIssues ?? new TextIssue[0];
+            if (filter != null && filter.Category.HasValue)
+                filtered = filtered.Where(issue => issue.Category == filter.Category.Value);
+            foreach (TextIssue issue in filtered)
+                _issues.Items.Add(new IssueListItem(issue));
+            _issueCount.Text = _issues.Items.Count.ToString("۰", System.Globalization.CultureInfo.InvariantCulture) + " مورد";
+            if (!selectFirst && !string.IsNullOrEmpty(selectedId))
+            {
+                for (int i = 0; i < _issues.Items.Count; i++)
+                {
+                    var item = _issues.Items[i] as IssueListItem;
+                    if (item != null && item.Issue.Id == selectedId)
+                    {
+                        _issues.SelectedIndex = i;
+                        break;
+                    }
+                }
+            }
+            if (selectFirst && _issues.Items.Count > 0) _issues.SelectedIndex = 0;
+            _issues.EndUpdate();
+            if (_issues.Items.Count == 0)
+            {
+                _details.Text = _currentIssues.Count == 0
+                    ? "موردی پیدا نشد. متن از نظر قواعد فعال‌شده بررسی شد."
+                    : "در این دسته موردی پیدا نشد.";
+                _suggestions.Items.Clear();
+                _applyButton.Enabled = false;
+                _applyRuleButton.Enabled = false;
+                _addToDictionaryButton.Visible = false;
+            }
+        }
+
+        private void Issues_DrawItem(object sender, DrawItemEventArgs e)
+        {
+            if (e.Index < 0 || e.Index >= _issues.Items.Count) return;
+            var item = _issues.Items[e.Index] as IssueListItem;
+            if (item == null) return;
+
+            bool selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
+            Color background = selected ? Color.FromArgb(224, 240, 248) : Color.White;
+            Color foreground = selected ? Color.FromArgb(18, 68, 96) : Color.FromArgb(37, 52, 69);
+            Color marker = item.Issue.Severity == IssueSeverity.Error
+                ? Color.FromArgb(194, 59, 59)
+                : item.Issue.Severity == IssueSeverity.Warning
+                    ? Color.FromArgb(214, 143, 40)
+                    : Color.FromArgb(56, 133, 160);
+            using (var brush = new SolidBrush(background))
+                e.Graphics.FillRectangle(brush, e.Bounds);
+            e.Graphics.FillRectangle(new SolidBrush(marker), new Rectangle(e.Bounds.Right - 4,
+                e.Bounds.Top + 7, 3, Math.Max(12, e.Bounds.Height - 14)));
+
+            string title = FriendlyRuleName(item.Issue.RuleId, item.Issue.Message);
+            string sample = item.Issue.OriginalText.Replace("\r", " ").Replace("\n", " ");
+            string line = title + "   •   «" + sample + "»";
+            var textBounds = new Rectangle(e.Bounds.Left + 8, e.Bounds.Top + 3,
+                Math.Max(10, e.Bounds.Width - 18), e.Bounds.Height - 6);
+            TextRenderer.DrawText(e.Graphics, line, _issues.Font, textBounds, foreground,
+                TextFormatFlags.RightToLeft | TextFormatFlags.VerticalCenter |
+                TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
+            e.DrawFocusRectangle();
+        }
+
+        private static void StyleButton(Button button, Color background, Color foreground)
+        {
+            button.FlatStyle = FlatStyle.Flat;
+            button.FlatAppearance.BorderSize = 0;
+            button.BackColor = background;
+            button.ForeColor = foreground;
+            button.Font = new Font("Tahoma", 8.5F, FontStyle.Bold);
+            button.Cursor = Cursors.Hand;
+            button.Margin = new Padding(3);
+            button.UseVisualStyleBackColor = false;
+        }
+
+        private void BuildProfessionalLayout()
+        {
+            BackColor = Color.FromArgb(244, 247, 250);
+            _layout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 10,
+                BackColor = Color.FromArgb(244, 247, 250),
+                Padding = new Padding(8),
+                RightToLeft = RightToLeft.Yes
+            };
+            _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+
+            var header = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Color.FromArgb(24, 48, 73),
+                Padding = new Padding(10, 5, 10, 4)
+            };
+            var title = new Label
+            {
+                Text = "ویراستار فارسی",
+                Dock = DockStyle.Top,
+                Height = 25,
+                ForeColor = Color.White,
+                Font = new Font("Tahoma", 12F, FontStyle.Bold),
+                TextAlign = ContentAlignment.MiddleRight
+            };
+            var subtitle = new Label
+            {
+                Text = "بازبینی هوشمند املا، رسم‌الخط و نگارش",
+                Dock = DockStyle.Fill,
+                ForeColor = Color.FromArgb(190, 211, 227),
+                Font = new Font("Tahoma", 8F),
+                TextAlign = ContentAlignment.MiddleRight
+            };
+            header.Controls.Add(subtitle);
+            header.Controls.Add(title);
+
+            var actions = CreateTwoColumnPanel(_analyzeButton, _analyzeSelectionButton);
+            var paragraphActions = CreateTwoColumnPanel(_paragraphCheckButton, _paragraphFixButton);
+            var issueHeader = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
+                BackColor = Color.Transparent,
+                RightToLeft = RightToLeft.Yes
+            };
+            issueHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            issueHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 135F));
+            var issueTitlePanel = new Panel { Dock = DockStyle.Fill };
+            issueTitlePanel.Controls.Add(_issueCount);
+            var issueTitle = new Label
+            {
+                Text = "موارد شناسایی‌شده",
+                Dock = DockStyle.Right,
+                Width = 112,
+                TextAlign = ContentAlignment.MiddleRight,
+                ForeColor = Color.FromArgb(36, 54, 74),
+                Font = new Font("Tahoma", 8.5F, FontStyle.Bold)
+            };
+            issueTitlePanel.Controls.Add(issueTitle);
+            issueHeader.Controls.Add(issueTitlePanel, 0, 0);
+            issueHeader.Controls.Add(_categoryFilter, 1, 0);
+
+            var suggestionHeader = new Panel { Dock = DockStyle.Fill };
+            suggestionHeader.Controls.Add(_suggestionHeading);
+
+            var footer = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                FlowDirection = FlowDirection.TopDown,
+                WrapContents = false,
+                AutoScroll = true,
+                Padding = new Padding(0),
+                BackColor = Color.Transparent
+            };
+            _applyButton.Height = 27;
+            _applyRuleButton.Height = 27;
+            _addToDictionaryButton.Height = 27;
+            _applyButton.Width = 320;
+            _applyRuleButton.Width = 320;
+            _addToDictionaryButton.Width = 320;
+            _applyButton.Margin = new Padding(0, 1, 0, 1);
+            _applyRuleButton.Margin = new Padding(0, 1, 0, 1);
+            _addToDictionaryButton.Margin = new Padding(0, 1, 0, 1);
+            footer.Controls.Add(_applyButton);
+            footer.Controls.Add(_applyRuleButton);
+            footer.Controls.Add(_addToDictionaryButton);
+
+            AddLayoutRow(header, 54F, SizeType.Absolute);
+            AddLayoutRow(actions, 56F, SizeType.Absolute);
+            AddLayoutRow(paragraphActions, 34F, SizeType.Absolute);
+            AddLayoutRow(_status, 30F, SizeType.Absolute);
+            AddLayoutRow(issueHeader, 28F, SizeType.Absolute);
+            AddLayoutRow(_issues, 42F, SizeType.Percent);
+            AddLayoutRow(_details, 23F, SizeType.Percent);
+            AddLayoutRow(suggestionHeader, 24F, SizeType.Absolute);
+            AddLayoutRow(_suggestions, 19F, SizeType.Percent);
+            AddLayoutRow(footer, 92F, SizeType.Absolute);
+            Controls.Add(_layout);
+        }
+
+        private void AddLayoutRow(Control control, float height, SizeType sizeType)
+        {
+            int row = _layout.RowCount - _layout.RowStyles.Count;
+            _layout.RowStyles.Add(new RowStyle(sizeType, height));
+            control.Dock = DockStyle.Fill;
+            control.Margin = new Padding(2);
+            _layout.Controls.Add(control, 0, row);
+        }
+
+        private static TableLayoutPanel CreateTwoColumnPanel(Control first, Control second)
+        {
+            var panel = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
+                RightToLeft = RightToLeft.Yes,
+                BackColor = Color.Transparent,
+                Margin = new Padding(0)
+            };
+            panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            first.Dock = DockStyle.Fill;
+            second.Dock = DockStyle.Fill;
+            panel.Controls.Add(first, 0, 0);
+            panel.Controls.Add(second, 1, 0);
+            return panel;
+        }
+
+        private sealed class CategoryFilterItem
+        {
+            public IssueCategory? Category { get; private set; }
+            private readonly string _label;
+            public CategoryFilterItem(IssueCategory? category, string label)
+            {
+                Category = category;
+                _label = label;
+            }
+            public override string ToString() { return _label; }
         }
 
         private static string FriendlyRuleName(string ruleId, string fallback)
@@ -525,6 +832,7 @@ namespace PersianProofreader.AddIn
                 _details.Clear();
                 _applyButton.Enabled = false;
                 _applyRuleButton.Enabled = false;
+                _addToDictionaryButton.Visible = false;
                 if (applied == safe.Count)
                     _status.Text = "اصلاح گروهی کامل شد: " + applied + " مورد. برای بررسی مجدد سند، دکمه بررسی را بزنید.";
             }
