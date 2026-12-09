@@ -445,7 +445,7 @@ namespace PersianProofreader.AddIn
                 filtered = filtered.Where(issue => issue.Category == filter.Category.Value);
             foreach (TextIssue issue in filtered)
                 _issues.Items.Add(new IssueListItem(issue));
-            _issueCount.Text = _issues.Items.Count.ToString("۰", System.Globalization.CultureInfo.InvariantCulture) + " مورد";
+            _issueCount.Text = ToPersianDigits(_issues.Items.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)) + " مورد";
             if (!selectFirst && !string.IsNullOrEmpty(selectedId))
             {
                 for (int i = 0; i < _issues.Items.Count; i++)
@@ -472,6 +472,15 @@ namespace PersianProofreader.AddIn
             }
         }
 
+        private static string ToPersianDigits(string value)
+        {
+            if (value == null) return string.Empty;
+            return value.Replace('0', '۰').Replace('1', '۱').Replace('2', '۲')
+                .Replace('3', '۳').Replace('4', '۴').Replace('5', '۵')
+                .Replace('6', '۶').Replace('7', '۷').Replace('8', '۸')
+                .Replace('9', '۹');
+        }
+
         private void Issues_DrawItem(object sender, DrawItemEventArgs e)
         {
             if (e.Index < 0 || e.Index >= _issues.Items.Count) return;
@@ -488,8 +497,9 @@ namespace PersianProofreader.AddIn
                     : Color.FromArgb(56, 133, 160);
             using (var brush = new SolidBrush(background))
                 e.Graphics.FillRectangle(brush, e.Bounds);
-            e.Graphics.FillRectangle(new SolidBrush(marker), new Rectangle(e.Bounds.Right - 4,
-                e.Bounds.Top + 7, 3, Math.Max(12, e.Bounds.Height - 14)));
+            using (var markerBrush = new SolidBrush(marker))
+                e.Graphics.FillRectangle(markerBrush, new Rectangle(e.Bounds.Right - 4,
+                    e.Bounds.Top + 7, 3, Math.Max(12, e.Bounds.Height - 14)));
 
             string title = FriendlyRuleName(item.Issue.RuleId, item.Issue.Message);
             string sample = item.Issue.OriginalText.Replace("\r", " ").Replace("\n", " ");
@@ -621,7 +631,7 @@ namespace PersianProofreader.AddIn
 
         private void AddLayoutRow(Control control, float height, SizeType sizeType)
         {
-            int row = _layout.RowCount - _layout.RowStyles.Count;
+            int row = _layout.RowStyles.Count;
             _layout.RowStyles.Add(new RowStyle(sizeType, height));
             control.Dock = DockStyle.Fill;
             control.Margin = new Padding(2);
