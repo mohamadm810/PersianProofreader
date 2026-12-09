@@ -25,7 +25,6 @@ namespace PersianProofreader.AddIn
         private CancellationTokenSource _cancellation;
         private WordTextSnapshot _snapshot;
         private string _snapshotDocumentFullName;
-        private Word.Document _snapshotDocument;
         private IReadOnlyList<TextIssue> _currentIssues = new TextIssue[0];
 
         public ProofreaderTaskPaneControl(Word.Application word, Func<WordDocumentBridge> bridgeFactory)
@@ -52,7 +51,6 @@ namespace PersianProofreader.AddIn
             Disposed += (s, e) =>
             {
                 CancelAnalysis();
-                _snapshotDocument = null;
             };
         }
 
@@ -76,9 +74,10 @@ namespace PersianProofreader.AddIn
 
             Word.Selection selection = null;
             Word.Range sourceRange = null;
+            Word.Document document = null;
             try
             {
-                Word.Document document = _word.ActiveDocument;
+                document = _word.ActiveDocument;
                 if (document == null) { _status.Text = "سند فعالی وجود ندارد."; return; }
 
                 // Capture only on Word's UI/STA thread. The worker receives plain text only.
@@ -110,7 +109,6 @@ namespace PersianProofreader.AddIn
                 }
 
                 _snapshotDocumentFullName = document.FullName;
-                _snapshotDocument = document;
                 _currentIssues = new TextIssue[0];
                 _issues.Items.Clear();
                 _details.Clear();
@@ -167,6 +165,8 @@ namespace PersianProofreader.AddIn
                     System.Runtime.InteropServices.Marshal.ReleaseComObject(sourceRange);
                 if (selection != null)
                     System.Runtime.InteropServices.Marshal.ReleaseComObject(selection);
+                if (document != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
                 if (_cancellation != null)
                 {
                     _cancellation.Dispose();
@@ -250,8 +250,10 @@ namespace PersianProofreader.AddIn
 
         private bool IsSnapshotCurrent(Word.Document document)
         {
-            if (!object.ReferenceEquals(document, _snapshotDocument) ||
-                !string.Equals(document.FullName, _snapshotDocumentFullName, StringComparison.Ordinal))
+            // Do not retain a Word.Document RCW across scans: Word owns the COM lifetime.
+            // Matching the full path plus the exact captured range text is sufficient to
+            // reject a different or edited active document without leaking a COM reference.
+            if (!string.Equals(document.FullName, _snapshotDocumentFullName, StringComparison.Ordinal))
                 return false;
 
             object start = _snapshot.WordStart;
