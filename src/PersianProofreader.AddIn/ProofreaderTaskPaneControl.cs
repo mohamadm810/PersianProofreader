@@ -109,6 +109,8 @@ namespace PersianProofreader.AddIn
                 }
 
                 _snapshotDocumentFullName = document.FullName;
+                System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+                document = null;
                 _currentIssues = new TextIssue[0];
                 _issues.Items.Clear();
                 _details.Clear();
@@ -192,9 +194,10 @@ namespace PersianProofreader.AddIn
                 string.Join("\r\n", (issue.Suggestions ?? new PersianProofreader.Core.Analysis.CorrectionSuggestion[0])
                     .Select(x => "• " + x.Replacement + (string.IsNullOrWhiteSpace(x.Description) ? "" : " — " + x.Description))));
 
+            Word.Document document = null;
             try
             {
-                Word.Document document = _word.ActiveDocument;
+                document = _word.ActiveDocument;
                 if (document == null || !IsSnapshotCurrent(document))
                 {
                     _status.Text = "سند از زمان بررسی تغییر کرده یا سند دیگری فعال است؛ دوباره بررسی کنید.";
@@ -212,6 +215,11 @@ namespace PersianProofreader.AddIn
             catch (Exception ex)
             {
                 _status.Text = "انتخاب محل ایراد ممکن نشد: " + ex.Message;
+            }
+            finally
+            {
+                if (document != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
             }
         }
 
