@@ -10,6 +10,7 @@
 - لایه Word Integration snapshot متن، نگاشت offset و کنترل کهنه‌شدن نتیجه را فراهم می‌کند.
 - بارگذاری موتور و واژه‌نامه به اولین درخواست بررسی موکول شده و خارج از ترد اصلی Word انجام می‌شود تا زمان شروع Word بی‌جهت افزایش پیدا نکند.
 - رابط UI در CI کامپایل می‌شود و فایل‌های واژه‌نامه در خروجی آن کنترل می‌شوند.
+- اسکریپت preflight برای بررسی نصب Word، معماری Office، VSTO Runtime و .NET Framework اضافه شده است؛ این ابزار فقط پیش‌نیازها را تشخیص می‌دهد و جایگزین آزمون داخل Word نیست.
 - **میزبان واقعی VSTO، اجرای عملی داخل Word 2021، امضای کد و نصب‌کننده هنوز تکمیل و تأیید نشده‌اند.** کامپایل UI در CI با stubهای compile-only انجام می‌شود و اثبات اجرای واقعی Office نیست.
 
 ## ایمنی و حریم خصوصی
@@ -32,21 +33,29 @@ dotnet test PersianProofreader.Headless.sln -c Release --no-build
 dotnet build src/PersianProofreader.AddIn/PersianProofreader.AddIn.UI.csproj -c Release
 ```
 
+بررسی پیش‌نیازهای محیط Word/VSTO (PowerShell 5.1 یا PowerShell 7 روی ویندوز):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/Test-WordVstoEnvironment.ps1
+```
+
+پس از تکمیل نصب‌کننده و ثبت افزونه، می‌توان بررسی ثبت افزونه را هم اجباری کرد:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/Test-WordVstoEnvironment.ps1 -RequireAddinRegistration
+```
+
 این پروژه UI برای کنترل کامپایل کدهای WinForms و سطح اتصال، از stubهای VSTO استفاده می‌کند. برای ساخت افزونه واقعی باید کدها در پروژه Word VSTO با Office Developer Tools و اسمبلی‌های واقعی VSTO/Office میزبانی شوند؛ دستورالعمل در [راهنمای اتصال VSTO](docs/VSTO-INTEGRATION-FA.md) است.
 
 ## آخرین اجرای تأییدشده
 
-[GitHub Actions run 246](https://github.com/mohamadm810/PersianProofreader/actions/runs/48233341117)
+[GitHub Actions run 249](https://github.com/mohamadm810/PersianProofreader/actions/runs/48233620366)
 
-- Build Release و کامپایل Add-in UI: موفق، هر کدام ۰ هشدار و ۰ خطا
+- Build Release و کامپایل Add-in UI: موفق
 - بررسی وجود فایل‌های `fa-IR.dic` و `fa-IR.aff` در خروجی Add-in: موفق
-- Core.Tests: ۸۱ موفق
-- Rules.Tests: ۲۷ موفق
-- Corpus.Tests: ۱ موفق (اعتبارسنجی ۱۲۶ ردیف)
-- WordIntegration.Tests: ۳ موفق
-- مجموع: ۱۱۲ آزمون موفق، بدون شکست یا تست ردشده
+- آزمون‌ها: ۱۱۲ موفق، بدون شکست یا تست ردشده
 
-این اجرا تغییر بارگذاری تنبل و غیرهم‌زمان موتور/واژه‌نامه را نیز از نظر کامپایل UI و آزمون‌های موجود تأیید می‌کند. گزارش تفصیلی در [TEST-REPORT](docs/TEST-REPORT.md) نگهداری می‌شود.
+تست‌های مرزی جدید snapshot و اعتبارسنجی syntax اسکریپت preflight در حال اجرا هستند؛ نتیجه آن‌ها پس از اتمام workflow ثبت خواهد شد. گزارش تفصیلی در [TEST-REPORT](docs/TEST-REPORT.md) نگهداری می‌شود.
 
 ## هدف نهایی
 
