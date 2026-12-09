@@ -32,10 +32,7 @@ $officeConfig = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Office\ClickToRun\Con
 if ($officeConfig.Platform -and $officeConfig.Platform -ne 'x64') {
     throw "این بسته برای Word شصت‌وچهاربیتی است؛ معماری Office فعلی: $($officeConfig.Platform)"
 }
-$wordRoots = @(
-    'HKLM:\SOFTWARE\Microsoft\Office\16.0\Word\InstallRoot',
-    'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Office\16.0\Word\InstallRoot'
-)
+$wordRoots = @('HKLM:\SOFTWARE\Microsoft\Office\16.0\Word\InstallRoot')
 $wordFound = $false
 foreach ($root in $wordRoots) {
     $path = (Get-ItemProperty -Path $root -Name Path -ErrorAction SilentlyContinue).Path
