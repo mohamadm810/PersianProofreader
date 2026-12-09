@@ -10,11 +10,10 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
-    <PackageReference Include="MSOfficeCore.Interop" Version="15.0.2" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\PersianProofreader.Core\PersianProofreader.Core.csproj" />
-    <ProjectReference Include="..\PersianProofreader.Rules\PersianProofreader.Rules.csproj" />
-    <ProjectReference Include="..\PersianProofreader.WordIntegration\PersianProofreader.WordIntegration.csproj" />
+    <ProjectReference Include="..\\PersianProofreader.Core\\PersianProofreader.Core.csproj" />
+    <ProjectReference Include="..\\PersianProofreader.Rules\\PersianProofreader.Rules.csproj" />
+    <ProjectReference Include="..\\PersianProofreader.WordIntegration\\PersianProofreader.WordIntegration.csproj" />
   </ItemGroup>
 </Project>
