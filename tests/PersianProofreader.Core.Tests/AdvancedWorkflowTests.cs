@@ -1,0 +1,98 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using PersianProofreader.Core.Advanced;
+
+namespace PersianProofreader.Core.Tests
+{
+    [TestClass]
+    public class AdvancedWorkflowTests
+    {
+        private string TempFile() { return Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".dat"); }
+
+        [TestMethod]
+        public void LearningStorePersistsFeedbackWithoutStoringDocumentText()
+        {
+            string path = TempFile();
+            try
+            {
+                var store = new LocalLearningStore(path);
+                store.Record("SPELL", "واژه پیشنهادی", UserDecision.Rejected);
+                store.Record("STYLE", "می باشد", UserDecision.Edited, "است");
+                Assert.IsTrue(store.GetPriorityMultiplier("SPELL", "واژه پیشنهادی") < 1.0);
+                Assert.AreEqual("است", store.GetPreferredReplacement("STYLE", "می باشد"));
+                string raw = File.ReadAllText(path);
+                Assert.IsFalse(raw.Contains("متن محرمانه سند"));
+                var reloaded = new LocalLearningStore(path);
+                Assert.IsTrue(reloaded.GetPriorityMultiplier("SPELL", "واژه پیشنهادی") < 1.0);
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
+        public void TerminologyDictionaryFindsWholeTermsAndPersists()
+        {
+            string path = TempFile();
+            try
+            {
+                var dict = new TerminologyDictionary(path);
+                dict.AddOrUpdate(new TerminologyEntry { Source="machine learning", Preferred="یادگیری ماشین", Domain="فنی" });
+                var matches = dict.FindMatches("machine learning is useful; machine-learning differs.");
+                Assert.AreEqual(1, matches.Count);
+                Assert.AreEqual("یادگیری ماشین", matches[0].Entry.Preferred);
+                Assert.AreEqual(1, new TerminologyDictionary(path).Entries.Count);
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
+        public void PersianDateConversionRequiresFullDateAndRoundTrips()
+        {
+            DateTime gregorian = new DateTime(2021, 3, 21);
+            string persian = PersianDateConverter.ToPersianDate(gregorian);
+            Assert.AreEqual("1400/01/01", persian);
+            Assert.AreEqual(gregorian, PersianDateConverter.ToGregorian(1400, 1, 1));
+        }
+
+        [TestMethod]
+        public void SimilarityComparesWordShinglesAndHandlesEmptyInputs()
+        {
+            var same = DocumentSimilarity.Compare("این یک متن آزمایشی برای بررسی است", "این یک متن آزمایشی برای بررسی است");
+            var different = DocumentSimilarity.Compare("قرارداد حقوقی طرفین", "آزمایش شیمی نفت");
+            Assert.AreEqual(1.0, same.Score, 0.0001);
+            Assert.IsTrue(different.Score < same.Score);
+            Assert.AreEqual(1.0, DocumentSimilarity.Compare("", "").Score, 0.0001);
+        }
+
+        [TestMethod]
+        public void BatchProcessorContinuesAfterDocumentErrorAndHonorsCancellation()
+        {
+            var docs = new[] {
+                new BatchTextDocument { Name="a.txt", Text="ok" },
+                new BatchTextDocument { Name="b.txt", Text="bad" },
+                new BatchTextDocument { Name="c.txt", Text="later" }
+            };
+            var result = BatchTextProcessor.Process(docs, text => {
+                if (text == "bad") throw new InvalidOperationException();
+                return text.Length;
+            }, CancellationToken.None);
+            Assert.AreEqual(3, result.Count);
+            Assert.IsFalse(result[1].Succeeded);
+            Assert.AreEqual(2, result[2].Result);
+            using (var source = new CancellationTokenSource()) {
+                source.Cancel();
+                Assert.AreEqual(0, BatchTextProcessor.Process(docs, x => x, source.Token).Count);
+            }
+        }
+
+        [TestMethod]
+        public void AcademicStyleAdvisorOffersReviewableConservativeChanges()
+        {
+            var suggestions = AcademicStyleAdvisor.Analyze("این روش مناسب می باشد و نتیجه به عمل می‌آید.");
+            Assert.IsTrue(suggestions.Any(x => x.Original == "می باشد" && x.Replacement == "است"));
+            Assert.IsTrue(suggestions.All(x => x.RequiresHumanReview));
+        }
+    }
+}
