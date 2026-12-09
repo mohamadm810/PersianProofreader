@@ -58,6 +58,78 @@ namespace PersianProofreader.Core.Tests
             Assert.AreEqual(0, service.Suggest(new string('ب', 70), 5).Count);
         }
 
+
+        [TestMethod]
+        public void ApplicationPathsPrefersCompleteLocalHunspellPair()
+        {
+            string root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "pp-paths-" + System.Guid.NewGuid().ToString("N"));
+            string assembly = System.IO.Path.Combine(root, "assembly");
+            string data = System.IO.Path.Combine(assembly, "data");
+            System.IO.Directory.CreateDirectory(root);
+            System.IO.Directory.CreateDirectory(data);
+            try
+            {
+                string localDic = System.IO.Path.Combine(root, "fa-IR.dic");
+                string localAff = System.IO.Path.Combine(root, "fa-IR.aff");
+                System.IO.File.WriteAllText(localDic, "1\\nمحلی");
+                System.IO.File.WriteAllText(localAff, "SET UTF-8");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(data, "fa-IR.dic"), "1\\nهمراه");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(data, "fa-IR.aff"), "SET UTF-8");
+
+                Assert.AreEqual(localDic, ApplicationPaths.ResolveDictionaryPath(root, assembly));
+            }
+            finally
+            {
+                if (System.IO.Directory.Exists(root)) System.IO.Directory.Delete(root, true);
+            }
+        }
+
+        [TestMethod]
+        public void ApplicationPathsRejectsIncompleteLocalPairAndUsesBundledPair()
+        {
+            string root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "pp-paths-" + System.Guid.NewGuid().ToString("N"));
+            string assembly = System.IO.Path.Combine(root, "assembly");
+            string data = System.IO.Path.Combine(assembly, "data");
+            System.IO.Directory.CreateDirectory(root);
+            System.IO.Directory.CreateDirectory(data);
+            try
+            {
+                System.IO.File.WriteAllText(System.IO.Path.Combine(root, "fa-IR.dic"), "1\\nمحلی");
+                string bundledDic = System.IO.Path.Combine(data, "fa-IR.dic");
+                System.IO.File.WriteAllText(bundledDic, "1\\nهمراه");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(data, "fa-IR.aff"), "SET UTF-8");
+
+                Assert.AreEqual(bundledDic, ApplicationPaths.ResolveDictionaryPath(root, assembly));
+            }
+            finally
+            {
+                if (System.IO.Directory.Exists(root)) System.IO.Directory.Delete(root, true);
+            }
+        }
+
+        [TestMethod]
+        public void ApplicationPathsPreservesLegacyTextDictionaryOverride()
+        {
+            string root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "pp-paths-" + System.Guid.NewGuid().ToString("N"));
+            string assembly = System.IO.Path.Combine(root, "assembly");
+            string data = System.IO.Path.Combine(assembly, "data");
+            System.IO.Directory.CreateDirectory(root);
+            System.IO.Directory.CreateDirectory(data);
+            try
+            {
+                string legacy = System.IO.Path.Combine(root, "persian-dictionary.txt");
+                System.IO.File.WriteAllText(legacy, "واژه");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(data, "fa-IR.dic"), "1\\nهمراه");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(data, "fa-IR.aff"), "SET UTF-8");
+
+                Assert.AreEqual(legacy, ApplicationPaths.ResolveDictionaryPath(root, assembly));
+            }
+            finally
+            {
+                if (System.IO.Directory.Exists(root)) System.IO.Directory.Delete(root, true);
+            }
+        }
+
         [TestMethod]
         public void HunspellLoaderStripsFlagsAndExcludesNonStandaloneEntries()
         {
