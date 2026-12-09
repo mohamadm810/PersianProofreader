@@ -201,7 +201,7 @@ namespace PersianProofreader.AddIn
                     return;
                 }
                 Word.Range range;
-                if (!_bridge.TryGetCurrentIssueRange(document, _snapshot, issue, out range))
+                if (!TryGetCurrentIssueRange(document, _snapshot, issue, out range))
                 {
                     _status.Text = "متن سند پس از بررسی تغییر کرده؛ دوباره بررسی کنید.";
                     return;
@@ -213,6 +213,39 @@ namespace PersianProofreader.AddIn
             {
                 _status.Text = "انتخاب محل ایراد ممکن نشد: " + ex.Message;
             }
+        }
+
+        private bool TryGetCurrentIssueRange(Word.Document document, WordTextSnapshot snapshot,
+            TextIssue issue, out Word.Range currentRange)
+        {
+            currentRange = null;
+            if (document == null || snapshot == null || issue == null)
+                return false;
+            if (!issue.IsValidFor(snapshot.Text))
+                return false;
+
+            object start = snapshot.GetAbsoluteStart(issue);
+            object end = snapshot.GetAbsoluteEnd(issue);
+            Word.Range candidate = document.Range(ref start, ref end);
+            string currentText;
+            try
+            {
+                currentText = candidate.Text ?? string.Empty;
+            }
+            catch
+            {
+                System.Runtime.InteropServices.Marshal.ReleaseComObject(candidate);
+                throw;
+            }
+
+            if (!string.Equals(currentText, issue.OriginalText, StringComparison.Ordinal))
+            {
+                System.Runtime.InteropServices.Marshal.ReleaseComObject(candidate);
+                return false;
+            }
+
+            currentRange = candidate;
+            return true;
         }
 
         private bool IsSnapshotCurrent(Word.Document document)
