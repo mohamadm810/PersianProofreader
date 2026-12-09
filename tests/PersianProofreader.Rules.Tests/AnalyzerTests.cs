@@ -219,7 +219,7 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
-        public void NumberStyleAnalyzerUsesTheNearestLanguageContext()
+        public void NumberStyleAnalyzerUsesImmediateLanguageContext()
         {
             const string source = "متن Word 2021 در نسخه 2021 Word و اتصال 64-bit و سال 2026 میلادی و شماره ١٢٣ قرارداد";
             var issues = new NumberStyleAnalyzer().Analyze(source).ToArray();
@@ -228,6 +228,9 @@ namespace PersianProofreader.Rules.Tests
             Assert.IsTrue(issues.Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN" && x.OriginalText == "2026"));
             Assert.IsTrue(issues.Any(x => x.RuleId == "NUM-ARABIC-DIGITS-IN-PERSIAN" &&
                 x.OriginalText == "١٢٣" && x.Suggestions[0].Replacement == "۱۲۳"));
+            const string distantEnglish = "در یک متن فارسی، برنامه Word معرفی شد و سال 2027 ثبت شد.";
+            Assert.IsTrue(new NumberStyleAnalyzer().Analyze(distantEnglish)
+                .Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN" && x.OriginalText == "2027"));
         }
 
         [TestMethod]

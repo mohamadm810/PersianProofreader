@@ -69,27 +69,25 @@ namespace PersianProofreader.Rules
                 if (next < text.Length && PersianCharacterUtility.IsLatinLetter(text[next])) return true;
             }
 
-            int previousScript = FindNearestScript(text, start - 1, -1);
-            int nextScript = FindNearestScript(text, after, 1);
-            // English context on either side exempts technical identifiers.
+            int previousScript = FindAdjacentScript(text, start - 1, -1);
+            int nextScript = FindAdjacentScript(text, after, 1);
+            // Only a directly adjacent Latin token exempts a number. A distant English
+            // word elsewhere in a Persian sentence must not suppress a Persian-number warning.
             return previousScript < 0 || nextScript < 0;
         }
 
-        // Returns -1 for Latin, +1 for Persian/Arabic-script text, and 0 if
-        // no language token can safely be associated with the number.
-        private static int FindNearestScript(string text, int index, int direction)
+        // Inspect only the adjacent word across ordinary whitespace.
+        // This distinguishes "Word 2021" and "نسخه 2021 Word" from
+        // Persian prose such as "در متن فارسی، سال 2026 ثبت شد".
+        private static int FindAdjacentScript(string text, int index, int direction)
         {
-            int inspected = 0;
-            for (int i = index; i >= 0 && i < text.Length && inspected < 48; i += direction, inspected++)
-            {
-                char c = text[i];
-                if (PersianCharacterUtility.IsPersianLetter(c)) return 1;
-                if (PersianCharacterUtility.IsLatinLetter(c)) return -1;
-                if (c == '\r' || c == '\n' || c == '.' || c == '!' || c == '?' || c == '؟') break;
-                if (char.IsDigit(c)) break;
-                if (char.IsWhiteSpace(c) || ",،؛;:()[]{}<>«»\u2011-–—/".IndexOf(c) >= 0) continue;
-                if (char.IsLetter(c)) break;
-            }
+            while (index >= 0 && index < text.Length && char.IsWhiteSpace(text[index]))
+                index += direction;
+            if (index < 0 || index >= text.Length) return 0;
+
+            char c = text[index];
+            if (PersianCharacterUtility.IsPersianLetter(c)) return 1;
+            if (PersianCharacterUtility.IsLatinLetter(c)) return -1;
             return 0;
         }
 
