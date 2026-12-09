@@ -11,16 +11,18 @@ if (Get-Process WINWORD -ErrorAction SilentlyContinue) {
 }
 
 if (Test-Path $registryPath) { Remove-Item -Path $registryPath -Recurse -Force }
-$certificatePath = Join-Path $installDirectory 'PersianProofreader-CI.cer'
-if (Test-Path $certificatePath) {
-    $certificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certificatePath)
-    foreach ($storeName in @('Root','TrustedPublisher')) {
-        $store = [System.Security.Cryptography.X509Certificates.X509Store]::new($storeName,'CurrentUser')
-        $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
-        $matches = $store.Certificates.Find([System.Security.Cryptography.X509Certificates.X509FindType]::FindByThumbprint,$certificate.Thumbprint,$false)
-        foreach ($item in $matches) { $store.Remove($item) }
-        $store.Close()
+foreach ($storeName in @('Root','TrustedPublisher')) {
+    $store = [System.Security.Cryptography.X509Certificates.X509Store]::new($storeName,'CurrentUser')
+    $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+    try {
+        $projectCertificates = @($store.Certificates | Where-Object {
+            $_.Subject -eq 'CN=PersianProofreader CI Build'
+        })
+        foreach ($certificate in $projectCertificates) {
+            $store.Remove($certificate)
+        }
     }
+    finally { $store.Close() }
 }
 if (Test-Path $installDirectory) { Remove-Item -Path $installDirectory -Recurse -Force }
 Write-Host 'افزونه ویراستار فارسی حذف شد. VSTO Runtime برای سایر افزونه‌ها باقی می‌ماند.'

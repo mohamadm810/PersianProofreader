@@ -81,6 +81,23 @@ $manifestPath = Join-Path $installDirectory 'PersianProofreader.AddIn.vsto'
 Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
 Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\CurrentUser\TrustedPublisher' | Out-Null
 
+$activeCertificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certificatePath)
+foreach ($storeName in @('Root','TrustedPublisher')) {
+    $store = [System.Security.Cryptography.X509Certificates.X509Store]::new($storeName,'CurrentUser')
+    $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+    try {
+        $staleCertificates = @($store.Certificates | Where-Object {
+            $_.Subject -eq 'CN=PersianProofreader CI Build' -and
+            $_.Thumbprint -ne $activeCertificate.Thumbprint
+        })
+        foreach ($staleCertificate in $staleCertificates) {
+            $store.Remove($staleCertificate)
+        }
+    }
+    finally { $store.Close() }
+}
+
+
 $manifestUri = ([System.Uri]$manifestPath).AbsoluteUri + '|vstolocal'
 New-Item -Path $registryPath -Force | Out-Null
 New-ItemProperty -Path $registryPath -Name 'Description' -Value 'ویراستار فارسی آفلاین برای Microsoft Word' -PropertyType String -Force | Out-Null

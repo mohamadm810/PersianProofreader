@@ -46,9 +46,8 @@ if (!(Test-Path -LiteralPath $certificatePath)) {
     throw 'گواهی امضای نسخه جدید در بسته وجود ندارد.'
 }
 
-# Trust the new CI signing certificate before replacing the signed VSTO manifest.
-Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
-Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\CurrentUser\TrustedPublisher' | Out-Null
+# Keep the new certificate ready; do not modify trusted stores until payload verification passes.
+$activeCertificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certificatePath)
 
 $backupRoot = Join-Path $userDataRoot ('backups\word-update-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
@@ -68,11 +67,47 @@ try {
             throw "بررسی فایل نصب‌شده ناموفق بود: $relative"
         }
     }
+
+    # Trust the current build only after all installed files pass SHA-256 verification.
+    Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
+    Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\CurrentUser\TrustedPublisher' | Out-Null
+
+    # Remove obsolete self-signed CI certificates from older builds.
+    foreach ($storeName in @('Root','TrustedPublisher')) {
+        $store = [System.Security.Cryptography.X509Certificates.X509Store]::new($storeName,'CurrentUser')
+        $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+        try {
+            $staleCertificates = @($store.Certificates | Where-Object {
+                $_.Subject -eq 'CN=PersianProofreader CI Build' -and
+                $_.Thumbprint -ne $activeCertificate.Thumbprint
+            })
+            foreach ($staleCertificate in $staleCertificates) {
+                $store.Remove($staleCertificate)
+            }
+        }
+        finally { $store.Close() }
+    }
 }
 catch {
     Write-Warning 'به‌روزرسانی کامل نشد؛ نسخه پشتیبان قبلی بازگردانده می‌شود.'
+    # Remove a partially imported new certificate; the old one is still trusted until
+    # the file replacement and verification phase has completed.
+    foreach ($storeName in @('Root','TrustedPublisher')) {
+        $store = [System.Security.Cryptography.X509Certificates.X509Store]::new($storeName,'CurrentUser')
+        $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+        try {
+            $matches = @($store.Certificates | Where-Object { $_.Thumbprint -eq $activeCertificate.Thumbprint })
+            foreach ($certificate in $matches) { $store.Remove($certificate) }
+        }
+        finally { $store.Close() }
+    }
     Get-ChildItem -LiteralPath $installDirectory -Force | Remove-Item -Recurse -Force
     Copy-Item -Path (Join-Path $backupRoot '*') -Destination $installDirectory -Recurse -Force
+    $oldCertificatePath = Join-Path $installDirectory 'PersianProofreader-CI.cer'
+    if (Test-Path -LiteralPath $oldCertificatePath) {
+        Import-Certificate -FilePath $oldCertificatePath -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
+        Import-Certificate -FilePath $oldCertificatePath -CertStoreLocation 'Cert:\CurrentUser\TrustedPublisher' | Out-Null
+    }
     throw
 }
 
