@@ -33,19 +33,19 @@ dotnet build src/PersianProofreader.AddIn/PersianProofreader.AddIn.UI.csproj -c 
 
 این پروژه UI برای کنترل کامپایل کدهای WinForms و سطح اتصال، از stubهای VSTO استفاده می‌کند. برای ساخت افزونه واقعی باید کدها در پروژه Word VSTO با Office Developer Tools و اسمبلی‌های واقعی VSTO/Office میزبانی شوند؛ دستورالعمل در [راهنمای اتصال VSTO](docs/VSTO-INTEGRATION-FA.md) است.
 
-## آخرین اجرای تأییدشده پیش از تغییرات آزمون مسیر واژه‌نامه
+## آخرین اجرای تأییدشده
 
-[GitHub Actions run 239](https://github.com/mohamadm810/PersianProofreader/actions/runs/48220847382)
+[GitHub Actions run 242](https://github.com/mohamadm810/PersianProofreader/actions/runs/48222780946)
 
 - Build Release و کامپایل Add-in UI: موفق
 - بررسی وجود فایل‌های `fa-IR.dic` و `fa-IR.aff` در خروجی Add-in: موفق
-- Core.Tests: ۷۸ موفق
+- Core.Tests: ۸۱ موفق
 - Rules.Tests: ۲۷ موفق
 - Corpus.Tests: ۱ موفق (اعتبارسنجی ۱۲۶ ردیف)
 - WordIntegration.Tests: ۳ موفق
-- مجموع: ۱۰۹ آزمون موفق، بدون شکست یا تست ردشده
+- مجموع: ۱۱۲ آزمون موفق، بدون شکست یا تست ردشده
 
-تغییرات جدید آزمون مسیر واژه‌نامه هنوز باید در CI اجرا شوند؛ تا پایان اجرای موفق، نتیجه تازه‌ای اعلام نمی‌شود. گزارش تفصیلی در [TEST-REPORT](docs/TEST-REPORT.md) نگهداری می‌شود.
+سه آزمون رگرسیون برای مسیر انتخاب واژه‌نامه نیز در این اجرا موفق شدند. گزارش تفصیلی در [TEST-REPORT](docs/TEST-REPORT.md) نگهداری می‌شود.
 
 ## هدف نهایی
 
