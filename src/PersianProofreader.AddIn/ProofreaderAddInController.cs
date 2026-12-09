@@ -28,9 +28,11 @@ namespace PersianProofreader.AddIn
             if (application == null) throw new ArgumentNullException(nameof(application));
             if (panes == null) throw new ArgumentNullException(nameof(panes));
 
-            AnalysisEngine engine = new AnalysisEngine(PersianAnalyzerFactory.Create());
-            var bridge = new WordDocumentBridge(engine);
-            var view = new ProofreaderTaskPaneControl(application, bridge);
+            // Keep Word startup responsive: dictionary loading is deferred until the first
+            // user-requested analysis and is performed on a worker thread by the task pane.
+            Func<WordDocumentBridge> bridgeFactory = () =>
+                new WordDocumentBridge(new AnalysisEngine(PersianAnalyzerFactory.Create()));
+            var view = new ProofreaderTaskPaneControl(application, bridgeFactory);
             _pane = panes.Add(view, "ویراستار فارسی");
             _pane.Width = 370;
             _pane.Visible = false;
