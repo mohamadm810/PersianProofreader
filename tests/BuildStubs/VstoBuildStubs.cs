@@ -4,6 +4,22 @@ using Microsoft.Office.Core;
 using Microsoft.Office.Tools;
 using Word = Microsoft.Office.Interop.Word;
 
+namespace Microsoft.Office.Core
+{
+    // Compile-only contracts. The real host project references the Office PIA.
+    public interface IRibbonExtensibility
+    {
+        string GetCustomUI(string ribbonId);
+    }
+
+    public interface IRibbonUI
+    {
+        void Invalidate();
+    }
+
+    public interface IRibbonControl { }
+}
+
 namespace Microsoft.Office.Tools
 {
     // Compile-only surface matching the VSTO members consumed by this project.
