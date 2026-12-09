@@ -123,6 +123,22 @@ else {
     Add-Check 'Visual Studio' 'INFO' 'Not detected. Required to build/debug the VSTO host, but not required merely to run an already-installed add-in.' $false
 }
 
+# Office Developer Tools / VSTO MSBuild targets are needed to build the actual host.
+$officeToolsTargets = @()
+if ($vsInstall) {
+    $officeToolsTargets += Join-Path $vsInstall 'MSBuild\\Microsoft\\VisualStudio\\v17.0\\OfficeTools\\Microsoft.VisualStudio.Tools.Office.targets'
+    $officeToolsTargets += Join-Path $vsInstall 'MSBuild\\Microsoft\\VisualStudio\\v16.0\\OfficeTools\\Microsoft.VisualStudio.Tools.Office.targets'
+    $officeToolsTargets += Join-Path $vsInstall 'Common7\\IDE\\Extensions\\Microsoft\\VSTO\\Microsoft.VisualStudio.Tools.Office.targets'
+}
+$officeToolsTargets += Join-Path ${env:ProgramFiles(x86)} 'MSBuild\\Microsoft\\VisualStudio\\v17.0\\OfficeTools\\Microsoft.VisualStudio.Tools.Office.targets'
+$officeToolsFound = @($officeToolsTargets | Where-Object { $_ -and (Test-Path -LiteralPath $_) })
+if ($officeToolsFound.Count -gt 0) {
+    Add-Check 'Office Developer Tools' 'PASS' "VSTO MSBuild targets found: $($officeToolsFound[0])." $false
+}
+else {
+    Add-Check 'Office Developer Tools' 'WARN' 'VSTO MSBuild targets were not found. Install the Office/SharePoint development workload in Visual Studio Installer before building the real Word add-in.' $false
+}
+
 # Add-in registration is intentionally optional until the VSTO host and installer exist.
 $addinPaths = @(
     'HKCU:\SOFTWARE\Microsoft\Office\Word\Addins\PersianProofreader.AddIn',
