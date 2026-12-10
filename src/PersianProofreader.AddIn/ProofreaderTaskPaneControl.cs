@@ -52,6 +52,7 @@ namespace PersianProofreader.AddIn
             _bridgeFactory = bridgeFactory ?? throw new ArgumentNullException(nameof(bridgeFactory));
             _wordEvents = (Word.ApplicationEvents4_Event)_word;
             _wordEvents.WindowSelectionChange += Word_WindowSelectionChange;
+            _wordEvents.DocumentChange += Word_DocumentChange;
             _incrementalTimer = new System.Windows.Forms.Timer { Interval = 700 };
             _incrementalTimer.Tick += IncrementalTimer_Tick;
             RightToLeft = RightToLeft.Yes;
@@ -147,12 +148,15 @@ namespace PersianProofreader.AddIn
                 _incrementalTimer.Tick -= IncrementalTimer_Tick;
                 _incrementalTimer.Dispose();
                 _wordEvents.WindowSelectionChange -= Word_WindowSelectionChange;
+                _wordEvents.DocumentChange -= Word_DocumentChange;
                 CancelAnalysis();
                 if (_incrementalCancellation != null)
                 {
-                    _incrementalCancellation.Cancel();
-                    _incrementalCancellation.Dispose();
+                    // The running revision owns and disposes its source in its finally
+                    // block. Detach it here so disposal cannot race its worker.
+                    CancellationTokenSource pending = _incrementalCancellation;
                     _incrementalCancellation = null;
+                    pending.Cancel();
                 }
             };
         }
@@ -370,6 +374,15 @@ namespace PersianProofreader.AddIn
             }
         }
 
+        private void Word_DocumentChange()
+        {
+            if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null) return;
+            // DocumentChange fires when Word activates, opens, or creates a document.
+            // Reuse the debounce timer so all COM inspection remains on the Word STA.
+            _incrementalTimer.Stop();
+            _incrementalTimer.Start();
+        }
+
         private void Word_WindowSelectionChange(Word.Selection selection)
         {
             if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null) return;
@@ -397,7 +410,29 @@ namespace PersianProofreader.AddIn
             try
             {
                 document = _word.ActiveDocument;
-                if (document == null) return;
+                if (document == null)
+                {
+                    // Closing the last document must not leave the previous document's
+                    // findings actionable in the task pane.
+                    _autoAnalysisEnabled = false;
+                    _snapshot = null;
+                    _snapshotDocumentFullName = null;
+                    _currentIssues = new TextIssue[0];
+                    _issues.Items.Clear();
+                    _suggestions.Items.Clear();
+                    _details.Clear();
+                    _applyButton.Enabled = false;
+                    _applyRuleButton.Enabled = false;
+                    _addToDictionaryButton.Visible = false;
+                    if (_incrementalCancellation != null)
+                    {
+                        CancellationTokenSource pending = _incrementalCancellation;
+                        _incrementalCancellation = null;
+                        pending.Cancel();
+                    }
+                    _status.Text = "سند فعالی وجود ندارد.";
+                    return;
+                }
                 documentName = document.FullName;
                 documentChanged = !string.Equals(documentName, _snapshotDocumentFullName, StringComparison.Ordinal);
 
