@@ -8,10 +8,12 @@ namespace Microsoft.Office.Interop.Word
 {
     // Compile-only Word object-model contracts. The actual VSTO host uses the Office PIA.
     public delegate void ApplicationEvents4_WindowSelectionChangeEventHandler(Selection selection);
+    public delegate void ApplicationEvents4_DocumentChangeEventHandler();
 
     public interface ApplicationEvents4_Event
     {
         event ApplicationEvents4_WindowSelectionChangeEventHandler WindowSelectionChange;
+        event ApplicationEvents4_DocumentChangeEventHandler DocumentChange;
     }
 
     public interface Application
