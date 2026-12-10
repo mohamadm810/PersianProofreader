@@ -113,6 +113,17 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void HalfSpaceAnalyzerDoesNotSplitCommonWordsBeginningWithMi()
+        {
+            const string source = "میز میوه میدان میزان میهن میلاد میانه میکروب میگرن میله میخ میمون میانگین میراث میزبان";
+            var issues = new HalfSpaceAnalyzer().Analyze(source).ToArray();
+            Assert.IsFalse(issues.Any(x => x.RuleId == "ZWNJ-MISSING-MI-PREFIX"));
+            Assert.IsTrue(new HalfSpaceAnalyzer().Analyze("میروم").Any(x =>
+                x.RuleId == "ZWNJ-MISSING-MI-PREFIX" &&
+                x.Suggestions[0].Replacement == "می\\u200Cروم"));
+        }
+
+        [TestMethod]
         public void HalfSpaceAnalyzerDoesNotDemandZwnjAfterNonJoiningLetters()
         {
             var issues = new HalfSpaceAnalyzer().Analyze("ایرادها ایرادهای بالاتر کتابها کتابهای بزرگتر بهتر بیشتر کمتر").ToArray();
