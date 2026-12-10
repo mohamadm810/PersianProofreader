@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using PersianProofreader.Core.Analysis;
+using PersianProofreader.Core.Advanced;
 using PersianProofreader.WordIntegration;
 using Word = Microsoft.Office.Interop.Word;
 
@@ -37,11 +38,20 @@ namespace PersianProofreader.AddIn
         private WordTextSnapshot _snapshot;
         private string _snapshotDocumentFullName;
         private IReadOnlyList<TextIssue> _currentIssues = new TextIssue[0];
+        private readonly Word.ApplicationEvents4_Event _wordEvents;
+        private readonly System.Windows.Forms.Timer _incrementalTimer;
+        private CancellationTokenSource _incrementalCancellation;
+        private int _incrementalRevision;
+        private bool _autoAnalysisEnabled;
 
         public ProofreaderTaskPaneControl(Word.Application word, Func<WordDocumentBridge> bridgeFactory)
         {
             _word = word ?? throw new ArgumentNullException(nameof(word));
             _bridgeFactory = bridgeFactory ?? throw new ArgumentNullException(nameof(bridgeFactory));
+            _wordEvents = (Word.ApplicationEvents4_Event)_word;
+            _wordEvents.WindowSelectionChange += Word_WindowSelectionChange;
+            _incrementalTimer = new System.Windows.Forms.Timer { Interval = 700 };
+            _incrementalTimer.Tick += IncrementalTimer_Tick;
             RightToLeft = RightToLeft.Yes;
             BackColor = Color.White;
             Font = new Font("Tahoma", 9F);
@@ -131,7 +141,17 @@ namespace PersianProofreader.AddIn
             _addToDictionaryButton.Click += AddToPersonalDictionary_Click;
             Disposed += (s, e) =>
             {
+                _incrementalTimer.Stop();
+                _incrementalTimer.Tick -= IncrementalTimer_Tick;
+                _incrementalTimer.Dispose();
+                _wordEvents.WindowSelectionChange -= Word_WindowSelectionChange;
                 CancelAnalysis();
+                if (_incrementalCancellation != null)
+                {
+                    _incrementalCancellation.Cancel();
+                    _incrementalCancellation.Dispose();
+                    _incrementalCancellation = null;
+                }
             };
         }
 
@@ -181,6 +201,7 @@ namespace PersianProofreader.AddIn
                 // This keeps all COM access on Word's STA thread and allows dictionary
                 // initialization to happen later, asynchronously, without blocking startup.
                 _snapshot = new WordTextSnapshot(sourceRange.Text ?? string.Empty, sourceRange.Start);
+                _autoAnalysisEnabled = !selectionOnly;
                 System.Runtime.InteropServices.Marshal.ReleaseComObject(sourceRange);
                 sourceRange = null;
                 if (selection != null)
@@ -263,6 +284,154 @@ namespace PersianProofreader.AddIn
                     _analyzeSelectionButton.Enabled = true;
                 }
             }
+        }
+
+        private void Word_WindowSelectionChange(Word.Selection selection)
+        {
+            if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null) return;
+            // Word raises this event for caret movement as well as edits. Delay the COM
+            // snapshot until the user pauses, avoiding a full-document read on every key.
+            _incrementalTimer.Stop();
+            _incrementalTimer.Start();
+        }
+
+        private async void IncrementalTimer_Tick(object sender, EventArgs e)
+        {
+            _incrementalTimer.Stop();
+            if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null) return;
+            if (_cancellation != null)
+            {
+                _incrementalTimer.Start();
+                return;
+            }
+
+            Word.Document document = null;
+            Word.Range content = null;
+            WordTextSnapshot currentSnapshot = null;
+            string documentName = null;
+            try
+            {
+                document = _word.ActiveDocument;
+                if (document == null) return;
+                documentName = document.FullName;
+                if (!string.Equals(documentName, _snapshotDocumentFullName, StringComparison.Ordinal))
+                    return;
+
+                content = document.Content;
+                currentSnapshot = new WordTextSnapshot(content.Text ?? string.Empty, content.Start);
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed) _status.Text = "به‌روزرسانی خودکار انجام نشد: " + ex.Message;
+                return;
+            }
+            finally
+            {
+                if (content != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(content);
+                if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+            }
+
+            if (currentSnapshot == null || string.Equals(currentSnapshot.Text, _snapshot.Text, StringComparison.Ordinal))
+                return;
+
+            WordTextSnapshot baseSnapshot = _snapshot;
+            IReadOnlyList<TextIssue> baseIssues = _currentIssues;
+            int revision = ++_incrementalRevision;
+            if (_incrementalCancellation != null)
+            {
+                _incrementalCancellation.Cancel();
+            }
+            var cancellation = new CancellationTokenSource();
+            _incrementalCancellation = cancellation;
+            CancellationToken token = cancellation.Token;
+
+            try
+            {
+                if (_bridge == null) _bridge = await Task.Run(_bridgeFactory);
+                if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision) return;
+
+                AnalysisResult result = await _bridge.AnalyzeChangedParagraphsAsync(
+                    baseSnapshot, currentSnapshot, new AnalysisOptions
+                    {
+                        MaximumIssues = 5000,
+                        ContextLength = 55,
+                        MaxSuggestionsPerIssue = 5,
+                        ContinueOnAnalyzerError = true
+                    }, token);
+
+                if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision ||
+                    result.IsCancelled) return;
+
+                _currentIssues = MergeIncrementalIssues(baseSnapshot, currentSnapshot,
+                    baseIssues, result.Issues);
+                _snapshot = currentSnapshot;
+                _snapshotDocumentFullName = documentName;
+                RefreshIssueList(true);
+                _status.Text = string.Format("بررسی خودکار به‌روز شد • {0} مورد", _currentIssues.Count);
+            }
+            catch (OperationCanceledException)
+            {
+                // A newer document revision superseded this analysis.
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed && revision == _incrementalRevision)
+                    _status.Text = "تحلیل افزایشی انجام نشد: " + ex.Message;
+            }
+            finally
+            {
+                if (ReferenceEquals(_incrementalCancellation, cancellation))
+                {
+                    _incrementalCancellation = null;
+                    cancellation.Dispose();
+                }
+            }
+        }
+
+        private static IReadOnlyList<TextIssue> MergeIncrementalIssues(
+            WordTextSnapshot previousSnapshot, WordTextSnapshot currentSnapshot,
+            IReadOnlyList<TextIssue> previousIssues, IReadOnlyList<TextIssue> changedIssues)
+        {
+            TextChange change = TextChangeDetector.Detect(previousSnapshot.Text, currentSnapshot.Text);
+            if (!change.HasChanges) return previousIssues ?? new TextIssue[0];
+
+            var oldPlan = IncrementalAnalysisPlanner.Build(previousSnapshot.Text,
+                new[] { new TextRange { Start = change.OldStart, Length = change.OldLength } });
+            var newPlan = IncrementalAnalysisPlanner.Build(currentSnapshot.Text,
+                new[] { new TextRange { Start = change.NewStart, Length = change.NewLength } });
+            if (oldPlan.RequiresFullScan || newPlan.RequiresFullScan)
+                return changedIssues ?? new TextIssue[0];
+
+            var merged = new List<TextIssue>();
+            foreach (TextIssue oldIssue in previousIssues ?? new TextIssue[0])
+            {
+                bool intersectsDirtyParagraph = oldPlan.Ranges.Any(range =>
+                    oldIssue.StartOffset < range.End && oldIssue.StartOffset + oldIssue.Length > range.Start);
+                if (intersectsDirtyParagraph) continue;
+
+                int mappedOffset = oldIssue.StartOffset;
+                TextRange precedingOrFollowing = oldPlan.Ranges.FirstOrDefault(range =>
+                    oldIssue.StartOffset >= range.End);
+                if (precedingOrFollowing != null)
+                    mappedOffset = checked(mappedOffset + change.NewLength - change.OldLength);
+                else if (oldPlan.Ranges.Any(range =>
+                    oldIssue.StartOffset < range.End && oldIssue.StartOffset + oldIssue.Length > range.Start))
+                    continue;
+
+                if (mappedOffset < 0 || mappedOffset > currentSnapshot.Text.Length - oldIssue.Length ||
+                    !string.Equals(currentSnapshot.Text.Substring(mappedOffset, oldIssue.Length),
+                        oldIssue.OriginalText, StringComparison.Ordinal))
+                    continue;
+
+                merged.Add(TextIssueFactory.Create(currentSnapshot.Text, oldIssue.RuleId,
+                    oldIssue.Category, oldIssue.Severity, oldIssue.Confidence,
+                    mappedOffset, oldIssue.Length, oldIssue.Message, oldIssue.Explanation,
+                    oldIssue.Suggestions, oldIssue.CanAutoReplace, 55));
+            }
+
+            merged.AddRange(changedIssues ?? new TextIssue[0]);
+            return merged.GroupBy(x => x.Id, StringComparer.Ordinal).Select(x => x.First())
+                .OrderBy(x => x.StartOffset).ThenBy(x => x.RuleId, StringComparer.Ordinal).ToArray();
         }
 
         private void Issues_SelectedIndexChanged(object sender, EventArgs e)
