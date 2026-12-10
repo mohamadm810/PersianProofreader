@@ -1,0 +1,522 @@
+{
+  "schemaVersion": "1.0",
+  "catalogId": "APLL-DK-1402-RULES",
+  "language": "fa",
+  "sourceId": "APLL-DK-1402",
+  "sourceUrl": "https://apll.ir/wp-content/uploads/2023/07/Dastour-e-Khat-17.04.1402.pdf",
+  "status": "curated-extraction-v1",
+  "extractionBasis": "متن قابل‌جست‌وجوی PDF رسمی فرهنگستان؛ شماره صفحه‌ها بر اساس شماره چاپی کتاب است.",
+  "policy": {
+    "authority": "primary-orthography-reference",
+    "preserveAuthorChoice": true,
+    "preservePermittedVariants": true,
+    "neverInferFromFrequencyAlone": true,
+    "noAutomaticDocumentModification": true,
+    "everyRuleRequiresPositiveNegativeAndExceptionTests": true
+  },
+  "rules": [
+    {
+      "ruleId": "DK-001-VOCATIVE-EY",
+      "topic": "حرف ندای ای",
+      "printedPage": 34,
+      "normativity": "mandatory",
+      "summary": "حرف ندای «ای» از منادا با فاصله کامل نوشته می‌شود.",
+      "examples": {
+        "preferred": [
+          "ای خدا",
+          "ای دوست"
+        ],
+        "negative": [
+          "ایخدا"
+        ]
+      },
+      "implementation": "token-pattern; protect lexicalized forms",
+      "confidence": "high",
+      "reviewStatus": "ready-for-engine-test"
+    },
+    {
+      "ruleId": "DK-002-THIS-THAT",
+      "topic": "این و آن",
+      "printedPage": 34,
+      "normativity": "mandatory-with-lexical-exceptions",
+      "summary": "«این» و «آن» در کاربرد اشاره‌ای معمولاً از واژه بعد جدا نوشته می‌شوند؛ در برخی ترکیب‌های واژگانی و حروف ربط مرکب، نیم‌فاصله یا پیوسته‌نویسی مقرر است.",
+      "examples": {
+        "preferred": [
+          "این کتاب",
+          "آن خانه",
+          "این‌گونه",
+          "آن‌طور"
+        ],
+        "exceptions": [
+          "اینجا",
+          "آنچه",
+          "اینکه"
+        ]
+      },
+      "implementation": "lexicon-first; context-sensitive; do not apply a blanket regex",
+      "confidence": "high",
+      "reviewStatus": "ready-for-engine-test"
+    },
+    {
+      "ruleId": "DK-003-RA",
+      "topic": "نشانۀ مفعولی را",
+      "printedPage": 34,
+      "normativity": "mandatory-with-lexical-exceptions",
+      "summary": "«را» در نقش نشانۀ مفعولی از واژه پیشین جدا نوشته می‌شود؛ صورت‌های واژگانی‌شده مانند «چرا» و «مرا» استثنا هستند.",
+      "examples": {
+        "preferred": [
+          "کتاب را دیدم",
+          "او را خواندم"
+        ],
+        "exceptions": [
+          "چرا",
+          "مرا"
+        ]
+      },
+      "implementation": "lexical-and-syntactic-context; never split inside a token",
+      "confidence": "high",
+      "reviewStatus": "needs-context-tests"
+    },
+    {
+      "ruleId": "DK-004-PREFIX-MI",
+      "topic": "پیشوند فعلی می/نمی",
+      "printedPage": 39,
+      "normativity": "mandatory",
+      "summary": "پیشوندهای استمرار فعلی «میـ/همیـ» با نیم‌فاصله از جزء اصلی فعل نوشته می‌شوند؛ صورت منفی «نمیـ» نیز باید با ساخت فعل و قواعد میانجی سازگار باشد.",
+      "examples": {
+        "preferred": [
+          "می‌رود",
+          "می‌افکند",
+          "نمی‌رود",
+          "همی‌گوید"
+        ],
+        "incorrect": [
+          "میرود",
+          "نمیرود"
+        ]
+      },
+      "exceptions": [
+        "در افعالی که با آ آغاز می‌شوند، قواعد حذف یا افزودن ی میانجی باید جداگانه اعمال شود."
+      ],
+      "implementation": "verb-stem lexicon plus morphology; reject naïve prefix matching (e.g. میز، میوه)",
+      "confidence": "high",
+      "reviewStatus": "ready-for-engine-test"
+    },
+    {
+      "ruleId": "DK-005-PREFIX-BI",
+      "topic": "پیشوند بی و حرف اضافه بی",
+      "printedPage": 39,
+      "normativity": "mandatory-with-lexical-exceptions",
+      "summary": "«بیـ» در نقش پیشوند نفی با نیم‌فاصله می‌آید؛ در نقش حرف اضافه، «بی» با فاصله کامل از واژه بعد نوشته می‌شود. شماری از واژه‌های واژگانی‌شده با «بی» پیوسته‌اند.",
+      "examples": {
+        "preferred": [
+          "بی‌حساب",
+          "بی‌جهت",
+          "بی هیچ چشم‌داشتی"
+        ],
+        "joinedExceptions": [
+          "بیکار",
+          "بیهوش",
+          "بیزار",
+          "بیهوده"
+        ]
+      },
+      "implementation": "part-of-speech/lexicon required; do not globally insert ZWNJ after بی",
+      "confidence": "high",
+      "reviewStatus": "ready-for-engine-test"
+    },
+    {
+      "ruleId": "DK-006-PREFIX-HAM",
+      "topic": "پیشوند هم",
+      "printedPage": 40,
+      "normativity": "mandatory-with-lexical-exceptions",
+      "summary": "«همـ» در نقش پیشوند در بسیاری از ترکیب‌ها با نیم‌فاصله می‌آید؛ مجموعه‌ای از واژه‌های واژگانی‌شده استثنای پیوسته‌نویسی‌اند.",
+      "examples": {
+        "preferred": [
+          "هم‌گروه",
+          "هم‌نسل",
+          "هم‌قدم",
+          "هم‌وطن"
+        ],
+        "joinedExceptions": [
+          "همکار",
+          "همراه",
+          "همچنین",
+          "همچنان",
+          "همسان",
+          "همسر",
+          "همسایه",
+          "همیشه"
+        ]
+      },
+      "implementation": "curated lexical list; semantic disambiguation for هم as adverb/particle",
+      "confidence": "high",
+      "reviewStatus": "ready-for-engine-test"
+    },
+    {
+      "ruleId": "DK-007-COMPARATIVE",
+      "topic": "پسوند تر و ترین",
+      "printedPage": 40,
+      "normativity": "mandatory-with-lexical-exceptions",
+      "summary": "پسوندهای «تر» و «ترین» به واژه پیشین می‌پیوندند؛ اگر اتصال نوشتاریِ حروف اجازه ندهد، نیم‌فاصله لازم است. صورت‌های واژگانی‌شده‌ای مانند «بهتر» و «بیشتر» استثنا هستند.",
+      "examples": {
+        "preferred": [
+          "زیباتر",
+          "زیباترین",
+          "سریع‌تر",
+          "سریع‌ترین",
+          "بزرگ‌تر"
+        ],
+        "exceptions": [
+          "بهتر",
+          "بهترین",
+          "بیشتر",
+          "بیشترین",
+          "کمتر",
+          "کمترین",
+          "مهتر",
+          "کهتر",
+          "کلانتر"
+        ]
+      },
+      "implementation": "Unicode joining-character logic plus exception lexicon; no blanket ZWNJ insertion",
+      "confidence": "high",
+      "reviewStatus": "critical-regression-test"
+    },
+    {
+      "ruleId": "DK-008-PLURAL-HA",
+      "topic": "نشانۀ جمع ها",
+      "printedPage": 40,
+      "normativity": "permitted-variant",
+      "summary": "در پیوستن نشانۀ جمع «ها»، صورت‌های نیم‌فاصله و بی‌فاصله هر دو در متن معیار ثبت شده‌اند؛ برای خوانایی و پردازش متن، صورت جدانویسی‌شده/نیم‌فاصله‌دار توصیه شده است. در برخی ساخت‌ها فاصله کامل لازم است.",
+      "examples": {
+        "preferred": [
+          "کتاب‌ها",
+          "باغ‌ها",
+          "گره‌ها"
+        ],
+        "permitted": [
+          "کتابها",
+          "باغها"
+        ],
+        "exceptions": [
+          "ترکیب‌های خاص، نام‌های خاص، واژه‌های بیگانه و واژه‌های مختوم به ه/ی قواعد جداگانه دارند."
+        ]
+      },
+      "implementation": "warning-only preference; never label a permitted variant as a definite error",
+      "confidence": "high",
+      "reviewStatus": "ready-for-engine-test"
+    },
+    {
+      "ruleId": "DK-009-POSSESSIVE-CLITICS",
+      "topic": "ضمیرهای ملکی و مفعولی",
+      "printedPage": 44,
+      "normativity": "mandatory-with-morphological-conditions",
+      "summary": "ضمیرهای پی‌بستی ملکی/مفعولی به واژه پیشین متصل می‌شوند؛ شکل میانجی بسته به پایان واژه (صامت، مصوت، ه غیرملفوظ و...) متفاوت است.",
+      "examples": {
+        "preferred": [
+          "کتابم",
+          "برادرش",
+          "خانه‌اش",
+          "عمویش"
+        ],
+        "exceptions": [
+          "در گفتار، شعر و برخی کاربردهای ادبی حذف ی میانجی ممکن است."
+        ]
+      },
+      "implementation": "morphology and stem-ending classes; do not use generic suffix concatenation",
+      "confidence": "medium",
+      "reviewStatus": "needs-full-paradigm-tests"
+    },
+    {
+      "ruleId": "DK-010-EZAFE-HEH",
+      "topic": "کسره اضافه پس از ه غیرملفوظ",
+      "printedPage": 47,
+      "normativity": "preferred",
+      "summary": "برای واژه‌های مختوم به ه غیرملفوظ در حالت اضافه از نشانۀ «ۀ/هٔ» استفاده می‌شود؛ کسره اضافه در همه موارد الزاماً نوشته نمی‌شود و در صورت ابهام می‌توان آن را نشان داد.",
+      "examples": {
+        "preferred": [
+          "خانۀ زیبا",
+          "برنامۀ روزانه",
+          "بندۀ خدا"
+        ],
+        "negative": [
+          "خانه‌ی زیبا (به‌عنوان قاعده عمومی این مرجع تأیید نشده)"
+        ]
+      },
+      "implementation": "orthographic suggestion; account for Unicode forms U+0647 U+0654 and font rendering",
+      "confidence": "high",
+      "reviewStatus": "needs-rendering-tests"
+    },
+    {
+      "ruleId": "DK-011-EZAFE-MARK",
+      "topic": "نشانۀ کسره اضافه",
+      "printedPage": 47,
+      "normativity": "author-choice",
+      "summary": "نشانۀ کسره اضافه در خط معمولاً نوشته نمی‌شود، مگر برای رفع ابهام یا جلوگیری از بدخوانی؛ نبودن آن خطا محسوب نمی‌شود.",
+      "examples": {
+        "preferred": [
+          "دوست صمیمی",
+          "نامۀ من"
+        ],
+        "permitted": [
+          "حکومتِ نظامی"
+        ]
+      },
+      "implementation": "never flag omission; optional clarity suggestion only",
+      "confidence": "high",
+      "reviewStatus": "ready-for-engine-test"
+    },
+    {
+      "ruleId": "DK-012-MEDIAL-HAMZEH",
+      "topic": "همزۀ میانی",
+      "printedPage": 49,
+      "normativity": "mandatory-with-lexical-conditions",
+      "summary": "کرسی همزه میانی بر اساس حرکت حرف پیشین و مصوت پس از آن تعیین می‌شود؛ استثناها و واژه‌های دخیل باید از جدول واژگانی مرجع پشتیبانی شوند.",
+      "examples": {
+        "preferred": [
+          "رأفت",
+          "رئیس",
+          "مؤثر",
+          "رؤیا",
+          "مسئول",
+          "مسئله",
+          "هیئت"
+        ]
+      },
+      "implementation": "lexicon/rule table; never derive all spellings from a single regex",
+      "confidence": "medium",
+      "reviewStatus": "needs-wordlist-and-tests"
+    },
+    {
+      "ruleId": "DK-013-FINAL-HAMZEH",
+      "topic": "همزۀ پایانی",
+      "printedPage": 50,
+      "normativity": "mandatory-with-lexical-conditions",
+      "summary": "نوشتن همزۀ پایانی و کرسی آن به مصوت/حرف پیشین وابسته است؛ در برخی واژه‌ها همزۀ بی‌کرسی و در برخی حالت‌های الحاق ی، شکل املایی تغییر می‌کند.",
+      "examples": {
+        "preferred": [
+          "جزء",
+          "شیء",
+          "سوء",
+          "املاء",
+          "انشاء",
+          "جزئی",
+          "شیئی"
+        ]
+      },
+      "implementation": "lexicon and inflection table; no blanket conversion",
+      "confidence": "medium",
+      "reviewStatus": "needs-wordlist-and-tests"
+    },
+    {
+      "ruleId": "DK-014-ARABIC-TA-MARBUTA",
+      "topic": "واژه‌های مأخوذ از عربی و ة",
+      "printedPage": 54,
+      "normativity": "mandatory-with-pronunciation-conditions",
+      "summary": "در واژه‌های مأخوذ از عربی، اگر ة در فارسی به صورت ت تلفظ شود با «ت» و اگر ه غیرملفوظ باشد با «ه» نوشته می‌شود؛ ترکیب‌های عربی و نام‌های خاص استثناهای ثبت‌شده دارند.",
+      "examples": {
+        "preferred": [
+          "نظارت",
+          "مراقبت",
+          "نظاره",
+          "معاینه",
+          "علاقه"
+        ],
+        "exceptions": [
+          "دایرةالمعارف",
+          "خاتمةالامر",
+          "ثقةالاسلام"
+        ]
+      },
+      "implementation": "pronunciation-aware lexicon; do not globally replace ة",
+      "confidence": "high",
+      "reviewStatus": "needs-lexical-tests"
+    },
+    {
+      "ruleId": "DK-015-ARABIC-ALIF-MAQSURA",
+      "topic": "الف کوتاه در واژه‌های عربی",
+      "printedPage": 55,
+      "normativity": "mandatory-with-lexical-exceptions",
+      "summary": "در بسیاری از واژه‌های عربیِ واردشده به فارسی، الف مقصوره در صورت تلفظ آ به الف تبدیل می‌شود؛ نام‌های خاص و ضبط قرآنی/تاریخی استثنا دارند.",
+      "examples": {
+        "preferred": [
+          "موسی",
+          "مصطفی",
+          "مرتضی"
+        ],
+        "exceptions": [
+          "یحیی",
+          "علی",
+          "حتی",
+          "طه (در ضبط خاص)"
+        ]
+      },
+      "implementation": "lexicon only; preserve proper names and quoted Arabic",
+      "confidence": "medium",
+      "reviewStatus": "needs-lexical-tests"
+    },
+    {
+      "ruleId": "DK-016-COMPOUND-SUFFIXES",
+      "topic": "پسوندها و پسوندواره‌های ترکیب‌ساز",
+      "printedPages": [
+        58,
+        60
+      ],
+      "normativity": "mandatory-with-lexical-exceptions",
+      "summary": "شیوه اتصال پسوندواره‌ها یکسان نیست: «واره» پیوسته؛ «وار» و «سان» غالباً با نیم‌فاصله و با استثناهای واژگانی؛ «خانه/نامه» در ترکیب‌های واژگانی‌شده پیوسته و در موارد دیگر با نیم‌فاصله؛ پسوندهایی مانند «آسا/آگین/باره/جات/فام/وش» تابع قواعد و خوانایی‌اند.",
+      "examples": {
+        "preferred": [
+          "جشنواره",
+          "کتاب‌خانه (در ساخت‌های غیرواژگانی‌شده)",
+          "کتابخانه",
+          "سوگوار",
+          "همسان",
+          "غول‌آسا",
+          "شکم‌باره"
+        ],
+        "exceptions": [
+          "یکسان",
+          "همسان",
+          "ماه‌واره/ماهواره بسته به مدخل واژگانی"
+        ]
+      },
+      "implementation": "suffix lexicon and compound dictionary; ambiguous forms are suggestions, not hard errors",
+      "confidence": "medium",
+      "reviewStatus": "needs-lexical-tests"
+    },
+    {
+      "ruleId": "DK-017-REDUPLICATION",
+      "topic": "ترکیب‌های تکراری",
+      "printedPages": [
+        61,
+        62
+      ],
+      "normativity": "mandatory-with-context",
+      "summary": "ترکیب‌های حاصل از تکرار واژه معمولاً با نیم‌فاصله یا بی‌فاصله نوشته می‌شوند؛ اگر میان دو جزء کسرۀ اضافه بیاید، فاصله کامل لازم است.",
+      "examples": {
+        "preferred": [
+          "کم‌کم",
+          "تک‌تک",
+          "یکی‌یکی",
+          "جفت‌جفت"
+        ],
+        "exceptions": [
+          "خیسِ خیس",
+          "داغِ داغ"
+        ]
+      },
+      "implementation": "pattern plus ezafe detection; whitelist lexicalized forms",
+      "confidence": "high",
+      "reviewStatus": "ready-for-engine-test"
+    },
+    {
+      "ruleId": "DK-018-IDAFE-COMPOUND",
+      "topic": "ترکیب اضافی و وصفی",
+      "printedPages": [
+        66,
+        67
+      ],
+      "normativity": "mandatory-with-lexical-exceptions",
+      "summary": "ترکیب‌های اضافی/وصفی که کسره یا نشانۀ اضافه در آن‌ها تلفظ می‌شود با فاصله کامل نوشته می‌شوند؛ ترکیب‌های دارای اضافۀ حذف‌شده یا واژگانی‌شده ممکن است پیوسته یا نیم‌فاصله‌دار باشند.",
+      "examples": {
+        "preferred": [
+          "دوست صمیمی",
+          "نامۀ من"
+        ],
+        "joinedOrZwnjExamples": [
+          "سیب‌زمینی",
+          "تخم‌مرغ",
+          "آب‌میوه",
+          "صورت‌جلسه",
+          "شورای‌عالی"
+        ]
+      },
+      "implementation": "syntax/lexicon required; do not treat every adjacent noun as a compound",
+      "confidence": "high",
+      "reviewStatus": "needs-context-tests"
+    },
+    {
+      "ruleId": "DK-019-COMPOUND-VERBS",
+      "topic": "فعل‌های مرکب و مصدرهای گروهی",
+      "printedPages": [
+        66,
+        68
+      ],
+      "normativity": "mandatory-with-morphological-conditions",
+      "summary": "در مصدرها و فعل‌های مرکب گروهی، جزء اسمی/غیرفعل‌یار از فعل کمکی با فاصله کامل جدا می‌شود؛ صورت‌های مشتق‌شده و واژگانی‌شده می‌توانند با نیم‌فاصله یا پیوسته نوشته شوند.",
+      "examples": {
+        "preferred": [
+          "تصمیم گرفت",
+          "به دست آورد",
+          "اختصاص داده بود"
+        ],
+        "derived": [
+          "به‌کارگیری",
+          "یاریدهنده",
+          "گرامیداشت",
+          "عملکرد"
+        ]
+      },
+      "implementation": "light-verb lexicon and morphological analysis",
+      "confidence": "high",
+      "reviewStatus": "needs-morphological-tests"
+    },
+    {
+      "ruleId": "DK-020-COMPOUND-PREPOSITIONS",
+      "topic": "حروف اضافۀ مرکب",
+      "printedPages": [
+        68,
+        70
+      ],
+      "normativity": "preferred-with-lexical-conditions",
+      "summary": "حروف اضافۀ مرکبِ رایج با توجه به اجزای سازنده و نحو با نیم‌فاصله یا بی‌فاصله نوشته می‌شوند؛ کسره‌های آموزشی در نمونه‌ها الزاماً در متن درج نمی‌شوند.",
+      "examples": {
+        "preferred": [
+          "برخلاف",
+          "براساس",
+          "ازنظر",
+          "به‌سبب",
+          "به‌وسیلۀ",
+          "بعداز",
+          "راجع‌به"
+        ],
+        "exceptions": [
+          "حروف اضافۀ ساده مانند از، با، در، برای جدا نوشته می‌شوند."
+        ]
+      },
+      "implementation": "curated multiword-expression lexicon; avoid generic token joining",
+      "confidence": "medium",
+      "reviewStatus": "needs-phrase-tests"
+    },
+    {
+      "ruleId": "DK-021-WORD-NUMERALS",
+      "topic": "عددهای حروفی و ترکیب‌ها",
+      "printedPages": [
+        64,
+        66
+      ],
+      "normativity": "mandatory-with-pattern-conditions",
+      "summary": "در عددهای حروفی، اجزای دارای واو عطف با فاصله کامل و برخی اجزای عددیِ بی‌واو به صورت پیوسته/نیم‌فاصله نوشته می‌شوند؛ عددهای ترتیبی و کسری قواعد جداگانه دارند.",
+      "examples": {
+        "preferred": [
+          "بیست‌ویک",
+          "نود و پنج",
+          "یکصد و پنجاه",
+          "سی‌ویکمین",
+          "یک‌چهارم"
+        ]
+      },
+      "implementation": "number grammar; preserve digits, identifiers, dates and mixed-language technical text",
+      "confidence": "medium",
+      "reviewStatus": "needs-number-tests"
+    }
+  ],
+  "implementationWarnings": [
+    "دستور خط در مقدمه تصریح می‌کند فقط موارد الزامی پیوسته‌نویسی/جدانویسی را قاعده‌مند می‌کند و بسیاری از ترکیب‌ها به سلیقه نویسنده واگذار می‌شوند؛ از overcorrection پرهیز شود.",
+    "قاعده «تر/ترین» نباید برای همه واژه‌ها ZWNJ درج کند؛ زیباتر/زیباترین در برابر سریع‌تر/سریع‌ترین آزمون رگرسیون حیاتی است.",
+    "«ها» صورت‌های مجاز دارد؛ صورت بی‌فاصله را غلط قطعی گزارش نکنید.",
+    "نشانۀ کسره اضافه در بیشتر متن‌ها الزامی نیست؛ نبود آن خطا نیست.",
+    "قواعد همزه، الف مقصوره، ضمایر پی‌بستی و ترکیب‌ها به واژه‌نامه/تحلیل صرفی نیاز دارند؛ regex عمومی خطر false positive دارد."
+  ]
+}
