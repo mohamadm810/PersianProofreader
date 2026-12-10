@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -22,6 +23,9 @@ namespace PersianProofreader.AddIn
         private LocalLearningStore _learningStore;
         private TerminologyDictionary _terminologyDictionary;
         private readonly Button _terminologyButton;
+        private readonly Button _appearanceButton;
+        private string _visualStyle = "Modern";
+        private string _colorTheme = "Light";
         private readonly Button _analyzeButton;
         private readonly Button _analyzeSelectionButton;
         private readonly Label _status;
@@ -104,6 +108,7 @@ namespace PersianProofreader.AddIn
             _paragraphFixButton = new Button { Text = "تنظیم تورفتگی پاراگراف‌ها" };
             _addToDictionaryButton = new Button { Text = "افزودن واژه به واژه‌نامه شخصی", Visible = false };
             _terminologyButton = new Button { Text = "مدیریت واژه‌نامه تخصصی" };
+            _appearanceButton = new Button { Text = "تنظیم ظاهر و پوسته", Height = 34 };
             _categoryFilter = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 132, Font = new Font("Tahoma", 8F) };
             _categoryFilter.Items.Add(new CategoryFilterItem(null, "همه دسته‌ها"));
             foreach (IssueCategory category in Enum.GetValues(typeof(IssueCategory)))
@@ -134,8 +139,12 @@ namespace PersianProofreader.AddIn
             StyleButton(_applyRuleButton, Color.FromArgb(37, 77, 117), Color.White);
             StyleButton(_addToDictionaryButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             StyleButton(_terminologyButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
+            StyleButton(_appearanceButton, Color.FromArgb(225, 235, 243), Color.FromArgb(34, 57, 78));
             _issues.DrawItem += Issues_DrawItem;
+            LoadAppearancePreferences();
             BuildProfessionalLayout();
+            ApplyVisualTheme();
+            _appearanceButton.Click += AppearanceButton_Click;
             _analyzeButton.Click += AnalyzeButton_Click;
             _analyzeSelectionButton.Click += AnalyzeSelectionButton_Click;
             _issues.SelectedIndexChanged += Issues_SelectedIndexChanged;
@@ -911,8 +920,9 @@ namespace PersianProofreader.AddIn
             if (item == null) return;
 
             bool selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
-            Color background = selected ? Color.FromArgb(224, 240, 248) : Color.White;
-            Color foreground = selected ? Color.FromArgb(18, 68, 96) : Color.FromArgb(37, 52, 69);
+            bool dark = _colorTheme == "Dark";
+            Color background = selected ? (dark ? Color.FromArgb(45, 77, 91) : Color.FromArgb(224, 240, 248)) : (dark ? Color.FromArgb(31, 43, 57) : Color.White);
+            Color foreground = selected ? (dark ? Color.White : Color.FromArgb(18, 68, 96)) : (dark ? Color.FromArgb(232, 239, 246) : Color.FromArgb(37, 52, 69));
             Color marker = item.Issue.Severity == IssueSeverity.Error
                 ? Color.FromArgb(194, 59, 59)
                 : item.Issue.Severity == IssueSeverity.Warning
@@ -938,7 +948,7 @@ namespace PersianProofreader.AddIn
         private static void StyleButton(Button button, Color background, Color foreground)
         {
             button.FlatStyle = FlatStyle.Flat;
-            button.FlatAppearance.BorderSize = 0;
+            button.FlatAppearance.BorderSize = button.Parent != null && button.Parent.FindForm() != null && button.Parent.FindForm().Text.Contains("تنظیمات ظاهر") ? 1 : 0;
             button.BackColor = background;
             button.ForeColor = foreground;
             button.Font = new Font("Tahoma", 8.5F, FontStyle.Bold);
@@ -954,7 +964,7 @@ namespace PersianProofreader.AddIn
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 1,
-                RowCount = 10,
+                RowCount = 11,
                 BackColor = Color.FromArgb(244, 247, 250),
                 Padding = new Padding(8),
                 RightToLeft = RightToLeft.Yes
@@ -984,6 +994,7 @@ namespace PersianProofreader.AddIn
                 Font = new Font("Tahoma", 8F),
                 TextAlign = ContentAlignment.MiddleRight
             };
+            header.Name = "ppHeader";
             header.Controls.Add(subtitle);
             header.Controls.Add(title);
 
@@ -1044,6 +1055,7 @@ namespace PersianProofreader.AddIn
             footer.Controls.Add(_terminologyButton);
 
             AddLayoutRow(header, 54F, SizeType.Absolute);
+            AddLayoutRow(_appearanceButton, 36F, SizeType.Absolute);
             AddLayoutRow(actions, 56F, SizeType.Absolute);
             AddLayoutRow(paragraphActions, 34F, SizeType.Absolute);
             AddLayoutRow(_status, 30F, SizeType.Absolute);
@@ -1054,6 +1066,138 @@ namespace PersianProofreader.AddIn
             AddLayoutRow(_suggestions, 19F, SizeType.Percent);
             AddLayoutRow(footer, 122F, SizeType.Absolute);
             Controls.Add(_layout);
+        }
+
+        private string AppearanceSettingsPath
+        {
+            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PersianProofreader", "appearance.ini"); }
+        }
+
+        private void LoadAppearancePreferences()
+        {
+            try
+            {
+                string path = AppearanceSettingsPath;
+                if (!File.Exists(path)) return;
+                foreach (string line in File.ReadAllLines(path))
+                {
+                    string[] parts = line.Split(new[] { '=' }, 2);
+                    if (parts.Length != 2) continue;
+                    if (parts[0] == "style" && (parts[1] == "Modern" || parts[1] == "Classic")) _visualStyle = parts[1];
+                    if (parts[0] == "theme" && (parts[1] == "Light" || parts[1] == "Dark")) _colorTheme = parts[1];
+                }
+            }
+            catch { _visualStyle = "Modern"; _colorTheme = "Light"; }
+        }
+
+        private void SaveAppearancePreferences()
+        {
+            string path = AppearanceSettingsPath;
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            string temp = path + ".tmp";
+            File.WriteAllLines(temp, new[] { "style=" + _visualStyle, "theme=" + _colorTheme });
+            if (File.Exists(path)) File.Delete(path);
+            File.Move(temp, path);
+        }
+
+        private void AppearanceButton_Click(object sender, EventArgs e)
+        {
+            using (var dialog = new Form
+            {
+                Text = "تنظیمات ظاهر ویراستار فارسی",
+                Width = 330,
+                Height = 205,
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                StartPosition = FormStartPosition.CenterParent,
+                MaximizeBox = false,
+                MinimizeBox = false,
+                RightToLeft = RightToLeft.Yes,
+                RightToLeftLayout = true,
+                Font = new Font("Tahoma", 9F)
+            })
+            {
+                var styleLabel = new Label { Text = "سبک رابط کاربری", Left = 18, Top = 18, Width = 270, Height = 22, TextAlign = ContentAlignment.MiddleRight };
+                var style = new ComboBox { Left = 18, Top = 43, Width = 270, DropDownStyle = ComboBoxStyle.DropDownList };
+                style.Items.Add(new CategoryFilterItem(null, "مدرن"));
+                style.Items.Add(new CategoryFilterItem(null, "کلاسیک"));
+                style.SelectedIndex = _visualStyle == "Classic" ? 1 : 0;
+                var themeLabel = new Label { Text = "تم رنگی", Left = 18, Top = 76, Width = 270, Height = 22, TextAlign = ContentAlignment.MiddleRight };
+                var theme = new ComboBox { Left = 18, Top = 101, Width = 270, DropDownStyle = ComboBoxStyle.DropDownList };
+                theme.Items.Add("روز"); theme.Items.Add("شب");
+                theme.SelectedIndex = _colorTheme == "Dark" ? 1 : 0;
+                var ok = new Button { Text = "ذخیره", Left = 174, Top = 137, Width = 114, Height = 30, DialogResult = DialogResult.OK };
+                var cancel = new Button { Text = "انصراف", Left = 18, Top = 137, Width = 114, Height = 30, DialogResult = DialogResult.Cancel };
+                dialog.Controls.AddRange(new Control[] { styleLabel, style, themeLabel, theme, ok, cancel });
+                dialog.AcceptButton = ok; dialog.CancelButton = cancel;
+                ApplyDialogPalette(dialog);
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                _visualStyle = style.SelectedIndex == 1 ? "Classic" : "Modern";
+                _colorTheme = theme.SelectedIndex == 1 ? "Dark" : "Light";
+                try { SaveAppearancePreferences(); }
+                catch (Exception ex) { _status.Text = "ذخیره تنظیمات ظاهر انجام نشد: " + ex.Message; }
+                ApplyVisualTheme();
+            }
+        }
+
+        private void ApplyDialogPalette(Form dialog)
+        {
+            bool dark = _colorTheme == "Dark";
+            dialog.BackColor = dark ? Color.FromArgb(29, 39, 52) : Color.FromArgb(246, 249, 252);
+            dialog.ForeColor = dark ? Color.FromArgb(235, 241, 247) : Color.FromArgb(35, 51, 68);
+            foreach (Control control in dialog.Controls)
+            {
+                control.ForeColor = dialog.ForeColor;
+                if (control is ComboBox) { control.BackColor = dark ? Color.FromArgb(43, 56, 72) : Color.White; }
+                if (control is Button) StyleButton((Button)control, dark ? Color.FromArgb(48, 73, 94) : Color.FromArgb(225, 235, 243), dialog.ForeColor);
+            }
+        }
+
+        private void ApplyVisualTheme()
+        {
+            if (_layout == null) return;
+            bool dark = _colorTheme == "Dark";
+            bool classic = _visualStyle == "Classic";
+            Color page = dark ? Color.FromArgb(22, 30, 41) : Color.FromArgb(244, 247, 250);
+            Color surface = dark ? Color.FromArgb(31, 43, 57) : Color.White;
+            Color raised = dark ? Color.FromArgb(40, 54, 70) : Color.FromArgb(248, 250, 252);
+            Color text = dark ? Color.FromArgb(232, 239, 246) : Color.FromArgb(37, 52, 69);
+            Color muted = dark ? Color.FromArgb(177, 193, 208) : Color.FromArgb(91, 108, 126);
+            Color accent = dark ? Color.FromArgb(36, 166, 157) : Color.FromArgb(14, 116, 144);
+            Color accentText = Color.White;
+            BackColor = page; _layout.BackColor = page;
+            ApplyControlPalette(_layout, page, surface, raised, text, muted, accent, accentText, classic);
+            StyleButton(_analyzeButton, accent, accentText);
+            StyleButton(_applyButton, accent, accentText);
+            StyleButton(_applyRuleButton, dark ? Color.FromArgb(53, 87, 119) : Color.FromArgb(37, 77, 117), Color.White);
+            StyleButton(_appearanceButton, raised, text);
+            StyleButton(_analyzeSelectionButton, raised, text);
+            StyleButton(_paragraphCheckButton, raised, text);
+            StyleButton(_paragraphFixButton, raised, text);
+            StyleButton(_addToDictionaryButton, raised, text);
+            StyleButton(_terminologyButton, raised, text);
+            _issues.Invalidate();
+        }
+
+        private void ApplyControlPalette(Control parent, Color page, Color surface, Color raised, Color text, Color muted, Color accent, Color accentText, bool classic)
+        {
+            foreach (Control control in parent.Controls)
+            {
+                if (control.Name == "ppHeader")
+                {
+                    control.BackColor = _colorTheme == "Dark" ? Color.FromArgb(13, 23, 35) : (classic ? Color.FromArgb(47, 65, 84) : Color.FromArgb(24, 48, 73));
+                    foreach (Control child in control.Controls) child.ForeColor = Color.White;
+                }
+                else if (control is TableLayoutPanel || control is Panel || control is FlowLayoutPanel) control.BackColor = page;
+                else if (control == _issues || control == _suggestions) { control.BackColor = surface; control.ForeColor = text; control.BorderStyle = classic ? BorderStyle.FixedSingle : BorderStyle.None; }
+                else if (control == _details) { _details.BackColor = raised; _details.ForeColor = text; _details.BorderStyle = classic ? BorderStyle.FixedSingle : BorderStyle.None; }
+                else if (control == _status) { _status.BackColor = raised; _status.ForeColor = muted; }
+                else if (control == _categoryFilter) { _categoryFilter.BackColor = surface; _categoryFilter.ForeColor = text; }
+                else if (control is Label) { control.ForeColor = text; if (control != _status) control.BackColor = Color.Transparent; }
+                else { control.BackColor = surface; control.ForeColor = text; }
+                if (control.HasChildren) ApplyControlPalette(control, page, surface, raised, text, muted, accent, accentText, classic);
+            }
+            _issueCount.ForeColor = muted;
+            _suggestionHeading.ForeColor = text;
         }
 
         private void AddLayoutRow(Control control, float height, SizeType sizeType)
