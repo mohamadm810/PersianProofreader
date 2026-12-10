@@ -113,6 +113,19 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void IncrementalPlannerIncludesFollowingParagraphWhenLineBreakChanges()
+        {
+            string text = "one\r\ntwo\r\nthree";
+            var plan = IncrementalAnalysisPlanner.Build(text,
+                new[] { new TextRange { Start = 3, Length = 2 } }, 0.9);
+
+            Assert.IsFalse(plan.RequiresFullScan);
+            Assert.AreEqual(1, plan.Ranges.Count);
+            Assert.AreEqual("one\r\ntwo\r\n", text.Substring(
+                plan.Ranges[0].Start, plan.Ranges[0].Length));
+        }
+
+        [TestMethod]
         public void IncrementalPlannerFallsBackForLargeCoverageAndRejectsStaleOffsets()
         {
             string text = "one\ntwo\nthree";
