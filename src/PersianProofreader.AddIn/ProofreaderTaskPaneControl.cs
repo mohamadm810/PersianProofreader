@@ -1202,6 +1202,7 @@ namespace PersianProofreader.AddIn
                 {
                     control.BackColor = _colorTheme == "Dark" ? Color.FromArgb(13, 23, 35) : (classic ? Color.FromArgb(47, 65, 84) : Color.FromArgb(24, 48, 73));
                     foreach (Control child in control.Controls) child.ForeColor = Color.White;
+                    continue;
                 }
                 else if (control is TableLayoutPanel || control is Panel || control is FlowLayoutPanel) control.BackColor = page;
                 else if (control == _issues || control == _suggestions) { control.BackColor = surface; control.ForeColor = text; control.BorderStyle = classic ? BorderStyle.FixedSingle : BorderStyle.None; }
