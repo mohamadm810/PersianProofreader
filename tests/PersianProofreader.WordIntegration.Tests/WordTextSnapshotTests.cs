@@ -85,6 +85,31 @@ namespace PersianProofreader.WordIntegration.Tests
             Assert.AreEqual("bad", result.Issues[0].OriginalText);
         }
 
+        [TestMethod]
+        public void IncrementalIssueMergerPreservesUnaffectedIssuesAndShiftsFollowingOffsets()
+        {
+            string oldText = "bad first\r\nok\r\nbad last";
+            string newText = "bad first\r\nbad\r\nbad last";
+            var oldSnapshot = new WordTextSnapshot(oldText, 0);
+            var newSnapshot = new WordTextSnapshot(newText, 0);
+
+            TextIssue first = TextIssueFactory.Create(oldText, "TEST", IssueCategory.Spelling,
+                IssueSeverity.Warning, IssueConfidence.ProbableError, 0, 3, "marker", "test");
+            TextIssue last = TextIssueFactory.Create(oldText, "TEST", IssueCategory.Spelling,
+                IssueSeverity.Warning, IssueConfidence.ProbableError, 15, 3, "marker", "test");
+            TextIssue changed = TextIssueFactory.Create(newText, "TEST", IssueCategory.Spelling,
+                IssueSeverity.Warning, IssueConfidence.ProbableError, 11, 3, "marker", "test");
+
+            IReadOnlyList<TextIssue> merged = IncrementalIssueMerger.Merge(oldSnapshot,
+                newSnapshot, new[] { first, last }, new[] { changed });
+
+            Assert.AreEqual(3, merged.Count);
+            Assert.AreEqual(0, merged[0].StartOffset);
+            Assert.AreEqual(11, merged[1].StartOffset);
+            Assert.AreEqual(16, merged[2].StartOffset);
+            Assert.IsTrue(merged.All(x => x.IsValidFor(newText)));
+        }
+
         private sealed class MarkerAnalyzer : TextAnalyzerBase
         {
             public override string AnalyzerId { get { return "TEST_MARKER"; } }
