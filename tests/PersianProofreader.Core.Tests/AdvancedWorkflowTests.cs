@@ -222,7 +222,10 @@ namespace PersianProofreader.Core.Tests
                     Source = "api", Preferred = "ای‌پی‌آی", CaseSensitive = true
                 });
                 Assert.AreEqual(2, dict.Entries.Count);
-                Assert.AreEqual(1, dict.FindMatches("API و api").Count);
+                var matches = dict.FindMatches("API و api");
+                Assert.AreEqual(2, matches.Count);
+                Assert.AreEqual("واسط برنامه‌نویسی", matches[0].Entry.Preferred);
+                Assert.AreEqual("ای‌پی‌آی", matches[1].Entry.Preferred);
             }
             finally { if (File.Exists(path)) File.Delete(path); }
         }
