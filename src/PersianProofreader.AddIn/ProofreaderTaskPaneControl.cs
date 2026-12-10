@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using PersianProofreader.Core.Analysis;
+using PersianProofreader.Core.Advanced;
 using PersianProofreader.WordIntegration;
 using Word = Microsoft.Office.Interop.Word;
 
@@ -17,6 +19,13 @@ namespace PersianProofreader.AddIn
         private readonly Word.Application _word;
         private readonly Func<WordDocumentBridge> _bridgeFactory;
         private WordDocumentBridge _bridge;
+        private Task<WordDocumentBridge> _bridgeInitializationTask;
+        private LocalLearningStore _learningStore;
+        private TerminologyDictionary _terminologyDictionary;
+        private readonly Button _terminologyButton;
+        private readonly Button _appearanceButton;
+        private string _visualStyle = "Modern";
+        private string _colorTheme = "Light";
         private readonly Button _analyzeButton;
         private readonly Button _analyzeSelectionButton;
         private readonly Label _status;
@@ -37,11 +46,21 @@ namespace PersianProofreader.AddIn
         private WordTextSnapshot _snapshot;
         private string _snapshotDocumentFullName;
         private IReadOnlyList<TextIssue> _currentIssues = new TextIssue[0];
+        private readonly Word.ApplicationEvents4_Event _wordEvents;
+        private readonly System.Windows.Forms.Timer _incrementalTimer;
+        private CancellationTokenSource _incrementalCancellation;
+        private int _incrementalRevision;
+        private bool _autoAnalysisEnabled;
 
         public ProofreaderTaskPaneControl(Word.Application word, Func<WordDocumentBridge> bridgeFactory)
         {
             _word = word ?? throw new ArgumentNullException(nameof(word));
             _bridgeFactory = bridgeFactory ?? throw new ArgumentNullException(nameof(bridgeFactory));
+            _wordEvents = (Word.ApplicationEvents4_Event)_word;
+            _wordEvents.WindowSelectionChange += Word_WindowSelectionChange;
+            _wordEvents.DocumentChange += Word_DocumentChange;
+            _incrementalTimer = new System.Windows.Forms.Timer { Interval = 700 };
+            _incrementalTimer.Tick += IncrementalTimer_Tick;
             RightToLeft = RightToLeft.Yes;
             BackColor = Color.White;
             Font = new Font("Tahoma", 9F);
@@ -88,6 +107,8 @@ namespace PersianProofreader.AddIn
             _paragraphCheckButton = new Button { Text = "بررسی تورفتگی ۱ سانتی‌متر" };
             _paragraphFixButton = new Button { Text = "تنظیم تورفتگی پاراگراف‌ها" };
             _addToDictionaryButton = new Button { Text = "افزودن واژه به واژه‌نامه شخصی", Visible = false };
+            _terminologyButton = new Button { Text = "مدیریت واژه‌نامه تخصصی" };
+            _appearanceButton = new Button { Text = "تنظیم ظاهر و پوسته", Height = 34 };
             _categoryFilter = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 132, Font = new Font("Tahoma", 8F) };
             _categoryFilter.Items.Add(new CategoryFilterItem(null, "همه دسته‌ها"));
             foreach (IssueCategory category in Enum.GetValues(typeof(IssueCategory)))
@@ -117,8 +138,13 @@ namespace PersianProofreader.AddIn
             StyleButton(_applyButton, Color.FromArgb(14, 116, 144), Color.White);
             StyleButton(_applyRuleButton, Color.FromArgb(37, 77, 117), Color.White);
             StyleButton(_addToDictionaryButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
+            StyleButton(_terminologyButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
+            StyleButton(_appearanceButton, Color.FromArgb(225, 235, 243), Color.FromArgb(34, 57, 78));
             _issues.DrawItem += Issues_DrawItem;
+            LoadAppearancePreferences();
             BuildProfessionalLayout();
+            ApplyVisualTheme();
+            _appearanceButton.Click += AppearanceButton_Click;
             _analyzeButton.Click += AnalyzeButton_Click;
             _analyzeSelectionButton.Click += AnalyzeSelectionButton_Click;
             _issues.SelectedIndexChanged += Issues_SelectedIndexChanged;
@@ -129,9 +155,23 @@ namespace PersianProofreader.AddIn
             _paragraphCheckButton.Click += CheckParagraphIndent_Click;
             _paragraphFixButton.Click += FixParagraphIndent_Click;
             _addToDictionaryButton.Click += AddToPersonalDictionary_Click;
+            _terminologyButton.Click += TerminologyButton_Click;
             Disposed += (s, e) =>
             {
+                _incrementalTimer.Stop();
+                _incrementalTimer.Tick -= IncrementalTimer_Tick;
+                _incrementalTimer.Dispose();
+                _wordEvents.WindowSelectionChange -= Word_WindowSelectionChange;
+                _wordEvents.DocumentChange -= Word_DocumentChange;
                 CancelAnalysis();
+                if (_incrementalCancellation != null)
+                {
+                    // The running revision owns and disposes its source in its finally
+                    // block. Detach it here so disposal cannot race its worker.
+                    CancellationTokenSource pending = _incrementalCancellation;
+                    _incrementalCancellation = null;
+                    pending.Cancel();
+                }
             };
         }
 
@@ -152,6 +192,13 @@ namespace PersianProofreader.AddIn
                 CancelAnalysis();
                 return;
             }
+
+            // A manual scan supersedes any in-flight incremental revision. Only a
+            // successful full-document scan re-enables automatic incremental updates.
+            _incrementalTimer.Stop();
+            _autoAnalysisEnabled = false;
+            _incrementalRevision++;
+            if (_incrementalCancellation != null) _incrementalCancellation.Cancel();
 
             Word.Selection selection = null;
             Word.Range sourceRange = null;
@@ -204,10 +251,8 @@ namespace PersianProofreader.AddIn
                 _analyzeSelectionButton.Enabled = false;
 
                 if (_bridge == null)
-                {
                     _status.Text = "در حال بارگذاری موتور و واژه‌نامه آفلاین…";
-                    _bridge = await Task.Run(_bridgeFactory);
-                }
+                await EnsureBridgeAsync();
 
                 if (IsDisposed || token.IsCancellationRequested) return;
                 _status.Text = selectionOnly ? "در حال بررسی متن انتخاب‌شده…" : "در حال بررسی متن سند…";
@@ -226,15 +271,23 @@ namespace PersianProofreader.AddIn
                     _status.Text = "بررسی متوقف شد.";
                     return;
                 }
-                _currentIssues = result.Issues;
+                ApplyLearningPreferences(result.Issues);
+                _currentIssues = AddTerminologyIssues(_snapshot.Text, result.Issues);
                 RefreshIssueList(true);
+                if (!selectionOnly)
+                {
+                    _autoAnalysisEnabled = true;
+                    // Re-capture after the manual scan: the document may have changed
+                    // while analysis was running, even though its worker used a snapshot.
+                    _incrementalTimer.Start();
+                }
 
                 string suffix = result.AnalyzerErrors.Count == 0
                     ? string.Empty
                     : " | تحلیل‌گرهای ناموفق: " + result.AnalyzerErrors.Count;
                 _status.Text = string.Format("بررسی تمام شد • {0} مورد • {1:N0} میلی‌ثانیه{2}",
-                    result.Issues.Count, result.ElapsedMilliseconds, suffix);
-                if (result.Issues.Count == 0) _details.Text = "موردی پیدا نشد.";
+                    _currentIssues.Count, result.ElapsedMilliseconds, suffix);
+                if (_currentIssues.Count == 0) _details.Text = "موردی پیدا نشد.";
             }
             catch (OperationCanceledException)
             {
@@ -262,6 +315,383 @@ namespace PersianProofreader.AddIn
                     _analyzeButton.Text = "بررسی دوباره";
                     _analyzeSelectionButton.Enabled = true;
                 }
+            }
+        }
+
+        private string TerminologyPath
+        {
+            get
+            {
+                return System.IO.Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "PersianProofreader", "terminology.tsv");
+            }
+        }
+
+        private TerminologyDictionary GetTerminologyDictionary()
+        {
+            if (_terminologyDictionary == null)
+                _terminologyDictionary = new TerminologyDictionary(TerminologyPath);
+            return _terminologyDictionary;
+        }
+
+        private IReadOnlyList<TextIssue> AddTerminologyIssues(string text, IEnumerable<TextIssue> source)
+        {
+            var output = (source ?? Enumerable.Empty<TextIssue>()).ToList();
+            if (string.IsNullOrEmpty(text)) return output;
+            try
+            {
+                foreach (TerminologyMatch match in GetTerminologyDictionary().FindMatches(text))
+                {
+                    TerminologyEntry entry = match.Entry;
+                    bool forbidden = entry.Kind == TerminologyKind.ForbiddenForm;
+                    output.Add(new TextIssue
+                    {
+                        Id = "TERM:" + match.Start.ToString() + ":" + match.Length.ToString(),
+                        RuleId = "TERMINOLOGY",
+                        Category = IssueCategory.WritingStyle,
+                        Severity = IssueSeverity.Information,
+                        Confidence = IssueConfidence.StyleSuggestion,
+                        StartOffset = match.Start,
+                        Length = match.Length,
+                        OriginalText = text.Substring(match.Start, match.Length),
+                        Message = forbidden ? "صورت نامطلوب در واژه‌نامه تخصصی" : "ناهماهنگی با واژه‌نامه تخصصی",
+                        Explanation = (string.IsNullOrWhiteSpace(entry.Domain) ? "" : "حوزه: " + entry.Domain + Environment.NewLine) +
+                            (forbidden ? "این صورت در واژه‌نامه به‌عنوان صورت ممنوع ثبت شده است." : "صورت ترجیحی ثبت‌شده: «" + entry.Preferred + "»"),
+                        Suggestions = new[] { new CorrectionSuggestion
+                        {
+                            Replacement = entry.Preferred,
+                            Description = "پیشنهاد واژه‌نامه تخصصی؛ فقط با انتخاب شما اعمال می‌شود.",
+                            Score = 1.0
+                        } },
+                        CanAutoReplace = false
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed) _status.Text = "واژه‌نامه تخصصی بارگذاری نشد: " + ex.Message;
+            }
+            return output.OrderBy(x => x.StartOffset).ThenBy(x => x.RuleId == "TERMINOLOGY" ? 1 : 0).ToArray();
+        }
+
+        private void TerminologyButton_Click(object sender, EventArgs e)
+        {
+            using (var dialog = new Form
+            {
+                Text = "مدیریت واژه‌نامه تخصصی",
+                StartPosition = FormStartPosition.CenterParent,
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                MinimizeBox = false,
+                MaximizeBox = false,
+                RightToLeft = RightToLeft.Yes,
+                RightToLeftLayout = true,
+                ClientSize = new Size(430, 310),
+                Font = new Font("Tahoma", 9F)
+            })
+            {
+                var sourceLabel = new Label { Text = "صورت موجود در متن", Left = 15, Top = 15, Width = 390, Height = 22 };
+                var sourceBox = new TextBox { Left = 15, Top = 38, Width = 390, RightToLeft = RightToLeft.Yes };
+                var preferredLabel = new Label { Text = "صورت ترجیحی", Left = 15, Top = 70, Width = 390, Height = 22 };
+                var preferredBox = new TextBox { Left = 15, Top = 93, Width = 390, RightToLeft = RightToLeft.Yes };
+                var domainLabel = new Label { Text = "حوزه (اختیاری)", Left = 15, Top = 125, Width = 390, Height = 22 };
+                var domainBox = new TextBox { Left = 15, Top = 148, Width = 390, RightToLeft = RightToLeft.Yes };
+                var kindBox = new ComboBox { Left = 15, Top = 180, Width = 390, DropDownStyle = ComboBoxStyle.DropDownList };
+                kindBox.Items.Add("معادل فارسی");
+                kindBox.Items.Add("اصطلاح تخصصی");
+                kindBox.Items.Add("صورت ممنوع");
+                kindBox.SelectedIndex = 0;
+                var save = new Button { Text = "ثبت / به‌روزرسانی", Left = 15, Top = 220, Width = 190, Height = 32 };
+                var close = new Button { Text = "بستن", Left = 215, Top = 220, Width = 190, Height = 32, DialogResult = DialogResult.Cancel };
+                var count = new Label { Left = 15, Top = 263, Width = 390, Height = 30, TextAlign = ContentAlignment.MiddleRight };
+                Action refreshCount = () => count.Text = "تعداد مدخل‌های ذخیره‌شده: " + GetTerminologyDictionary().Entries.Count;
+                save.Click += (s, args) =>
+                {
+                    try
+                    {
+                        GetTerminologyDictionary().AddOrUpdate(new TerminologyEntry
+                        {
+                            Source = sourceBox.Text,
+                            Preferred = preferredBox.Text,
+                            Domain = domainBox.Text,
+                            Kind = (TerminologyKind)kindBox.SelectedIndex
+                        });
+                        sourceBox.Clear(); preferredBox.Clear();
+                        refreshCount();
+                        _status.Text = "مدخل واژه‌نامه تخصصی ذخیره شد؛ برای به‌روزرسانی موارد، سند را دوباره بررسی کنید.";
+                    }
+                    catch (Exception ex) { MessageBox.Show(dialog, ex.Message, "خطا", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                };
+                refreshCount();
+                dialog.Controls.AddRange(new Control[] { sourceLabel, sourceBox, preferredLabel, preferredBox,
+                    domainLabel, domainBox, kindBox, save, close, count });
+                dialog.AcceptButton = save;
+                dialog.CancelButton = close;
+                dialog.ShowDialog(this);
+            }
+        }
+
+        private LocalLearningStore GetLearningStore()
+        {
+            if (_learningStore == null)
+                _learningStore = new LocalLearningStore(
+                    PersianProofreader.Core.Spelling.ApplicationPaths.LearningProfilePath);
+            return _learningStore;
+        }
+
+        private void ApplyLearningPreferences(IEnumerable<TextIssue> issues)
+        {
+            if (issues == null) return;
+            try
+            {
+                SuggestionLearningRanker.Apply(issues, GetLearningStore());
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed) _status.Text = "ترجیحات محلی بارگذاری نشد: " + ex.Message;
+            }
+        }
+
+        private void RecordLearningFeedback(string ruleId, string replacement, UserDecision decision)
+        {
+            if (string.IsNullOrEmpty(replacement)) return;
+            try
+            {
+                GetLearningStore().Record(ruleId, replacement, decision);
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed) _status.Text = "اصلاح انجام شد؛ ذخیره ترجیح ممکن نشد: " + ex.Message;
+            }
+        }
+
+        private void RecordLearningFeedbackBatch(IEnumerable<Tuple<string, string, UserDecision>> feedback)
+        {
+            if (feedback == null) return;
+            try
+            {
+                GetLearningStore().RecordMany(feedback);
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed) _status.Text = "اصلاح انجام شد؛ ذخیره ترجیحات گروهی ممکن نشد: " + ex.Message;
+            }
+        }
+
+        private async Task<WordDocumentBridge> EnsureBridgeAsync()
+        {
+            if (_bridge != null) return _bridge;
+            if (_bridgeInitializationTask == null)
+                _bridgeInitializationTask = Task.Run(_bridgeFactory);
+
+            Task<WordDocumentBridge> initialization = _bridgeInitializationTask;
+            try
+            {
+                WordDocumentBridge bridge = await initialization;
+                if (bridge == null)
+                    throw new InvalidOperationException("The proofreading engine factory returned no engine.");
+                if (_bridge == null) _bridge = bridge;
+                return _bridge;
+            }
+            catch
+            {
+                if (ReferenceEquals(_bridgeInitializationTask, initialization))
+                    _bridgeInitializationTask = null;
+                throw;
+            }
+        }
+
+        private void Word_DocumentChange()
+        {
+            if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null) return;
+            // DocumentChange fires when Word activates, opens, or creates a document.
+            // Reuse the debounce timer so all COM inspection remains on the Word STA.
+            _incrementalTimer.Stop();
+            _incrementalTimer.Start();
+        }
+
+        private void Word_WindowSelectionChange(Word.Selection selection)
+        {
+            if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null) return;
+            // Word raises this event for caret movement as well as edits. Delay the COM
+            // snapshot until the user pauses, avoiding a full-document read on every key.
+            _incrementalTimer.Stop();
+            _incrementalTimer.Start();
+        }
+
+        private bool HasNoOpenDocuments()
+        {
+            Word.Documents documents = null;
+            try
+            {
+                documents = _word.Documents;
+                return documents.Count == 0;
+            }
+            catch
+            {
+                // A failed COM probe is not evidence that Word has no open documents.
+                return false;
+            }
+            finally
+            {
+                if (documents != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(documents);
+            }
+        }
+
+        private void ClearDocumentFindings()
+        {
+            _autoAnalysisEnabled = false;
+            _incrementalRevision++;
+            _snapshot = null;
+            _snapshotDocumentFullName = null;
+            _currentIssues = new TextIssue[0];
+            _issues.Items.Clear();
+            _suggestions.Items.Clear();
+            _details.Clear();
+            _applyButton.Enabled = false;
+            _applyRuleButton.Enabled = false;
+            _addToDictionaryButton.Visible = false;
+            _analyzeButton.Text = "بررسی کامل سند";
+            _analyzeSelectionButton.Enabled = true;
+
+            if (_incrementalCancellation != null)
+            {
+                // The in-flight revision owns its source and disposes it in finally.
+                CancellationTokenSource pending = _incrementalCancellation;
+                _incrementalCancellation = null;
+                pending.Cancel();
+            }
+        }
+
+        private async void IncrementalTimer_Tick(object sender, EventArgs e)
+        {
+            _incrementalTimer.Stop();
+            if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null) return;
+            if (_cancellation != null)
+            {
+                _incrementalTimer.Start();
+                return;
+            }
+
+            Word.Document document = null;
+            Word.Range content = null;
+            WordTextSnapshot currentSnapshot = null;
+            string documentName = null;
+            bool documentChanged = false;
+            try
+            {
+                document = _word.ActiveDocument;
+                if (document == null)
+                {
+                    ClearDocumentFindings();
+                    _status.Text = "سند فعالی وجود ندارد.";
+                    return;
+                }
+                documentName = document.FullName;
+                documentChanged = !string.Equals(documentName, _snapshotDocumentFullName, StringComparison.Ordinal);
+
+                content = document.Content;
+                currentSnapshot = new WordTextSnapshot(content.Text ?? string.Empty, content.Start);
+            }
+            catch (Exception ex)
+            {
+                // Word may throw COMException from ActiveDocument when the final
+                // document has just been closed. Detect the empty Documents collection
+                // and clear stale, no-longer-actionable findings instead of leaving them
+                // visible until another document is opened.
+                if (HasNoOpenDocuments())
+                {
+                    ClearDocumentFindings();
+                    if (!IsDisposed) _status.Text = "سند فعالی وجود ندارد.";
+                }
+                else if (!IsDisposed)
+                {
+                    _status.Text = "به‌روزرسانی خودکار انجام نشد: " + ex.Message;
+                }
+                return;
+            }
+            finally
+            {
+                if (content != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(content);
+                if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+            }
+
+            // A different active document must never inherit findings or offsets from
+            // the previous document. Start a fresh full scan after releasing all COM
+            // objects; the incremental merger is valid only within one document.
+            if (documentChanged)
+            {
+                _autoAnalysisEnabled = false;
+                _snapshot = null;
+                _currentIssues = new TextIssue[0];
+                _issues.Items.Clear();
+                _suggestions.Items.Clear();
+                _details.Clear();
+                _applyButton.Enabled = false;
+                _applyRuleButton.Enabled = false;
+                _addToDictionaryButton.Visible = false;
+                _status.Text = "سند فعال تغییر کرد؛ بررسی کامل سند جدید آغاز می‌شود…";
+                await AnalyzeAsync(false);
+                return;
+            }
+
+            if (currentSnapshot == null || string.Equals(currentSnapshot.Text, _snapshot.Text, StringComparison.Ordinal))
+                return;
+
+            WordTextSnapshot baseSnapshot = _snapshot;
+            IReadOnlyList<TextIssue> baseIssues = _currentIssues
+                .Where(issue => issue.RuleId != "TERMINOLOGY").ToArray();
+            int revision = ++_incrementalRevision;
+            if (_incrementalCancellation != null)
+            {
+                _incrementalCancellation.Cancel();
+            }
+            var cancellation = new CancellationTokenSource();
+            _incrementalCancellation = cancellation;
+            CancellationToken token = cancellation.Token;
+
+            try
+            {
+                await EnsureBridgeAsync();
+                if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision) return;
+
+                AnalysisResult result = await _bridge.AnalyzeChangedParagraphsAsync(
+                    baseSnapshot, currentSnapshot, new AnalysisOptions
+                    {
+                        MaximumIssues = 5000,
+                        ContextLength = 55,
+                        MaxSuggestionsPerIssue = 5,
+                        ContinueOnAnalyzerError = true
+                    }, token);
+
+                if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision ||
+                    result.IsCancelled) return;
+
+                ApplyLearningPreferences(result.Issues);
+                _currentIssues = AddTerminologyIssues(currentSnapshot.Text,
+                    IncrementalIssueMerger.Merge(baseSnapshot, currentSnapshot, baseIssues, result.Issues, 55));
+                _snapshot = currentSnapshot;
+                _snapshotDocumentFullName = documentName;
+                RefreshIssueList(true);
+                _status.Text = string.Format("بررسی خودکار به‌روز شد • {0} مورد", _currentIssues.Count);
+            }
+            catch (OperationCanceledException)
+            {
+                // A newer document revision superseded this analysis.
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed && revision == _incrementalRevision)
+                    _status.Text = "تحلیل افزایشی انجام نشد: " + ex.Message;
+            }
+            finally
+            {
+                if (ReferenceEquals(_incrementalCancellation, cancellation))
+                    _incrementalCancellation = null;
+                // Each revision owns its source until its worker completes, even if a
+                // newer edit has already replaced the active source.
+                cancellation.Dispose();
             }
         }
 
@@ -391,6 +821,8 @@ namespace PersianProofreader.AddIn
                 }
                 // Replacement is performed only after an explicit click and live-range validation.
                 range.Text = suggestionItem.Suggestion.Replacement ?? string.Empty;
+                RecordLearningFeedback(issueItem.Issue.RuleId,
+                    suggestionItem.Suggestion.Replacement, UserDecision.Accepted);
                 _snapshot = null;
                 _currentIssues = new TextIssue[0];
                 _issues.Items.Clear();
@@ -488,8 +920,9 @@ namespace PersianProofreader.AddIn
             if (item == null) return;
 
             bool selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
-            Color background = selected ? Color.FromArgb(224, 240, 248) : Color.White;
-            Color foreground = selected ? Color.FromArgb(18, 68, 96) : Color.FromArgb(37, 52, 69);
+            bool dark = _colorTheme == "Dark";
+            Color background = selected ? (dark ? Color.FromArgb(45, 77, 91) : Color.FromArgb(224, 240, 248)) : (dark ? Color.FromArgb(31, 43, 57) : Color.White);
+            Color foreground = selected ? (dark ? Color.White : Color.FromArgb(18, 68, 96)) : (dark ? Color.FromArgb(232, 239, 246) : Color.FromArgb(37, 52, 69));
             Color marker = item.Issue.Severity == IssueSeverity.Error
                 ? Color.FromArgb(194, 59, 59)
                 : item.Issue.Severity == IssueSeverity.Warning
@@ -515,7 +948,7 @@ namespace PersianProofreader.AddIn
         private static void StyleButton(Button button, Color background, Color foreground)
         {
             button.FlatStyle = FlatStyle.Flat;
-            button.FlatAppearance.BorderSize = 0;
+            button.FlatAppearance.BorderSize = button.Parent != null && button.Parent.FindForm() != null && button.Parent.FindForm().Text.Contains("تنظیمات ظاهر") ? 1 : 0;
             button.BackColor = background;
             button.ForeColor = foreground;
             button.Font = new Font("Tahoma", 8.5F, FontStyle.Bold);
@@ -531,7 +964,7 @@ namespace PersianProofreader.AddIn
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 1,
-                RowCount = 10,
+                RowCount = 11,
                 BackColor = Color.FromArgb(244, 247, 250),
                 Padding = new Padding(8),
                 RightToLeft = RightToLeft.Yes
@@ -561,6 +994,7 @@ namespace PersianProofreader.AddIn
                 Font = new Font("Tahoma", 8F),
                 TextAlign = ContentAlignment.MiddleRight
             };
+            header.Name = "ppHeader";
             header.Controls.Add(subtitle);
             header.Controls.Add(title);
 
@@ -609,14 +1043,19 @@ namespace PersianProofreader.AddIn
             _applyButton.Width = 320;
             _applyRuleButton.Width = 320;
             _addToDictionaryButton.Width = 320;
+            _terminologyButton.Height = 27;
+            _terminologyButton.Width = 320;
             _applyButton.Margin = new Padding(0, 1, 0, 1);
             _applyRuleButton.Margin = new Padding(0, 1, 0, 1);
             _addToDictionaryButton.Margin = new Padding(0, 1, 0, 1);
+            _terminologyButton.Margin = new Padding(0, 1, 0, 1);
             footer.Controls.Add(_applyButton);
             footer.Controls.Add(_applyRuleButton);
             footer.Controls.Add(_addToDictionaryButton);
+            footer.Controls.Add(_terminologyButton);
 
             AddLayoutRow(header, 54F, SizeType.Absolute);
+            AddLayoutRow(_appearanceButton, 36F, SizeType.Absolute);
             AddLayoutRow(actions, 56F, SizeType.Absolute);
             AddLayoutRow(paragraphActions, 34F, SizeType.Absolute);
             AddLayoutRow(_status, 30F, SizeType.Absolute);
@@ -625,8 +1064,166 @@ namespace PersianProofreader.AddIn
             AddLayoutRow(_details, 23F, SizeType.Percent);
             AddLayoutRow(suggestionHeader, 24F, SizeType.Absolute);
             AddLayoutRow(_suggestions, 19F, SizeType.Percent);
-            AddLayoutRow(footer, 92F, SizeType.Absolute);
+            AddLayoutRow(footer, 122F, SizeType.Absolute);
             Controls.Add(_layout);
+        }
+
+        private string AppearanceSettingsPath
+        {
+            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PersianProofreader", "appearance.ini"); }
+        }
+
+        private void LoadAppearancePreferences()
+        {
+            try
+            {
+                string path = AppearanceSettingsPath;
+                if (!File.Exists(path)) return;
+                foreach (string line in File.ReadAllLines(path))
+                {
+                    string[] parts = line.Split(new[] { '=' }, 2);
+                    if (parts.Length != 2) continue;
+                    if (parts[0] == "style" && (parts[1] == "Modern" || parts[1] == "Classic")) _visualStyle = parts[1];
+                    if (parts[0] == "theme" && (parts[1] == "Light" || parts[1] == "Dark")) _colorTheme = parts[1];
+                }
+            }
+            catch { _visualStyle = "Modern"; _colorTheme = "Light"; }
+        }
+
+        private void SaveAppearancePreferences()
+        {
+            string path = AppearanceSettingsPath;
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            string temp = path + ".tmp";
+            File.WriteAllLines(temp, new[] { "style=" + _visualStyle, "theme=" + _colorTheme });
+            if (File.Exists(path)) File.Replace(temp, path, null);
+            else File.Move(temp, path);
+        }
+
+        private void AppearanceButton_Click(object sender, EventArgs e)
+        {
+            using (var dialog = new Form
+            {
+                Text = "تنظیمات ظاهر ویراستار فارسی",
+                Width = 330,
+                Height = 205,
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                StartPosition = FormStartPosition.CenterParent,
+                MaximizeBox = false,
+                MinimizeBox = false,
+                RightToLeft = RightToLeft.Yes,
+                RightToLeftLayout = true,
+                Font = new Font("Tahoma", 9F)
+            })
+            {
+                var styleLabel = new Label { Text = "سبک رابط کاربری", Left = 18, Top = 18, Width = 270, Height = 22, TextAlign = ContentAlignment.MiddleRight };
+                var style = new ComboBox { Left = 18, Top = 43, Width = 270, DropDownStyle = ComboBoxStyle.DropDownList };
+                style.Items.Add(new CategoryFilterItem(null, "مدرن"));
+                style.Items.Add(new CategoryFilterItem(null, "کلاسیک"));
+                style.SelectedIndex = _visualStyle == "Classic" ? 1 : 0;
+                var themeLabel = new Label { Text = "تم رنگی", Left = 18, Top = 76, Width = 270, Height = 22, TextAlign = ContentAlignment.MiddleRight };
+                var theme = new ComboBox { Left = 18, Top = 101, Width = 270, DropDownStyle = ComboBoxStyle.DropDownList };
+                theme.Items.Add("روز"); theme.Items.Add("شب");
+                theme.SelectedIndex = _colorTheme == "Dark" ? 1 : 0;
+                var ok = new Button { Text = "ذخیره", Left = 174, Top = 137, Width = 114, Height = 30, DialogResult = DialogResult.OK };
+                var cancel = new Button { Text = "انصراف", Left = 18, Top = 137, Width = 114, Height = 30, DialogResult = DialogResult.Cancel };
+                dialog.Controls.AddRange(new Control[] { styleLabel, style, themeLabel, theme, ok, cancel });
+                dialog.AcceptButton = ok; dialog.CancelButton = cancel;
+                ApplyDialogPalette(dialog);
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                _visualStyle = style.SelectedIndex == 1 ? "Classic" : "Modern";
+                _colorTheme = theme.SelectedIndex == 1 ? "Dark" : "Light";
+                try { SaveAppearancePreferences(); }
+                catch (Exception ex) { _status.Text = "ذخیره تنظیمات ظاهر انجام نشد: " + ex.Message; }
+                ApplyVisualTheme();
+            }
+        }
+
+        private void ApplyDialogPalette(Form dialog)
+        {
+            bool dark = _colorTheme == "Dark";
+            dialog.BackColor = dark ? Color.FromArgb(29, 39, 52) : Color.FromArgb(246, 249, 252);
+            dialog.ForeColor = dark ? Color.FromArgb(235, 241, 247) : Color.FromArgb(35, 51, 68);
+            foreach (Control control in dialog.Controls)
+            {
+                control.ForeColor = dialog.ForeColor;
+                if (control is ComboBox) { control.BackColor = dark ? Color.FromArgb(43, 56, 72) : Color.White; }
+                if (control is Button) StyleButton((Button)control, dark ? Color.FromArgb(48, 73, 94) : Color.FromArgb(225, 235, 243), dialog.ForeColor);
+            }
+        }
+
+        private void ApplyVisualTheme()
+        {
+            if (_layout == null) return;
+            bool dark = _colorTheme == "Dark";
+            bool classic = _visualStyle == "Classic";
+            Color page = dark ? Color.FromArgb(22, 30, 41) : Color.FromArgb(244, 247, 250);
+            Color surface = dark ? Color.FromArgb(31, 43, 57) : Color.White;
+            Color raised = dark ? Color.FromArgb(40, 54, 70) : Color.FromArgb(248, 250, 252);
+            Color text = dark ? Color.FromArgb(232, 239, 246) : Color.FromArgb(37, 52, 69);
+            Color muted = dark ? Color.FromArgb(177, 193, 208) : Color.FromArgb(91, 108, 126);
+            Color accent = dark ? Color.FromArgb(36, 166, 157) : Color.FromArgb(14, 116, 144);
+            Color accentText = Color.White;
+            BackColor = page; _layout.BackColor = page;
+            ApplyControlPalette(_layout, page, surface, raised, text, muted, accent, accentText, classic);
+            StyleButton(_analyzeButton, accent, accentText);
+            StyleButton(_applyButton, accent, accentText);
+            StyleButton(_applyRuleButton, dark ? Color.FromArgb(53, 87, 119) : Color.FromArgb(37, 77, 117), Color.White);
+            StyleButton(_appearanceButton, raised, text);
+            StyleButton(_analyzeSelectionButton, raised, text);
+            StyleButton(_paragraphCheckButton, raised, text);
+            StyleButton(_paragraphFixButton, raised, text);
+            StyleButton(_addToDictionaryButton, raised, text);
+            StyleButton(_terminologyButton, raised, text);
+            if (classic) SetClassicButtonBorders(_layout);
+            _issues.Invalidate();
+        }
+
+        private static void SetClassicButtonBorders(Control parent)
+        {
+            foreach (Control control in parent.Controls)
+            {
+                Button button = control as Button;
+                if (button != null)
+                {
+                    button.FlatStyle = FlatStyle.Flat;
+                    button.FlatAppearance.BorderSize = 1;
+                    button.FlatAppearance.BorderColor = Color.FromArgb(116, 132, 148);
+                }
+                if (control.HasChildren) SetClassicButtonBorders(control);
+            }
+        }
+
+        private void ApplyControlPalette(Control parent, Color page, Color surface, Color raised, Color text, Color muted, Color accent, Color accentText, bool classic)
+        {
+            foreach (Control control in parent.Controls)
+            {
+                if (control.Name == "ppHeader")
+                {
+                    control.BackColor = _colorTheme == "Dark" ? Color.FromArgb(13, 23, 35) : (classic ? Color.FromArgb(47, 65, 84) : Color.FromArgb(24, 48, 73));
+                    foreach (Control child in control.Controls) child.ForeColor = Color.White;
+                    continue;
+                }
+                else if (control is TableLayoutPanel || control is Panel || control is FlowLayoutPanel) control.BackColor = page;
+                else if (control == _issues || control == _suggestions)
+                {
+                    control.BackColor = surface; control.ForeColor = text;
+                    ListBox list = control as ListBox;
+                    if (list != null) list.BorderStyle = classic ? BorderStyle.FixedSingle : BorderStyle.None;
+                }
+                else if (control == _details)
+                {
+                    _details.BackColor = raised; _details.ForeColor = text;
+                    _details.BorderStyle = classic ? BorderStyle.FixedSingle : BorderStyle.None;
+                }
+                else if (control == _status) { _status.BackColor = raised; _status.ForeColor = muted; }
+                else if (control == _categoryFilter) { _categoryFilter.BackColor = surface; _categoryFilter.ForeColor = text; }
+                else if (control is Label) { control.ForeColor = text; if (control != _status) control.BackColor = Color.Transparent; }
+                else { control.BackColor = surface; control.ForeColor = text; }
+                if (control.HasChildren) ApplyControlPalette(control, page, surface, raised, text, muted, accent, accentText, classic);
+            }
+            _issueCount.ForeColor = muted;
+            _suggestionHeading.ForeColor = text;
         }
 
         private void AddLayoutRow(Control control, float height, SizeType sizeType)
@@ -712,8 +1309,12 @@ namespace PersianProofreader.AddIn
                 var vocabulary = PersianProofreader.Core.Spelling.PersonalVocabulary.Load(path);
                 bool added = vocabulary.Add(selected.Issue.OriginalText);
                 if (added) vocabulary.Save(path);
+                foreach (CorrectionSuggestion suggestion in selected.Issue.Suggestions ?? new CorrectionSuggestion[0])
+                    if (suggestion != null)
+                        RecordLearningFeedback(selected.Issue.RuleId, suggestion.Replacement, UserDecision.Rejected);
 
                 _bridge = null; // Rebuild the analyser with the updated personal dictionary.
+                _bridgeInitializationTask = null;
                 _snapshot = null;
                 _currentIssues = new TextIssue[0];
                 _issues.Items.Clear();
@@ -754,7 +1355,6 @@ namespace PersianProofreader.AddIn
                 .ThenByDescending(item => item.Issue.Length)
                 .ToList();
 
-            // Overlapping detections must never be edited in the same batch.
             var safe = new List<BatchCandidate>();
             foreach (BatchCandidate candidate in candidates)
             {
@@ -779,20 +1379,22 @@ namespace PersianProofreader.AddIn
             preview.AppendLine("تعداد تغییرها: " + safe.Count);
             preview.AppendLine();
             foreach (BatchCandidate candidate in safe.Take(12))
-            {
                 preview.AppendLine("«" + candidate.Issue.OriginalText + "»  ←  «" +
                     (candidate.Suggestion.Replacement ?? string.Empty) + "»");
-            }
             if (safe.Count > 12) preview.AppendLine("و " + (safe.Count - 12) + " مورد دیگر…");
             preview.AppendLine();
-            preview.Append("پیش از تغییر، کل متن سند دوباره اعتبارسنجی می‌شود. ادامه می‌دهید؟");
+            preview.Append("پیش از هر تغییری، تمام محل‌ها اعتبارسنجی می‌شوند. ادامه می‌دهید؟");
 
             if (MessageBox.Show(preview.ToString(), "پیش‌نمایش اصلاح گروهی",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                 return;
 
             Word.Document document = null;
+            var validatedRanges = new List<Tuple<BatchCandidate, Word.Range>>();
+            Word.UndoRecord undoRecord = null;
+            bool customUndoStarted = false;
             int applied = 0;
+            var appliedFeedback = new List<Tuple<string, string, UserDecision>>();
             try
             {
                 document = _word.ActiveDocument;
@@ -802,33 +1404,58 @@ namespace PersianProofreader.AddIn
                     return;
                 }
 
-                // Apply from the end of the document toward the beginning so earlier
-                // Word character offsets remain valid after each replacement.
+                // Validate every target before the first mutation. A stale later range must
+                // never leave the document half-edited merely because it was discovered late.
                 foreach (BatchCandidate candidate in safe.OrderByDescending(x => x.Issue.StartOffset))
                 {
                     object start = _snapshot.GetAbsoluteStart(candidate.Issue);
                     object end = _snapshot.GetAbsoluteEnd(candidate.Issue);
                     Word.Range range = document.Range(ref start, ref end);
-                    try
-                    {
-                        if (!string.Equals(range.Text ?? string.Empty,
-                            candidate.Issue.OriginalText, StringComparison.Ordinal))
-                            throw new InvalidOperationException("یکی از بخش‌های متن تغییر کرده است؛ عملیات متوقف شد.");
-                        range.Text = candidate.Suggestion.Replacement ?? string.Empty;
-                        applied++;
-                    }
-                    finally
+                    if (!string.Equals(range.Text ?? string.Empty,
+                        candidate.Issue.OriginalText, StringComparison.Ordinal))
                     {
                         System.Runtime.InteropServices.Marshal.ReleaseComObject(range);
+                        throw new InvalidOperationException("یکی از بخش‌های متن تغییر کرده است؛ هیچ تغییری اعمال نشد.");
                     }
+                    validatedRanges.Add(Tuple.Create(candidate, range));
+                }
+
+                // Word groups the entire batch into one Undo operation.
+                undoRecord = _word.UndoRecord;
+                undoRecord.StartCustomRecord("ویراستار فارسی - اصلاح گروهی");
+                customUndoStarted = true;
+
+                foreach (var target in validatedRanges)
+                {
+                    string replacement = target.Item1.Suggestion.Replacement ?? string.Empty;
+                    target.Item2.Text = replacement;
+                    applied++;
+                    // Queue feedback only after Word confirms this individual replacement.
+                    // Persist the completed subset once, even if a later edit fails.
+                    appliedFeedback.Add(Tuple.Create(target.Item1.Issue.RuleId,
+                        replacement, UserDecision.Accepted));
                 }
             }
             catch (Exception ex)
             {
-                _status.Text = "اصلاح گروهی پس از " + applied + " تغییر متوقف شد: " + ex.Message;
+                _status.Text = applied == 0
+                    ? "اصلاح گروهی انجام نشد: " + ex.Message
+                    : "اصلاح گروهی پس از " + applied + " تغییر متوقف شد؛ همه تغییرهای انجام‌شده در یک مرحله Undo قرار دارند. " + ex.Message;
             }
             finally
             {
+                if (customUndoStarted)
+                {
+                    try { undoRecord.EndCustomRecord(); }
+                    catch (Exception ex) { _status.Text = "پایان ثبت Undo با خطا روبه‌رو شد: " + ex.Message; }
+                }
+                if (appliedFeedback.Count > 0)
+                    RecordLearningFeedbackBatch(appliedFeedback);
+                foreach (var target in validatedRanges)
+                    if (target.Item2 != null)
+                        System.Runtime.InteropServices.Marshal.ReleaseComObject(target.Item2);
+                if (undoRecord != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(undoRecord);
                 if (document != null)
                     System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
             }
@@ -844,7 +1471,7 @@ namespace PersianProofreader.AddIn
                 _applyRuleButton.Enabled = false;
                 _addToDictionaryButton.Visible = false;
                 if (applied == safe.Count)
-                    _status.Text = "اصلاح گروهی کامل شد: " + applied + " مورد. برای بررسی مجدد سند، دکمه بررسی را بزنید.";
+                    _status.Text = "اصلاح گروهی کامل شد: " + applied + " مورد. تمام تغییرها با یک Undo بازگردانی می‌شوند.";
             }
         }
 

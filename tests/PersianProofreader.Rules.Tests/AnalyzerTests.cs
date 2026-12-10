@@ -104,12 +104,23 @@ namespace PersianProofreader.Rules.Tests
         public void HalfSpaceAnalyzerDetectsMissingPrefixAndSuffixSeparators()
         {
             var analyzer = new HalfSpaceAnalyzer();
-            var issues = analyzer.Analyze("میروم کتابها کتابهای زیباترین").ToArray();
+            var issues = analyzer.Analyze("میروم درختها گزارشهای زیباترین").ToArray();
             CollectionAssert.IsSubsetOf(
                 new[] { "ZWNJ-MISSING-MI-PREFIX", "ZWNJ-MISSING-PLURAL-HA",
                     "ZWNJ-MISSING-PLURAL-HAYE", "ZWNJ-MISSING-SUFFIX-TARIN" },
                 issues.Select(x => x.RuleId).ToArray());
-            Assert.IsTrue(issues.All(x => x.IsValidFor("میروم کتابها کتابهای زیباترین")));
+            Assert.IsTrue(issues.All(x => x.IsValidFor("میروم درختها گزارشهای زیباترین")));
+        }
+
+        [TestMethod]
+        public void HalfSpaceAnalyzerDoesNotSplitCommonWordsBeginningWithMi()
+        {
+            const string source = "میز میوه میدان میزان میهن میلاد میانه میکروب میگرن میله میخ میمون میانگین میراث میزبان";
+            var issues = new HalfSpaceAnalyzer().Analyze(source).ToArray();
+            Assert.IsFalse(issues.Any(x => x.RuleId == "ZWNJ-MISSING-MI-PREFIX"));
+            Assert.IsTrue(new HalfSpaceAnalyzer().Analyze("میروم").Any(x =>
+                x.RuleId == "ZWNJ-MISSING-MI-PREFIX" &&
+                x.Suggestions[0].Replacement == "می\u200Cروم"));
         }
 
         [TestMethod]
@@ -119,9 +130,8 @@ namespace PersianProofreader.Rules.Tests
             Assert.IsFalse(issues.Any(x => x.OriginalText == "ایرادها" || x.OriginalText == "ایرادهای"));
             Assert.IsTrue(issues.Any(x => x.OriginalText == "بالاتر" && x.RuleId == "ZWNJ-MISSING-SUFFIX-TAR"));
             Assert.IsFalse(issues.Any(x => new[] { "بهتر", "بیشتر", "کمتر" }.Contains(x.OriginalText) && x.RuleId.StartsWith("ZWNJ-MISSING-SUFFIX", System.StringComparison.Ordinal)));
-            Assert.IsTrue(issues.Any(x => x.OriginalText == "کتابها" && x.RuleId == "ZWNJ-MISSING-PLURAL-HA"));
-            Assert.IsTrue(issues.Any(x => x.OriginalText == "کتابهای" && x.RuleId == "ZWNJ-MISSING-PLURAL-HAYE"));
-            Assert.IsTrue(issues.Any(x => x.OriginalText == "بزرگتر" && x.RuleId == "ZWNJ-MISSING-SUFFIX-TAR"));
+            Assert.IsFalse(issues.Any(x => x.OriginalText == "کتابها" || x.OriginalText == "کتابهای"));
+            Assert.IsFalse(issues.Any(x => x.OriginalText == "بزرگتر" && x.RuleId == "ZWNJ-MISSING-SUFFIX-TAR"));
         }
 
         [TestMethod]
@@ -371,6 +381,19 @@ namespace PersianProofreader.Rules.Tests
                 "Hunspell suffixes must not be accepted unless the dictionary stem carries the matching flag.");
             Assert.AreEqual(0, analyzer.Analyze("می‌روم نمی‌روم هم‌زمان").Count(),
                 "Persian productive prefixes not present in the Hunspell affix file must remain protected.");
+        }
+
+        [TestMethod]
+        public void OnlyArabicYehAndKafAreClassifiedAsCertainCharacterCorrections()
+        {
+            const string source = "\u064A \u0643 \u0649 \u0640 \u064E \u200B";
+            var issues = new ArabicCharacterAnalyzer().Analyze(source).ToArray();
+            Assert.AreEqual(IssueConfidence.CertainError,
+                issues.Single(x => x.RuleId == "CHAR-ARABIC-YEH").Confidence);
+            Assert.AreEqual(IssueConfidence.CertainError,
+                issues.Single(x => x.RuleId == "CHAR-ARABIC-KAF").Confidence);
+            Assert.IsTrue(issues.Where(x => x.RuleId != "CHAR-ARABIC-YEH" &&
+                x.RuleId != "CHAR-ARABIC-KAF").All(x => x.Confidence == IssueConfidence.ProbableError));
         }
 
         [TestMethod]

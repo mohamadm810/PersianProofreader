@@ -14,6 +14,22 @@ namespace PersianProofreader.Rules
         private static readonly Regex Duplicate = new Regex(@"\u200C{2,}", RegexOptions.Compiled);
         private static readonly Regex Around = new Regex(@"[ \t]*\u200C[ \t]*", RegexOptions.Compiled);
         private static readonly string[] ProtectedWords = { "دکتر", "مهندس", "آقای", "خانم", "شهر", "کشور" };
+        // Lexical exceptions: these are independent Persian words beginning with
+        // the letters "می", not verbs carrying the productive prefix.
+        private static readonly System.Collections.Generic.HashSet<string> MiPrefixExceptions =
+            new System.Collections.Generic.HashSet<string>(new[]
+            {
+                "میز", "میزها", "میزبان", "میزبانی", "میزبانان",
+                "میوه", "میوه‌ها", "میوههای", "میوه‌فروش",
+                "میدان", "میدان‌ها", "میدانی", "میدانچه",
+                "میزان", "میزان‌ها", "میزانسن",
+                "میهن", "میهنی", "میهن‌پرست",
+                "میل", "میله", "میله‌ها", "میلاد", "میلادی", "میلگرد", "میلی", "میلیون", "میلیارد",
+                "میکروب", "میکروبی", "میکروسکوپ", "میکروفون", "میکرو", "میکرون",
+                "میگرن", "مینا", "مینایی", "میناگری", "میکده", "میمون", "میخ", "میخ‌ها",
+                "میان", "میانه", "میانی", "میانگین", "میانبر", "میانجی", "میانجیگری",
+                "میعاد", "میعادگاه", "میراث", "میراثی", "میرزا", "میرا"
+            }, StringComparer.Ordinal);
 
         public override string AnalyzerId { get { return "ZWNJ"; } }
         public override IssueCategory Category { get { return IssueCategory.HalfSpace; } }
@@ -26,7 +42,7 @@ namespace PersianProofreader.Rules
             {
                 string prefix = m.Groups["prefix"].Value;
                 string stem = m.Groups["stem"].Value;
-                if (stem.Length < 1 || IsProtected(stem)) continue;
+                if (stem.Length < 1 || IsProtected(stem) || (prefix == "می" && MiPrefixExceptions.Contains(m.Value))) continue;
                 string id = prefix == "می" ? "ZWNJ-MISSING-MI-PREFIX" : "ZWNJ-MISSING-NEMI-PREFIX";
                 yield return Create(id, text, m.Index, m.Length, m.Value,
                     prefix + "\u200C" + stem, "نیم‌فاصله پس از پیشوند فعل جا افتاده است.");
@@ -36,7 +52,8 @@ namespace PersianProofreader.Rules
             {
                 string stem = m.Groups["stem"].Value;
                 string suffix = m.Groups["suffix"].Value;
-                if (stem.Length < 2 || IsProtected(stem) || !NeedsZwnjBeforeSuffix(stem)) continue;
+                if (stem.Length < 2 || IsProtected(stem) || IsPluralException(stem, suffix) ||
+                    !NeedsZwnjBeforeSuffix(stem)) continue;
                 string id = suffix == "های" ? "ZWNJ-MISSING-PLURAL-HAYE" : "ZWNJ-MISSING-PLURAL-HA";
                 yield return Create(id, text, m.Index, m.Length, m.Value,
                     stem + "\u200C" + suffix, "نیم‌فاصله پیش از پسوند جمع جا افتاده است.");
@@ -108,10 +125,18 @@ namespace PersianProofreader.Rules
                 case "کمتر": case "کمترین":
                 case "مهتر": case "مهترین":
                 case "کهتر": case "کهترین":
+                case "بزرگتر":
                     return true;
                 default:
                     return false;
             }
+        }
+
+        private static bool IsPluralException(string stem, string suffix)
+        {
+            // Accepted common spellings retained as exceptions to avoid noisy suggestions.
+            return string.Equals(stem + suffix, "کتابها", StringComparison.Ordinal) ||
+                string.Equals(stem + suffix, "کتابهای", StringComparison.Ordinal);
         }
 
         private static bool NeedsZwnjBeforeSuffix(string stem)

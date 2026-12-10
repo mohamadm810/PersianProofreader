@@ -1,0 +1,389 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using PersianProofreader.Core.Advanced;
+using PersianProofreader.Core.Analysis;
+
+namespace PersianProofreader.Core.Tests
+{
+    [TestClass]
+    public class AdvancedWorkflowTests
+    {
+        private string TempFile() { return Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".dat"); }
+
+        [TestMethod]
+        public void LearningStorePersistsFeedbackWithoutStoringDocumentText()
+        {
+            string path = TempFile();
+            try
+            {
+                var store = new LocalLearningStore(path);
+                store.Record("SPELL", "واژه پیشنهادی", UserDecision.Rejected);
+                store.Record("STYLE", "می باشد", UserDecision.Edited, "است");
+                Assert.IsTrue(store.GetPriorityMultiplier("SPELL", "واژه پیشنهادی") < 1.0);
+                Assert.AreEqual("است", store.GetPreferredReplacement("STYLE", "می باشد"));
+                string raw = File.ReadAllText(path);
+                Assert.IsFalse(raw.Contains("متن محرمانه سند"));
+                var reloaded = new LocalLearningStore(path);
+                Assert.IsTrue(reloaded.GetPriorityMultiplier("SPELL", "واژه پیشنهادی") < 1.0);
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
+        public void LearningStoreRecordsBatchInOneOperationAndReloadsAllFeedback()
+        {
+            string path = TempFile();
+            try
+            {
+                var store = new LocalLearningStore(path);
+                store.RecordMany(new[]
+                {
+                    Tuple.Create("SPELL", "واژه اول", UserDecision.Accepted),
+                    Tuple.Create("SPELL", "واژه دوم", UserDecision.Rejected),
+                    Tuple.Create("STYLE", "عبارت سوم", UserDecision.Accepted)
+                });
+
+                var reloaded = new LocalLearningStore(path);
+                Assert.IsTrue(reloaded.GetPriorityMultiplier("SPELL", "واژه اول") > 1.0);
+                Assert.IsTrue(reloaded.GetPriorityMultiplier("SPELL", "واژه دوم") < 1.0);
+                Assert.IsTrue(reloaded.GetPriorityMultiplier("STYLE", "عبارت سوم") > 1.0);
+                Assert.AreEqual(3, File.ReadAllLines(path).Length);
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
+        public void LearningStoreRollsBackInMemoryBatchWhenPersistenceFails()
+        {
+            string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            string path = Path.Combine(root, "profile.dat");
+            try
+            {
+                Directory.CreateDirectory(root);
+                var store = new LocalLearningStore(path);
+                store.Record("SPELL", "بازخورد قبلی", UserDecision.Accepted);
+                Directory.CreateDirectory(path + ".tmp");
+
+                Exception persistenceError = null;
+                try
+                {
+                    store.RecordMany(new[]
+                    {
+                        Tuple.Create("SPELL", "بازخورد ناموفق", UserDecision.Accepted),
+                        Tuple.Create("STYLE", "بازخورد دوم ناموفق", UserDecision.Rejected)
+                    });
+                }
+                catch (Exception ex) { persistenceError = ex; }
+                Assert.IsNotNull(persistenceError, "The forced profile write must fail.");
+
+                Assert.IsTrue(store.GetPriorityMultiplier("SPELL", "بازخورد قبلی") > 1.0);
+                Assert.AreEqual(1.0, store.GetPriorityMultiplier("SPELL", "بازخورد ناموفق"), 0.000001);
+                Assert.AreEqual(1, File.ReadAllLines(path).Length);
+            }
+            finally
+            {
+                if (Directory.Exists(root)) Directory.Delete(root, true);
+            }
+        }
+
+        [TestMethod]
+        public void LearningStoreRejectsInvalidBatchWithoutPersistingPartialFeedback()
+        {
+            string path = TempFile();
+            try
+            {
+                var store = new LocalLearningStore(path);
+                Assert.ThrowsException<ArgumentException>(() => store.RecordMany(new[]
+                {
+                    Tuple.Create("SPELL", "واژه معتبر", UserDecision.Accepted),
+                    Tuple.Create("", "واژه نامعتبر", UserDecision.Rejected)
+                }));
+                Assert.IsFalse(File.Exists(path));
+                Assert.AreEqual(1.0, store.GetPriorityMultiplier("SPELL", "واژه معتبر"), 0.0001);
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
+        public void SuggestionLearningRankerPrioritizesAcceptedAndDemotesRejectedSuggestions()
+        {
+            string path = TempFile();
+            try
+            {
+                var store = new LocalLearningStore(path);
+                store.Record("SPELL", "پیشنهاد اول", UserDecision.Rejected);
+                store.Record("SPELL", "پیشنهاد دوم", UserDecision.Accepted);
+                var issue = new TextIssue
+                {
+                    RuleId = "SPELL",
+                    Suggestions = new[]
+                    {
+                        new CorrectionSuggestion { Replacement = "پیشنهاد اول", Score = 1.0 },
+                        new CorrectionSuggestion { Replacement = "پیشنهاد دوم", Score = 1.0 }
+                    }
+                };
+
+                SuggestionLearningRanker.Apply(new[] { issue }, store);
+
+                Assert.AreEqual("پیشنهاد دوم", issue.Suggestions[0].Replacement);
+                Assert.AreEqual("پیشنهاد اول", issue.Suggestions[1].Replacement);
+                Assert.IsTrue(issue.Suggestions[0].Score > issue.Suggestions[1].Score);
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
+        public void TerminologyDictionaryFindsWholeTermsAndPersists()
+        {
+            string path = TempFile();
+            try
+            {
+                var dict = new TerminologyDictionary(path);
+                dict.AddOrUpdate(new TerminologyEntry { Source="machine learning", Preferred="یادگیری ماشین", Domain="فنی" });
+                var matches = dict.FindMatches("machine learning is useful; machine-learning differs.");
+                Assert.AreEqual(1, matches.Count);
+                Assert.AreEqual("یادگیری ماشین", matches[0].Entry.Preferred);
+                Assert.AreEqual(1, new TerminologyDictionary(path).Entries.Count);
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
+        public void TerminologyDictionaryNormalizesEntriesAndPrefersLongestNonOverlappingMatch()
+        {
+            string path = TempFile();
+            try
+            {
+                var dict = new TerminologyDictionary(path);
+                dict.AddOrUpdate(new TerminologyEntry
+                {
+                    Source = "  machine  ", Preferred = "  دستگاه  ", Domain = " فنی "
+                });
+                dict.AddOrUpdate(new TerminologyEntry
+                {
+                    Source = "machine learning", Preferred = "یادگیری ماشین", Domain = "فنی"
+                });
+
+                var matches = dict.FindMatches("machine learning و machine.");
+                Assert.AreEqual(2, matches.Count);
+                Assert.AreEqual("machine learning", matches[0].Entry.Source);
+                Assert.AreEqual("یادگیری ماشین", matches[0].Entry.Preferred);
+                Assert.AreEqual("machine", matches[1].Entry.Source);
+                Assert.AreEqual("فنی", matches[0].Entry.Domain);
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
+        public void TerminologyDictionaryHonorsCaseSensitivityAndRejectsInvalidEntries()
+        {
+            string path = TempFile();
+            try
+            {
+                var dict = new TerminologyDictionary(path);
+                dict.AddOrUpdate(new TerminologyEntry
+                {
+                    Source = "API", Preferred = "رابط برنامه‌نویسی", CaseSensitive = true
+                });
+                Assert.AreEqual(1, dict.FindMatches("API و api").Count);
+                Assert.ThrowsException<ArgumentException>(() => dict.AddOrUpdate(
+                    new TerminologyEntry { Source = " same ", Preferred = "same" }));
+                Assert.ThrowsException<ArgumentOutOfRangeException>(() => dict.AddOrUpdate(
+                    new TerminologyEntry { Source = "x", Preferred = "y", Kind = (TerminologyKind)99 }));
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
+        public void TerminologyDictionaryCanChangeSensitivityWithoutCreatingDuplicates()
+        {
+            string path = TempFile();
+            try
+            {
+                var dict = new TerminologyDictionary(path);
+                dict.AddOrUpdate(new TerminologyEntry
+                {
+                    Source = "API", Preferred = "رابط برنامه‌نویسی", CaseSensitive = true
+                });
+                dict.AddOrUpdate(new TerminologyEntry
+                {
+                    Source = "API", Preferred = "واسط برنامه‌نویسی", CaseSensitive = false
+                });
+
+                Assert.AreEqual(1, dict.Entries.Count);
+                Assert.AreEqual("واسط برنامه‌نویسی", dict.Entries[0].Preferred);
+                Assert.AreEqual(2, dict.FindMatches("API و api").Count);
+
+                dict.AddOrUpdate(new TerminologyEntry
+                {
+                    Source = "api", Preferred = "ای‌پی‌آی", CaseSensitive = true
+                });
+                Assert.AreEqual(2, dict.Entries.Count);
+                var matches = dict.FindMatches("API و api");
+                Assert.AreEqual(2, matches.Count);
+                Assert.AreEqual("واسط برنامه‌نویسی", matches[0].Entry.Preferred);
+                Assert.AreEqual("ای‌پی‌آی", matches[1].Entry.Preferred);
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
+        public void TerminologyDictionaryDoesNotPublishEntryWhenPersistenceFails()
+        {
+            string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            string path = Path.Combine(root, "terms.dat");
+            try
+            {
+                Directory.CreateDirectory(root);
+                var dict = new TerminologyDictionary(path);
+                dict.AddOrUpdate(new TerminologyEntry { Source = "old", Preferred = "قدیمی" });
+                Directory.CreateDirectory(path + ".tmp");
+
+                Assert.ThrowsException<UnauthorizedAccessException>(() => dict.AddOrUpdate(
+                    new TerminologyEntry { Source = "new", Preferred = "جدید" }));
+                Assert.AreEqual(1, dict.Entries.Count);
+                Assert.AreEqual("old", dict.Entries[0].Source);
+                Assert.AreEqual(1, new TerminologyDictionary(path).Entries.Count);
+            }
+            finally
+            {
+                if (Directory.Exists(root)) Directory.Delete(root, true);
+            }
+        }
+
+        [TestMethod]
+        public void DigitConversionUsesPersianContextAndPreservesLatinIdentifiers()
+        {
+            Assert.AreEqual("سال ۱۴۰۰", PersianDigitConverter.ConvertInPersianContext("سال 1400"));
+            Assert.AreEqual("Word 2021 و ISO 17025", PersianDigitConverter.ConvertInPersianContext("Word 2021 و ISO 17025"));
+            Assert.AreEqual("نسخه ۲ و Word 2021", PersianDigitConverter.ConvertInPersianContext("نسخه 2 و Word 2021"));
+            Assert.AreEqual("64-bit", PersianDigitConverter.ConvertInPersianContext("64-bit"));
+            Assert.AreEqual("", PersianDigitConverter.ConvertInPersianContext(""));
+        }
+
+        [TestMethod]
+        public void PersianDateConversionRequiresFullDateAndRoundTrips()
+        {
+            DateTime gregorian = new DateTime(2021, 3, 21);
+            string persian = PersianDateConverter.ToPersianDate(gregorian);
+            Assert.AreEqual("1400/01/01", persian);
+            Assert.AreEqual(gregorian, PersianDateConverter.ToGregorian(1400, 1, 1));
+        }
+
+        [TestMethod]
+        public void SimilarityComparesWordShinglesAndHandlesEmptyInputs()
+        {
+            var same = DocumentSimilarity.Compare("این یک متن آزمایشی برای بررسی است", "این یک متن آزمایشی برای بررسی است");
+            var different = DocumentSimilarity.Compare("قرارداد حقوقی طرفین", "آزمایش شیمی نفت");
+            Assert.AreEqual(1.0, same.Score, 0.0001);
+            Assert.IsTrue(different.Score < same.Score);
+            Assert.AreEqual(1.0, DocumentSimilarity.Compare("", "").Score, 0.0001);
+        }
+
+        [TestMethod]
+        public void BatchProcessorContinuesAfterDocumentErrorAndHonorsCancellation()
+        {
+            var docs = new[] {
+                new BatchTextDocument { Name="a.txt", Text="ok" },
+                new BatchTextDocument { Name="b.txt", Text="bad" },
+                new BatchTextDocument { Name="c.txt", Text="later" }
+            };
+            var result = BatchTextProcessor.Process(docs, text => {
+                if (text == "bad") throw new InvalidOperationException();
+                return text.Length;
+            }, CancellationToken.None);
+            Assert.AreEqual(3, result.Count);
+            Assert.IsFalse(result[1].Succeeded);
+            Assert.AreEqual(5, result[2].Result);
+            using (var source = new CancellationTokenSource()) {
+                source.Cancel();
+                Assert.AreEqual(0, BatchTextProcessor.Process(docs, x => x, source.Token).Count);
+            }
+        }
+
+        [TestMethod]
+        public void IncrementalPlannerExpandsAndMergesDirtyRangesToParagraphs()
+        {
+            string text = "paragraph one\r\nparagraph two\nparagraph three";
+            var plan = IncrementalAnalysisPlanner.Build(text, new[] {
+                new TextRange { Start = 2, Length = 2 },
+                new TextRange { Start = 8, Length = 3 },
+                new TextRange { Start = 30, Length = 2 }
+            }, 0.9);
+            Assert.IsFalse(plan.RequiresFullScan);
+            Assert.AreEqual(2, plan.Ranges.Count);
+            Assert.AreEqual("paragraph one\r\n", text.Substring(plan.Ranges[0].Start, plan.Ranges[0].Length));
+            Assert.AreEqual("paragraph three", text.Substring(plan.Ranges[1].Start, plan.Ranges[1].Length));
+        }
+
+        [TestMethod]
+        public void IncrementalPlannerIncludesFollowingParagraphWhenLineBreakChanges()
+        {
+            string text = "one\r\ntwo\r\nthree";
+            var plan = IncrementalAnalysisPlanner.Build(text,
+                new[] { new TextRange { Start = 3, Length = 2 } }, 0.9);
+
+            Assert.IsFalse(plan.RequiresFullScan);
+            Assert.AreEqual(1, plan.Ranges.Count);
+            Assert.AreEqual("one\r\ntwo\r\n", text.Substring(
+                plan.Ranges[0].Start, plan.Ranges[0].Length));
+        }
+
+        [TestMethod]
+        public void IncrementalPlannerFallsBackForLargeCoverageAndRejectsStaleOffsets()
+        {
+            string text = "one\ntwo\nthree";
+            var plan = IncrementalAnalysisPlanner.Build(text,
+                new[] { new TextRange { Start = 0, Length = text.Length } }, 0.5);
+            Assert.IsTrue(plan.RequiresFullScan);
+            Assert.ThrowsException<ArgumentOutOfRangeException>(() =>
+                IncrementalAnalysisPlanner.Build(text, new[] { new TextRange { Start = 0, Length = text.Length + 1 } }));
+        }
+
+        [TestMethod]
+        public void TextChangeDetectorFindsMinimalInsertedDeletedAndReplacedSpans()
+        {
+            var inserted = TextChangeDetector.Detect("alpha beta", "alpha new beta");
+            Assert.IsTrue(inserted.HasChanges);
+            Assert.AreEqual(6, inserted.NewStart);
+            Assert.AreEqual(4, inserted.NewLength);
+            Assert.AreEqual(0, inserted.OldLength);
+
+            var deleted = TextChangeDetector.Detect("alpha new beta", "alpha beta");
+            Assert.AreEqual(6, deleted.OldStart);
+            Assert.AreEqual(4, deleted.OldLength);
+            Assert.AreEqual(0, deleted.NewLength);
+
+            var replaced = TextChangeDetector.Detect("prefix old suffix", "prefix new suffix");
+            Assert.AreEqual("old", "prefix old suffix".Substring(replaced.OldStart, replaced.OldLength));
+            Assert.AreEqual("new", "prefix new suffix".Substring(replaced.NewStart, replaced.NewLength));
+        }
+
+        [TestMethod]
+        public void TextChangeDetectorHandlesNoChangeAndDoesNotSplitSurrogatePairs()
+        {
+            var unchanged = TextChangeDetector.Detect("متن 😀 آزمایشی", "متن 😀 آزمایشی");
+            Assert.IsFalse(unchanged.HasChanges);
+            Assert.AreEqual(0, unchanged.OldLength);
+            Assert.AreEqual(0, unchanged.NewLength);
+
+            string oldText = "A😀B";
+            string newText = "A😃B";
+            var change = TextChangeDetector.Detect(oldText, newText);
+            Assert.IsTrue(change.HasChanges);
+            Assert.AreEqual("😀", oldText.Substring(change.OldStart, change.OldLength));
+            Assert.AreEqual("😃", newText.Substring(change.NewStart, change.NewLength));
+        }
+
+        [TestMethod]
+        public void AcademicStyleAdvisorOffersReviewableConservativeChanges()
+        {
+            var suggestions = AcademicStyleAdvisor.Analyze("این روش مناسب می باشد و نتیجه به عمل می‌آید.");
+            Assert.IsTrue(suggestions.Any(x => x.Original == "می باشد" && x.Replacement == "است"));
+            Assert.IsTrue(suggestions.All(x => x.RequiresHumanReview));
+        }
+    }
+}

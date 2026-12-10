@@ -354,5 +354,6 @@ namespace PersianProofreader.Core.Spelling
         }
 
         public static string PersonalVocabularyPath { get { return Path.Combine(RootDirectory, "personal-vocabulary.txt"); } }
+        public static string LearningProfilePath { get { return Path.Combine(RootDirectory, "learning-profile.tsv"); } }
     }
 }
