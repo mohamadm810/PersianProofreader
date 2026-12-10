@@ -48,6 +48,13 @@ namespace PersianProofreader.WordIntegration
                 return Task.FromResult(new AnalysisResult(currentSnapshot.Text,
                     new TextIssue[0], TimeSpan.Zero, cancellationToken.IsCancellationRequested));
 
+            var oldPlan = IncrementalAnalysisPlanner.Build(previousSnapshot.Text,
+                new[] { new TextRange { Start = change.OldStart, Length = change.OldLength } });
+            var newPlan = IncrementalAnalysisPlanner.Build(currentSnapshot.Text,
+                new[] { new TextRange { Start = change.NewStart, Length = change.NewLength } });
+            if (oldPlan.RequiresFullScan || newPlan.RequiresFullScan)
+                return AnalyzeAsync(currentSnapshot, options, cancellationToken);
+
             return AnalyzeRangesAsync(currentSnapshot,
                 new[] { new TextRange { Start = change.NewStart, Length = change.NewLength } },
                 options, cancellationToken);
