@@ -1,0 +1,102 @@
+{
+  "schemaVersion": "1.0",
+  "sourceId": "APLL-DK-1402",
+  "title": "دستور خط فارسی (ویراست جدید)",
+  "issuingBody": "فرهنگستان زبان و ادب فارسی",
+  "publicationYear": 1401,
+  "publicationEdition": "ویراست جدید؛ چاپ اول",
+  "publicationPlace": "تهران",
+  "pageCount": 89,
+  "isbn": "978-622-5305-22-9",
+  "officialUrl": "https://apll.ir/wp-content/uploads/2023/07/Dastour-e-Khat-17.04.1402.pdf",
+  "copyrightNotice": "حق چاپ محفوظ؛ فایل کامل در این مخزن بازنشر نشده است.",
+  "authority": "primary",
+  "scope": [
+    "رسم‌الخط فارسی",
+    "فاصله‌گذاری",
+    "املای برخی واژه‌ها",
+    "پیشوندها و پسوندها",
+    "همزه",
+    "صورت‌های برگرفته از عربی",
+    "ترکیب‌نویسی",
+    "واژه‌های چنداملایی"
+  ],
+  "exclusions": [
+    "نشانه‌گذاری و سجاوندی به‌صورت جامع",
+    "دستور زبان جامع",
+    "سبک‌نویسی و روان‌نویسی",
+    "شیوه ضبط واژه‌های خارجی"
+  ],
+  "pageMap": [
+    {
+      "topic": "مقدمه و دامنه",
+      "printedPages": "7-20",
+      "pdfPages": "6-19"
+    },
+    {
+      "topic": "قواعد کلی خط",
+      "printedPages": "21-28",
+      "pdfPages": "20-27"
+    },
+    {
+      "topic": "نشانه‌های اصلی و ثانوی خط فارسی",
+      "printedPages": "29-33",
+      "pdfPages": "28-32"
+    },
+    {
+      "topic": "املای برخی واژه‌ها و پیشوندها و پسوندها",
+      "printedPages": "34-48",
+      "pdfPages": "33-47"
+    },
+    {
+      "topic": "نشانه همزه",
+      "printedPages": "49-53",
+      "pdfPages": "48-52"
+    },
+    {
+      "topic": "واژه‌ها و ترکیب‌های برگرفته از عبارت‌های عربی",
+      "printedPages": "54-57",
+      "pdfPages": "53-56"
+    },
+    {
+      "topic": "ترکیب‌ها: پیوسته‌نویسی",
+      "printedPages": "58-60",
+      "pdfPages": "57-59"
+    },
+    {
+      "topic": "ترکیب‌ها: نیم‌فاصله/بی‌فاصله",
+      "printedPages": "61-66",
+      "pdfPages": "60-65"
+    },
+    {
+      "topic": "ترکیب‌ها: فاصله کامل",
+      "printedPages": "67-68",
+      "pdfPages": "66-67"
+    },
+    {
+      "topic": "فاصله‌گذاری در حروف اضافه مرکب و حروف ربط مرکب",
+      "printedPages": "69-71",
+      "pdfPages": "68-70"
+    },
+    {
+      "topic": "واژه‌های چنداملایی و فهرست واژه‌ها",
+      "printedPages": "72-81",
+      "pdfPages": "71-80"
+    },
+    {
+      "topic": "نام‌های خاص چنداملایی و نمایه",
+      "printedPages": "82-86",
+      "pdfPages": "81-85"
+    }
+  ],
+  "implementationPolicy": {
+    "priority": "primary-orthography-reference",
+    "doNotTreatAs": "complete grammar or punctuation authority",
+    "preserveOptionalVariants": true,
+    "distinguishMandatoryPreferredAndOptional": true,
+    "requireHumanReview": true,
+    "requirePositiveNegativeAndExceptionTests": true,
+    "autoModifyDocument": false
+  },
+  "extractionStatus": "source-registered; topic map prepared; rule-by-rule extraction and engine integration pending"
+}
