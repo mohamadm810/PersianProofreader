@@ -110,6 +110,50 @@ namespace PersianProofreader.WordIntegration.Tests
             Assert.IsTrue(merged.All(x => x.IsValidFor(newText)));
         }
 
+        [TestMethod]
+        public async Task IncrementalBridgeReanalyzesBothParagraphsWhenLineBreakIsInserted()
+        {
+            var bridge = new WordDocumentBridge(
+                new AnalysisEngine(new ITextAnalyzer[] { new MarkerAnalyzer() }));
+            var previous = new WordTextSnapshot("okbad", 0);
+            var current = new WordTextSnapshot("ok\r\nbad", 0);
+
+            AnalysisResult result = await bridge.AnalyzeChangedParagraphsAsync(previous, current,
+                new AnalysisOptions(), CancellationToken.None);
+
+            Assert.AreEqual(1, result.Issues.Count);
+            Assert.AreEqual(4, result.Issues[0].StartOffset);
+            Assert.AreEqual("bad", result.Issues[0].OriginalText);
+        }
+
+        [TestMethod]
+        public void IncrementalIssueMergerDropsOldFindingsWhenParagraphsAreJoinedOrSplit()
+        {
+            string joinedOldText = "ok\r\nbad";
+            string joinedNewText = "okbad";
+            var oldJoined = new WordTextSnapshot(joinedOldText, 0);
+            var newJoined = new WordTextSnapshot(joinedNewText, 0);
+            TextIssue oldSecondParagraphIssue = TextIssueFactory.Create(joinedOldText, "TEST",
+                IssueCategory.Spelling, IssueSeverity.Warning, IssueConfidence.ProbableError,
+                4, 3, "marker", "test");
+
+            IReadOnlyList<TextIssue> afterJoin = IncrementalIssueMerger.Merge(oldJoined,
+                newJoined, new[] { oldSecondParagraphIssue }, new TextIssue[0]);
+            Assert.AreEqual(0, afterJoin.Count);
+
+            string splitOldText = "okbad";
+            string splitNewText = "ok\r\nbad";
+            var oldSplit = new WordTextSnapshot(splitOldText, 0);
+            var newSplit = new WordTextSnapshot(splitNewText, 0);
+            TextIssue oldSameParagraphIssue = TextIssueFactory.Create(splitOldText, "TEST",
+                IssueCategory.Spelling, IssueSeverity.Warning, IssueConfidence.ProbableError,
+                2, 3, "marker", "test");
+
+            IReadOnlyList<TextIssue> afterSplit = IncrementalIssueMerger.Merge(oldSplit,
+                newSplit, new[] { oldSameParagraphIssue }, new TextIssue[0]);
+            Assert.AreEqual(0, afterSplit.Count);
+        }
+
         private sealed class MarkerAnalyzer : TextAnalyzerBase
         {
             public override string AnalyzerId { get { return "TEST_MARKER"; } }
