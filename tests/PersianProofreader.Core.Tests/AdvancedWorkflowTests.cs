@@ -198,6 +198,36 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void TerminologyDictionaryCanChangeSensitivityWithoutCreatingDuplicates()
+        {
+            string path = TempFile();
+            try
+            {
+                var dict = new TerminologyDictionary(path);
+                dict.AddOrUpdate(new TerminologyEntry
+                {
+                    Source = "API", Preferred = "رابط برنامه‌نویسی", CaseSensitive = true
+                });
+                dict.AddOrUpdate(new TerminologyEntry
+                {
+                    Source = "API", Preferred = "واسط برنامه‌نویسی", CaseSensitive = false
+                });
+
+                Assert.AreEqual(1, dict.Entries.Count);
+                Assert.AreEqual("واسط برنامه‌نویسی", dict.Entries[0].Preferred);
+                Assert.AreEqual(2, dict.FindMatches("API و api").Count);
+
+                dict.AddOrUpdate(new TerminologyEntry
+                {
+                    Source = "api", Preferred = "ای‌پی‌آی", CaseSensitive = true
+                });
+                Assert.AreEqual(2, dict.Entries.Count);
+                Assert.AreEqual(1, dict.FindMatches("API و api").Count);
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
         public void TerminologyDictionaryDoesNotPublishEntryWhenPersistenceFails()
         {
             string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
