@@ -790,8 +790,7 @@ namespace PersianProofreader.AddIn
 
             Word.Document document = null;
             var validatedRanges = new List<Tuple<BatchCandidate, Word.Range>>();
-            object undoRecordObject = null;
-            dynamic undoRecord = null;
+            Word.UndoRecord undoRecord = null;
             bool customUndoStarted = false;
             int applied = 0;
             try
@@ -820,8 +819,7 @@ namespace PersianProofreader.AddIn
                 }
 
                 // Word groups the entire batch into one Undo operation.
-                undoRecordObject = _word.UndoRecord;
-                undoRecord = undoRecordObject;
+                undoRecord = _word.UndoRecord;
                 undoRecord.StartCustomRecord("ویراستار فارسی - اصلاح گروهی");
                 customUndoStarted = true;
 
@@ -847,8 +845,8 @@ namespace PersianProofreader.AddIn
                 foreach (var target in validatedRanges)
                     if (target.Item2 != null)
                         System.Runtime.InteropServices.Marshal.ReleaseComObject(target.Item2);
-                if (undoRecordObject != null)
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(undoRecordObject);
+                if (undoRecord != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(undoRecord);
                 if (document != null)
                     System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
             }
