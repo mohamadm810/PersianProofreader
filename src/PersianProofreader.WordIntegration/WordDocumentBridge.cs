@@ -30,6 +30,30 @@ namespace PersianProofreader.WordIntegration
         }
 
         /// <summary>
+        /// Diffs two full-document snapshots and analyzes only the changed paragraph(s).
+        /// The returned issues describe changed paragraphs only; callers retain prior
+        /// findings outside those paragraphs and discard findings inside them.
+        /// </summary>
+        public Task<AnalysisResult> AnalyzeChangedParagraphsAsync(WordTextSnapshot previousSnapshot,
+            WordTextSnapshot currentSnapshot, AnalysisOptions options,
+            CancellationToken cancellationToken)
+        {
+            if (previousSnapshot == null) throw new ArgumentNullException(nameof(previousSnapshot));
+            if (currentSnapshot == null) throw new ArgumentNullException(nameof(currentSnapshot));
+            if (previousSnapshot.WordStart != currentSnapshot.WordStart)
+                throw new ArgumentException("Snapshots must refer to the same Word range origin.", nameof(currentSnapshot));
+
+            TextChange change = TextChangeDetector.Detect(previousSnapshot.Text, currentSnapshot.Text);
+            if (!change.HasChanges)
+                return Task.FromResult(new AnalysisResult(currentSnapshot.Text,
+                    new TextIssue[0], TimeSpan.Zero, cancellationToken.IsCancellationRequested));
+
+            return AnalyzeRangesAsync(currentSnapshot,
+                new[] { new TextRange { Start = change.NewStart, Length = change.NewLength } },
+                options, cancellationToken);
+        }
+
+        /// <summary>
         /// Analyzes only dirty paragraph ranges from a full immutable document snapshot.
         /// Paragraph expansion/merging is performed by the pure planner; returned issue
         /// offsets and contexts are remapped to the full snapshot before returning.
