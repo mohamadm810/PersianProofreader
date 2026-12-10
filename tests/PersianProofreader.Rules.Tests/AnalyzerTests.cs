@@ -120,7 +120,7 @@ namespace PersianProofreader.Rules.Tests
             Assert.IsFalse(issues.Any(x => x.RuleId == "ZWNJ-MISSING-MI-PREFIX"));
             Assert.IsTrue(new HalfSpaceAnalyzer().Analyze("میروم").Any(x =>
                 x.RuleId == "ZWNJ-MISSING-MI-PREFIX" &&
-                x.Suggestions[0].Replacement == "می\\u200Cروم"));
+                x.Suggestions[0].Replacement == "می\u200Cروم"));
         }
 
         [TestMethod]
