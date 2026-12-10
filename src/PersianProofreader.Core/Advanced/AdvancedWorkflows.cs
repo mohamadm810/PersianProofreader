@@ -217,16 +217,34 @@ namespace PersianProofreader.Core.Advanced
         {
             if (entry == null || string.IsNullOrWhiteSpace(entry.Source) || string.IsNullOrWhiteSpace(entry.Preferred))
                 throw new ArgumentException("Both source and preferred term are required.", nameof(entry));
-            if (entry.Source.Trim() == entry.Preferred.Trim()) throw new ArgumentException("Source and preferred term must differ.", nameof(entry));
             if (!Enum.IsDefined(typeof(TerminologyKind), entry.Kind)) throw new ArgumentOutOfRangeException(nameof(entry));
+
+            var normalized = new TerminologyEntry
+            {
+                Source = entry.Source.Trim(),
+                Preferred = entry.Preferred.Trim(),
+                Domain = (entry.Domain ?? string.Empty).Trim(),
+                Kind = entry.Kind,
+                CaseSensitive = entry.CaseSensitive
+            };
+            if (string.Equals(normalized.Source, normalized.Preferred, StringComparison.Ordinal))
+                throw new ArgumentException("Source and preferred term must differ.", nameof(entry));
+
             lock (_gate)
             {
-                int index = _entries.FindIndex(x => string.Equals(x.Source, entry.Source.Trim(),
-                    entry.CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(x.Domain ?? "", entry.Domain ?? "", StringComparison.OrdinalIgnoreCase));
-                if (index >= 0) _entries[index] = Clone(entry);
-                else _entries.Add(Clone(entry));
-                Persist();
+                var next = _entries.Select(Clone).ToList();
+                int index = next.FindIndex(x =>
+                    string.Equals(x.Source, normalized.Source,
+                        normalized.CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(x.Domain ?? "", normalized.Domain, StringComparison.OrdinalIgnoreCase));
+                if (index >= 0) next[index] = normalized;
+                else next.Add(normalized);
+
+                // Persist the candidate before publishing it in memory. A failed disk write
+                // must not leave the live dictionary different from the saved dictionary.
+                Persist(next);
+                _entries.Clear();
+                _entries.AddRange(next.Select(Clone));
             }
         }
 
@@ -250,36 +268,67 @@ namespace PersianProofreader.Core.Advanced
                     from = at + Math.Max(1, entry.Source.Length);
                 }
             }
-            return matches.OrderBy(x => x.Start).ThenByDescending(x => x.Length).ToArray();
+
+            // Resolve overlapping terminology entries deterministically: earliest position,
+            // then longest phrase. One text span should produce one actionable finding.
+            var accepted = new List<TerminologyMatch>();
+            foreach (TerminologyMatch candidate in matches.OrderBy(x => x.Start).ThenByDescending(x => x.Length))
+            {
+                if (accepted.Count == 0 || candidate.Start >= accepted[accepted.Count - 1].Start +
+                    accepted[accepted.Count - 1].Length)
+                    accepted.Add(candidate);
+            }
+            return accepted.ToArray();
         }
 
         private static bool IsBoundary(string text, int index)
         {
             if (index < 0 || index >= text.Length) return true;
             char c = text[index];
-            return !char.IsLetterOrDigit(c) && c != '_' && c != '\u200c';
+            return !char.IsLetterOrDigit(c) && c != '_' && c != '\\u200c';
         }
         private void Load()
         {
             if (!File.Exists(_path)) return;
             foreach (string line in File.ReadAllLines(_path, Encoding.UTF8))
             {
-                string[] p = line.Split('\t');
+                string[] p = line.Split('\\t');
                 int kind;
                 bool cs;
-                if (p.Length != 5 || !int.TryParse(p[3], out kind) || !bool.TryParse(p[4], out cs)) continue;
-                try { _entries.Add(new TerminologyEntry { Source = D(p[0]), Preferred = D(p[1]), Domain = D(p[2]), Kind = (TerminologyKind)kind, CaseSensitive = cs }); }
-                catch { }
+                if (p.Length != 5 || !int.TryParse(p[3], out kind) || !bool.TryParse(p[4], out cs) ||
+                    !Enum.IsDefined(typeof(TerminologyKind), kind)) continue;
+                try
+                {
+                    var entry = new TerminologyEntry
+                    {
+                        Source = D(p[0]).Trim(), Preferred = D(p[1]).Trim(), Domain = D(p[2]).Trim(),
+                        Kind = (TerminologyKind)kind, CaseSensitive = cs
+                    };
+                    if (!string.IsNullOrWhiteSpace(entry.Source) && !string.IsNullOrWhiteSpace(entry.Preferred) &&
+                        !string.Equals(entry.Source, entry.Preferred, StringComparison.Ordinal))
+                        _entries.Add(entry);
+                }
+                catch { /* Ignore corrupt records; retain valid entries. */ }
             }
         }
-        private void Persist()
+        private void Persist(IEnumerable<TerminologyEntry> entries)
         {
             string dir = Path.GetDirectoryName(_path);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
             string tmp = _path + ".tmp";
-            File.WriteAllLines(tmp, _entries.Select(x => string.Join("\t", E(x.Source), E(x.Preferred), E(x.Domain ?? ""), ((int)x.Kind).ToString(CultureInfo.InvariantCulture), x.CaseSensitive.ToString())), new UTF8Encoding(false));
-            if (File.Exists(_path)) File.Replace(tmp, _path, null);
-            else File.Move(tmp, _path);
+            try
+            {
+                File.WriteAllLines(tmp, entries.Select(x => string.Join("\\t",
+                    E(x.Source), E(x.Preferred), E(x.Domain ?? ""),
+                    ((int)x.Kind).ToString(CultureInfo.InvariantCulture), x.CaseSensitive.ToString())),
+                    new UTF8Encoding(false));
+                if (File.Exists(_path)) File.Replace(tmp, _path, null);
+                else File.Move(tmp, _path);
+            }
+            finally
+            {
+                if (File.Exists(tmp)) File.Delete(tmp);
+            }
         }
         private static string E(string x) { return Convert.ToBase64String(Encoding.UTF8.GetBytes(x)); }
         private static string D(string x) { return Encoding.UTF8.GetString(Convert.FromBase64String(x)); }
