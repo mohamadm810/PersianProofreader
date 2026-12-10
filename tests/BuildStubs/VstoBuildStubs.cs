@@ -19,8 +19,14 @@ namespace Microsoft.Office.Interop.Word
     public interface Application
     {
         Document ActiveDocument { get; }
+        Documents Documents { get; }
         Selection Selection { get; }
         UndoRecord UndoRecord { get; }
+    }
+
+    public interface Documents
+    {
+        int Count { get; }
     }
 
     public interface UndoRecord
