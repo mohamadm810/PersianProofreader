@@ -631,7 +631,8 @@ namespace PersianProofreader.AddIn
                 return;
 
             WordTextSnapshot baseSnapshot = _snapshot;
-            IReadOnlyList<TextIssue> baseIssues = _currentIssues;
+            IReadOnlyList<TextIssue> baseIssues = _currentIssues
+                .Where(issue => issue.RuleId != "TERMINOLOGY").ToArray();
             int revision = ++_incrementalRevision;
             if (_incrementalCancellation != null)
             {
