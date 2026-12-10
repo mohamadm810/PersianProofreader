@@ -70,3 +70,7 @@ powershell -ExecutionPolicy Bypass -File scripts/Test-WordVstoEnvironment.ps1 -R
 ## هدف نهایی
 
 افزونه VSTO واقعی و قابل نصب برای Word 2021 x64، کاملاً آفلاین، با رابط فارسی RTL، واژه‌نامه محلی و رفتار read-only در نسخه اول. تحویل نهایی فقط پس از دو دور Build/Release موفق و آزمون عملی در Word انجام می‌شود.
+
+## طراحی رابط کاربری
+
+مشخصات چهار حالت رابط کاربری (مدرن/کلاسیک × شب/روز) و معیارهای پذیرش آن‌ها در [سند طراحی UI](docs/UI-DESIGN-SPEC-FA.md) ثبت شده است.
