@@ -277,8 +277,8 @@ namespace PersianProofreader.AddIn
                     ? string.Empty
                     : " | تحلیل‌گرهای ناموفق: " + result.AnalyzerErrors.Count;
                 _status.Text = string.Format("بررسی تمام شد • {0} مورد • {1:N0} میلی‌ثانیه{2}",
-                    result.Issues.Count, result.ElapsedMilliseconds, suffix);
-                if (result.Issues.Count == 0) _details.Text = "موردی پیدا نشد.";
+                    _currentIssues.Count, result.ElapsedMilliseconds, suffix);
+                if (_currentIssues.Count == 0) _details.Text = "موردی پیدا نشد.";
             }
             catch (OperationCanceledException)
             {
