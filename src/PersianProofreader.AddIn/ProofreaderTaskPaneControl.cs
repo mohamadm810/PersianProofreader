@@ -313,19 +313,7 @@ namespace PersianProofreader.AddIn
             if (issues == null) return;
             try
             {
-                LocalLearningStore store = GetLearningStore();
-                foreach (TextIssue issue in issues)
-                {
-                    if (issue == null || issue.Suggestions == null || issue.Suggestions.Length < 2)
-                        continue;
-                    foreach (CorrectionSuggestion suggestion in issue.Suggestions)
-                    {
-                        if (suggestion == null || string.IsNullOrEmpty(suggestion.Replacement)) continue;
-                        suggestion.Score *= store.GetPriorityMultiplier(issue.RuleId, suggestion.Replacement);
-                    }
-                    issue.Suggestions = issue.Suggestions.OrderByDescending(x => x == null ? double.MinValue : x.Score)
-                        .ToArray();
-                }
+                SuggestionLearningRanker.Apply(issues, GetLearningStore());
             }
             catch (Exception ex)
             {
