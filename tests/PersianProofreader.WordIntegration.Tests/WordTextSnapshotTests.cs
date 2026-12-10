@@ -1,5 +1,8 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PersianProofreader.Core.Analysis;
+using PersianProofreader.Core.Advanced;
+using System.Collections.Generic;
+using System.Linq;
 using PersianProofreader.WordIntegration;
 using System;
 using System.Threading;
@@ -43,6 +46,41 @@ namespace PersianProofreader.WordIntegration.Tests
             Assert.AreEqual("متن نمونه", result.OriginalText);
             Assert.AreEqual(0, result.Issues.Count);
             Assert.IsFalse(result.IsCancelled);
+        }
+
+        [TestMethod]
+        public async Task IncrementalBridgeAnalyzesOnlyDirtyParagraphAndRemapsAbsoluteOffsets()
+        {
+            var engine = new AnalysisEngine(new ITextAnalyzer[] { new MarkerAnalyzer() });
+            var bridge = new WordDocumentBridge(engine);
+            string text = "first paragraph\r\nbad word\r\nlast paragraph";
+            var snapshot = new WordTextSnapshot(text, 100);
+
+            AnalysisResult result = await bridge.AnalyzeRangesAsync(snapshot,
+                new[] { new TextRange { Start = 18, Length = 1 } },
+                new AnalysisOptions { ContextLength = 8 }, CancellationToken.None);
+
+            Assert.AreEqual(text, result.OriginalText);
+            Assert.AreEqual(1, result.Issues.Count);
+            Assert.AreEqual(15, result.Issues[0].StartOffset);
+            Assert.AreEqual("bad", result.Issues[0].OriginalText);
+            Assert.IsTrue(result.Issues[0].IsValidFor(text));
+            Assert.AreEqual("first paragraph\r\n", result.Issues[0].ContextBefore);
+        }
+
+        private sealed class MarkerAnalyzer : TextAnalyzerBase
+        {
+            public override string AnalyzerId { get { return "TEST_MARKER"; } }
+            public override IssueCategory Category { get { return IssueCategory.Spelling; } }
+
+            public override IEnumerable<TextIssue> Analyze(string text)
+            {
+                int index = text.IndexOf("bad", System.StringComparison.Ordinal);
+                if (index >= 0)
+                    yield return TextIssueFactory.Create(text, AnalyzerId, Category,
+                        IssueSeverity.Warning, IssueConfidence.ProbableError,
+                        index, 3, "marker", "test marker");
+            }
         }
 
         [TestMethod]
