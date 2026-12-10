@@ -152,6 +152,76 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void TerminologyDictionaryNormalizesEntriesAndPrefersLongestNonOverlappingMatch()
+        {
+            string path = TempFile();
+            try
+            {
+                var dict = new TerminologyDictionary(path);
+                dict.AddOrUpdate(new TerminologyEntry
+                {
+                    Source = "  machine  ", Preferred = "  دستگاه  ", Domain = " فنی "
+                });
+                dict.AddOrUpdate(new TerminologyEntry
+                {
+                    Source = "machine learning", Preferred = "یادگیری ماشین", Domain = "فنی"
+                });
+
+                var matches = dict.FindMatches("machine learning و machine.");
+                Assert.AreEqual(2, matches.Count);
+                Assert.AreEqual("machine learning", matches[0].Entry.Source);
+                Assert.AreEqual("یادگیری ماشین", matches[0].Entry.Preferred);
+                Assert.AreEqual("machine", matches[1].Entry.Source);
+                Assert.AreEqual("فنی", matches[0].Entry.Domain);
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
+        public void TerminologyDictionaryHonorsCaseSensitivityAndRejectsInvalidEntries()
+        {
+            string path = TempFile();
+            try
+            {
+                var dict = new TerminologyDictionary(path);
+                dict.AddOrUpdate(new TerminologyEntry
+                {
+                    Source = "API", Preferred = "رابط برنامه‌نویسی", CaseSensitive = true
+                });
+                Assert.AreEqual(1, dict.FindMatches("API و api").Count);
+                Assert.ThrowsException<ArgumentException>(() => dict.AddOrUpdate(
+                    new TerminologyEntry { Source = " same ", Preferred = "same" }));
+                Assert.ThrowsException<ArgumentOutOfRangeException>(() => dict.AddOrUpdate(
+                    new TerminologyEntry { Source = "x", Preferred = "y", Kind = (TerminologyKind)99 }));
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
+        public void TerminologyDictionaryDoesNotPublishEntryWhenPersistenceFails()
+        {
+            string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            string path = Path.Combine(root, "terms.dat");
+            try
+            {
+                Directory.CreateDirectory(root);
+                var dict = new TerminologyDictionary(path);
+                dict.AddOrUpdate(new TerminologyEntry { Source = "old", Preferred = "قدیمی" });
+                Directory.CreateDirectory(path + ".tmp");
+
+                Assert.ThrowsException<IOException>(() => dict.AddOrUpdate(
+                    new TerminologyEntry { Source = "new", Preferred = "جدید" }));
+                Assert.AreEqual(1, dict.Entries.Count);
+                Assert.AreEqual("old", dict.Entries[0].Source);
+                Assert.AreEqual(1, new TerminologyDictionary(path).Entries.Count);
+            }
+            finally
+            {
+                if (Directory.Exists(root)) Directory.Delete(root, true);
+            }
+        }
+
+        [TestMethod]
         public void DigitConversionUsesPersianContextAndPreservesLatinIdentifiers()
         {
             Assert.AreEqual("سال ۱۴۰۰", PersianDigitConverter.ConvertInPersianContext("سال 1400"));
