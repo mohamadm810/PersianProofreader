@@ -334,6 +334,19 @@ namespace PersianProofreader.AddIn
             }
         }
 
+        private void RecordLearningFeedbackBatch(IEnumerable<Tuple<string, string, UserDecision>> feedback)
+        {
+            if (feedback == null) return;
+            try
+            {
+                GetLearningStore().RecordMany(feedback);
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed) _status.Text = "اصلاح انجام شد؛ ذخیره ترجیحات گروهی ممکن نشد: " + ex.Message;
+            }
+        }
+
         private async Task<WordDocumentBridge> EnsureBridgeAsync()
         {
             if (_bridge != null) return _bridge;
@@ -994,6 +1007,7 @@ namespace PersianProofreader.AddIn
             Word.UndoRecord undoRecord = null;
             bool customUndoStarted = false;
             int applied = 0;
+            var appliedFeedback = new List<Tuple<string, string, UserDecision>>();
             try
             {
                 document = _word.ActiveDocument;
@@ -1029,10 +1043,10 @@ namespace PersianProofreader.AddIn
                     string replacement = target.Item1.Suggestion.Replacement ?? string.Empty;
                     target.Item2.Text = replacement;
                     applied++;
-                    // Persist feedback only after Word confirms this individual replacement.
-                    // If a later edit fails, completed edits still contribute valid feedback.
-                    RecordLearningFeedback(target.Item1.Issue.RuleId,
-                        replacement, UserDecision.Accepted);
+                    // Queue feedback only after Word confirms this individual replacement.
+                    // Persist the completed subset once, even if a later edit fails.
+                    appliedFeedback.Add(Tuple.Create(target.Item1.Issue.RuleId,
+                        replacement, UserDecision.Accepted));
                 }
             }
             catch (Exception ex)
@@ -1048,6 +1062,8 @@ namespace PersianProofreader.AddIn
                     try { undoRecord.EndCustomRecord(); }
                     catch (Exception ex) { _status.Text = "پایان ثبت Undo با خطا روبه‌رو شد: " + ex.Message; }
                 }
+                if (appliedFeedback.Count > 0)
+                    RecordLearningFeedbackBatch(appliedFeedback);
                 foreach (var target in validatedRanges)
                     if (target.Item2 != null)
                         System.Runtime.InteropServices.Marshal.ReleaseComObject(target.Item2);
