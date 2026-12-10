@@ -393,13 +393,13 @@ namespace PersianProofreader.AddIn
             Word.Range content = null;
             WordTextSnapshot currentSnapshot = null;
             string documentName = null;
+            bool documentChanged = false;
             try
             {
                 document = _word.ActiveDocument;
                 if (document == null) return;
                 documentName = document.FullName;
-                if (!string.Equals(documentName, _snapshotDocumentFullName, StringComparison.Ordinal))
-                    return;
+                documentChanged = !string.Equals(documentName, _snapshotDocumentFullName, StringComparison.Ordinal);
 
                 content = document.Content;
                 currentSnapshot = new WordTextSnapshot(content.Text ?? string.Empty, content.Start);
@@ -413,6 +413,25 @@ namespace PersianProofreader.AddIn
             {
                 if (content != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(content);
                 if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+            }
+
+            // A different active document must never inherit findings or offsets from
+            // the previous document. Start a fresh full scan after releasing all COM
+            // objects; the incremental merger is valid only within one document.
+            if (documentChanged)
+            {
+                _autoAnalysisEnabled = false;
+                _snapshot = null;
+                _currentIssues = new TextIssue[0];
+                _issues.Items.Clear();
+                _suggestions.Items.Clear();
+                _details.Clear();
+                _applyButton.Enabled = false;
+                _applyRuleButton.Enabled = false;
+                _addToDictionaryButton.Visible = false;
+                _status.Text = "سند فعال تغییر کرد؛ بررسی کامل سند جدید آغاز می‌شود…";
+                await AnalyzeAsync(false);
+                return;
             }
 
             if (currentSnapshot == null || string.Equals(currentSnapshot.Text, _snapshot.Text, StringComparison.Ordinal))
