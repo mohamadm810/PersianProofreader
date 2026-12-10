@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "1.0",
+  "sourceId": "NAJAFI-GHALAT-NANEVISIM",
+  "title": "غلط ننویسیم: فرهنگ دشواری‌های زبان فارسی",
+  "author": "ابوالحسن نجفی",
+  "publisher": "مرکز نشر دانشگاهی",
+  "originalPublicationYear": 1366,
+  "subject": [
+    "دشواری‌های کاربردی زبان فارسی",
+    "املاء و صورت واژه‌ها",
+    "کاربرد واژگان و ترکیب‌ها",
+    "خطاهای صرفی و نحوی",
+    "گرته‌برداری و ترجمه‌زدگی"
+  ],
+  "sourceUrl": "https://kowsarblog.ir/media/blogs/andishvaran/quick-uploads/_-18.pdf",
+  "bibliographicVerification": {
+    "status": "partially-verified",
+    "notes": [
+      "عنوان، نام نویسنده و ناشر با رکوردهای کتاب‌شناختی مستقل تطبیق داده شده‌اند.",
+      "سال انتشار نخستین اثر در منابع معرفی کتاب ۱۳۶۶ گزارش شده است.",
+      "نسخه، نوبت چاپ و سال دقیق فایل PDF پیوندشده هنوز از روی خود فایل بررسی نشده است."
+    ],
+    "references": [
+      "https://library.knu.edu.af/opac/index.php?id=2802&lvl=record_display",
+      "https://library.darakhtdanesh.org/fa/resource/11515"
+    ]
+  },
+  "authority": "secondary-descriptive-and-usage-reference",
+  "scopeLimitations": [
+    "این کتاب را نباید جایگزین دستور خط رسمی فرهنگستان کرد.",
+    "برخی داوری‌های تجویزی کتاب محل نقد زبان‌شناختی بوده‌اند و نباید بدون بررسی پیکره و منابع جدید به خطای قطعی تبدیل شوند.",
+    "کاربردهای نو، گونه‌های معیار و تفاوت‌های سبکی/منطقه‌ای باید جداگانه بررسی شوند."
+  ],
+  "implementationPolicy": {
+    "priority": "secondary-reference-requiring-corroboration",
+    "useFor": [
+      "شناسایی مدخل‌های دشواری کاربردی",
+      "پیشنهاد بررسی برای کاربرد واژه‌ها و ترکیب‌ها",
+      "ساخت نامزدهای قاعده و آزمون"
+    ],
+    "doNotTreatAs": "sole-authority-for-declaring-modern-usage-incorrect",
+    "requireIndependentCorroboration": true,
+    "requireEditionAndPageCitation": true,
+    "distinguishMandatoryPreferredOptionalAndContested": true,
+    "requirePositiveNegativeAndExceptionTests": true,
+    "requireHumanReview": true,
+    "autoModifyDocument": false
+  },
+  "rights": {
+    "pdfRedistribution": "not-authorized-by-this-repository",
+    "note": "وجود فایل در یک وب‌سایت یا دسترسی رایگان به آن به‌تنهایی مجوز بازنشر نیست. فقط فراداده و پیوند منبع ثبت می‌شود تا وضعیت مجوز نسخه مشخص شود."
+  },
+  "extractionStatus": "source-registered; PDF edition and full text not yet inspected; rule extraction pending"
+}
