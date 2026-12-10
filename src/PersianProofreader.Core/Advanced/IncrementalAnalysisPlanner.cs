@@ -80,16 +80,16 @@ namespace PersianProofreader.Core.Advanced
         private static int FindParagraphStart(string text, int index)
         {
             int p = Math.Min(index, text.Length);
-            while (p > 0 && text[p - 1] != '\\r' && text[p - 1] != '\\n') p--;
+            while (p > 0 && text[p - 1] != '\r' && text[p - 1] != '\n') p--;
             return p;
         }
 
         private static int FindParagraphEnd(string text, int index)
         {
             int p = Math.Min(index, text.Length);
-            while (p < text.Length && text[p] != '\\r' && text[p] != '\\n') p++;
-            if (p < text.Length && text[p] == '\\r') p++;
-            if (p < text.Length && text[p] == '\\n') p++;
+            while (p < text.Length && text[p] != '\r' && text[p] != '\n') p++;
+            if (p < text.Length && text[p] == '\r') p++;
+            if (p < text.Length && text[p] == '\n') p++;
             return p;
         }
     }
