@@ -285,14 +285,14 @@ namespace PersianProofreader.Core.Advanced
         {
             if (index < 0 || index >= text.Length) return true;
             char c = text[index];
-            return !char.IsLetterOrDigit(c) && c != '_' && c != '\\u200c';
+            return !char.IsLetterOrDigit(c) && c != '_' && c != '\u200c';
         }
         private void Load()
         {
             if (!File.Exists(_path)) return;
             foreach (string line in File.ReadAllLines(_path, Encoding.UTF8))
             {
-                string[] p = line.Split('\\t');
+                string[] p = line.Split('\t');
                 int kind;
                 bool cs;
                 if (p.Length != 5 || !int.TryParse(p[3], out kind) || !bool.TryParse(p[4], out cs) ||
