@@ -1,0 +1,61 @@
+{
+  "schemaVersion": "1.0",
+  "sourceId": "SLPL-NAAB",
+  "title": "naab: A ready-to-use plug-and-play corpus for Farsi",
+  "organization": "Speech and Language Processing Lab, Sharif University of Technology",
+  "authors": [
+    "Sadra Sabouri",
+    "Elnaz Rahmati",
+    "Soroush Gooran",
+    "Hossein Sameti"
+  ],
+  "year": 2024,
+  "datasetUrl": "https://huggingface.co/datasets/SLPL/naab",
+  "paperUrl": "https://doi.org/10.61838/jaiai.1.2.1",
+  "arxivUrl": "https://arxiv.org/abs/2208.13486",
+  "licenseMetadata": "MIT (dataset card metadata); README body states 'mit?' and source data are aggregated from multiple upstream corpora with separate provenance.",
+  "sizeDescription": "About 130 GB, 250 million paragraphs, approximately 15 billion words.",
+  "structure": {
+    "field": "text",
+    "splits": {
+      "train": {
+        "shards": 126,
+        "approxParagraphs": 225892925
+      },
+      "test": {
+        "shards": 3,
+        "approxParagraphs": 11083849
+      }
+    },
+    "splitMethod": "randomly permuted corpus, 95% train / 5% test"
+  },
+  "sourceMixture": [
+    "Persian NLP collection: Common Crawl, MirasText, W2C, Persian Wikipedia, Leipzig, VOA, Persian poems, TEP",
+    "AGP mixed formal/informal web and social media text",
+    "OSCAR-fa",
+    "Telegram channels",
+    "LSCP colloquial Persian"
+  ],
+  "usageForProofreader": [
+    "کشف هم‌آیندی‌ها و ترکیب‌های پرتکرار",
+    "مقایسه فراوانی صورت‌های املایی رقیب",
+    "بررسی الگوهای صرفی و توزیع بافتی",
+    "کشف نامزدهای واژگانی و عبارت‌های غیرطبیعی برای بازبینی",
+    "سنجش تقریبی تفاوت کاربرد رسمی و محاوره‌ای در زیرمجموعه‌های قابل تفکیک"
+  ],
+  "limitations": [
+    "پیکره منبع قواعد هنجاری نیست و خطاهای واقعی کاربران/وب را نیز در خود دارد.",
+    "پیکره از چندین منبع و گونه زبانی تشکیل شده؛ توزیع آن معادل نثر رسمی ویرایش‌شده نیست.",
+    "تقسیم train/test تصادفی است و test پیکره، مجموعه طلاییِ ویراستاری یا ارزیابی مستقل قاعده‌ها نیست.",
+    "کارت داده درباره وجود احتمالی اطلاعات شخصی/حساس هشدار می‌دهد.",
+    "برچسب MIT در metadata به‌تنهایی مجوز همه داده‌های منبع بالادستی را ثابت نمی‌کند."
+  ],
+  "licensingPolicy": {
+    "bundleRawCorpus": false,
+    "bundleParagraphSamples": false,
+    "storeAggregatedStatisticsOnly": true,
+    "requireUpstreamLicenseAudit": true,
+    "requirePrivacyFiltering": true
+  },
+  "extractionStatus": "source-registered; corpus mining specification prepared; no Naab shards have yet been downloaded or statistically mined"
+}
