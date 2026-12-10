@@ -392,6 +392,51 @@ namespace PersianProofreader.AddIn
             _incrementalTimer.Start();
         }
 
+        private bool HasNoOpenDocuments()
+        {
+            Word.Documents documents = null;
+            try
+            {
+                documents = _word.Documents;
+                return documents.Count == 0;
+            }
+            catch
+            {
+                // A failed COM probe is not evidence that Word has no open documents.
+                return false;
+            }
+            finally
+            {
+                if (documents != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(documents);
+            }
+        }
+
+        private void ClearDocumentFindings()
+        {
+            _autoAnalysisEnabled = false;
+            _incrementalRevision++;
+            _snapshot = null;
+            _snapshotDocumentFullName = null;
+            _currentIssues = new TextIssue[0];
+            _issues.Items.Clear();
+            _suggestions.Items.Clear();
+            _details.Clear();
+            _applyButton.Enabled = false;
+            _applyRuleButton.Enabled = false;
+            _addToDictionaryButton.Visible = false;
+            _analyzeButton.Text = "بررسی کامل سند";
+            _analyzeSelectionButton.Enabled = true;
+
+            if (_incrementalCancellation != null)
+            {
+                // The in-flight revision owns its source and disposes it in finally.
+                CancellationTokenSource pending = _incrementalCancellation;
+                _incrementalCancellation = null;
+                pending.Cancel();
+            }
+        }
+
         private async void IncrementalTimer_Tick(object sender, EventArgs e)
         {
             _incrementalTimer.Stop();
@@ -412,24 +457,7 @@ namespace PersianProofreader.AddIn
                 document = _word.ActiveDocument;
                 if (document == null)
                 {
-                    // Closing the last document must not leave the previous document's
-                    // findings actionable in the task pane.
-                    _autoAnalysisEnabled = false;
-                    _snapshot = null;
-                    _snapshotDocumentFullName = null;
-                    _currentIssues = new TextIssue[0];
-                    _issues.Items.Clear();
-                    _suggestions.Items.Clear();
-                    _details.Clear();
-                    _applyButton.Enabled = false;
-                    _applyRuleButton.Enabled = false;
-                    _addToDictionaryButton.Visible = false;
-                    if (_incrementalCancellation != null)
-                    {
-                        CancellationTokenSource pending = _incrementalCancellation;
-                        _incrementalCancellation = null;
-                        pending.Cancel();
-                    }
+                    ClearDocumentFindings();
                     _status.Text = "سند فعالی وجود ندارد.";
                     return;
                 }
@@ -441,7 +469,19 @@ namespace PersianProofreader.AddIn
             }
             catch (Exception ex)
             {
-                if (!IsDisposed) _status.Text = "به‌روزرسانی خودکار انجام نشد: " + ex.Message;
+                // Word may throw COMException from ActiveDocument when the final
+                // document has just been closed. Detect the empty Documents collection
+                // and clear stale, no-longer-actionable findings instead of leaving them
+                // visible until another document is opened.
+                if (HasNoOpenDocuments())
+                {
+                    ClearDocumentFindings();
+                    if (!IsDisposed) _status.Text = "سند فعالی وجود ندارد.";
+                }
+                else if (!IsDisposed)
+                {
+                    _status.Text = "به‌روزرسانی خودکار انجام نشد: " + ex.Message;
+                }
                 return;
             }
             finally
