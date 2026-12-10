@@ -33,6 +33,47 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void LearningStoreRecordsBatchInOneOperationAndReloadsAllFeedback()
+        {
+            string path = TempFile();
+            try
+            {
+                var store = new LocalLearningStore(path);
+                store.RecordMany(new[]
+                {
+                    Tuple.Create("SPELL", "واژه اول", UserDecision.Accepted),
+                    Tuple.Create("SPELL", "واژه دوم", UserDecision.Rejected),
+                    Tuple.Create("STYLE", "عبارت سوم", UserDecision.Accepted)
+                });
+
+                var reloaded = new LocalLearningStore(path);
+                Assert.IsTrue(reloaded.GetPriorityMultiplier("SPELL", "واژه اول") > 1.0);
+                Assert.IsTrue(reloaded.GetPriorityMultiplier("SPELL", "واژه دوم") < 1.0);
+                Assert.IsTrue(reloaded.GetPriorityMultiplier("STYLE", "عبارت سوم") > 1.0);
+                Assert.AreEqual(3, File.ReadAllLines(path).Length);
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
+        public void LearningStoreRejectsInvalidBatchWithoutPersistingPartialFeedback()
+        {
+            string path = TempFile();
+            try
+            {
+                var store = new LocalLearningStore(path);
+                Assert.ThrowsException<ArgumentException>(() => store.RecordMany(new[]
+                {
+                    Tuple.Create("SPELL", "واژه معتبر", UserDecision.Accepted),
+                    Tuple.Create("", "واژه نامعتبر", UserDecision.Rejected)
+                }));
+                Assert.IsFalse(File.Exists(path));
+                Assert.AreEqual(1.0, store.GetPriorityMultiplier("SPELL", "واژه معتبر"), 0.0001);
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
         public void SuggestionLearningRankerPrioritizesAcceptedAndDemotesRejectedSuggestions()
         {
             string path = TempFile();
