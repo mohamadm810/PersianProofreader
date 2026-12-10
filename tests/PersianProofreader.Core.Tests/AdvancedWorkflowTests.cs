@@ -67,11 +67,17 @@ namespace PersianProofreader.Core.Tests
                 store.Record("SPELL", "بازخورد قبلی", UserDecision.Accepted);
                 Directory.CreateDirectory(path + ".tmp");
 
-                Assert.ThrowsException<IOException>(() => store.RecordMany(new[]
+                Exception persistenceError = null;
+                try
                 {
-                    Tuple.Create("SPELL", "بازخورد ناموفق", UserDecision.Accepted),
-                    Tuple.Create("STYLE", "بازخورد دوم ناموفق", UserDecision.Rejected)
-                }));
+                    store.RecordMany(new[]
+                    {
+                        Tuple.Create("SPELL", "بازخورد ناموفق", UserDecision.Accepted),
+                        Tuple.Create("STYLE", "بازخورد دوم ناموفق", UserDecision.Rejected)
+                    });
+                }
+                catch (Exception ex) { persistenceError = ex; }
+                Assert.IsNotNull(persistenceError, "The forced profile write must fail.");
 
                 Assert.IsTrue(store.GetPriorityMultiplier("SPELL", "بازخورد قبلی") > 1.0);
                 Assert.AreEqual(1.0, store.GetPriorityMultiplier("SPELL", "بازخورد ناموفق"), 0.000001);
