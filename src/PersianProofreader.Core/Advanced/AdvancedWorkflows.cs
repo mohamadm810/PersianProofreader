@@ -233,9 +233,11 @@ namespace PersianProofreader.Core.Advanced
             lock (_gate)
             {
                 var next = _entries.Select(Clone).ToList();
+                // Entry identity is the exact source spelling plus domain. Matching sensitivity
+                // is a search behavior, not an identity rule; changing it must update the
+                // same entry without collapsing distinct case-variant terms.
                 int index = next.FindIndex(x =>
-                    string.Equals(x.Source, normalized.Source,
-                        normalized.CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(x.Source, normalized.Source, StringComparison.Ordinal) &&
                     string.Equals(x.Domain ?? "", normalized.Domain, StringComparison.OrdinalIgnoreCase));
                 if (index >= 0) next[index] = normalized;
                 else next.Add(normalized);
