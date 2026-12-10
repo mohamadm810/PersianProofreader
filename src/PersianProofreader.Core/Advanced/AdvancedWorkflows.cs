@@ -60,6 +60,44 @@ namespace PersianProofreader.Core.Advanced
             }
         }
 
+        /// <summary>
+        /// Records a set of user decisions with one durable write. This is used by
+        /// multi-edit Word operations so feedback persistence does not perform one
+        /// full profile rewrite for every corrected range.
+        /// </summary>
+        public void RecordMany(IEnumerable<Tuple<string, string, UserDecision>> decisions)
+        {
+            if (decisions == null) throw new ArgumentNullException(nameof(decisions));
+            var pending = new List<SuggestionFeedback>();
+            foreach (var decision in decisions)
+            {
+                if (decision == null) throw new ArgumentException("A feedback entry cannot be null.", nameof(decisions));
+                string ruleId = decision.Item1;
+                string suggestion = decision.Item2;
+                UserDecision choice = decision.Item3;
+                if (string.IsNullOrWhiteSpace(ruleId))
+                    throw new ArgumentException("Rule ID is required.", nameof(decisions));
+                if (string.IsNullOrEmpty(suggestion))
+                    throw new ArgumentException("Suggestion is required.", nameof(decisions));
+                if (!Enum.IsDefined(typeof(UserDecision), choice))
+                    throw new ArgumentOutOfRangeException(nameof(decisions));
+                pending.Add(new SuggestionFeedback
+                {
+                    RuleId = ruleId.Trim(),
+                    SuggestionKey = Fingerprint(suggestion),
+                    Decision = choice,
+                    RecordedUtc = DateTime.UtcNow
+                });
+            }
+
+            if (pending.Count == 0) return;
+            lock (_gate)
+            {
+                _items.AddRange(pending);
+                Persist();
+            }
+        }
+
         public double GetPriorityMultiplier(string ruleId, string suggestion)
         {
             if (string.IsNullOrWhiteSpace(ruleId) || string.IsNullOrEmpty(suggestion)) return 1.0;
