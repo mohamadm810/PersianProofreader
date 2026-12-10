@@ -68,6 +68,23 @@ namespace PersianProofreader.WordIntegration.Tests
             Assert.AreEqual("agraph\r\n", result.Issues[0].ContextBefore);
         }
 
+        [TestMethod]
+        public async Task ChangedParagraphAnalysisUsesSnapshotDiffAndIgnoresUnchangedParagraphs()
+        {
+            var bridge = new WordDocumentBridge(
+                new AnalysisEngine(new ITextAnalyzer[] { new MarkerAnalyzer() }));
+            var previous = new WordTextSnapshot("first paragraph\r\nok word\r\nlast paragraph", 0);
+            var current = new WordTextSnapshot("first paragraph\r\nbad word\r\nlast paragraph", 0);
+
+            AnalysisResult result = await bridge.AnalyzeChangedParagraphsAsync(previous, current,
+                new AnalysisOptions(), CancellationToken.None);
+
+            Assert.AreEqual(current.Text, result.OriginalText);
+            Assert.AreEqual(1, result.Issues.Count);
+            Assert.AreEqual(17, result.Issues[0].StartOffset);
+            Assert.AreEqual("bad", result.Issues[0].OriginalText);
+        }
+
         private sealed class MarkerAnalyzer : TextAnalyzerBase
         {
             public override string AnalyzerId { get { return "TEST_MARKER"; } }
