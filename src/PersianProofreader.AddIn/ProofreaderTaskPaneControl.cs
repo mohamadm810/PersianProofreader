@@ -1096,8 +1096,8 @@ namespace PersianProofreader.AddIn
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             string temp = path + ".tmp";
             File.WriteAllLines(temp, new[] { "style=" + _visualStyle, "theme=" + _colorTheme });
-            if (File.Exists(path)) File.Delete(path);
-            File.Move(temp, path);
+            if (File.Exists(path)) File.Replace(temp, path, null);
+            else File.Move(temp, path);
         }
 
         private void AppearanceButton_Click(object sender, EventArgs e)
@@ -1175,7 +1175,23 @@ namespace PersianProofreader.AddIn
             StyleButton(_paragraphFixButton, raised, text);
             StyleButton(_addToDictionaryButton, raised, text);
             StyleButton(_terminologyButton, raised, text);
+            if (classic) SetClassicButtonBorders(_layout);
             _issues.Invalidate();
+        }
+
+        private static void SetClassicButtonBorders(Control parent)
+        {
+            foreach (Control control in parent.Controls)
+            {
+                Button button = control as Button;
+                if (button != null)
+                {
+                    button.FlatStyle = FlatStyle.Flat;
+                    button.FlatAppearance.BorderSize = 1;
+                    button.FlatAppearance.BorderColor = Color.FromArgb(116, 132, 148);
+                }
+                if (control.HasChildren) SetClassicButtonBorders(control);
+            }
         }
 
         private void ApplyControlPalette(Control parent, Color page, Color surface, Color raised, Color text, Color muted, Color accent, Color accentText, bool classic)
