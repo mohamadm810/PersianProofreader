@@ -56,6 +56,34 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void LearningStoreRollsBackInMemoryBatchWhenPersistenceFails()
+        {
+            string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            string path = Path.Combine(root, "profile.dat");
+            try
+            {
+                Directory.CreateDirectory(root);
+                var store = new LocalLearningStore(path);
+                store.Record("SPELL", "بازخورد قبلی", UserDecision.Accepted);
+                Directory.CreateDirectory(path + ".tmp");
+
+                Assert.ThrowsException<IOException>(() => store.RecordMany(new[]
+                {
+                    Tuple.Create("SPELL", "بازخورد ناموفق", UserDecision.Accepted),
+                    Tuple.Create("STYLE", "بازخورد دوم ناموفق", UserDecision.Rejected)
+                }));
+
+                Assert.IsTrue(store.GetPriorityMultiplier("SPELL", "بازخورد قبلی") > 1.0);
+                Assert.AreEqual(1.0, store.GetPriorityMultiplier("SPELL", "بازخورد ناموفق"), 0.000001);
+                Assert.AreEqual(1, File.ReadAllLines(path).Length);
+            }
+            finally
+            {
+                if (Directory.Exists(root)) Directory.Delete(root, true);
+            }
+        }
+
+        [TestMethod]
         public void LearningStoreRejectsInvalidBatchWithoutPersistingPartialFeedback()
         {
             string path = TempFile();
