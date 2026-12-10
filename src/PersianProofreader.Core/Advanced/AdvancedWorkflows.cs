@@ -318,7 +318,7 @@ namespace PersianProofreader.Core.Advanced
             string tmp = _path + ".tmp";
             try
             {
-                File.WriteAllLines(tmp, entries.Select(x => string.Join("\\t",
+                File.WriteAllLines(tmp, entries.Select(x => string.Join("\t",
                     E(x.Source), E(x.Preferred), E(x.Domain ?? ""),
                     ((int)x.Kind).ToString(CultureInfo.InvariantCulture), x.CaseSensitive.ToString())),
                     new UTF8Encoding(false));
