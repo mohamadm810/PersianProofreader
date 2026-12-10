@@ -110,6 +110,8 @@ namespace PersianProofreader.Rules.Tests
                     "ZWNJ-MISSING-PLURAL-HAYE", "ZWNJ-MISSING-SUFFIX-TARIN" },
                 issues.Select(x => x.RuleId).ToArray());
             Assert.IsTrue(issues.All(x => x.IsValidFor("میروم درختها گزارشهای سریعترین")));
+            Assert.IsTrue(issues.Any(x => x.RuleId == "ZWNJ-MISSING-SUFFIX-TARIN" &&
+                x.Suggestions[0].Replacement == "سریع‌ترین"));
         }
 
         [TestMethod]
@@ -129,8 +131,10 @@ namespace PersianProofreader.Rules.Tests
             var issues = new HalfSpaceAnalyzer().Analyze("ایرادها ایرادهای بالاتر کتابها کتابهای بزرگتر بهتر بیشتر کمتر زیباتر زیباترین سریعتر سریع‌تر").ToArray();
             Assert.IsFalse(issues.Any(x => x.OriginalText == "ایرادها" || x.OriginalText == "ایرادهای"));
             Assert.IsFalse(issues.Any(x => x.OriginalText == "بالاتر" || x.OriginalText == "زیباتر" || x.OriginalText == "زیباترین"));
-            Assert.IsTrue(issues.Any(x => x.OriginalText == "بزرگتر" && x.RuleId == "ZWNJ-MISSING-SUFFIX-TAR"));
-            Assert.IsTrue(issues.Any(x => x.OriginalText == "سریعتر" && x.RuleId == "ZWNJ-MISSING-SUFFIX-TAR"));
+            Assert.IsTrue(issues.Any(x => x.OriginalText == "بزرگتر" && x.RuleId == "ZWNJ-MISSING-SUFFIX-TAR" &&
+                x.Suggestions[0].Replacement == "بزرگ‌تر"));
+            Assert.IsTrue(issues.Any(x => x.OriginalText == "سریعتر" && x.RuleId == "ZWNJ-MISSING-SUFFIX-TAR" &&
+                x.Suggestions[0].Replacement == "سریع‌تر"));
             Assert.IsFalse(issues.Any(x => x.OriginalText == "سریع‌تر"));
             Assert.IsFalse(issues.Any(x => new[] { "بهتر", "بیشتر", "کمتر" }.Contains(x.OriginalText) && x.RuleId.StartsWith("ZWNJ-MISSING-SUFFIX", System.StringComparison.Ordinal)));
             Assert.IsFalse(issues.Any(x => x.OriginalText == "کتابها" || x.OriginalText == "کتابهای"));
