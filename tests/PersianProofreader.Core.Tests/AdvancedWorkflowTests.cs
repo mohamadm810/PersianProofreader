@@ -124,6 +124,41 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void TextChangeDetectorFindsMinimalInsertedDeletedAndReplacedSpans()
+        {
+            var inserted = TextChangeDetector.Detect("alpha beta", "alpha new beta");
+            Assert.IsTrue(inserted.HasChanges);
+            Assert.AreEqual(6, inserted.NewStart);
+            Assert.AreEqual(4, inserted.NewLength);
+            Assert.AreEqual(0, inserted.OldLength);
+
+            var deleted = TextChangeDetector.Detect("alpha new beta", "alpha beta");
+            Assert.AreEqual(6, deleted.OldStart);
+            Assert.AreEqual(4, deleted.OldLength);
+            Assert.AreEqual(0, deleted.NewLength);
+
+            var replaced = TextChangeDetector.Detect("prefix old suffix", "prefix new suffix");
+            Assert.AreEqual("old", "prefix old suffix".Substring(replaced.OldStart, replaced.OldLength));
+            Assert.AreEqual("new", "prefix new suffix".Substring(replaced.NewStart, replaced.NewLength));
+        }
+
+        [TestMethod]
+        public void TextChangeDetectorHandlesNoChangeAndDoesNotSplitSurrogatePairs()
+        {
+            var unchanged = TextChangeDetector.Detect("متن 😀 آزمایشی", "متن 😀 آزمایشی");
+            Assert.IsFalse(unchanged.HasChanges);
+            Assert.AreEqual(0, unchanged.OldLength);
+            Assert.AreEqual(0, unchanged.NewLength);
+
+            string oldText = "A😀B";
+            string newText = "A😃B";
+            var change = TextChangeDetector.Detect(oldText, newText);
+            Assert.IsTrue(change.HasChanges);
+            Assert.AreEqual("😀", oldText.Substring(change.OldStart, change.OldLength));
+            Assert.AreEqual("😃", newText.Substring(change.NewStart, change.NewLength));
+        }
+
+        [TestMethod]
         public void AcademicStyleAdvisorOffersReviewableConservativeChanges()
         {
             var suggestions = AcademicStyleAdvisor.Analyze("این روش مناسب می باشد و نتیجه به عمل می‌آید.");
