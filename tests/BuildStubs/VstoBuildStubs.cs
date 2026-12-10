@@ -11,6 +11,7 @@ namespace Microsoft.Office.Interop.Word
     {
         Document ActiveDocument { get; }
         Selection Selection { get; }
+        object UndoRecord { get; }
     }
 
     public interface Document
