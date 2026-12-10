@@ -20,6 +20,8 @@ namespace PersianProofreader.AddIn
         private WordDocumentBridge _bridge;
         private Task<WordDocumentBridge> _bridgeInitializationTask;
         private LocalLearningStore _learningStore;
+        private TerminologyDictionary _terminologyDictionary;
+        private readonly Button _terminologyButton;
         private readonly Button _analyzeButton;
         private readonly Button _analyzeSelectionButton;
         private readonly Label _status;
@@ -101,6 +103,7 @@ namespace PersianProofreader.AddIn
             _paragraphCheckButton = new Button { Text = "بررسی تورفتگی ۱ سانتی‌متر" };
             _paragraphFixButton = new Button { Text = "تنظیم تورفتگی پاراگراف‌ها" };
             _addToDictionaryButton = new Button { Text = "افزودن واژه به واژه‌نامه شخصی", Visible = false };
+            _terminologyButton = new Button { Text = "مدیریت واژه‌نامه تخصصی" };
             _categoryFilter = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 132, Font = new Font("Tahoma", 8F) };
             _categoryFilter.Items.Add(new CategoryFilterItem(null, "همه دسته‌ها"));
             foreach (IssueCategory category in Enum.GetValues(typeof(IssueCategory)))
@@ -130,6 +133,7 @@ namespace PersianProofreader.AddIn
             StyleButton(_applyButton, Color.FromArgb(14, 116, 144), Color.White);
             StyleButton(_applyRuleButton, Color.FromArgb(37, 77, 117), Color.White);
             StyleButton(_addToDictionaryButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
+            StyleButton(_terminologyButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             _issues.DrawItem += Issues_DrawItem;
             BuildProfessionalLayout();
             _analyzeButton.Click += AnalyzeButton_Click;
@@ -142,6 +146,7 @@ namespace PersianProofreader.AddIn
             _paragraphCheckButton.Click += CheckParagraphIndent_Click;
             _paragraphFixButton.Click += FixParagraphIndent_Click;
             _addToDictionaryButton.Click += AddToPersonalDictionary_Click;
+            _terminologyButton.Click += TerminologyButton_Click;
             Disposed += (s, e) =>
             {
                 _incrementalTimer.Stop();
@@ -258,7 +263,7 @@ namespace PersianProofreader.AddIn
                     return;
                 }
                 ApplyLearningPreferences(result.Issues);
-                _currentIssues = result.Issues;
+                _currentIssues = AddTerminologyIssues(_snapshot.Text, result.Issues);
                 RefreshIssueList(true);
                 if (!selectionOnly)
                 {
@@ -301,6 +306,119 @@ namespace PersianProofreader.AddIn
                     _analyzeButton.Text = "بررسی دوباره";
                     _analyzeSelectionButton.Enabled = true;
                 }
+            }
+        }
+
+        private string TerminologyPath
+        {
+            get
+            {
+                return System.IO.Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "PersianProofreader", "terminology.tsv");
+            }
+        }
+
+        private TerminologyDictionary GetTerminologyDictionary()
+        {
+            if (_terminologyDictionary == null)
+                _terminologyDictionary = new TerminologyDictionary(TerminologyPath);
+            return _terminologyDictionary;
+        }
+
+        private IReadOnlyList<TextIssue> AddTerminologyIssues(string text, IEnumerable<TextIssue> source)
+        {
+            var output = (source ?? Enumerable.Empty<TextIssue>()).ToList();
+            if (string.IsNullOrEmpty(text)) return output;
+            try
+            {
+                foreach (TerminologyMatch match in GetTerminologyDictionary().FindMatches(text))
+                {
+                    TerminologyEntry entry = match.Entry;
+                    bool forbidden = entry.Kind == TerminologyKind.ForbiddenForm;
+                    output.Add(new TextIssue
+                    {
+                        Id = "TERM:" + match.Start.ToString() + ":" + match.Length.ToString(),
+                        RuleId = "TERMINOLOGY",
+                        Category = IssueCategory.WritingStyle,
+                        Severity = IssueSeverity.Information,
+                        Confidence = IssueConfidence.StyleSuggestion,
+                        StartOffset = match.Start,
+                        Length = match.Length,
+                        OriginalText = text.Substring(match.Start, match.Length),
+                        Message = forbidden ? "صورت نامطلوب در واژه‌نامه تخصصی" : "ناهماهنگی با واژه‌نامه تخصصی",
+                        Explanation = (string.IsNullOrWhiteSpace(entry.Domain) ? "" : "حوزه: " + entry.Domain + Environment.NewLine) +
+                            (forbidden ? "این صورت در واژه‌نامه به‌عنوان صورت ممنوع ثبت شده است." : "صورت ترجیحی ثبت‌شده: «" + entry.Preferred + "»"),
+                        Suggestions = new[] { new CorrectionSuggestion
+                        {
+                            Replacement = entry.Preferred,
+                            Description = "پیشنهاد واژه‌نامه تخصصی؛ فقط با انتخاب شما اعمال می‌شود.",
+                            Score = 1.0
+                        } },
+                        CanAutoReplace = false
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed) _status.Text = "واژه‌نامه تخصصی بارگذاری نشد: " + ex.Message;
+            }
+            return output.OrderBy(x => x.StartOffset).ThenBy(x => x.RuleId == "TERMINOLOGY" ? 1 : 0).ToArray();
+        }
+
+        private void TerminologyButton_Click(object sender, EventArgs e)
+        {
+            using (var dialog = new Form
+            {
+                Text = "مدیریت واژه‌نامه تخصصی",
+                StartPosition = FormStartPosition.CenterParent,
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                MinimizeBox = false,
+                MaximizeBox = false,
+                RightToLeft = RightToLeft.Yes,
+                RightToLeftLayout = true,
+                ClientSize = new Size(430, 310),
+                Font = new Font("Tahoma", 9F)
+            })
+            {
+                var sourceLabel = new Label { Text = "صورت موجود در متن", Left = 15, Top = 15, Width = 390, Height = 22 };
+                var sourceBox = new TextBox { Left = 15, Top = 38, Width = 390, RightToLeft = RightToLeft.Yes };
+                var preferredLabel = new Label { Text = "صورت ترجیحی", Left = 15, Top = 70, Width = 390, Height = 22 };
+                var preferredBox = new TextBox { Left = 15, Top = 93, Width = 390, RightToLeft = RightToLeft.Yes };
+                var domainLabel = new Label { Text = "حوزه (اختیاری)", Left = 15, Top = 125, Width = 390, Height = 22 };
+                var domainBox = new TextBox { Left = 15, Top = 148, Width = 390, RightToLeft = RightToLeft.Yes };
+                var kindBox = new ComboBox { Left = 15, Top = 180, Width = 390, DropDownStyle = ComboBoxStyle.DropDownList };
+                kindBox.Items.Add("معادل فارسی");
+                kindBox.Items.Add("اصطلاح تخصصی");
+                kindBox.Items.Add("صورت ممنوع");
+                kindBox.SelectedIndex = 0;
+                var save = new Button { Text = "ثبت / به‌روزرسانی", Left = 15, Top = 220, Width = 190, Height = 32 };
+                var close = new Button { Text = "بستن", Left = 215, Top = 220, Width = 190, Height = 32, DialogResult = DialogResult.Cancel };
+                var count = new Label { Left = 15, Top = 263, Width = 390, Height = 30, TextAlign = ContentAlignment.MiddleRight };
+                Action refreshCount = () => count.Text = "تعداد مدخل‌های ذخیره‌شده: " + GetTerminologyDictionary().Entries.Count;
+                save.Click += (s, args) =>
+                {
+                    try
+                    {
+                        GetTerminologyDictionary().AddOrUpdate(new TerminologyEntry
+                        {
+                            Source = sourceBox.Text,
+                            Preferred = preferredBox.Text,
+                            Domain = domainBox.Text,
+                            Kind = (TerminologyKind)kindBox.SelectedIndex
+                        });
+                        sourceBox.Clear(); preferredBox.Clear();
+                        refreshCount();
+                        _status.Text = "مدخل واژه‌نامه تخصصی ذخیره شد؛ برای به‌روزرسانی موارد، سند را دوباره بررسی کنید.";
+                    }
+                    catch (Exception ex) { MessageBox.Show(dialog, ex.Message, "خطا", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                };
+                refreshCount();
+                dialog.Controls.AddRange(new Control[] { sourceLabel, sourceBox, preferredLabel, preferredBox,
+                    domainLabel, domainBox, kindBox, save, close, count });
+                dialog.AcceptButton = save;
+                dialog.CancelButton = close;
+                dialog.ShowDialog(this);
             }
         }
 
@@ -541,8 +659,8 @@ namespace PersianProofreader.AddIn
                     result.IsCancelled) return;
 
                 ApplyLearningPreferences(result.Issues);
-                _currentIssues = IncrementalIssueMerger.Merge(baseSnapshot, currentSnapshot,
-                    baseIssues, result.Issues, 55);
+                _currentIssues = AddTerminologyIssues(currentSnapshot.Text,
+                    IncrementalIssueMerger.Merge(baseSnapshot, currentSnapshot, baseIssues, result.Issues, 55));
                 _snapshot = currentSnapshot;
                 _snapshotDocumentFullName = documentName;
                 RefreshIssueList(true);
@@ -913,12 +1031,16 @@ namespace PersianProofreader.AddIn
             _applyButton.Width = 320;
             _applyRuleButton.Width = 320;
             _addToDictionaryButton.Width = 320;
+            _terminologyButton.Height = 27;
+            _terminologyButton.Width = 320;
             _applyButton.Margin = new Padding(0, 1, 0, 1);
             _applyRuleButton.Margin = new Padding(0, 1, 0, 1);
             _addToDictionaryButton.Margin = new Padding(0, 1, 0, 1);
+            _terminologyButton.Margin = new Padding(0, 1, 0, 1);
             footer.Controls.Add(_applyButton);
             footer.Controls.Add(_applyRuleButton);
             footer.Controls.Add(_addToDictionaryButton);
+            footer.Controls.Add(_terminologyButton);
 
             AddLayoutRow(header, 54F, SizeType.Absolute);
             AddLayoutRow(actions, 56F, SizeType.Absolute);
@@ -929,7 +1051,7 @@ namespace PersianProofreader.AddIn
             AddLayoutRow(_details, 23F, SizeType.Percent);
             AddLayoutRow(suggestionHeader, 24F, SizeType.Absolute);
             AddLayoutRow(_suggestions, 19F, SizeType.Percent);
-            AddLayoutRow(footer, 92F, SizeType.Absolute);
+            AddLayoutRow(footer, 122F, SizeType.Absolute);
             Controls.Add(_layout);
         }
 
