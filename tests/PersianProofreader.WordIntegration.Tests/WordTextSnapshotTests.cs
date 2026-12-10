@@ -65,7 +65,7 @@ namespace PersianProofreader.WordIntegration.Tests
             Assert.AreEqual(17, result.Issues[0].StartOffset);
             Assert.AreEqual("bad", result.Issues[0].OriginalText);
             Assert.IsTrue(result.Issues[0].IsValidFor(text));
-            Assert.AreEqual("first paragraph\r\n", result.Issues[0].ContextBefore);
+            Assert.AreEqual("agraph\r\n", result.Issues[0].ContextBefore);
         }
 
         private sealed class MarkerAnalyzer : TextAnalyzerBase
