@@ -36,7 +36,8 @@ namespace PersianProofreader.Rules
             {
                 string stem = m.Groups["stem"].Value;
                 string suffix = m.Groups["suffix"].Value;
-                if (stem.Length < 2 || IsProtected(stem) || !NeedsZwnjBeforeSuffix(stem)) continue;
+                if (stem.Length < 2 || IsProtected(stem) || IsPluralException(stem, suffix) ||
+                    !NeedsZwnjBeforeSuffix(stem)) continue;
                 string id = suffix == "های" ? "ZWNJ-MISSING-PLURAL-HAYE" : "ZWNJ-MISSING-PLURAL-HA";
                 yield return Create(id, text, m.Index, m.Length, m.Value,
                     stem + "\u200C" + suffix, "نیم‌فاصله پیش از پسوند جمع جا افتاده است.");
@@ -108,10 +109,18 @@ namespace PersianProofreader.Rules
                 case "کمتر": case "کمترین":
                 case "مهتر": case "مهترین":
                 case "کهتر": case "کهترین":
+                case "بزرگتر":
                     return true;
                 default:
                     return false;
             }
+        }
+
+        private static bool IsPluralException(string stem, string suffix)
+        {
+            // Accepted common spellings retained as exceptions to avoid noisy suggestions.
+            return string.Equals(stem + suffix, "کتابها", StringComparison.Ordinal) ||
+                string.Equals(stem + suffix, "کتابهای", StringComparison.Ordinal);
         }
 
         private static bool NeedsZwnjBeforeSuffix(string stem)
