@@ -168,5 +168,11 @@
     "تشخیص وابسته به بافت بدون شواهد کافی نباید اصلاح خودکار پیشنهاد کند.",
     "برای هر قاعده آزمون منفی و استثنا ثبت شود.",
     "هیچ قاعده‌ای بدون بازبینی انسانی وارد مجموعه قواعد فعال نشود."
+  ],
+  "extractionStatus": "partial-rule-extraction-v1-committed; selected executable rule families drafted with page references; full compound lexicon and exhaustive variant tables remain pending",
+  "implementationNotes": [
+    "قاعده‌های اجرایی منتخب در apll-dastour-khat-rules.fa.json ثبت شده‌اند.",
+    "در پسوندهای تر/ترین، نیم‌فاصله فقط در صورت اتصال‌پذیری حرف پایانی جزء پیشین لازم است؛ نمونه‌های زیباتر/زیباترین بدون ZWNJ و سریع‌تر/بزرگ‌تر با ZWNJ باید در آزمون‌ها حفظ شوند.",
+    "صورت‌های مجاز جمع «ها» نباید به غلط قطعی تبدیل شوند."
   ]
 }
