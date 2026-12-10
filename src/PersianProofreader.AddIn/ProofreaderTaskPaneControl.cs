@@ -754,7 +754,6 @@ namespace PersianProofreader.AddIn
                 .ThenByDescending(item => item.Issue.Length)
                 .ToList();
 
-            // Overlapping detections must never be edited in the same batch.
             var safe = new List<BatchCandidate>();
             foreach (BatchCandidate candidate in candidates)
             {
@@ -779,19 +778,21 @@ namespace PersianProofreader.AddIn
             preview.AppendLine("تعداد تغییرها: " + safe.Count);
             preview.AppendLine();
             foreach (BatchCandidate candidate in safe.Take(12))
-            {
                 preview.AppendLine("«" + candidate.Issue.OriginalText + "»  ←  «" +
                     (candidate.Suggestion.Replacement ?? string.Empty) + "»");
-            }
             if (safe.Count > 12) preview.AppendLine("و " + (safe.Count - 12) + " مورد دیگر…");
             preview.AppendLine();
-            preview.Append("پیش از تغییر، کل متن سند دوباره اعتبارسنجی می‌شود. ادامه می‌دهید؟");
+            preview.Append("پیش از هر تغییری، تمام محل‌ها اعتبارسنجی می‌شوند. ادامه می‌دهید؟");
 
             if (MessageBox.Show(preview.ToString(), "پیش‌نمایش اصلاح گروهی",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                 return;
 
             Word.Document document = null;
+            var validatedRanges = new List<Tuple<BatchCandidate, Word.Range>>();
+            object undoRecordObject = null;
+            dynamic undoRecord = null;
+            bool customUndoStarted = false;
             int applied = 0;
             try
             {
@@ -802,33 +803,52 @@ namespace PersianProofreader.AddIn
                     return;
                 }
 
-                // Apply from the end of the document toward the beginning so earlier
-                // Word character offsets remain valid after each replacement.
+                // Validate every target before the first mutation. A stale later range must
+                // never leave the document half-edited merely because it was discovered late.
                 foreach (BatchCandidate candidate in safe.OrderByDescending(x => x.Issue.StartOffset))
                 {
                     object start = _snapshot.GetAbsoluteStart(candidate.Issue);
                     object end = _snapshot.GetAbsoluteEnd(candidate.Issue);
                     Word.Range range = document.Range(ref start, ref end);
-                    try
-                    {
-                        if (!string.Equals(range.Text ?? string.Empty,
-                            candidate.Issue.OriginalText, StringComparison.Ordinal))
-                            throw new InvalidOperationException("یکی از بخش‌های متن تغییر کرده است؛ عملیات متوقف شد.");
-                        range.Text = candidate.Suggestion.Replacement ?? string.Empty;
-                        applied++;
-                    }
-                    finally
+                    if (!string.Equals(range.Text ?? string.Empty,
+                        candidate.Issue.OriginalText, StringComparison.Ordinal))
                     {
                         System.Runtime.InteropServices.Marshal.ReleaseComObject(range);
+                        throw new InvalidOperationException("یکی از بخش‌های متن تغییر کرده است؛ هیچ تغییری اعمال نشد.");
                     }
+                    validatedRanges.Add(Tuple.Create(candidate, range));
+                }
+
+                // Word groups the entire batch into one Undo operation.
+                undoRecordObject = _word.UndoRecord;
+                undoRecord = undoRecordObject;
+                undoRecord.StartCustomRecord("ویراستار فارسی - اصلاح گروهی");
+                customUndoStarted = true;
+
+                foreach (var target in validatedRanges)
+                {
+                    target.Item2.Text = target.Item1.Suggestion.Replacement ?? string.Empty;
+                    applied++;
                 }
             }
             catch (Exception ex)
             {
-                _status.Text = "اصلاح گروهی پس از " + applied + " تغییر متوقف شد: " + ex.Message;
+                _status.Text = applied == 0
+                    ? "اصلاح گروهی انجام نشد: " + ex.Message
+                    : "اصلاح گروهی پس از " + applied + " تغییر متوقف شد؛ همه تغییرهای انجام‌شده در یک مرحله Undo قرار دارند. " + ex.Message;
             }
             finally
             {
+                if (customUndoStarted)
+                {
+                    try { undoRecord.EndCustomRecord(); }
+                    catch (Exception ex) { _status.Text = "پایان ثبت Undo با خطا روبه‌رو شد: " + ex.Message; }
+                }
+                foreach (var target in validatedRanges)
+                    if (target.Item2 != null)
+                        System.Runtime.InteropServices.Marshal.ReleaseComObject(target.Item2);
+                if (undoRecordObject != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(undoRecordObject);
                 if (document != null)
                     System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
             }
@@ -844,7 +864,7 @@ namespace PersianProofreader.AddIn
                 _applyRuleButton.Enabled = false;
                 _addToDictionaryButton.Visible = false;
                 if (applied == safe.Count)
-                    _status.Text = "اصلاح گروهی کامل شد: " + applied + " مورد. برای بررسی مجدد سند، دکمه بررسی را بزنید.";
+                    _status.Text = "اصلاح گروهی کامل شد: " + applied + " مورد. تمام تغییرها با یک Undo بازگردانی می‌شوند.";
             }
         }
 
