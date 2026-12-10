@@ -19,6 +19,7 @@ namespace PersianProofreader.AddIn
         private readonly Func<WordDocumentBridge> _bridgeFactory;
         private WordDocumentBridge _bridge;
         private Task<WordDocumentBridge> _bridgeInitializationTask;
+        private LocalLearningStore _learningStore;
         private readonly Button _analyzeButton;
         private readonly Button _analyzeSelectionButton;
         private readonly Label _status;
@@ -252,6 +253,7 @@ namespace PersianProofreader.AddIn
                     _status.Text = "بررسی متوقف شد.";
                     return;
                 }
+                ApplyLearningPreferences(result.Issues);
                 _currentIssues = result.Issues;
                 RefreshIssueList(true);
                 if (!selectionOnly)
@@ -295,6 +297,52 @@ namespace PersianProofreader.AddIn
                     _analyzeButton.Text = "بررسی دوباره";
                     _analyzeSelectionButton.Enabled = true;
                 }
+            }
+        }
+
+        private LocalLearningStore GetLearningStore()
+        {
+            if (_learningStore == null)
+                _learningStore = new LocalLearningStore(
+                    PersianProofreader.Core.Spelling.ApplicationPaths.LearningProfilePath);
+            return _learningStore;
+        }
+
+        private void ApplyLearningPreferences(IEnumerable<TextIssue> issues)
+        {
+            if (issues == null) return;
+            try
+            {
+                LocalLearningStore store = GetLearningStore();
+                foreach (TextIssue issue in issues)
+                {
+                    if (issue == null || issue.Suggestions == null || issue.Suggestions.Length < 2)
+                        continue;
+                    foreach (CorrectionSuggestion suggestion in issue.Suggestions)
+                    {
+                        if (suggestion == null || string.IsNullOrEmpty(suggestion.Replacement)) continue;
+                        suggestion.Score *= store.GetPriorityMultiplier(issue.RuleId, suggestion.Replacement);
+                    }
+                    issue.Suggestions = issue.Suggestions.OrderByDescending(x => x == null ? double.MinValue : x.Score)
+                        .ToArray();
+                }
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed) _status.Text = "ترجیحات محلی بارگذاری نشد: " + ex.Message;
+            }
+        }
+
+        private void RecordLearningFeedback(string ruleId, string replacement, UserDecision decision)
+        {
+            if (string.IsNullOrEmpty(replacement)) return;
+            try
+            {
+                GetLearningStore().Record(ruleId, replacement, decision);
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed) _status.Text = "اصلاح انجام شد؛ ذخیره ترجیح ممکن نشد: " + ex.Message;
             }
         }
 
@@ -397,6 +445,7 @@ namespace PersianProofreader.AddIn
                 if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision ||
                     result.IsCancelled) return;
 
+                ApplyLearningPreferences(result.Issues);
                 _currentIssues = IncrementalIssueMerger.Merge(baseSnapshot, currentSnapshot,
                     baseIssues, result.Issues, 55);
                 _snapshot = currentSnapshot;
@@ -549,6 +598,8 @@ namespace PersianProofreader.AddIn
                 }
                 // Replacement is performed only after an explicit click and live-range validation.
                 range.Text = suggestionItem.Suggestion.Replacement ?? string.Empty;
+                RecordLearningFeedback(issueItem.Issue.RuleId,
+                    suggestionItem.Suggestion.Replacement, UserDecision.Accepted);
                 _snapshot = null;
                 _currentIssues = new TextIssue[0];
                 _issues.Items.Clear();
@@ -870,6 +921,9 @@ namespace PersianProofreader.AddIn
                 var vocabulary = PersianProofreader.Core.Spelling.PersonalVocabulary.Load(path);
                 bool added = vocabulary.Add(selected.Issue.OriginalText);
                 if (added) vocabulary.Save(path);
+                foreach (CorrectionSuggestion suggestion in selected.Issue.Suggestions ?? new CorrectionSuggestion[0])
+                    if (suggestion != null)
+                        RecordLearningFeedback(selected.Issue.RuleId, suggestion.Replacement, UserDecision.Rejected);
 
                 _bridge = null; // Rebuild the analyser with the updated personal dictionary.
                 _bridgeInitializationTask = null;
