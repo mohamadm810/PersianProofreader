@@ -53,7 +53,7 @@ namespace PersianProofreader.Rules
                 yield return new TextIssue
                 {
                     Id = id, RuleId = id, Category = IssueCategory.Character,
-                    Severity = IssueSeverity.Warning, Confidence = IssueConfidence.ProbableError,
+                    Severity = IssueSeverity.Warning, Confidence = (id == "CHAR-ARABIC-YEH" || id == "CHAR-ARABIC-KAF") ? IssueConfidence.CertainError : IssueConfidence.ProbableError,
                     StartOffset = i, Length = 1, OriginalText = c.ToString(),
                     Message = message,
                     Explanation = "این نویسه ممکن است باعث ناهماهنگی نمایش، جست‌وجو یا پردازش متن شود.",
