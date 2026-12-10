@@ -1,0 +1,22 @@
+CaseId	SourceId	RuleId	Text	Expected	Suggestion	Notes
+APLL-001	APLL-DK-1402	DK-004-PREFIX-MI	میرود	flag	می‌رود	فعل «رفتن»؛ آزمون مثبت نیم‌فاصله
+APLL-002	APLL-DK-1402	DK-004-PREFIX-MI	می‌رود	pass		صورت معیار
+APLL-003	APLL-DK-1402	DK-004-PREFIX-MI	میز روی میز است	pass		استثنای واژگانی؛ جلوگیری از false positive برای میـ
+APLL-004	APLL-DK-1402	DK-005-PREFIX-BI	بی‌حساب	pass		پیشوند نفی
+APLL-005	APLL-DK-1402	DK-005-PREFIX-BI	بی هیچ چشم‌داشتی	pass		حرف اضافه؛ فاصله کامل
+APLL-006	APLL-DK-1402	DK-006-PREFIX-HAM	هم‌گروه	pass		ترکیب نیم‌فاصله‌دار
+APLL-007	APLL-DK-1402	DK-006-PREFIX-HAM	همکار	pass		استثنای پیوسته
+APLL-008	APLL-DK-1402	DK-007-COMPARATIVE	زیباتر	pass		پس از الف اتصال بی‌فاصله؛ regression حیاتی
+APLL-009	APLL-DK-1402	DK-007-COMPARATIVE	سریعتر	flag	سریع‌تر	حرف پایانی اتصال‌پذیر
+APLL-010	APLL-DK-1402	DK-007-COMPARATIVE	بهتر	pass		صورت واژگانی‌شده؛ استثنا
+APLL-011	APLL-DK-1402	DK-008-PLURAL-HA	کتاب‌ها	pass		صورت توصیه‌شده
+APLL-012	APLL-DK-1402	DK-008-PLURAL-HA	کتابها	pass		صورت مجاز؛ نباید غلط قطعی شود
+APLL-013	APLL-DK-1402	DK-011-EZAFE-MARK	دوست صمیمی	pass		نبود کسره نوشته‌شده خطا نیست
+APLL-014	APLL-DK-1402	DK-010-EZAFE-HEH	خانۀ زیبا	pass		ه غیرملفوظ با نشانۀ اضافه
+APLL-015	APLL-DK-1402	DK-012-MEDIAL-HAMZEH	رئیس و مسئول	pass		صورت‌های واژگانی؛ بدون regex عمومی
+APLL-016	APLL-DK-1402	DK-014-ARABIC-TA-MARBUTA	نظارت و نظاره	pass		تمایز بر اساس تلفظ/مدخل واژگانی
+APLL-017	APLL-DK-1402	DK-017-REDUPLICATION	کم‌کم و خیسِ خیس	pass		دو الگوی تکرار با فاصله‌گذاری متفاوت
+APLL-018	APLL-DK-1402	DK-019-COMPOUND-VERBS	تصمیم گرفت	pass		فعل مرکب؛ جدانویسی جزء اسمی و فعل کمکی
+NAJAFI-001	NAJAFI-GHALAT-NANEVISIM	GN-CAND-001-MIBASHAD	این موضوع مهم می‌باشد.	style-suggestion	این موضوع مهم است.	پیشنهاد سبکی؛ نه خطای قطعی؛ صفحه کتاب نیازمند تأیید
+NAJAFI-002	NAJAFI-GHALAT-NANEVISIM	GN-CAND-003-LOAN-TRANSLATION		manual-review		نمونه‌های گرته‌برداری باید پس از دسترسی به PDF استخراج شوند
+NAAB-001	SLPL-NAAB	CORPUS-VARIANT-EVIDENCE		aggregate-only		هیچ متن خامی به عنوان تست یا داده افزونه ذخیره نشود
