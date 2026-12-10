@@ -63,7 +63,8 @@ namespace PersianProofreader.Rules
             {
                 string stem = m.Groups["stem"].Value;
                 string suffix = m.Groups["suffix"].Value;
-                if (stem.Length < 2 || IsProtected(stem) || IsComparativeException(stem + suffix)) continue;
+                if (stem.Length < 2 || IsProtected(stem) || IsComparativeException(stem + suffix) ||
+                    !NeedsZwnjBeforeSuffix(stem)) continue;
                 string id = suffix == "ترین" ? "ZWNJ-MISSING-SUFFIX-TARIN" : "ZWNJ-MISSING-SUFFIX-TAR";
                 yield return Create(id, text, m.Index, m.Length, m.Value,
                     stem + "\u200C" + suffix, "نیم‌فاصله پیش از پسوند صفت جا افتاده است.");
@@ -116,6 +117,9 @@ namespace PersianProofreader.Rules
         }
 
 
+        // Based on APLL Dastour-e Khat (1402), p. 40: -تر/-ترین may be
+        // written attached after non-joining letters; use ZWNJ only when
+        // the preceding Persian letter joins to the following character.
         private static bool IsComparativeException(string word)
         {
             switch (word)
@@ -125,8 +129,6 @@ namespace PersianProofreader.Rules
                 case "کمتر": case "کمترین":
                 case "مهتر": case "مهترین":
                 case "کهتر": case "کهترین":
-                case "بزرگتر":
-                    return true;
                 default:
                     return false;
             }
