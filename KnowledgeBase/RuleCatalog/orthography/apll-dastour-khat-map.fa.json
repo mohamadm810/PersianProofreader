@@ -1,0 +1,172 @@
+{
+  "schemaVersion": "1.0",
+  "sourceId": "APLL-DK-1402",
+  "language": "fa",
+  "title": "نقشه موضوعی استخراج قواعد دستور خط فارسی فرهنگستان",
+  "purpose": "راهنمای ردیابی و برنامه‌ریزی استخراج قواعد؛ این فایل هنوز مجموعه قواعد اجرایی کامل نیست.",
+  "topics": [
+    {
+      "id": "DK-GENERAL",
+      "name": "قواعد کلی خط",
+      "printedPages": [
+        21,
+        28
+      ],
+      "candidateRuleFamilies": [
+        "اصول کلی رسم‌الخط",
+        "حفظ هویت و ویژگی‌های خط فارسی"
+      ],
+      "implementation": "policy"
+    },
+    {
+      "id": "DK-CHARACTERS",
+      "name": "نشانه‌های خط فارسی",
+      "printedPages": [
+        29,
+        33
+      ],
+      "candidateRuleFamilies": [
+        "نشانه‌های اصلی",
+        "نشانه‌های ثانوی"
+      ],
+      "implementation": "reference-only"
+    },
+    {
+      "id": "DK-WORD-FORMS",
+      "name": "املای واژه‌ها و پیشوندها و پسوندها",
+      "printedPages": [
+        34,
+        48
+      ],
+      "candidateRuleFamilies": [
+        "این/آن و صورت‌های اشاره",
+        "چه/که/را",
+        "پیشوندها و پیشوندواره‌ها",
+        "می/نمی",
+        "بی/نه",
+        "هم",
+        "تر/ترین",
+        "ها و شناسه‌ها",
+        "ضمیرهای ملکی و مفعولی",
+        "یای نکره، مصدری و نسبت",
+        "کسره اضافه"
+      ],
+      "implementation": "rule-extraction"
+    },
+    {
+      "id": "DK-HAMZEH",
+      "name": "نشانه همزه",
+      "printedPages": [
+        49,
+        53
+      ],
+      "candidateRuleFamilies": [
+        "همزه میانی",
+        "همزه پایانی"
+      ],
+      "implementation": "rule-extraction"
+    },
+    {
+      "id": "DK-ARABIC",
+      "name": "واژه‌ها و ترکیب‌های برگرفته از عبارت‌های عربی",
+      "printedPages": [
+        54,
+        57
+      ],
+      "candidateRuleFamilies": [
+        "صورت‌های املایی واژه‌های عربی در فارسی"
+      ],
+      "implementation": "rule-extraction"
+    },
+    {
+      "id": "DK-COMPOUNDS-JOINED",
+      "name": "ترکیب‌های پیوسته‌نویسی",
+      "printedPages": [
+        58,
+        60
+      ],
+      "candidateRuleFamilies": [
+        "ترکیب‌هایی که الزاماً پیوسته نوشته می‌شوند"
+      ],
+      "implementation": "rule-extraction"
+    },
+    {
+      "id": "DK-COMPOUNDS-HALFSPACE",
+      "name": "ترکیب‌های بی‌فاصله/نیم‌فاصله",
+      "printedPages": [
+        61,
+        66
+      ],
+      "candidateRuleFamilies": [
+        "ترکیب‌هایی که الزاماً بی‌فاصله یا نیم‌فاصله نوشته می‌شوند"
+      ],
+      "implementation": "rule-extraction"
+    },
+    {
+      "id": "DK-COMPOUNDS-SPACED",
+      "name": "ترکیب‌های با فاصله کامل",
+      "printedPages": [
+        67,
+        68
+      ],
+      "candidateRuleFamilies": [
+        "ترکیب‌هایی که الزاماً جدا نوشته می‌شوند"
+      ],
+      "implementation": "rule-extraction"
+    },
+    {
+      "id": "DK-COMPOUND-PARTICLES",
+      "name": "حروف اضافه و حروف ربط مرکب",
+      "printedPages": [
+        69,
+        71
+      ],
+      "candidateRuleFamilies": [
+        "فاصله‌گذاری در حروف اضافه مرکب",
+        "فاصله‌گذاری در حروف ربط مرکب"
+      ],
+      "implementation": "rule-extraction"
+    },
+    {
+      "id": "DK-VARIANTS",
+      "name": "واژه‌های چنداملایی",
+      "printedPages": [
+        72,
+        81
+      ],
+      "candidateRuleFamilies": [
+        "صورت‌های مجاز و ترجیحی",
+        "واژه‌های عام و خاص چنداملایی"
+      ],
+      "implementation": "variant-dictionary"
+    }
+  ],
+  "ruleRecordRequiredFields": [
+    "ruleId",
+    "sourceId",
+    "printedPage",
+    "section",
+    "ruleTextSummary",
+    "normativity",
+    "pattern",
+    "suggestion",
+    "exceptions",
+    "confidence",
+    "positiveTests",
+    "negativeTests",
+    "reviewStatus"
+  ],
+  "normativityValues": [
+    "mandatory",
+    "preferred",
+    "permitted-variant",
+    "author-choice",
+    "informational"
+  ],
+  "safetyRequirements": [
+    "موارد مجاز یا واگذار‌شده به انتخاب نویسنده، خطای قطعی محسوب نشوند.",
+    "تشخیص وابسته به بافت بدون شواهد کافی نباید اصلاح خودکار پیشنهاد کند.",
+    "برای هر قاعده آزمون منفی و استثنا ثبت شود.",
+    "هیچ قاعده‌ای بدون بازبینی انسانی وارد مجموعه قواعد فعال نشود."
+  ]
+}
