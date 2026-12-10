@@ -381,10 +381,10 @@ namespace PersianProofreader.AddIn
             finally
             {
                 if (ReferenceEquals(_incrementalCancellation, cancellation))
-                {
                     _incrementalCancellation = null;
-                    cancellation.Dispose();
-                }
+                // Each revision owns its source until its worker completes, even if a
+                // newer edit has already replaced the active source.
+                cancellation.Dispose();
             }
         }
 
