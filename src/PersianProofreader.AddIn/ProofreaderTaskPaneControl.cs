@@ -362,8 +362,8 @@ namespace PersianProofreader.AddIn
                 if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision ||
                     result.IsCancelled) return;
 
-                _currentIssues = MergeIncrementalIssues(baseSnapshot, currentSnapshot,
-                    baseIssues, result.Issues);
+                _currentIssues = IncrementalIssueMerger.Merge(baseSnapshot, currentSnapshot,
+                    baseIssues, result.Issues, 55);
                 _snapshot = currentSnapshot;
                 _snapshotDocumentFullName = documentName;
                 RefreshIssueList(true);
@@ -386,52 +386,6 @@ namespace PersianProofreader.AddIn
                 // newer edit has already replaced the active source.
                 cancellation.Dispose();
             }
-        }
-
-        private static IReadOnlyList<TextIssue> MergeIncrementalIssues(
-            WordTextSnapshot previousSnapshot, WordTextSnapshot currentSnapshot,
-            IReadOnlyList<TextIssue> previousIssues, IReadOnlyList<TextIssue> changedIssues)
-        {
-            TextChange change = TextChangeDetector.Detect(previousSnapshot.Text, currentSnapshot.Text);
-            if (!change.HasChanges) return previousIssues ?? new TextIssue[0];
-
-            var oldPlan = IncrementalAnalysisPlanner.Build(previousSnapshot.Text,
-                new[] { new TextRange { Start = change.OldStart, Length = change.OldLength } });
-            var newPlan = IncrementalAnalysisPlanner.Build(currentSnapshot.Text,
-                new[] { new TextRange { Start = change.NewStart, Length = change.NewLength } });
-            if (oldPlan.RequiresFullScan || newPlan.RequiresFullScan)
-                return changedIssues ?? new TextIssue[0];
-
-            var merged = new List<TextIssue>();
-            foreach (TextIssue oldIssue in previousIssues ?? new TextIssue[0])
-            {
-                bool intersectsDirtyParagraph = oldPlan.Ranges.Any(range =>
-                    oldIssue.StartOffset < range.End && oldIssue.StartOffset + oldIssue.Length > range.Start);
-                if (intersectsDirtyParagraph) continue;
-
-                int mappedOffset = oldIssue.StartOffset;
-                TextRange precedingOrFollowing = oldPlan.Ranges.FirstOrDefault(range =>
-                    oldIssue.StartOffset >= range.End);
-                if (precedingOrFollowing != null)
-                    mappedOffset = checked(mappedOffset + change.NewLength - change.OldLength);
-                else if (oldPlan.Ranges.Any(range =>
-                    oldIssue.StartOffset < range.End && oldIssue.StartOffset + oldIssue.Length > range.Start))
-                    continue;
-
-                if (mappedOffset < 0 || mappedOffset > currentSnapshot.Text.Length - oldIssue.Length ||
-                    !string.Equals(currentSnapshot.Text.Substring(mappedOffset, oldIssue.Length),
-                        oldIssue.OriginalText, StringComparison.Ordinal))
-                    continue;
-
-                merged.Add(TextIssueFactory.Create(currentSnapshot.Text, oldIssue.RuleId,
-                    oldIssue.Category, oldIssue.Severity, oldIssue.Confidence,
-                    mappedOffset, oldIssue.Length, oldIssue.Message, oldIssue.Explanation,
-                    oldIssue.Suggestions, oldIssue.CanAutoReplace, 55));
-            }
-
-            merged.AddRange(changedIssues ?? new TextIssue[0]);
-            return merged.GroupBy(x => x.Id, StringComparer.Ordinal).Select(x => x.First())
-                .OrderBy(x => x.StartOffset).ThenBy(x => x.RuleId, StringComparer.Ordinal).ToArray();
         }
 
         private void Issues_SelectedIndexChanged(object sender, EventArgs e)
