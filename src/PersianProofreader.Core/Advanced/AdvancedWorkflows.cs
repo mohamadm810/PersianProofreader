@@ -274,7 +274,11 @@ namespace PersianProofreader.Core.Advanced
             // Resolve overlapping terminology entries deterministically: earliest position,
             // then longest phrase. One text span should produce one actionable finding.
             var accepted = new List<TerminologyMatch>();
-            foreach (TerminologyMatch candidate in matches.OrderBy(x => x.Start).ThenByDescending(x => x.Length))
+            foreach (TerminologyMatch candidate in matches.OrderBy(x => x.Start)
+                .ThenByDescending(x => x.Length)
+                // Prefer an exact case-sensitive match over a broader insensitive match
+                // when both resolve to the same text span.
+                .ThenByDescending(x => x.Entry.CaseSensitive))
             {
                 if (accepted.Count == 0 || candidate.Start >= accepted[accepted.Count - 1].Start +
                     accepted[accepted.Count - 1].Length)
