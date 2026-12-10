@@ -104,12 +104,12 @@ namespace PersianProofreader.Rules.Tests
         public void HalfSpaceAnalyzerDetectsMissingPrefixAndSuffixSeparators()
         {
             var analyzer = new HalfSpaceAnalyzer();
-            var issues = analyzer.Analyze("میروم درختها گزارشهای زیباترین").ToArray();
+            var issues = analyzer.Analyze("میروم درختها گزارشهای سریعترین").ToArray();
             CollectionAssert.IsSubsetOf(
                 new[] { "ZWNJ-MISSING-MI-PREFIX", "ZWNJ-MISSING-PLURAL-HA",
                     "ZWNJ-MISSING-PLURAL-HAYE", "ZWNJ-MISSING-SUFFIX-TARIN" },
                 issues.Select(x => x.RuleId).ToArray());
-            Assert.IsTrue(issues.All(x => x.IsValidFor("میروم درختها گزارشهای زیباترین")));
+            Assert.IsTrue(issues.All(x => x.IsValidFor("میروم درختها گزارشهای سریعترین")));
         }
 
         [TestMethod]
@@ -124,14 +124,17 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
-        public void HalfSpaceAnalyzerDoesNotDemandZwnjAfterNonJoiningLetters()
+        public void HalfSpaceAnalyzerUsesJoiningLettersForComparativeSuffixes()
         {
-            var issues = new HalfSpaceAnalyzer().Analyze("ایرادها ایرادهای بالاتر کتابها کتابهای بزرگتر بهتر بیشتر کمتر").ToArray();
+            var issues = new HalfSpaceAnalyzer().Analyze("ایرادها ایرادهای بالاتر کتابها کتابهای بزرگتر بهتر بیشتر کمتر زیباتر زیباترین سریعتر سریع‌تر").ToArray();
             Assert.IsFalse(issues.Any(x => x.OriginalText == "ایرادها" || x.OriginalText == "ایرادهای"));
-            Assert.IsTrue(issues.Any(x => x.OriginalText == "بالاتر" && x.RuleId == "ZWNJ-MISSING-SUFFIX-TAR"));
+            Assert.IsFalse(issues.Any(x => x.OriginalText == "بالاتر" || x.OriginalText == "زیباتر" || x.OriginalText == "زیباترین"));
+            Assert.IsTrue(issues.Any(x => x.OriginalText == "بزرگتر" && x.RuleId == "ZWNJ-MISSING-SUFFIX-TAR"));
+            Assert.IsTrue(issues.Any(x => x.OriginalText == "سریعتر" && x.RuleId == "ZWNJ-MISSING-SUFFIX-TAR"));
+            Assert.IsFalse(issues.Any(x => x.OriginalText == "سریع‌تر"));
             Assert.IsFalse(issues.Any(x => new[] { "بهتر", "بیشتر", "کمتر" }.Contains(x.OriginalText) && x.RuleId.StartsWith("ZWNJ-MISSING-SUFFIX", System.StringComparison.Ordinal)));
             Assert.IsFalse(issues.Any(x => x.OriginalText == "کتابها" || x.OriginalText == "کتابهای"));
-            Assert.IsFalse(issues.Any(x => x.OriginalText == "بزرگتر" && x.RuleId == "ZWNJ-MISSING-SUFFIX-TAR"));
+            
         }
 
         [TestMethod]
