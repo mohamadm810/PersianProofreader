@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "1.0",
+  "specId": "NAAB-USAGE-MINING-FA-V1",
+  "sourceId": "SLPL-NAAB",
+  "purpose": "تولید شواهد کاربردی کم‌حجم و آفلاین برای پشتیبانی از تصمیم‌های موتور، نه تولید خودکار قواعد قطعی.",
+  "pipeline": [
+    {
+      "step": 1,
+      "name": "Sampling",
+      "description": "از چند shard آموزشی نمونه‌گیری طبقه‌بندی‌شده انجام شود؛ حجم دانلود با فضای ذخیره‌سازی و زمان پردازش محدود شود. فایل‌های test فقط برای تأیید ثانویه الگوها به‌کار روند."
+    },
+    {
+      "step": 2,
+      "name": "PrivacyAndBoilerplate",
+      "description": "URL، ایمیل، شناسه، شماره تلفن، داده شخصی، تبلیغات، منوها، تکرارهای قالبی و قطعات بسیار کوتاه حذف یا ماسک شوند."
+    },
+    {
+      "step": 3,
+      "name": "Normalization",
+      "description": "Unicode NFC و یکسان‌سازی فنی نویسه‌ها در یک view جدا انجام شود؛ صورت خام و تفاوت‌های هدف مانند فاصله/نیم‌فاصله، کاف/ی عربی و فارسی برای شمارش حفظ شوند."
+    },
+    {
+      "step": 4,
+      "name": "Deduplication",
+      "description": "تکرار دقیق و near-duplicate در سطح پاراگراف کنترل شود تا صفحات کپی‌شده بر فراوانی غالب نشوند."
+    },
+    {
+      "step": 5,
+      "name": "TokenAndNgramCounts",
+      "description": "فراوانی واژه، bigram، trigram، هم‌آیندی، و پنجره‌های بافتی محاسبه شود؛ raw paragraph در artifact نهایی ذخیره نشود."
+    },
+    {
+      "step": 6,
+      "name": "VariantComparison",
+      "description": "برای هر جفت صورت رقیب، فراوانی خام، فراوانی نرمال‌شده، پراکندگی سندی و نمونه‌های بافتیِ ماسک‌شده در مرحله بازبینی محلی محاسبه شود."
+    },
+    {
+      "step": 7,
+      "name": "CandidateReview",
+      "description": "نامزدها با دستور خط فرهنگستان و مدخل‌های نجفی مقابله شوند؛ شواهد فراوانی فقط confidence را تغییر دهد، نه normativity را."
+    },
+    {
+      "step": 8,
+      "name": "CompactExport",
+      "description": "فقط شمارش‌های تجمیعی، شاخص پراکندگی، منشأ shard، نسخه پیکره و hash داده ورودی در فایل خروجی ذخیره شود؛ متن خام وارد مخزن یا افزونه نشود."
+    }
+  ],
+  "metrics": [
+    "tokenFrequency",
+    "documentFrequency",
+    "bigramFrequency",
+    "trigramFrequency",
+    "variantRatio",
+    "contextEntropy",
+    "sourceShardCoverage"
+  ],
+  "decisionRules": [
+    "High corpus frequency never upgrades a non-standard spelling to an accepted spelling by itself.",
+    "Low corpus frequency never proves an item is incorrect.",
+    "A rule may become mandatory only with normative source evidence and positive/negative/exception tests.",
+    "Conflicting registers must be surfaced as register-sensitive evidence rather than collapsed."
+  ],
+  "offlineRuntime": "فقط فایل آمار تجمیعی کوچک/واژه‌نامه منتخب در runtime آفلاین بارگذاری شود؛ پیکره ۱۳۰ گیگابایتی هرگز در افزونه Word توزیع نشود.",
+  "privacyAndLicense": "هیچ پاراگراف، نمونه طولانی، داده شخصی یا متن قابل‌بازیابی از Naab در مخزن افزونه ذخیره نشود. مجوز و منشأ هر جزء بالادستی پیش از هر نوع بازتوزیع بررسی شود.",
+  "status": "design-ready; corpus download and statistical extraction not yet executed"
+}
