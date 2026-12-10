@@ -56,7 +56,12 @@ namespace PersianProofreader.Core.Advanced
             lock (_gate)
             {
                 _items.Add(item);
-                Persist();
+                try { Persist(); }
+                catch
+                {
+                    _items.RemoveAt(_items.Count - 1);
+                    throw;
+                }
             }
         }
 
@@ -95,8 +100,14 @@ namespace PersianProofreader.Core.Advanced
             if (pending.Count == 0) return;
             lock (_gate)
             {
+                int originalCount = _items.Count;
                 _items.AddRange(pending);
-                Persist();
+                try { Persist(); }
+                catch
+                {
+                    _items.RemoveRange(originalCount, pending.Count);
+                    throw;
+                }
             }
         }
 
