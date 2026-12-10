@@ -47,6 +47,17 @@ namespace PersianProofreader.Core.Advanced
 
                 int probeStart = range.Start;
                 int probeEnd = range.Length == 0 ? range.Start : range.Start + range.Length - 1;
+                if (range.Length > 0 && snapshot.Substring(range.Start, range.Length)
+                    .IndexOfAny(new[] { '\\r', '\\n' }) >= 0)
+                {
+                    // A changed line break changes the paragraph boundary on both sides.
+                    // Include the first following paragraph so its context-sensitive findings
+                    // are recomputed instead of accidentally retained from the old snapshot.
+                    probeEnd = range.Start + range.Length;
+                    while (probeEnd < snapshot.Length &&
+                        (snapshot[probeEnd] == '\\r' || snapshot[probeEnd] == '\\n'))
+                        probeEnd++;
+                }
                 int start = FindParagraphStart(snapshot, probeStart);
                 int end = FindParagraphEnd(snapshot, probeEnd);
                 paragraphs.Add(new TextRange { Start = start, Length = end - start });
