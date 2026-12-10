@@ -209,7 +209,7 @@ namespace PersianProofreader.Core.Tests
                 dict.AddOrUpdate(new TerminologyEntry { Source = "old", Preferred = "قدیمی" });
                 Directory.CreateDirectory(path + ".tmp");
 
-                Assert.ThrowsException<IOException>(() => dict.AddOrUpdate(
+                Assert.ThrowsException<UnauthorizedAccessException>(() => dict.AddOrUpdate(
                     new TerminologyEntry { Source = "new", Preferred = "جدید" }));
                 Assert.AreEqual(1, dict.Entries.Count);
                 Assert.AreEqual("old", dict.Entries[0].Source);
