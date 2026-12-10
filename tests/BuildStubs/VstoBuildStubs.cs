@@ -11,7 +11,13 @@ namespace Microsoft.Office.Interop.Word
     {
         Document ActiveDocument { get; }
         Selection Selection { get; }
-        object UndoRecord { get; }
+        UndoRecord UndoRecord { get; }
+    }
+
+    public interface UndoRecord
+    {
+        void StartCustomRecord(string name);
+        void EndCustomRecord();
     }
 
     public interface Document
