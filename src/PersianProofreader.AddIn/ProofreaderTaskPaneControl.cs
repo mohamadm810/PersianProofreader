@@ -18,6 +18,7 @@ namespace PersianProofreader.AddIn
         private readonly Word.Application _word;
         private readonly Func<WordDocumentBridge> _bridgeFactory;
         private WordDocumentBridge _bridge;
+        private Task<WordDocumentBridge> _bridgeInitializationTask;
         private readonly Button _analyzeButton;
         private readonly Button _analyzeSelectionButton;
         private readonly Label _status;
@@ -173,6 +174,13 @@ namespace PersianProofreader.AddIn
                 return;
             }
 
+            // A manual scan supersedes any in-flight incremental revision. Only a
+            // successful full-document scan re-enables automatic incremental updates.
+            _incrementalTimer.Stop();
+            _autoAnalysisEnabled = false;
+            _incrementalRevision++;
+            if (_incrementalCancellation != null) _incrementalCancellation.Cancel();
+
             Word.Selection selection = null;
             Word.Range sourceRange = null;
             Word.Document document = null;
@@ -201,7 +209,6 @@ namespace PersianProofreader.AddIn
                 // This keeps all COM access on Word's STA thread and allows dictionary
                 // initialization to happen later, asynchronously, without blocking startup.
                 _snapshot = new WordTextSnapshot(sourceRange.Text ?? string.Empty, sourceRange.Start);
-                _autoAnalysisEnabled = !selectionOnly;
                 System.Runtime.InteropServices.Marshal.ReleaseComObject(sourceRange);
                 sourceRange = null;
                 if (selection != null)
@@ -225,10 +232,8 @@ namespace PersianProofreader.AddIn
                 _analyzeSelectionButton.Enabled = false;
 
                 if (_bridge == null)
-                {
                     _status.Text = "در حال بارگذاری موتور و واژه‌نامه آفلاین…";
-                    _bridge = await Task.Run(_bridgeFactory);
-                }
+                await EnsureBridgeAsync();
 
                 if (IsDisposed || token.IsCancellationRequested) return;
                 _status.Text = selectionOnly ? "در حال بررسی متن انتخاب‌شده…" : "در حال بررسی متن سند…";
@@ -249,6 +254,13 @@ namespace PersianProofreader.AddIn
                 }
                 _currentIssues = result.Issues;
                 RefreshIssueList(true);
+                if (!selectionOnly)
+                {
+                    _autoAnalysisEnabled = true;
+                    // Re-capture after the manual scan: the document may have changed
+                    // while analysis was running, even though its worker used a snapshot.
+                    _incrementalTimer.Start();
+                }
 
                 string suffix = result.AnalyzerErrors.Count == 0
                     ? string.Empty
@@ -283,6 +295,29 @@ namespace PersianProofreader.AddIn
                     _analyzeButton.Text = "بررسی دوباره";
                     _analyzeSelectionButton.Enabled = true;
                 }
+            }
+        }
+
+        private async Task<WordDocumentBridge> EnsureBridgeAsync()
+        {
+            if (_bridge != null) return _bridge;
+            if (_bridgeInitializationTask == null)
+                _bridgeInitializationTask = Task.Run(_bridgeFactory);
+
+            Task<WordDocumentBridge> initialization = _bridgeInitializationTask;
+            try
+            {
+                WordDocumentBridge bridge = await initialization;
+                if (bridge == null)
+                    throw new InvalidOperationException("The proofreading engine factory returned no engine.");
+                if (_bridge == null) _bridge = bridge;
+                return _bridge;
+            }
+            catch
+            {
+                if (ReferenceEquals(_bridgeInitializationTask, initialization))
+                    _bridgeInitializationTask = null;
+                throw;
             }
         }
 
@@ -347,7 +382,7 @@ namespace PersianProofreader.AddIn
 
             try
             {
-                if (_bridge == null) _bridge = await Task.Run(_bridgeFactory);
+                await EnsureBridgeAsync();
                 if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision) return;
 
                 AnalysisResult result = await _bridge.AnalyzeChangedParagraphsAsync(
@@ -837,6 +872,7 @@ namespace PersianProofreader.AddIn
                 if (added) vocabulary.Save(path);
 
                 _bridge = null; // Rebuild the analyser with the updated personal dictionary.
+                _bridgeInitializationTask = null;
                 _snapshot = null;
                 _currentIssues = new TextIssue[0];
                 _issues.Items.Clear();
