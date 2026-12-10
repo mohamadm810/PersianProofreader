@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PersianProofreader.Core.Advanced;
+using PersianProofreader.Core.Analysis;
 
 namespace PersianProofreader.Core.Tests
 {
@@ -27,6 +28,34 @@ namespace PersianProofreader.Core.Tests
                 Assert.IsFalse(raw.Contains("متن محرمانه سند"));
                 var reloaded = new LocalLearningStore(path);
                 Assert.IsTrue(reloaded.GetPriorityMultiplier("SPELL", "واژه پیشنهادی") < 1.0);
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
+        public void SuggestionLearningRankerPrioritizesAcceptedAndDemotesRejectedSuggestions()
+        {
+            string path = TempFile();
+            try
+            {
+                var store = new LocalLearningStore(path);
+                store.Record("SPELL", "پیشنهاد اول", UserDecision.Rejected);
+                store.Record("SPELL", "پیشنهاد دوم", UserDecision.Accepted);
+                var issue = new TextIssue
+                {
+                    RuleId = "SPELL",
+                    Suggestions = new[]
+                    {
+                        new CorrectionSuggestion { Replacement = "پیشنهاد اول", Score = 1.0 },
+                        new CorrectionSuggestion { Replacement = "پیشنهاد دوم", Score = 1.0 }
+                    }
+                };
+
+                SuggestionLearningRanker.Apply(new[] { issue }, store);
+
+                Assert.AreEqual("پیشنهاد دوم", issue.Suggestions[0].Replacement);
+                Assert.AreEqual("پیشنهاد اول", issue.Suggestions[1].Replacement);
+                Assert.IsTrue(issue.Suggestions[0].Score > issue.Suggestions[1].Score);
             }
             finally { if (File.Exists(path)) File.Delete(path); }
         }
