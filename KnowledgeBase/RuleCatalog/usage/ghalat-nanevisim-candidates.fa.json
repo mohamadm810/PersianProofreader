@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "1.0",
+  "catalogId": "NAJAFI-GHALAT-NANEVISIM-CANDIDATES",
+  "language": "fa",
+  "sourceId": "NAJAFI-GHALAT-NANEVISIM",
+  "status": "candidate-extraction; full-text-verification-pending",
+  "sourceUrl": "https://kowsarblog.ir/media/blogs/andishvaran/quick-uploads/_-18.pdf",
+  "bibliographicBasis": "غلط ننویسیم: فرهنگ دشواری‌های زبان فارسی؛ ابوالحسن نجفی؛ مرکز نشر دانشگاهی؛ نخستین انتشار ۱۳۶۶.",
+  "scope": "فهرست الفبایی دشواری‌های کاربردی در املا، انشا، کاربرد واژه‌ها، واژه‌های دخیل، خطاهای صرفی و نحوی و گرته‌برداری.",
+  "rules": [
+    {
+      "ruleId": "GN-CAND-001-MIBASHAD",
+      "topic": "می‌باشد در برابر است",
+      "normativity": "preferred-style",
+      "summary": "در کاربرد اسنادیِ معمول، «است» غالباً ساده‌تر و طبیعی‌تر از «می‌باشد» است؛ این مورد خطای دستوری قطعی نیست و باید فقط پیشنهاد سبکی باشد.",
+      "examples": {
+        "sourceReported": [
+          "این موضوع مهم می‌باشد."
+        ],
+        "suggestions": [
+          "این موضوع مهم است."
+        ]
+      },
+      "implementation": "style-suggestion only; no automatic replacement; allow formal/legal/contrastive contexts",
+      "sourceEvidence": "نمونه و توضیح منسوب به کتاب در مقاله آموزشی رشد بازنشر شده؛ صفحه دقیق نسخه کتاب هنوز تأیید نشده است.",
+      "confidence": "medium",
+      "reviewStatus": "provisional-human-review"
+    },
+    {
+      "ruleId": "GN-CAND-002-LEXICAL-CHOICE",
+      "topic": "انتخاب واژۀ متناسب با معنا",
+      "normativity": "context-dependent",
+      "summary": "مدخل‌های واژگانی باید تمایز معنایی و بافت کاربرد را بررسی کنند؛ جایگزینی واژه‌ها بدون تحلیل جمله مجاز نیست.",
+      "implementation": "lexical sense inventory; context-sensitive candidate only",
+      "confidence": "low",
+      "reviewStatus": "awaiting-full-book"
+    },
+    {
+      "ruleId": "GN-CAND-003-LOAN-TRANSLATION",
+      "topic": "گرته‌برداری و ترجمه‌زدگی",
+      "normativity": "context-dependent",
+      "summary": "ترکیب‌ها و ساخت‌هایی که از الگوی زبان دیگر ترجمه شده‌اند باید به‌عنوان نامزد بررسی شناسایی شوند؛ تشخیص به معنای جمله و معادل طبیعی فارسی نیاز دارد.",
+      "implementation": "phrase lexicon plus syntactic/context model; no regex-only rule",
+      "confidence": "low",
+      "reviewStatus": "awaiting-full-book"
+    },
+    {
+      "ruleId": "GN-CAND-004-VALENCY",
+      "topic": "حرف اضافه و ظرفیت فعل",
+      "normativity": "context-dependent",
+      "summary": "کاربرد حرف اضافه و متمم فعل باید با ظرفیت معنایی/نحوی فعل تطبیق داده شود؛ صورت‌های متفاوتی که معنای متفاوت دارند نباید یکسان‌سازی شوند.",
+      "implementation": "verb valency lexicon and dependency/context analysis",
+      "confidence": "low",
+      "reviewStatus": "awaiting-full-book"
+    },
+    {
+      "ruleId": "GN-CAND-005-MORPHOSYNTAX",
+      "topic": "خطاهای صرفی و نحوی",
+      "normativity": "context-dependent",
+      "summary": "تطابق اجزای جمله، ساخت فعل، شناسه‌ها و روابط نحوی در سطح جمله بررسی شود؛ تشخیص قطعی نیازمند تحلیل نحوی است.",
+      "implementation": "morphological and syntactic analyzer; candidate warning until validated",
+      "confidence": "low",
+      "reviewStatus": "awaiting-full-book"
+    },
+    {
+      "ruleId": "GN-CAND-006-ORTHOGRAPHIC-LEXICON",
+      "topic": "املای واژه‌ها و صورت‌های معیار",
+      "normativity": "preferred-or-mandatory-per-entry",
+      "summary": "مدخل‌های املایی باید به‌صورت فرهنگ واژگانیِ دارای صورت اصلی، صورت‌های پذیرفته، صورت‌های تاریخی و توضیح ثبت شوند.",
+      "implementation": "lexicon with source/version and variant status",
+      "confidence": "medium",
+      "reviewStatus": "awaiting-full-book"
+    }
+  ],
+  "reviewPolicy": [
+    "این اثر به‌تنهایی مرجع قطعی زبان امروز نیست؛ برخی داوری‌های آن در نقدهای زبان‌شناختی محل اختلاف بوده‌اند.",
+    "هر مدخل باید با دستور خط فرهنگستان، فرهنگ‌های معتبر معاصر و شواهد پیکره‌ای مقابله شود.",
+    "«غلط قطعی»، «صورت نامرجح»، «پیشنهاد سبکی»، «کاربرد وابسته به بافت» و «صورت مجاز» برچسب‌های جداگانه دارند.",
+    "تا دسترسی به متن کامل PDF و صفحه دقیق، هیچ candidate از این فایل به‌صورت rule فعال وارد موتور نمی‌شود."
+  ],
+  "extractionLimit": "فایل PDF پیوندشده از kowsarblog در این محیط قابل دریافت/استخراج مستقیم نبود؛ تنها یک مدخل نمونه با شاهد ثانویه ثبت شده است. برای استخراج کامل مدخل‌ها، PDF باید در دسترس پردازش قرار گیرد."
+}
