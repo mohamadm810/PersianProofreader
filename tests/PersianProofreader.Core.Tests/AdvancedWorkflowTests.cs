@@ -98,6 +98,32 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void IncrementalPlannerExpandsAndMergesDirtyRangesToParagraphs()
+        {
+            string text = "paragraph one\\r\\nparagraph two\\nparagraph three";
+            var plan = IncrementalAnalysisPlanner.Build(text, new[] {
+                new TextRange { Start = 2, Length = 2 },
+                new TextRange { Start = 8, Length = 3 },
+                new TextRange { Start = 19, Length = 2 }
+            }, 0.9);
+            Assert.IsFalse(plan.RequiresFullScan);
+            Assert.AreEqual(2, plan.Ranges.Count);
+            Assert.AreEqual("paragraph one\\r\\n", text.Substring(plan.Ranges[0].Start, plan.Ranges[0].Length));
+            Assert.AreEqual("paragraph three", text.Substring(plan.Ranges[1].Start, plan.Ranges[1].Length));
+        }
+
+        [TestMethod]
+        public void IncrementalPlannerFallsBackForLargeCoverageAndRejectsStaleOffsets()
+        {
+            string text = "one\\ntwo\\nthree";
+            var plan = IncrementalAnalysisPlanner.Build(text,
+                new[] { new TextRange { Start = 0, Length = text.Length } }, 0.5);
+            Assert.IsTrue(plan.RequiresFullScan);
+            Assert.ThrowsException<ArgumentOutOfRangeException>(() =>
+                IncrementalAnalysisPlanner.Build(text, new[] { new TextRange { Start = 0, Length = text.Length + 1 } }));
+        }
+
+        [TestMethod]
         public void AcademicStyleAdvisorOffersReviewableConservativeChanges()
         {
             var suggestions = AcademicStyleAdvisor.Analyze("این روش مناسب می باشد و نتیجه به عمل می‌آید.");
