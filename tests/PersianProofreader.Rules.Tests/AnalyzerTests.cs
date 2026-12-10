@@ -374,6 +374,19 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void OnlyArabicYehAndKafAreClassifiedAsCertainCharacterCorrections()
+        {
+            const string source = "\u064A \u0643 \u0649 \u0640 \u064E \u200B";
+            var issues = new ArabicCharacterAnalyzer().Analyze(source).ToArray();
+            Assert.AreEqual(IssueConfidence.CertainError,
+                issues.Single(x => x.RuleId == "CHAR-ARABIC-YEH").Confidence);
+            Assert.AreEqual(IssueConfidence.CertainError,
+                issues.Single(x => x.RuleId == "CHAR-ARABIC-KAF").Confidence);
+            Assert.IsTrue(issues.Where(x => x.RuleId != "CHAR-ARABIC-YEH" &&
+                x.RuleId != "CHAR-ARABIC-KAF").All(x => x.Confidence == IssueConfidence.ProbableError));
+        }
+
+        [TestMethod]
         public void ArabicYehIsReportedWithoutChangingSource()
         {
             const string source = "علي";
