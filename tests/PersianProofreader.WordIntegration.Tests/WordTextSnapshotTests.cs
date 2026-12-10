@@ -62,7 +62,7 @@ namespace PersianProofreader.WordIntegration.Tests
 
             Assert.AreEqual(text, result.OriginalText);
             Assert.AreEqual(1, result.Issues.Count);
-            Assert.AreEqual(15, result.Issues[0].StartOffset);
+            Assert.AreEqual(17, result.Issues[0].StartOffset);
             Assert.AreEqual("bad", result.Issues[0].OriginalText);
             Assert.IsTrue(result.Issues[0].IsValidFor(text));
             Assert.AreEqual("first paragraph\r\n", result.Issues[0].ContextBefore);
