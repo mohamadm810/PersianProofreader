@@ -1205,8 +1205,17 @@ namespace PersianProofreader.AddIn
                     continue;
                 }
                 else if (control is TableLayoutPanel || control is Panel || control is FlowLayoutPanel) control.BackColor = page;
-                else if (control == _issues || control == _suggestions) { control.BackColor = surface; control.ForeColor = text; control.BorderStyle = classic ? BorderStyle.FixedSingle : BorderStyle.None; }
-                else if (control == _details) { _details.BackColor = raised; _details.ForeColor = text; _details.BorderStyle = classic ? BorderStyle.FixedSingle : BorderStyle.None; }
+                else if (control == _issues || control == _suggestions)
+                {
+                    control.BackColor = surface; control.ForeColor = text;
+                    ListBox list = control as ListBox;
+                    if (list != null) list.BorderStyle = classic ? BorderStyle.FixedSingle : BorderStyle.None;
+                }
+                else if (control == _details)
+                {
+                    _details.BackColor = raised; _details.ForeColor = text;
+                    _details.BorderStyle = classic ? BorderStyle.FixedSingle : BorderStyle.None;
+                }
                 else if (control == _status) { _status.BackColor = raised; _status.ForeColor = muted; }
                 else if (control == _categoryFilter) { _categoryFilter.BackColor = surface; _categoryFilter.ForeColor = text; }
                 else if (control is Label) { control.ForeColor = text; if (control != _status) control.BackColor = Color.Transparent; }
