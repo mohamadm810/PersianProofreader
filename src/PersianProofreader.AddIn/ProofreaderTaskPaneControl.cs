@@ -1026,8 +1026,13 @@ namespace PersianProofreader.AddIn
 
                 foreach (var target in validatedRanges)
                 {
-                    target.Item2.Text = target.Item1.Suggestion.Replacement ?? string.Empty;
+                    string replacement = target.Item1.Suggestion.Replacement ?? string.Empty;
+                    target.Item2.Text = replacement;
                     applied++;
+                    // Persist feedback only after Word confirms this individual replacement.
+                    // If a later edit fails, completed edits still contribute valid feedback.
+                    RecordLearningFeedback(target.Item1.Issue.RuleId,
+                        replacement, UserDecision.Accepted);
                 }
             }
             catch (Exception ex)
