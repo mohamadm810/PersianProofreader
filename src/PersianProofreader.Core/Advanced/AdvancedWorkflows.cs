@@ -81,6 +81,8 @@ namespace PersianProofreader.Core.Advanced
                     throw new ArgumentException("Suggestion is required.", nameof(decisions));
                 if (!Enum.IsDefined(typeof(UserDecision), choice))
                     throw new ArgumentOutOfRangeException(nameof(decisions));
+                if (choice == UserDecision.Edited)
+                    throw new ArgumentException("Edited feedback requires an explicit replacement; use Record for that decision.", nameof(decisions));
                 pending.Add(new SuggestionFeedback
                 {
                     RuleId = ruleId.Trim(),
