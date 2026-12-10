@@ -104,7 +104,7 @@ namespace PersianProofreader.Core.Tests
             var plan = IncrementalAnalysisPlanner.Build(text, new[] {
                 new TextRange { Start = 2, Length = 2 },
                 new TextRange { Start = 8, Length = 3 },
-                new TextRange { Start = 19, Length = 2 }
+                new TextRange { Start = 30, Length = 2 }
             }, 0.9);
             Assert.IsFalse(plan.RequiresFullScan);
             Assert.AreEqual(2, plan.Ranges.Count);
