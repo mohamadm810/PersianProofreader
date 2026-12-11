@@ -382,8 +382,8 @@ namespace PersianProofreader.Core.Tests
         public void TextChangeDetectorDoesNotDropFinalSupplementaryCharacterChangesWithSharedLowSurrogate()
         {
             // U+10000 and U+10400 have different high surrogates but share U+DC00.
-            string oldText = "A\\U00010000";
-            string newText = "A\\U00010400";
+            string oldText = "A𐀀";
+            string newText = "A𐐀";
             var change = TextChangeDetector.Detect(oldText, newText);
 
             Assert.IsTrue(change.HasChanges);
@@ -391,8 +391,8 @@ namespace PersianProofreader.Core.Tests
             Assert.AreEqual(2, change.OldLength);
             Assert.AreEqual(1, change.NewStart);
             Assert.AreEqual(2, change.NewLength);
-            Assert.AreEqual("\\U00010000", oldText.Substring(change.OldStart, change.OldLength));
-            Assert.AreEqual("\\U00010400", newText.Substring(change.NewStart, change.NewLength));
+            Assert.AreEqual("𐀀", oldText.Substring(change.OldStart, change.OldLength));
+            Assert.AreEqual("𐐀", newText.Substring(change.NewStart, change.NewLength));
         }
 
         [TestMethod]
