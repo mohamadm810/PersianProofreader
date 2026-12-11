@@ -124,6 +124,12 @@ namespace PersianProofreader.Rules
             string[] contextDependentForms = { "میباشد", "میبایست", "می\u200Cباشد", "می\u200Cبایست",
                 "نمیباشد", "نمیبایست", "نمی\u200Cباشد", "نمی\u200Cبایست" };
             if (contextDependentForms.Contains(word, StringComparer.Ordinal)) return true;
+
+            // Common lexicalized forms may be absent from the bundled Hunspell list.
+            // Do not turn dictionary coverage gaps into spelling accusations.
+            string[] acceptedLexicalForms = { "بعضا", "بعضاً" };
+            if (acceptedLexicalForms.Contains(word, StringComparer.Ordinal)) return true;
+
             if (_dictionary is HunspellWordDictionary)
             {
                 string[] unmodeledPrefixes = { "نمی\u200C", "می\u200C", "هم\u200C" };

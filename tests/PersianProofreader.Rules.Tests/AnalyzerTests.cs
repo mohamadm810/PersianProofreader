@@ -448,6 +448,16 @@ namespace PersianProofreader.Rules.Tests
 
 
         [TestMethod]
+        [TestMethod]
+        public void SpellAnalyzerAcceptsLexicalizedBaazFormsWithoutSpeculativeCorrections()
+        {
+            var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(new[] { "کتاب" });
+            var analyzer = new SpellAnalyzer(dictionary, null,
+                new PersianProofreader.Core.Spelling.DictionarySpellingSuggestionService(dictionary));
+            Assert.AreEqual(0, analyzer.Analyze("بعضا بعضاً").Count());
+        }
+
+        [TestMethod]
         public void SpellAnalyzerDoesNotGuessCorrectionsForContextDependentMiForms()
         {
             var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(new[] { "کتاب" });
