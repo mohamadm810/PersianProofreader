@@ -8,29 +8,11 @@ namespace PersianProofreader.Rules
 {
     public sealed class HalfSpaceAnalyzer : TextAnalyzerBase
     {
-        private static readonly Regex Prefix = new Regex(@"(?<![\u0600-\u06FF])(?<prefix>نمی|می)(?<stem>[\u0600-\u06FF]{1,})(?![\u0600-\u06FF])", RegexOptions.Compiled);
         private static readonly Regex Plural = new Regex(@"(?<![\u0600-\u06FF])(?<stem>[\u0600-\u06FF]{2,})(?<suffix>های|ها)(?![\u0600-\u06FF])", RegexOptions.Compiled);
         private static readonly Regex Comparative = new Regex(@"(?<![\u0600-\u06FF])(?<stem>[\u0600-\u06FF]{2,})(?<suffix>ترین|تر)(?![\u0600-\u06FF])", RegexOptions.Compiled);
         private static readonly Regex Duplicate = new Regex(@"\u200C{2,}", RegexOptions.Compiled);
         private static readonly Regex Around = new Regex(@"[ \t]*\u200C[ \t]*", RegexOptions.Compiled);
         private static readonly string[] ProtectedWords = { "دکتر", "مهندس", "آقای", "خانم", "شهر", "کشور" };
-        // Lexical exceptions: these are independent Persian words beginning with
-        // the letters "می", not verbs carrying the productive prefix.
-        private static readonly System.Collections.Generic.HashSet<string> MiPrefixExceptions =
-            new System.Collections.Generic.HashSet<string>(new[]
-            {
-                "میز", "میزها", "میزبان", "میزبانی", "میزبانان",
-                "میوه", "میوه‌ها", "میوههای", "میوه‌فروش",
-                "میدان", "میدان‌ها", "میدانی", "میدانچه",
-                "میزان", "میزان‌ها", "میزانسن",
-                "میهن", "میهنی", "میهن‌پرست",
-                "میل", "میله", "میله‌ها", "میلاد", "میلادی", "میلگرد", "میلی", "میلیون", "میلیارد",
-                "میکروب", "میکروبی", "میکروسکوپ", "میکروفون", "میکرو", "میکرون",
-                "میگرن", "مینا", "مینایی", "میناگری", "میکده", "میمون", "میخ", "میخ‌ها",
-                "میان", "میانه", "میانی", "میانگین", "میانبر", "میانجی", "میانجیگری",
-                "میعاد", "میعادگاه", "میراث", "میراثی", "میرزا", "میرا"
-            }, StringComparer.Ordinal);
-
         public override string AnalyzerId { get { return "ZWNJ"; } }
         public override IssueCategory Category { get { return IssueCategory.HalfSpace; } }
 
@@ -38,15 +20,9 @@ namespace PersianProofreader.Rules
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
 
-            foreach (Match m in Prefix.Matches(text))
-            {
-                string prefix = m.Groups["prefix"].Value;
-                string stem = m.Groups["stem"].Value;
-                if (stem.Length < 1 || IsProtected(stem) || (prefix == "می" && MiPrefixExceptions.Contains(m.Value))) continue;
-                string id = prefix == "می" ? "ZWNJ-MISSING-MI-PREFIX" : "ZWNJ-MISSING-NEMI-PREFIX";
-                yield return CreatePrefixReview(id, m.Index, m.Length, m.Value,
-                    prefix + "\u200C" + stem);
-            }
+            // Do not infer the verbal prefix "می/نمی" from spelling alone.
+            // Proper names and lexical words can share the same initial letters.
+            // Re-enable only after a validated verb-morphology lexicon is available.
 
             foreach (Match m in Plural.Matches(text))
             {
@@ -97,24 +73,6 @@ namespace PersianProofreader.Rules
                     text.Substring(start, end - start).Replace("\u200C", string.Empty),
                     "نیم‌فاصله در جایگاه نامناسب به‌کار رفته است.");
             }
-        }
-
-        private static TextIssue CreatePrefixReview(string id, int start, int length,
-            string original, string replacement)
-        {
-            return new TextIssue
-            {
-                Id = id, RuleId = id, Category = IssueCategory.HalfSpace,
-                Severity = IssueSeverity.Information, Confidence = IssueConfidence.Suspicious,
-                StartOffset = start, Length = length, OriginalText = original,
-                Message = "جایگاه نیم‌فاصله نیازمند بررسی است",
-                Explanation = "این الگو معمولاً پیشوند فعل «می/نمی» است، اما واژه‌های مستقل و نام‌های خاص نیز ممکن است با همین حروف آغاز شوند؛ پیشنهاد را فقط پس از بررسی بافت بپذیرید.",
-                Suggestions = new[] { new CorrectionSuggestion
-                {
-                    Replacement = replacement, Description = "پیشنهاد نیم‌فاصله پس از پیشوند", Score = 0.8
-                }},
-                CanAutoReplace = false
-            };
         }
 
         private static TextIssue CreatePluralPreference(string id, int start, int length,
