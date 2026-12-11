@@ -9,7 +9,7 @@
     "uploadedCopy": "۴۸۰ صفحه اسکن‌شده؛ چاپ سوم ۱۳۷۰ با تجدیدنظر و چاپ هفدهم ۱۳۹۱ در شناسنامه",
     "sourceUrl": "https://kowsarblog.ir/media/blogs/andishvaran/quick-uploads/_-18.pdf"
   },
-  "extractionStatus": "partial-manual-visual-extraction-through-printed-page-106; only high-confidence or explicitly contextual records retained",
+  "extractionStatus": "partial-manual-visual-extraction-through-printed-page-120; only high-confidence or explicitly contextual records retained",
   "entries": [
     {
       "id": "GN-ENTRY-001-AZUGHE",
@@ -926,6 +926,258 @@
       "preferred": "تشت",
       "summary": "این واژه فارسی است و صورت معیار امروز «تشت» با ت است؛ صورت «طشت» در متون قدیم نیز دیده می‌شود.",
       "engineAction": "preferred spelling suggestion; protect historical text",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-077-TAKMIL-NAQAYES",
+      "headwords": [
+        "تکمیل نقایص",
+        "رفع نقایص",
+        "تکمیل نواقص"
+      ],
+      "printedPage": 111,
+      "normativity": "lexical-and-semantic-correction",
+      "preferred": "رفع نقایص",
+      "summary": "«تکمیل نقایص» ترکیبی ناسازگار است؛ «نقایص» به معنای کمبودهاست و باید آن‌ها را رفع کرد، نه تکمیل. «تکمیل نواقص» نیز از نظر ساخت و معنا مناسب نیست.",
+      "engineAction": "phrase-level contextual correction suggestion",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-078-TALAAOL-MOTALAALE",
+      "headwords": [
+        "تلألؤ",
+        "متلألئ"
+      ],
+      "printedPage": 111,
+      "normativity": "orthographic-correction",
+      "preferred": "تلألؤ",
+      "summary": "صورت‌های املایی این واژه‌ها باید با همزه‌های درست ثبت شوند؛ صورت‌های ساده‌سازی‌شده و آمیخته با همزه‌گذاری نادرست نیازمند اصلاح‌اند.",
+      "engineAction": "dictionary-backed spelling check; do not infer from rough transliteration",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-079-TALAGHRAAFAT",
+      "headwords": [
+        "تلگراف",
+        "تلگرافات",
+        "تلگراف‌ها"
+      ],
+      "printedPage": 111,
+      "normativity": "plural-morphology",
+      "preferred": "تلگراف‌ها",
+      "summary": "«تلگراف» واژه‌ای وام‌گرفته است و جمع آن در فارسی با «ها» ساخته می‌شود؛ جمع عربی «تلگرافات» توصیه نمی‌شود.",
+      "engineAction": "morphological correction suggestion",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-080-TALAGHRAAF-TELEGRAM",
+      "headwords": [
+        "تلگراف",
+        "تلگرام"
+      ],
+      "printedPage": 112,
+      "normativity": "loanword-variant-and-sense",
+      "summary": "«تلگراف» و «تلگرام» در کاربردهای فنی/تاریخی نزدیک‌اند اما در متن باید صورت اصطلاحی متناسب با مرجع و دوره حفظ شود؛ جایگزینی خودکار مناسب نیست.",
+      "engineAction": "terminology note only; protect technical and historical text",
+      "confidence": "medium"
+    },
+    {
+      "id": "GN-ENTRY-081-TAMAS-GEREFTAN",
+      "headwords": [
+        "تماس گرفتن",
+        "تماس کردن",
+        "تماس برقرار کردن"
+      ],
+      "printedPage": 112,
+      "normativity": "verb-collocation",
+      "preferred": "تماس گرفتن",
+      "summary": "در کاربرد فارسی، «تماس گرفتن» و «تماس برقرار کردن» طبیعی‌ترند؛ «تماس کردن» در بسیاری از کاربردها گرته‌برداری/نامأنوس است، هرچند معنای لمس‌کردن می‌تواند متفاوت باشد.",
+      "engineAction": "contextual collocation suggestion; distinguish physical touch",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-082-TAMASHA-TAMASHAAGAR",
+      "headwords": [
+        "تماشا کردن",
+        "تماشاگر",
+        "تماشایی"
+      ],
+      "printedPage": 113,
+      "normativity": "word-formation-and-sense",
+      "summary": "«تماشا کردن» به معنای نظاره‌کردن و «تماشاگر» به معنای نظاره‌کننده است؛ صورت‌هایی مانند «تماشایی» معنای جداگانه دارند و نباید با این‌ها خلط شوند.",
+      "engineAction": "informational morphology and sense note",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-083-TAMAMAT-TAMAMIYAT",
+      "headwords": [
+        "تمامت",
+        "تمامیت",
+        "تمام کردن"
+      ],
+      "printedPage": 113,
+      "normativity": "distinct-lexemes",
+      "summary": "«تمامیت» اسم مصدر به معنای کامل‌بودن است؛ «تمام کردن» فعل است. کاربرد «تمامت» در فارسی امروز نامأنوس و نامرجح است.",
+      "engineAction": "contextual lexical correction suggestion",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-084-TASAKHRO",
+      "headwords": [
+        "تسخر",
+        "تسخیر"
+      ],
+      "printedPage": 114,
+      "normativity": "distinct-lexemes",
+      "summary": "«تسخیر» به معنای به تصرف درآوردن و «تسخر» به معنای به مسخره‌گرفتن است؛ تمایز آن‌ها باید با معنی جمله سنجیده شود.",
+      "engineAction": "contextual spelling disambiguation",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-085-TAMYIZ",
+      "headwords": [
+        "تمیز",
+        "تمییز"
+      ],
+      "printedPage": 114,
+      "normativity": "preferred-modern-orthography",
+      "preferred": "تمیز",
+      "summary": "در فارسی امروز صورت «تمیز» برای پاکیزه و پاک‌کردن رایج و معیار است؛ «تمییز» ضبط عربی است و در کاربرد فارسی باید از آن پرهیز کرد.",
+      "engineAction": "preferred spelling suggestion; retain Arabic quotations and technical contexts",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-086-TAN-ASANI",
+      "headwords": [
+        "تن‌آسانی",
+        "تن‌آسایی"
+      ],
+      "printedPage": 115,
+      "normativity": "permitted-variants",
+      "summary": "هر دو صورت «تن‌آسانی» و «تن‌آسایی» در متون معتبر دیده می‌شوند و نباید یکی را خطای قطعی دانست.",
+      "engineAction": "accept both variants",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-087-TANBOOR",
+      "headwords": [
+        "تنبور",
+        "طنبور"
+      ],
+      "printedPage": 116,
+      "normativity": "preferred-modern-orthography",
+      "preferred": "تنبور",
+      "summary": "صورت ترجیحی امروز برای نام ساز موسیقی «تنبور» با ت است؛ صورت قدیمی «طنبور» در متون تاریخی ممکن است حفظ شود.",
+      "engineAction": "preferred spelling suggestion; protect historical and proper names",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-088-TANBEEH",
+      "headwords": [
+        "تنبیه"
+      ],
+      "printedPage": 116,
+      "normativity": "semantic-sense-expansion",
+      "summary": "«تنبیه» در کاربرد فارسی امروز علاوه بر هشدار و آگاه‌کردن، در معنای مجازات نیز به‌کار می‌رود؛ نباید این معنای رایج را صرفاً به‌دلیل ریشه‌شناسی رد کرد.",
+      "engineAction": "informational usage note; do not flag common modern sense",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-089-TANZIM-TANZIB",
+      "headwords": [
+        "تنظیب",
+        "تنظیم"
+      ],
+      "printedPage": 116,
+      "normativity": "distinct-lexemes",
+      "preferred": "تنظیم",
+      "summary": "«تنظیم» به معنای سامان‌دادن است؛ «تنظیب» معنای دیگری دارد و نباید در کاربرد معمول به‌جای آن نوشته شود.",
+      "engineAction": "contextual spelling correction suggestion",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-090-TANQID-MONTAQED",
+      "headwords": [
+        "تنقید",
+        "منتقد",
+        "انتقاد"
+      ],
+      "printedPage": 116,
+      "normativity": "word-formation-correction",
+      "preferred": "انتقاد",
+      "summary": "در فارسی امروز برای نقدکردن «انتقاد» و برای شخص «منتقد» به‌کار می‌رود؛ «تنقید» در این کاربرد نامرجح است.",
+      "engineAction": "contextual lexical suggestion; avoid hard flag in quotations",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-091-TANHA",
+      "headwords": [
+        "تنها"
+      ],
+      "printedPage": 117,
+      "normativity": "polysemy-and-syntax",
+      "summary": "«تنها» می‌تواند در جمله نقش قید یا صفت داشته باشد و معنای آن با جایگاه نحوی تغییر می‌کند؛ کاربردهای درست را نباید به‌صورت مکانیکی اصلاح کرد.",
+      "engineAction": "informational syntax note only",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-092-TAVAANESTAN",
+      "headwords": [
+        "توانستن"
+      ],
+      "printedPage": 118,
+      "normativity": "modal-verb-semantics",
+      "summary": "«توانستن» در فارسی هم معنای توانایی و هم در برخی ساخت‌ها معنای اجازه‌داشتن دارد؛ تشخیص به بافت و ساخت جمله وابسته است.",
+      "engineAction": "contextual modal-verb note; no automatic replacement",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-093-TOJJEH-TOJJE",
+      "headwords": [
+        "توجه",
+        "توجّه"
+      ],
+      "printedPage": 119,
+      "normativity": "orthographic-diacritic",
+      "preferred": "توجه",
+      "summary": "در نوشتار معمول فارسی، نشانه تشدید لازم نیست و صورت ساده «توجه» کفایت می‌کند؛ تشدیدگذاری در متن عادی ضروری نیست.",
+      "engineAction": "optional diacritic normalization only; do not treat as substantive spelling error",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-094-TORAT",
+      "headwords": [
+        "تورات",
+        "توراة"
+      ],
+      "printedPage": 120,
+      "normativity": "preferred-persian-orthography",
+      "preferred": "تورات",
+      "summary": "در فارسی صورت «تورات» نوشته می‌شود؛ صورت عربی «توراة» برای متن فارسی مناسب نیست مگر در نقل دقیق عربی.",
+      "engineAction": "orthographic suggestion; protect direct Arabic quotation",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-095-TOORQ",
+      "headwords": [
+        "تورق",
+        "ورق زدن"
+      ],
+      "printedPage": 120,
+      "normativity": "semantic-distinction",
+      "summary": "«تورق» در عربی به معنای برگ‌زدن/ورق‌زدن است، اما در فارسی بهتر است در متن عادی از «ورق زدن» استفاده شود.",
+      "engineAction": "low-severity preferred Persian expression",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-096-TAVASOT",
+      "headwords": [
+        "توسط"
+      ],
+      "printedPage": 120,
+      "normativity": "syntactic-style",
+      "summary": "کاربرد «توسط» در ساخت‌های مجهولِ ترجمه‌گرایانه اغلب نارساست؛ در فارسی بهتر است تا حد امکان از فعل معلوم و فاعل روشن استفاده شود. خود واژه در کاربردهای دستوری درست می‌تواند معتبر باشد.",
+      "engineAction": "syntax-aware style suggestion only; never flag isolated word",
       "confidence": "high"
     }
   ],
