@@ -73,4 +73,22 @@ for ($i = 1; $i -lt $morphLines.Count; $i++) {
     }
 }
 
-Write-Host ("Najafi knowledge base validated: {0} entries, {1} test cases." -f $catalog.entries.Count, ($lines.Count - 1))
+# Historical candidate records are not executable rules. In particular, keep
+# the retired context-blind mibashad rewrite out of any future rule generation.
+$candidatePath = 'KnowledgeBase/Tests/source-derived-candidates.tsv'
+$candidateLines = @(Get-Content -LiteralPath $candidatePath -Encoding UTF8)
+$expectedCandidateHeader = "CaseId`tSourceId`tRuleId`tText`tExpected`tSuggestion`tNotes"
+if ($candidateLines.Count -lt 2 -or $candidateLines[0] -ne $expectedCandidateHeader) {
+    throw 'Source-derived candidate TSV header is invalid or the file has no cases.'
+}
+$mibashadRows = @($candidateLines | Where-Object { ($_ -split "`t", 2)[0] -eq 'NAJAFI-001' })
+if ($mibashadRows.Count -ne 1) {
+    throw 'Expected exactly one retired NAJAFI-001 mibashad candidate record.'
+}
+$mibashad = $mibashadRows[0].Split("`t")
+if ($mibashad.Count -ne 7 -or $mibashad[4] -ne 'manual-review' -or
+    -not [string]::IsNullOrWhiteSpace($mibashad[5])) {
+    throw 'The retired mibashad rewrite must remain manual-review with no replacement suggestion.'
+}
+
+Write-Host ("Najafi knowledge base validated: {0} entries, {1} entry cases, {2} morphology rules, {3} morphology cases; retired mibashad candidate guarded." -f $catalog.entries.Count, ($lines.Count - 1), $morphology.rules.Count, ($morphLines.Count - 1))

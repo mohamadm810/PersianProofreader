@@ -17,6 +17,6 @@ APLL-015	APLL-DK-1402	DK-012-MEDIAL-HAMZEH	رئیس و مسئول	pass		صورت
 APLL-016	APLL-DK-1402	DK-014-ARABIC-TA-MARBUTA	نظارت و نظاره	pass		تمایز بر اساس تلفظ/مدخل واژگانی
 APLL-017	APLL-DK-1402	DK-017-REDUPLICATION	کم‌کم و خیسِ خیس	pass		دو الگوی تکرار با فاصله‌گذاری متفاوت
 APLL-018	APLL-DK-1402	DK-019-COMPOUND-VERBS	تصمیم گرفت	pass		فعل مرکب؛ جدانویسی جزء اسمی و فعل کمکی
-NAJAFI-001	NAJAFI-GHALAT-NANEVISIM	GN-CAND-001-MIBASHAD	این موضوع مهم می‌باشد.	style-suggestion	این موضوع مهم است.	پیشنهاد سبکی؛ نه خطای قطعی؛ صفحه کتاب نیازمند تأیید
+NAJAFI-001	NAJAFI-GHALAT-NANEVISIM	GN-CAND-001-MIBASHAD	این موضوع مهم می‌باشد.	manual-review		پیشنهاد ثابت «می‌باشد» به «است» از موتور حذف شده است؛ این ردیف فقط سابقه منبعی است و نباید به قاعده اجرایی یا پیشنهاد تبدیل شود.
 NAJAFI-002	NAJAFI-GHALAT-NANEVISIM	GN-CAND-003-LOAN-TRANSLATION		manual-review		نمونه‌های گرته‌برداری باید پس از دسترسی به PDF استخراج شوند
 NAAB-001	SLPL-NAAB	CORPUS-VARIANT-EVIDENCE		aggregate-only		هیچ متن خامی به عنوان تست یا داده افزونه ذخیره نشود
