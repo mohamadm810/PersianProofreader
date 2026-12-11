@@ -81,7 +81,7 @@ $expectedCandidateHeader = "CaseId`tSourceId`tRuleId`tText`tExpected`tSuggestion
 if ($candidateLines.Count -lt 2 -or $candidateLines[0] -ne $expectedCandidateHeader) {
     throw 'Source-derived candidate TSV header is invalid or the file has no cases.'
 }
-$mibashadRows = @($candidateLines | Where-Object { $_ -match '^NAJAFI-001`t' })
+$mibashadRows = @($candidateLines | Where-Object { ($_ -split "`t", 2)[0] -eq 'NAJAFI-001' })
 if ($mibashadRows.Count -ne 1) {
     throw 'Expected exactly one retired NAJAFI-001 mibashad candidate record.'
 }
