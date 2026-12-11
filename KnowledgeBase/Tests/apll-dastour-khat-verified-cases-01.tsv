@@ -1,0 +1,25 @@
+ruleId	text	expectation	note
+APLL1402-SPACING-002	ای خدا	pass	full-space after vocative
+APLL1402-SPACING-002	ایخدا	flag	missing full-space
+APLL1402-SPACING-003	این کتاب	pass	deictic full-space
+APLL1402-SPACING-003	اینجا	pass	lexicalized exception
+APLL1402-SPACING-004	چرا	pass	lexicalized exception
+APLL1402-SPACING-004	چه کسی	pass	full-space
+APLL1402-BI-001	بی‌حساب	pass	negative prefix half-space
+APLL1402-BI-001	بی هیچ چشم‌داشتی	pass	preposition full-space
+APLL1402-MI-001	می‌رود	pass	verbal prefix half-space
+APLL1402-MI-001	میز	pass	must not classify lexical noun as verb prefix
+APLL1402-MI-001	همی نیست	pass	independent emphatic particle full-space
+APLL1402-HAM-001	هم‌گروه	pass	compound half-space
+APLL1402-HAM-001	همراه	pass	lexicalized exception
+APLL1402-TER-001	زیباتر	pass	permitted joined form
+APLL1402-TER-001	زیبا‌تر	pass	permitted half-space form
+APLL1402-TER-001	بهتر	pass	lexicalized exception
+APLL1402-HA-001	کتاب‌ها	pass	preferred separated form
+APLL1402-HA-001	کتابها	pass	permitted variant; do not hard-error
+APLL1402-HA-001	خانه‌ها	pass	hā after silent heh separate
+APLL1402-BA-001	برویم	pass	verbal prefix joined
+APLL1402-BA-001	به‌خصوص	pass	compound adverb half-space
+APLL1402-BA-001	به کار بردم	pass	preposition full-space
+APLL1402-CLITIC-001	کتابم	pass	attached personal clitic
+APLL1402-CLITIC-001	عمویش	pass	yā medial consonant
