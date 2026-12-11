@@ -1,14 +1,24 @@
 ruleId	text	expectation	note
-GN-MORPH-001	کتاب‌ها	pass	plural with ها
-GN-MORPH-001	دانشجویان	pass	plural with ان
-GN-MORPH-001	پرنده‌ها	review	animacy and register sensitive
-GN-MORPH-002	آزمایش‌ها	pass	Persian noun plural
-GN-MORPH-002	پیشنهادها	pass	Persian noun plural
-GN-MORPH-002	طبقات	pass	established Arabic plural
-GN-MORPH-002	اطلاعات	pass	lexicalized plural form
-GN-MORPH-003	مرغگان	review	lexicalized stem alternation
-GN-MORPH-003	دیدگان	review	lexicalized stem alternation
+GN-MORPH-001	طبقات	pass	attested Arabic plural
+GN-MORPH-001	کلمات	pass	attested Arabic plural
+GN-MORPH-001	آزمایش‌ها	pass	Persian noun plural
+GN-MORPH-001	پیشنهادها	pass	Persian noun plural
+GN-MORPH-001	گزارشات	review	avoid generic -ات assumption
+GN-MORPH-002	روزنامه‌جات	review	lexicalized form; check style
+GN-MORPH-002	کارخانجات	review	lexicalized form; check style
+GN-MORPH-002	سبزیجات	pass	lexicalized plural
+GN-MORPH-002	واژه‌جات	review	unverified generic extension
+GN-MORPH-003	بردگان	pass	stem alternation
+GN-MORPH-003	مورچگان	pass	stem alternation
+GN-MORPH-003	دیدگان	pass	stem alternation
+GN-MORPH-003	کشتگان	pass	deletion of silent heh
+GN-MORPH-003	کشته‌گان	flag	retained heh in cited pattern
+GN-MORPH-004	گاوها	pass	animate plural accepted
+GN-MORPH-004	کتاب‌ها	pass	inanimate plural
+GN-MORPH-004	مردها	suggestion	register preference only
 GN-MORPH-004	مردان	pass	preferred human plural
-GN-MORPH-004	مردها	review	context and register sensitive
-GN-MORPH-005	نام خانوادگی‌ها	review	protect named entities and style
-GN-MORPH-006	صورت جمع ثبت‌شده	pass	lexicon-first inflection
+GN-MORPH-005	معلمین	review	historical or formal Arabic plural
+GN-MORPH-005	معلمان	pass	modern alternative
+GN-MORPH-005	روحانیون	review	historical/formal register
+GN-MORPH-005	روحانیان	pass	modern alternative
+GN-MORPH-006	جمع واژه ناشناخته	review	abstain without lexical evidence
