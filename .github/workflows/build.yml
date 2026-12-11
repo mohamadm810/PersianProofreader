@@ -48,6 +48,7 @@ jobs:
           $null = [scriptblock]::Create((Get-Content 'scripts/Install-WordAddIn.ps1' -Raw))
           $null = [scriptblock]::Create((Get-Content 'scripts/Uninstall-WordAddIn.ps1' -Raw))
           $null = [scriptblock]::Create((Get-Content 'scripts/Apply-WordAddInUpdate.ps1' -Raw))
+          $null = [scriptblock]::Create((Get-Content 'scripts/Test-WordUpdatePackage.ps1' -Raw))
       - name: Validate Najafi knowledge base and regression cases
         shell: pwsh
         run: ./scripts/Validate-NajafiKnowledgeBase.ps1
@@ -151,6 +152,7 @@ jobs:
           if ((Get-Item $zip).Length -gt 20000000) {
             throw 'The update package is larger than 20 MB; check that the VSTO Runtime was not included.'
           }
+          ./scripts/Test-WordUpdatePackage.ps1 -PackagePath $zip
       - name: Upload lightweight update package
         uses: actions/upload-artifact@v4
         with:

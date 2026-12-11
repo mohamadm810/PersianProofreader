@@ -23,15 +23,34 @@ if ($manifest.schemaVersion -ne 1 -or !$manifest.files -or $manifest.files.Count
     throw 'ساختار manifest بسته به‌روزرسانی معتبر نیست.'
 }
 
-# Verify every payload file before touching the installed application.
+$expectedFiles = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+$appRoot = [System.IO.Path]::GetFullPath($appSource).TrimEnd([System.IO.Path]::DirectorySeparatorChar) +
+    [System.IO.Path]::DirectorySeparatorChar
+
+# Validate every manifest path and hash before touching the installed application.
 foreach ($entry in $manifest.files) {
     $relative = [string]$entry.path
-    if ([string]::IsNullOrWhiteSpace($relative) -or [System.IO.Path]::IsPathRooted($relative) -or
-        $relative -match '(^|[\\/])\.\.([\\/]|$)') {
+    $normalizedRelative = $relative.Replace('\', '/')
+    $segments = $normalizedRelative.Split('/')
+    $invalidSegment = @($segments | Where-Object {
+        $_ -eq '' -or $_ -eq '.' -or $_ -eq '..'
+    }).Count -gt 0
+    if ([string]::IsNullOrWhiteSpace($relative) -or
+        [System.IO.Path]::IsPathRooted($relative) -or
+        $normalizedRelative.Contains(':') -or $normalizedRelative -match '[*?]' -or $invalidSegment) {
         throw "مسیر ناامن در manifest: $relative"
     }
+    if ([string]$entry.sha256 -notmatch '^[A-Fa-f0-9]{64}$') {
+        throw "هش SHA-256 نامعتبر است: $relative"
+    }
+    if (!$expectedFiles.Add($normalizedRelative)) {
+        throw "مسیر تکراری در manifest: $relative"
+    }
 
-    $sourcePath = Join-Path $appSource ($relative.Replace('/', '\'))
+    $sourcePath = [System.IO.Path]::GetFullPath((Join-Path $appSource ($relative.Replace('/', '\'))))
+    if (!$sourcePath.StartsWith($appRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "مسیر فایل از پوشه بسته خارج می‌شود: $relative"
+    }
     if (!(Test-Path -LiteralPath $sourcePath -PathType Leaf)) {
         throw "فایل بسته وجود ندارد: $relative"
     }
@@ -39,6 +58,21 @@ foreach ($entry in $manifest.files) {
     if ($actualHash -ne ([string]$entry.sha256).ToUpperInvariant()) {
         throw "صحت فایل بسته تأیید نشد: $relative"
     }
+}
+
+# The manifest must cover the complete payload; unlisted files are never copied.
+$payloadFiles = @(Get-ChildItem -LiteralPath $appSource -File -Recurse -Force)
+foreach ($payloadFile in $payloadFiles) {
+    $relative = $payloadFile.FullName.Substring($appRoot.Length).Replace('\', '/')
+    if (!$expectedFiles.Contains($relative)) {
+        throw "فایل خارج از manifest در بسته وجود دارد: $relative"
+    }
+}
+if ($payloadFiles.Count -ne $expectedFiles.Count) {
+    throw 'تعداد فایل‌های بسته با manifest یکسان نیست.'
+}
+if (!$expectedFiles.Contains('PersianProofreader-CI.cer')) {
+    throw 'گواهی نسخه جدید در manifest ثبت نشده است.'
 }
 
 $certificatePath = Join-Path $appSource 'PersianProofreader-CI.cer'
@@ -67,6 +101,19 @@ try {
             throw "بررسی فایل نصب‌شده ناموفق بود: $relative"
         }
     }
+
+    # Remove obsolete files from older versions only after the new payload is verified.
+    $installedFiles = @(Get-ChildItem -LiteralPath $installDirectory -File -Recurse -Force)
+    foreach ($installedFile in $installedFiles) {
+        $relative = $installedFile.FullName.Substring($installDirectory.Length + 1).Replace('\', '/')
+        if (!$expectedFiles.Contains($relative)) {
+            Remove-Item -LiteralPath $installedFile.FullName -Force
+        }
+    }
+    Get-ChildItem -LiteralPath $installDirectory -Directory -Recurse -Force |
+        Sort-Object { $_.FullName.Length } -Descending |
+        Where-Object { @(Get-ChildItem -LiteralPath $_.FullName -Force).Count -eq 0 } |
+        Remove-Item -Force
 
     # Trust the current build only after all installed files pass SHA-256 verification.
     Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
