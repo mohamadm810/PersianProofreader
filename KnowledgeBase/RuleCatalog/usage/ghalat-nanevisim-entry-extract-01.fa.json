@@ -607,8 +607,8 @@
       ],
       "printedPage": 83,
       "normativity": "orthographic-spacing",
-      "preferred": "به‌زودی",
-      "summary": "در این ترکیب قیدی، صورت جدا/نیم‌فاصله‌دار باید مطابق دستور خط و نقش ترکیب ثبت شود؛ کتاب «به زودی» را به‌عنوان صورت روشن پیشنهاد می‌کند و چسبیده‌نویسی «بزودی» را نمی‌پذیرد.",
+      "preferred": "به زودی",
+      "summary": "ترکیب قیدی «به زودی» باید جدا نوشته شود؛ چسبیده‌نویسی «بزودی» نادرست است. در این مورد «به» حرف اضافه است و نباید با نیم‌فاصله به واژه بعد بچسبد.",
       "engineAction": "spacing suggestion; accept approved spacing variants according to orthography policy",
       "confidence": "high"
     },
@@ -621,8 +621,8 @@
       ],
       "printedPage": 84,
       "normativity": "preferred-expression",
-      "preferred": "به‌اندازه کافی",
-      "summary": "کتاب ترکیب «به قدر کافی» را ترجمه‌گرایانه/نامأنوس می‌داند و معادل فارسی «به‌اندازه کافی» را پیشنهاد می‌کند.",
+      "preferred": "به اندازه کافی",
+      "summary": "کتاب ترکیب «به قدر کافی» را ترجمه‌گرایانه/نامأنوس می‌داند و معادل فارسی «به اندازه کافی» را پیشنهاد می‌کند؛ «به» و «اندازه» جدا نوشته می‌شوند.",
       "engineAction": "low-severity phrase-level style suggestion; retain in quotations",
       "confidence": "high"
     },
