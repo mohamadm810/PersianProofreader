@@ -217,45 +217,143 @@ namespace PersianProofreader.Core.Spelling
 
     public sealed class DictionarySpellingSuggestionService : ISpellingSuggestionService
     {
-        private readonly Dictionary<int, string[]> _wordsByLength;
+        private sealed class SearchNode
+        {
+            public readonly string Word;
+            public readonly int ParentDistance;
+            public List<SearchNode> Children;
+
+            public SearchNode(string word, int parentDistance)
+            {
+                Word = word;
+                ParentDistance = parentDistance;
+            }
+        }
+
+        private readonly SearchNode _root;
 
         public DictionarySpellingSuggestionService(IWordDictionary dictionary)
         {
             if (dictionary == null) throw new ArgumentNullException(nameof(dictionary));
-            _wordsByLength = dictionary.Words
+
+            // Build a BK-tree once instead of comparing every unknown token with tens
+            // of thousands of same-length dictionary entries.
+            string[] words = dictionary.Words
                 .Where(word => !string.IsNullOrEmpty(word))
-                .GroupBy(word => word.Length)
-                .ToDictionary(group => group.Key,
-                    group => group.OrderBy(word => word, StringComparer.Ordinal).ToArray());
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(StableHash)
+                .ThenBy(word => word, StringComparer.Ordinal)
+                .ToArray();
+
+            if (words.Length == 0) return;
+            _root = new SearchNode(words[0], 0);
+            for (int i = 1; i < words.Length; i++)
+                Insert(words[i]);
         }
 
         public IReadOnlyList<string> Suggest(string word, int maximumCount)
         {
             if (string.IsNullOrWhiteSpace(word) || maximumCount <= 0 || word.Length > 64 ||
-                _wordsByLength.Count == 0)
+                _root == null)
                 return new string[0];
 
             int maximumDistance = word.Length <= 4 ? 1 : 2;
-            int minimumLength = Math.Max(1, word.Length - maximumDistance);
-            int maximumLength = word.Length + maximumDistance;
-            var candidates = new List<Tuple<string, int>>();
-            for (int length = minimumLength; length <= maximumLength; length++)
-            {
-                if (!_wordsByLength.TryGetValue(length, out string[] words)) continue;
-                foreach (string candidate in words)
-                {
-                    int distance = DamerauLevenshtein.Distance(word, candidate);
-                    if (distance > 0 && distance <= maximumDistance)
-                        candidates.Add(Tuple.Create(candidate, distance));
-                }
-            }
 
-            return candidates
+            // A transposition costs one unrestricted Damerau-Levenshtein edit but
+            // two ordinary Levenshtein edits. Search the metric tree at twice the
+            // requested radius, then apply the exact Damerau-Levenshtein threshold.
+            var possibleCandidates = new List<string>();
+            FindWithinLevenshteinDistance(word, maximumDistance * 2, possibleCandidates);
+
+            return possibleCandidates
+                .Select(candidate => Tuple.Create(candidate, DamerauLevenshtein.Distance(word, candidate)))
+                .Where(item => item.Item2 > 0 && item.Item2 <= maximumDistance)
                 .OrderBy(item => item.Item2)
                 .ThenBy(item => item.Item1, StringComparer.Ordinal)
                 .Take(maximumCount)
                 .Select(item => item.Item1)
                 .ToArray();
+        }
+
+        private void Insert(string word)
+        {
+            SearchNode current = _root;
+            while (true)
+            {
+                int distance = LevenshteinDistance(word, current.Word);
+                if (distance == 0) return;
+
+                SearchNode child = current.Children == null
+                    ? null
+                    : current.Children.FirstOrDefault(node => node.ParentDistance == distance);
+                if (child == null)
+                {
+                    if (current.Children == null) current.Children = new List<SearchNode>();
+                    current.Children.Add(new SearchNode(word, distance));
+                    return;
+                }
+                current = child;
+            }
+        }
+
+        private void FindWithinLevenshteinDistance(string word, int radius, ICollection<string> results)
+        {
+            var pending = new Stack<SearchNode>();
+            pending.Push(_root);
+            while (pending.Count > 0)
+            {
+                SearchNode current = pending.Pop();
+                int distance = LevenshteinDistance(word, current.Word);
+                if (distance <= radius) results.Add(current.Word);
+
+                if (current.Children == null) continue;
+                int minimumEdge = distance - radius;
+                int maximumEdge = distance + radius;
+                foreach (SearchNode child in current.Children)
+                    if (child.ParentDistance >= minimumEdge && child.ParentDistance <= maximumEdge)
+                        pending.Push(child);
+            }
+        }
+
+        private static int LevenshteinDistance(string source, string target)
+        {
+            if (source.Length == 0) return target.Length;
+            if (target.Length == 0) return source.Length;
+
+            // One-row dynamic programming keeps BK-tree construction and lookup
+            // allocation-light; Levenshtein distance is a metric, unlike OSA distance.
+            int[] row = new int[target.Length + 1];
+            for (int j = 0; j <= target.Length; j++) row[j] = j;
+
+            for (int i = 1; i <= source.Length; i++)
+            {
+                int diagonal = row[0];
+                row[0] = i;
+                for (int j = 1; j <= target.Length; j++)
+                {
+                    int previous = row[j];
+                    int substitution = diagonal + (source[i - 1] == target[j - 1] ? 0 : 1);
+                    int insertion = row[j - 1] + 1;
+                    int deletion = previous + 1;
+                    row[j] = Math.Min(substitution, Math.Min(insertion, deletion));
+                    diagonal = previous;
+                }
+            }
+            return row[target.Length];
+        }
+
+        private static ulong StableHash(string value)
+        {
+            unchecked
+            {
+                ulong hash = 14695981039346656037UL;
+                foreach (char character in value)
+                {
+                    hash ^= character;
+                    hash *= 1099511628211UL;
+                }
+                return hash;
+            }
         }
     }
 

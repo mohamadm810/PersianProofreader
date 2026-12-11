@@ -51,6 +51,22 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void SuggestionServiceFindsTranspositionsAndBoundedTwoEditCandidates()
+        {
+            var dictionary = new DictionaryWordIndex(new[]
+            {
+                "کتاب", "کتبا", "abcdefgh", "abXYefgh", "zzzzzzzz"
+            });
+            var service = new DictionarySpellingSuggestionService(dictionary);
+
+            Assert.IsTrue(service.Suggest("کتبا", 5).Contains("کتاب"),
+                "A one-edit transposition must survive the Levenshtein-index prefilter.");
+            var twoEditSuggestions = service.Suggest("abcdefgh", 5);
+            Assert.IsTrue(twoEditSuggestions.Contains("abXYefgh"));
+            Assert.IsFalse(twoEditSuggestions.Contains("zzzzzzzz"));
+        }
+
+        [TestMethod]
         public void SuggestionServiceSkipsUnreasonablyLongTokens()
         {
             var dictionary = new DictionaryWordIndex(new[] { new string('ا', 70) });
