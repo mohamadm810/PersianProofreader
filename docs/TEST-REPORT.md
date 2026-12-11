@@ -2,6 +2,7 @@
 
 ## آخرین اجراهای تأییدشده — ۱۱ دسامبر ۲۰۲۶
 
+| [#596](https://github.com/mohamadm810/PersianProofreader/actions/runs/48833728400) | `6fe087b69a84ace431ed64f88a07218620745fbd` | 105/105 | 53/53 | 1/1 | 13/13 | **172/172** |
 | اجرا | Commit | Core | Rules | Corpus | Word Integration | مجموع |
 | [#577](https://github.com/mohamadm810/PersianProofreader/actions/runs/48811982056) | `b1fc3f3bc4c0c3e99057ac6c405caff53a3ad6e8` | 104/104 | 52/52 | 1/1 | 12/12 | **169/169** |
 | [#576](https://github.com/mohamadm810/PersianProofreader/actions/runs/48811274477) | `ab93450eaa4401772ac9e417a2f0a434f25a896a` | 104/104 | 52/52 | 1/1 | 12/12 | **169/169** |
