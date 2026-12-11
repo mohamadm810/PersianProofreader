@@ -76,3 +76,24 @@ GN-ENTRY-049-BADATGOZAAR	بدعت‌گذار	pass	correct compound
 GN-ENTRY-049-BADATGOZAAR	بدعت‌گزار	flag	wrong morpheme for this sense
 GN-ENTRY-050-BAAQIYAAT	باقیات صالحات	pass	common Persian construction
 GN-ENTRY-050-BAAQIYAAT	باقیات الصالحات	review	Arabic quotation/register context
+GN-ENTRY-051-BAZ-ZOODI	به‌زودی	pass	preferred spacing
+GN-ENTRY-051-BAZ-ZOODI	بزودی	flag	joined spelling
+GN-ENTRY-052-BAQADR-KAFI	به‌اندازه کافی	pass	preferred Persian expression
+GN-ENTRY-052-BAQADR-KAFI	به قدر کافی	suggestion	style-level phrase suggestion
+GN-ENTRY-053-BA-GOFT-O-GOO-NESHASTAN	گفت‌وگو کردن	pass	concise expression
+GN-ENTRY-053-BA-GOFT-O-GOO-NESHASTAN	به گفتگو نشستن	suggestion	phrase-level style only
+GN-ENTRY-054-BI-TAFAAVOT	بی‌تفاوت	pass	prefix spacing
+GN-ENTRY-054-BI-TAFAAVOT	بی تفاوت	suggestion	spacing normalization
+GN-ENTRY-055-BISH-AZ-YEK-BAAR	بیش از یک بار	pass	correct spacing
+GN-ENTRY-055-BISH-AZ-YEK-BAAR	بیش از یکبار	flag	spacing error
+GN-ENTRY-056-BISH-BISHTAR	بیشتر	pass	comparative form
+GN-ENTRY-056-BISH-BISHTAR	بیش	review	syntax and intended meaning required
+GN-ENTRY-057-BIGANEH-BA	بیگانه با این موضوع	pass	preferred preposition
+GN-ENTRY-057-BIGANEH-BA	بیگانه از این موضوع	review	contextual valency
+GN-ENTRY-058-PAAYAMARDI	پایمردی	pass	polysemous; no automatic correction
+GN-ENTRY-059-PAAYEGZAAR	پایه‌گذار	pass	correct compound
+GN-ENTRY-059-PAAYEGZAAR	پایه‌گزار	flag	wrong morpheme in founding sense
+GN-ENTRY-060-PADIDEH	پدیده	pass	valid noun
+GN-ENTRY-061-PAZIRA-PADHIRE	پذیرا	review	contextual distinction
+GN-ENTRY-061-PAZIRA-PADHIRE	پذیره	review	contextual distinction
+GN-ENTRY-062-PIRAMOON	پیرامون	pass	valid form
