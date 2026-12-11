@@ -1,30 +1,32 @@
 # گزارش آزمون
 
-## آخرین اجرای تأییدشده — Workflow 253 (۹ دسامبر ۲۰۲۶)
+## آخرین اجرای تأییدشده — Workflow 462 (۱۱ دسامبر ۲۰۲۶)
 
-- Workflow: [GitHub Actions — run 253](https://github.com/mohamadm810/PersianProofreader/actions/runs/48236459296)
-- Commit: `6b7b1a37b4098a49944e85139e5a8cf72bf8a01d`
-- اعتبارسنجی syntax اسکریپت PowerShell پیش‌نیازهای Word/VSTO: موفق
-- Restore و Build Release: موفق
-- Build سطح کامپایل رابط Add-in: موفق
-- کنترل حضور `fa-IR.dic` و `fa-IR.aff` در خروجی Add-in: موفق
-- Build Release و Build UI: هر کدام ۰ هشدار و ۰ خطا
+- [GitHub Actions — run 462](https://github.com/mohamadm810/PersianProofreader/actions/runs/48711795750)
+- Commit: `539c8e9b2ea923f42595e4955f24a3ebeaaa34c2`
+- اعتبارسنجی syntax اسکریپت PowerShell: موفق
+- اعتبارسنجی کاتالوگ نجفی و TSVهای واژه‌ای: موفق
+- Build میزبان واقعی Word VSTO: موفق
+- Restore و Build Release: موفق؛ بدون هشدار و خطای کامپایل
+- Build سطح رابط Add-in: موفق
+- بررسی بسته‌بندی واژه‌نامه آفلاین: موفق
+- تولید و بارگذاری بسته VSTO و بسته آزمون Word: موفق
 
-| پروژه | کل | موفق | شکست | پرش |
+| مجموعه آزمون | کل | موفق | شکست | پرش |
 |---|---:|---:|---:|---:|
-| Core.Tests | 81 | 81 | 0 | 0 |
-| Rules.Tests | 27 | 27 | 0 | 0 |
+| Core.Tests | 102 | 102 | 0 | 0 |
+| Rules.Tests | 34 | 34 | 0 | 0 |
 | Corpus.Tests | 1 | 1 | 0 | 0 |
-| WordIntegration.Tests | 7 | 7 | 0 | 0 |
-| **مجموع** | **116** | **116** | **0** | **0** |
+| WordIntegration.Tests | 12 | 12 | 0 | 0 |
+| **مجموع** | **149** | **149** | **0** | **0** |
 
-چهار تست جدید به WordIntegration اضافه شد: رد موقعیت منفی و سرریز عددی، رد متن null، اعتبارسنجی issue با طول صفر در مرز انتهایی، و رد offsetهای خارج از محدوده. تست UTF-16 موجود نیز همچنان موفق است.
+بسته‌های خروجی این اجرا شامل `word-vsto-release-build`، `word-test-bundle`، `word-update-package` و `test-results` هستند.
 
-**محدودیت مهم:** این workflow، syntax اسکریپت را بررسی و لایه UI را با stubهای compile-only می‌سازد. هنوز میزبان واقعی VSTO با Office Developer Tools ساخته نشده و هیچ آزمون اجرایی داخل Word 2021 x64 انجام نشده است. بنابراین این نتیجه، تأیید موتور و سطح کامپایل فعلی است، نه تأیید نصب یا اجرای افزونه در Word.
+**محدودیت آزمون:** ساخت میزبان VSTO در runner ویندوز CI موفق است، اما آزمون تعاملی روی نصب واقعی Word 2021 x64 و بررسی رفتار افزونه در سند واقعی هنوز باید روی رایانه مقصد انجام شود. موفقیت آزمون‌های WordIntegration به‌تنهایی جایگزین آزمون میزبانی Office نیست.
 
-## اجرای قبلی — Workflow 249
+## اجرای پیشین — Workflow 253
 
-- [GitHub Actions — run 249](https://github.com/mohamadm810/PersianProofreader/actions/runs/48233620366)
-- Build Release و Build رابط Add-in UI موفق؛ ۰ هشدار و ۰ خطا
-- ۱۱۲ آزمون موفق، بدون شکست یا تست ردشده
-- تأیید بارگذاری تنبل موتور و واژه‌نامه در اولین درخواست بررسی
+- [GitHub Actions — run 253](https://github.com/mohamadm810/PersianProofreader/actions/runs/48236459296)
+- ۱۱۶ آزمون موفق، بدون شکست یا تست ردشده
+- Build Release و بررسی اولیه رابط موفق
+
