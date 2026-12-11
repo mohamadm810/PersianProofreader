@@ -129,6 +129,7 @@ namespace PersianProofreader.Rules
                 case "کمتر": case "کمترین":
                 case "مهتر": case "مهترین":
                 case "کهتر": case "کهترین":
+                    return true;
                 default:
                     return false;
             }
