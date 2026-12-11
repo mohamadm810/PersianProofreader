@@ -1,0 +1,97 @@
+{
+  "schemaVersion": "1.0",
+  "catalogId": "NAJAFI-GN-METHODOLOGY-EXTRACT-01",
+  "language": "fa",
+  "source": {
+    "sourceId": "NAJAFI-GHALAT-NANEVISIM",
+    "title": "غلط ننویسیم: فرهنگ دشواری‌های زبان فارسی",
+    "author": "ابوالحسن نجفی",
+    "publisher": "مرکز نشر دانشگاهی",
+    "firstPublicationYear": 1366,
+    "uploadedCopyBibliographicNote": "شناسنامه نسخه نشان می‌دهد چاپ اول ۱۳۶۶، چاپ سوم ۱۳۷۰ با تجدیدنظر، و چاپ هفدهم ۱۳۹۱؛ نسخه ارسالی ۴۸۰ صفحه اسکن‌شده است.",
+    "sourceUrl": "https://kowsarblog.ir/media/blogs/andishvaran/quick-uploads/_-18.pdf",
+    "inspection": {
+      "pdfPagesInspected": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "printedPagesVisible": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "textLayer": "not-available-in-inspected-pages; scanned images",
+      "status": "partial-manual-visual-inspection"
+    }
+  },
+  "extractionType": "authorial-methodology-not-entry-level-rules",
+  "findings": [
+    {
+      "id": "GN-METH-001",
+      "topic": "سه شاهد برای داوری درباره کاربرد",
+      "printedPages": [
+        5,
+        6
+      ],
+      "summary": "نویسنده مبنای بررسی دشواری‌ها را در سه دسته می‌چیند: آثار معتبر زبان کهن، زبان گفتار امروز، و زبان نوشتار امروز. در مواردی که این سه منبع یکسان نیستند، نباید بدون تحلیل، یک صورت را به‌عنوان خطای مطلق برچسب زد.",
+      "engineImplication": "هر مدخل باید evidenceScope داشته باشد: classical-literary، contemporary-spoken، contemporary-written؛ اختلاف گونه‌ها باید ثبت شود.",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-METH-002",
+      "topic": "تمایز خطا از صورت نامرجح یا اختلاف کاربرد",
+      "printedPages": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "summary": "پیشگفتار کتاب می‌گوید بخشی از پرسش‌ها در فرهنگ‌های معتبر پاسخ روشن دارند، اما بخشی از کاربردها محل تردید و اختلاف‌اند؛ نویسنده برای رفع ابهام به شواهد و منابع زبانی رجوع می‌کند.",
+      "engineImplication": "خروجی افزونه باید دسته‌های definite-error، nonstandard-or-disfavored، style-choice، variant، context-dependent و unresolved را جدا کند.",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-METH-003",
+      "topic": "گرته‌برداری",
+      "printedPages": [
+        10
+      ],
+      "summary": "در توضیح اصطلاح «گرته‌برداری»، کتاب به انتقال ساخت/معنای ترکیب از زبان مبدأ اشاره می‌کند و نمونه‌هایی می‌آورد که ترجمه جزءبه‌جزء ممکن است در فارسی طبیعی یا روشن نباشد؛ اما خود کتاب نیز نیازمند بررسی معنایی است.",
+      "engineImplication": "گرته‌برداری را با واژه‌نامه ترکیب‌ها و بافت جمله بررسی کن؛ تطبیق رشته‌ای یا جایگزینی خودکار کافی نیست.",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-METH-004",
+      "topic": "گستره و محدودیت منبع",
+      "printedPages": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "summary": "کتاب برای نویسندگان و ویراستاران نوشته شده و موضوعاتی از املاء و انشاء تا واژه‌های دخیل، تعبیرهای خارجی، اشتباهات صرفی‌ونحوی و گرته‌برداری را دربر می‌گیرد؛ اما کتاب دستور جامع زبان نیست.",
+      "engineImplication": "از کتاب برای candidate generation و مدخل‌های دشواری استفاده شود، نه به‌عنوان grammar engine یا sole authority.",
+      "confidence": "high"
+    }
+  ],
+  "extractionPolicy": [
+    "شماره صفحه فقط پس از رؤیت صفحه چاپی ثبت شود.",
+    "نمونه‌های کتاب با نقل کوتاه و ارجاع صفحه نگهداری شوند؛ متن طولانی کتاب در مخزن بازنشر نشود.",
+    "هر مدخل با فرهنگ‌های معاصر و شواهد کاربرد امروزی مقابله شود.",
+    "تغییر زبان در طول زمان و تفاوت گونه گفتاری/نوشتاری لحاظ شود.",
+    "هیچ مدخل صرفاً به‌دلیل مخالفت یک منبع، بدون corroboration به خطای قطعی تبدیل نشود.",
+    "هر قاعده پیشنهادی باید positive، negative، exception و context tests داشته باشد."
+  ],
+  "status": "partial-preface-reviewed; alphabetical-entry-extraction-not-yet-started"
+}
