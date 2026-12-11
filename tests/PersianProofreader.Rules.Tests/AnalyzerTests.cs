@@ -152,7 +152,8 @@ namespace PersianProofreader.Rules.Tests
                 x.Suggestions[0].Replacement == "سریع‌تر"));
             Assert.IsFalse(issues.Any(x => x.OriginalText == "سریع‌تر"));
             Assert.IsFalse(issues.Any(x => new[] { "بهتر", "بهترین", "بیشتر", "بیشترین", "کمتر", "کمترین", "مهتر", "مهترین", "کهتر", "کهترین" }.Contains(x.OriginalText) && x.RuleId.StartsWith("ZWNJ-MISSING-SUFFIX", System.StringComparison.Ordinal)));
-            Assert.IsFalse(issues.Any(x => x.OriginalText == "کتابها" || x.OriginalText == "کتابهای"));
+            Assert.IsTrue(issues.Any(x => x.OriginalText == "کتابها" &&
+                x.Severity == PersianProofreader.Core.Analysis.IssueSeverity.Information && !x.CanAutoReplace));
             
         }
 
