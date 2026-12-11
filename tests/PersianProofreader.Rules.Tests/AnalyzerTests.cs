@@ -257,7 +257,7 @@ namespace PersianProofreader.Rules.Tests
                 x.RuleId == "PUNC-UNBALANCED-PARENTHESES");
             Assert.IsFalse(issue.CanAutoReplace);
             Assert.AreEqual("(", issue.OriginalText);
-            Assert.AreEqual("(", issue.Suggestions[0].Replacement);
+            Assert.AreEqual(0, issue.Suggestions.Length);
         }
 
         [TestMethod]
