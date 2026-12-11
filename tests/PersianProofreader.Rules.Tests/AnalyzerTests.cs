@@ -377,6 +377,15 @@ namespace PersianProofreader.Rules.Tests
 
 
         [TestMethod]
+        public void CommonWritingAnalyzerDoesNotSuggestUngrammaticalPassiveRewriteForMoredEstefade()
+        {
+            const string source = "این دستگاه مورد استفاده قرار گرفت.";
+            var issues = new CommonWritingAnalyzer().Analyze(source).ToArray();
+            Assert.IsFalse(issues.Any(x => x.OriginalText == "مورد استفاده قرار گرفت"),
+                "Replacing this phrase with «استفاده شد» would yield «این دستگاه استفاده شد»، which is not an equivalent grammatical construction.");
+        }
+
+        [TestMethod]
         public void CommonWritingAnalyzerAvoidsContextDependentInstrumentalAndRelationalRewrites()
         {
             const string source = "در رابطه با یکدیگر گفتگو کردند و این کار به وسیله ابزار انجام شد.";
