@@ -203,6 +203,14 @@ namespace PersianProofreader.Rules.Tests
 
 
         [TestMethod]
+        public void PunctuationAnalyzerAllowsEllipsis()
+        {
+            var issues = new PunctuationAnalyzer().Analyze("این ... ادامه دارد.").ToArray();
+            Assert.IsFalse(issues.Any(x => x.RuleId == "PUNC-DUPLICATE" ||
+                x.RuleId == "PUNC-INVALID-SEQUENCE"));
+        }
+
+        [TestMethod]
         public void PersianGuillemetsAreValidatedAsQuotationMarks()
         {
             var issues = new PunctuationAnalyzer().Analyze("«سلام").ToArray();
