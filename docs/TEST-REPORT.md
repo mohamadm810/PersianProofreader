@@ -2,7 +2,7 @@
 
 ## آخرین اجرای تأییدشده — Workflow 535 (۱۱ دسامبر ۲۰۲۶)
 
-- [GitHub Actions — run 531](https://github.com/mohamadm810/PersianProofreader/actions/runs/48768090764)
+- [GitHub Actions — run 535](https://github.com/mohamadm810/PersianProofreader/actions/runs/48768090764)
 - Commit: `bb0fadfec9658954923b5276fef1fa98c205a17b`
 - اعتبارسنجی syntax اسکریپت‌های PowerShell: موفق
 - اعتبارسنجی کاتالوگ نجفی و داده‌های پیکره: موفق
