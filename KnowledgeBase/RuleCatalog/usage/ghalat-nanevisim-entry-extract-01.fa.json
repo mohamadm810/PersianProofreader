@@ -9,7 +9,7 @@
     "uploadedCopy": "۴۸۰ صفحه اسکن‌شده؛ چاپ سوم ۱۳۷۰ با تجدیدنظر و چاپ هفدهم ۱۳۹۱ در شناسنامه",
     "sourceUrl": "https://kowsarblog.ir/media/blogs/andishvaran/quick-uploads/_-18.pdf"
   },
-  "extractionStatus": "partial-manual-visual-extraction-through-printed-page-92; only high-confidence or explicitly contextual records retained",
+  "extractionStatus": "partial-manual-visual-extraction-through-printed-page-106; only high-confidence or explicitly contextual records retained",
   "entries": [
     {
       "id": "GN-ENTRY-001-AZUGHE",
@@ -750,6 +750,183 @@
       "summary": "صورت «پیرامون» در نوشتار معیار درست است؛ اضافه‌گذاری باید تابع ساخت نحوی باشد و به‌صورت نویسه‌ای ثابت به واژه چسبانده نشود.",
       "engineAction": "orthographic note; do not add/remove ezafe without syntax",
       "confidence": "medium"
+    },
+    {
+      "id": "GN-ENTRY-063-TAASEER-TAAOSOR",
+      "headwords": [
+        "تأثیر",
+        "تأثر"
+      ],
+      "printedPage": 97,
+      "normativity": "distinct-lexemes",
+      "summary": "«تأثیر» به معنای اثرگذاری و «تأثر» به معنای متأثرشدن/اندوهگین‌شدن دو واژه متفاوت‌اند؛ تمایز آن‌ها باید با معنای جمله سنجیده شود.",
+      "engineAction": "contextual lexical distinction; no automatic substitution",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-064-TAAR-TAARI-TAARIK",
+      "headwords": [
+        "تار",
+        "تاری",
+        "تاریک"
+      ],
+      "printedPage": 97,
+      "normativity": "distinct-lexemes",
+      "summary": "«تار»، «تاری» و «تاریک» در جمله‌های مختلف می‌توانند نقش و معنای متفاوت داشته باشند؛ جایگزینی آن‌ها صرفاً بر اساس شباهت نوشتاری مجاز نیست.",
+      "engineAction": "dictionary and context check only",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-065-TAAS-TAAS",
+      "headwords": [
+        "تاس",
+        "طاس"
+      ],
+      "printedPage": 98,
+      "normativity": "preferred-modern-orthography",
+      "preferred": "تاس",
+      "summary": "این واژه فارسی است و صورت املایی ترجیحی امروز «تاس» با ت است؛ صورت «طاس» در متون قدیم به‌صورت معرب نیز دیده می‌شود.",
+      "engineAction": "preferred spelling suggestion; retain historical quotations",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-066-TAALAM-TAALOM",
+      "headwords": [
+        "تألّم",
+        "تعلّم"
+      ],
+      "printedPage": 98,
+      "normativity": "distinct-lexemes",
+      "summary": "«تألّم» به معنای رنج‌بردن و «تعلّم» به معنای آموختن است؛ دو واژه از نظر معنا و ساخت متفاوت‌اند.",
+      "engineAction": "contextual spelling and semantic disambiguation",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-067-TABAEE-TABA",
+      "headwords": [
+        "تبع",
+        "تبعه",
+        "اتباع"
+      ],
+      "printedPage": 98,
+      "normativity": "number-and-usage-variant",
+      "summary": "کتاب کاربرد «تبعه» و «تابع» را در فارسی و جمع «اتباع» را توضیح می‌دهد؛ این کاربرد را نباید بدون بررسی با الگوی صرفی عربی تصحیح کرد.",
+      "engineAction": "informational morphology note; accept documented Persian usage",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-068-TAPIDAN",
+      "headwords": [
+        "تپیدن",
+        "طپیدن",
+        "تپش",
+        "تپنده"
+      ],
+      "printedPage": 99,
+      "normativity": "orthographic-correction",
+      "preferred": "تپیدن",
+      "summary": "این واژه فارسی با ت نوشته می‌شود و مشتقات آن نیز با ت می‌آیند: «تپیدن»، «تپش»، «تپنده».",
+      "engineAction": "dictionary-backed spelling correction",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-069-TAJROBE-KARDAN",
+      "headwords": [
+        "تجربه کردن"
+      ],
+      "printedPage": 101,
+      "normativity": "semantic-sense-restriction",
+      "summary": "«تجربه کردن» در معنای آزمودن/از سر گذراندن است؛ برای معنای آزمایش یا امتحان‌کردن نباید بی‌دلیل جایگزین فعل دقیق‌تر شود.",
+      "engineAction": "contextual semantic advisory only",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-070-TAHKIM-TAHLEEL",
+      "headwords": [
+        "تحکیم",
+        "تحلیل"
+      ],
+      "printedPage": 102,
+      "normativity": "distinct-lexemes",
+      "summary": "«تحکیم» به معنای استوارکردن/داور قراردادن و «تحلیل» به معنای تجزیه‌کردن است؛ این دو صورت نباید با هم اشتباه شوند.",
+      "engineAction": "contextual spelling correction suggestion",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-071-TADQIQ-TADFEEN",
+      "headwords": [
+        "تدقیق",
+        "تدفین"
+      ],
+      "printedPage": 103,
+      "normativity": "distinct-lexemes",
+      "summary": "«تدقیق» به معنای دقیق‌کردن/موشکافی و «تدفین» به معنای به خاک سپردن است؛ تمایز معنایی در انتخاب واژه تعیین‌کننده است.",
+      "engineAction": "contextual lexical distinction",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-072-TADHAKKOR-TADHAKAR",
+      "headwords": [
+        "تذکر",
+        "تذکار"
+      ],
+      "printedPage": 103,
+      "normativity": "distinct-lexemes",
+      "summary": "«تذکر» به معنای یادآوری‌کردن و «تذکار» در کاربردهای خاص معنای متفاوت دارد؛ نباید در همه جمله‌ها جانشین هم شوند.",
+      "engineAction": "contextual lexical note; no global replacement",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-073-TARAAVOSH",
+      "headwords": [
+        "تراوش",
+        "تراوشات",
+        "تراوش‌ها"
+      ],
+      "printedPage": 104,
+      "normativity": "plural-morphology",
+      "preferred": "تراوش‌ها",
+      "summary": "«تراوش» واژه فارسی است و جمع آن با «ها» ساخته می‌شود؛ جمع‌بستن آن با «ات» نادرست است.",
+      "engineAction": "morphological correction suggestion",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-074-TARK-GOFTAN",
+      "headwords": [
+        "ترک گفتن",
+        "ترک کردن"
+      ],
+      "printedPage": 105,
+      "normativity": "preferred-expression",
+      "summary": "در معنای دست‌کشیدن از کاری یا کسی، کتاب ترکیب «ترک گفتن» را به‌عنوان صورت دقیق‌تر و مستند پیشنهاد می‌کند؛ کاربردها باید بافت‌محور سنجیده شوند.",
+      "engineAction": "low-severity phrase suggestion; not a hard error",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-075-TASFIYE-HESAB",
+      "headwords": [
+        "تسویه حساب",
+        "تصفیه حساب"
+      ],
+      "printedPage": 106,
+      "normativity": "semantic-distinction",
+      "preferred": "تصفیه حساب",
+      "summary": "برای پاک‌کردن/بستن حساب، «تصفیه حساب» مناسب است؛ «تسویه» معنای برابر و هم‌سطح‌کردن دارد و نباید در این معنا جایگزین شود.",
+      "engineAction": "contextual phrase correction; verify intended sense",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-076-TASHT",
+      "headwords": [
+        "تشت",
+        "طشت"
+      ],
+      "printedPage": 106,
+      "normativity": "preferred-modern-orthography",
+      "preferred": "تشت",
+      "summary": "این واژه فارسی است و صورت معیار امروز «تشت» با ت است؛ صورت «طشت» در متون قدیم نیز دیده می‌شود.",
+      "engineAction": "preferred spelling suggestion; protect historical text",
+      "confidence": "high"
     }
   ],
   "safeguards": [
