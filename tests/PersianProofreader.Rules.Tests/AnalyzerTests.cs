@@ -127,6 +127,25 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void HalfSpaceAnalyzerCoversAcademySeparateOnlyPluralExamplesWithoutAutoReplace()
+        {
+            // APLL 1402, printed pp. 40-41: attached plural forms in these
+            // structural classes require separation (foreign words, proper
+            // names, silent-heh and selected yeh-final words). Until the
+            // analyzer has reliable morphology/NER, keep these review-only.
+            const string source = "آنزیمها و ویتامینها و ایرانیها و سعدیها و خانهها و میوهها و نیها";
+            var issues = new HalfSpaceAnalyzer().Analyze(source).ToArray();
+            CollectionAssert.AreEquivalent(
+                new[] { "آنزیمها", "ویتامینها", "ایرانیها", "سعدیها", "خانهها", "میوهها", "نیها" },
+                issues.Select(x => x.OriginalText).ToArray());
+            Assert.IsTrue(issues.All(x =>
+                x.Severity == PersianProofreader.Core.Analysis.IssueSeverity.Information &&
+                x.Confidence == PersianProofreader.Core.Analysis.IssueConfidence.Suspicious &&
+                !x.CanAutoReplace && x.Suggestions.Single().Replacement.Contains("\\u200C")));
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
+        }
+
+        [TestMethod]
         public void HalfSpaceAnalyzerDoesNotFlagWordsOrNamesBeginningWithMi()
         {
             const string source = "میز میوه میدان میزان میهن میلاد میانه میکروب میگرن میله میخ میمون میانگین میراث میزبان میترا";
