@@ -20,3 +20,22 @@ GN-ENTRY-013-AHYA	احیا	pass	preferred Persian spelling
 GN-ENTRY-015-EDN	اذن	pass	distinct lexical item
 GN-ENTRY-015-EDN	اجازه	pass	distinct lexical item
 GN-ENTRY-016-ARZ	ارز	review	context needed to distinguish similar words
+GN-ENTRY-019-ASHOE	شعاع	pass	singular form
+GN-ENTRY-019-ASHOE	اشعه	pass	already plural; do not pluralize twice
+GN-ENTRY-019-ASHOE	اشعه‌ها	review	flag only if plural intent is clear
+GN-ENTRY-021-ETAAGH	اتاق	pass	preferred modern spelling
+GN-ENTRY-021-ETAAGH	اطاق	suggestion	preferred-form suggestion; protect historical quotations
+GN-ENTRY-022-EGHRAAB	اعراب	pass	correct form for Arabs
+GN-ENTRY-022-EGHRAAB	اغراب	review	contextual spelling; meaning required
+GN-ENTRY-023-EFRAAT-TAFRIT	افراط	pass	distinct lexeme
+GN-ENTRY-023-EFRAAT-TAFRIT	تفریط	pass	distinct lexeme
+GN-ENTRY-025-AFGAANI	افغان	pass	people or adjective context
+GN-ENTRY-025-AFGAANI	افغانی	review	meaning and referent required
+GN-ENTRY-026-EGBAAL-ESTEQBAAL	اقبال کردن	review	verb construction and meaning required
+GN-ENTRY-026-EGBAAL-ESTEQBAAL	استقبال کردن	pass	valid distinct construction
+GN-ENTRY-027-EGHSAAR	قشرها	pass	preferred Persian plural
+GN-ENTRY-027-EGHSAAR	اقشار	suggestion	preferred Persian plural; style level
+GN-ENTRY-028-AQLAN	لااقل	pass	preferred Persian equivalent
+GN-ENTRY-028-AQLAN	اقلاً	suggestion	style suggestion only
+GN-ENTRY-029-AKTHAR-AKTHARIYAT	اکثر مردم	pass	quantifier construction
+GN-ENTRY-029-AKTHAR-AKTHARIYAT	اکثریت مردم	pass	noun construction
