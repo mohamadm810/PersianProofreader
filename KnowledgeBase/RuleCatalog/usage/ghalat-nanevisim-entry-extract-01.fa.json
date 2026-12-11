@@ -9,7 +9,7 @@
     "uploadedCopy": "۴۸۰ صفحه اسکن‌شده؛ چاپ سوم ۱۳۷۰ با تجدیدنظر و چاپ هفدهم ۱۳۹۱ در شناسنامه",
     "sourceUrl": "https://kowsarblog.ir/media/blogs/andishvaran/quick-uploads/_-18.pdf"
   },
-  "extractionStatus": "partial-manual-visual-extraction-through-printed-page-64; only high-confidence or explicitly contextual records retained",
+  "extractionStatus": "partial-manual-visual-extraction-through-printed-page-92; only high-confidence or explicitly contextual records retained",
   "entries": [
     {
       "id": "GN-ENTRY-001-AZUGHE",
@@ -596,6 +596,159 @@
       "normativity": "permitted-or-source-form-variant",
       "summary": "ترکیب عربیِ «باقیات صالحات» در فارسی به همین صورت رایج است؛ صورت دارای الف و لام باید با توجه به نقل عربی و ساخت عبارت بررسی شود.",
       "engineAction": "informational variant note; no hard error",
+      "confidence": "medium"
+    },
+    {
+      "id": "GN-ENTRY-051-BAZ-ZOODI",
+      "headwords": [
+        "بزودی",
+        "به‌زودی",
+        "به زودی"
+      ],
+      "printedPage": 83,
+      "normativity": "orthographic-spacing",
+      "preferred": "به‌زودی",
+      "summary": "در این ترکیب قیدی، صورت جدا/نیم‌فاصله‌دار باید مطابق دستور خط و نقش ترکیب ثبت شود؛ کتاب «به زودی» را به‌عنوان صورت روشن پیشنهاد می‌کند و چسبیده‌نویسی «بزودی» را نمی‌پذیرد.",
+      "engineAction": "spacing suggestion; accept approved spacing variants according to orthography policy",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-052-BAQADR-KAFI",
+      "headwords": [
+        "به قدر کافی",
+        "به‌اندازه کافی",
+        "به‌قدر کافی"
+      ],
+      "printedPage": 84,
+      "normativity": "preferred-expression",
+      "preferred": "به‌اندازه کافی",
+      "summary": "کتاب ترکیب «به قدر کافی» را ترجمه‌گرایانه/نامأنوس می‌داند و معادل فارسی «به‌اندازه کافی» را پیشنهاد می‌کند.",
+      "engineAction": "low-severity phrase-level style suggestion; retain in quotations",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-053-BA-GOFT-O-GOO-NESHASTAN",
+      "headwords": [
+        "به گفتگو نشستن",
+        "گفتگو کردن",
+        "گفت‌وگو کردن"
+      ],
+      "printedPage": 84,
+      "normativity": "preferred-expression",
+      "preferred": "گفت‌وگو کردن",
+      "summary": "ترکیب «به گفتگو نشستن» در این کاربرد زائد/ترجمه‌گرایانه است؛ صورت ساده «گفت‌وگو کردن» مناسب‌تر است.",
+      "engineAction": "phrase-level suggestion only; do not mark as spelling error",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-054-BI-TAFAAVOT",
+      "headwords": [
+        "بی‌تفاوت",
+        "بی تفاوت"
+      ],
+      "printedPage": 85,
+      "normativity": "orthographic-spacing",
+      "preferred": "بی‌تفاوت",
+      "summary": "ترکیب پیشوندی «بی‌تفاوت» باید با نیم‌فاصله نوشته شود؛ صورت فاصله‌دار در این ساخت یکدست نیست.",
+      "engineAction": "orthographic spacing suggestion",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-055-BISH-AZ-YEK-BAAR",
+      "headwords": [
+        "بیش از یک بار",
+        "بیش از یکبار"
+      ],
+      "printedPage": 85,
+      "normativity": "spacing-and-semantic-clarity",
+      "preferred": "بیش از یک بار",
+      "summary": "«بیش از یک بار» در معنای تکرار بیش از یک نوبت نوشته می‌شود؛ نباید آن را با ترکیب «بارها» یا معنای دیگری خلط کرد.",
+      "engineAction": "spacing correction; context-aware distinction",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-056-BISH-BISHTAR",
+      "headwords": [
+        "بیش",
+        "بیشتر"
+      ],
+      "printedPage": 86,
+      "normativity": "comparative-syntax",
+      "summary": "«بیش» و «بیشتر» در ساخت‌های مختلف نقش یکسان ندارند؛ «بیشتر» صفت تفضیلی/قید مقایسه‌ای است و انتخاب آن باید با ساخت جمله هماهنگ باشد.",
+      "engineAction": "syntax-aware advisory only; no automatic replacement",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-057-BIGANEH-BA",
+      "headwords": [
+        "بیگانه با",
+        "بیگانه از"
+      ],
+      "printedPage": 87,
+      "normativity": "preposition-and-valency",
+      "preferred": "بیگانه با",
+      "summary": "برای بیان ناآشنایی یا عدم آشنایی، ساخت «بیگانه با» طبیعی‌تر است؛ حرف اضافه باید با معنای جمله و بافت سنجیده شود.",
+      "engineAction": "valency suggestion only; never flag without context",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-058-PAAYAMARDI",
+      "headwords": [
+        "پایمردی"
+      ],
+      "printedPage": 88,
+      "normativity": "polysemy-and-context",
+      "summary": "«پایمردی» در کاربردهای گوناگون معانی متفاوت دارد؛ از جمله پایداری/استقامت و شفاعت یا میانجی‌گری. تشخیص باید بر اساس بافت باشد.",
+      "engineAction": "informational sense note only",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-059-PAAYEGZAAR",
+      "headwords": [
+        "پایه‌گذار",
+        "پایه‌گزار"
+      ],
+      "printedPage": 89,
+      "normativity": "morphological-lexical-distinction",
+      "preferred": "پایه‌گذار",
+      "summary": "در معنای بنیان‌نهادن، جزء دوم از «گذاشتن» است و صورت درست «پایه‌گذار» است؛ «پایه‌گزار» در این معنا نادرست است.",
+      "engineAction": "lexical spelling correction; validate intended meaning",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-060-PADIDEH",
+      "headwords": [
+        "پدیده"
+      ],
+      "printedPage": 89,
+      "normativity": "word-formation-and-usage",
+      "summary": "کتاب توضیح می‌دهد که «پدیده» را نباید به‌صورت اسم مصدرِ ساختگی از فعل «پدیدیدن» تحلیل کرد؛ واژه در کاربرد معیار اسم است.",
+      "engineAction": "informational morphological note; no error detection without misuse",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-061-PAZIRA-PADHIRE",
+      "headwords": [
+        "پذیرا",
+        "پذیره"
+      ],
+      "printedPage": 89,
+      "normativity": "distinct-lexemes",
+      "summary": "«پذیرا» و «پذیره» دو صورت با نقش/معنای متفاوت‌اند؛ نباید صرفاً به دلیل شباهت نوشتاری جانشین هم شوند.",
+      "engineAction": "contextual lexical distinction only",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-062-PIRAMOON",
+      "headwords": [
+        "پیرامون",
+        "پیرامونِ"
+      ],
+      "printedPage": 92,
+      "normativity": "orthographic-and-syntactic",
+      "preferred": "پیرامون",
+      "summary": "صورت «پیرامون» در نوشتار معیار درست است؛ اضافه‌گذاری باید تابع ساخت نحوی باشد و به‌صورت نویسه‌ای ثابت به واژه چسبانده نشود.",
+      "engineAction": "orthographic note; do not add/remove ezafe without syntax",
       "confidence": "medium"
     }
   ],
