@@ -1,0 +1,508 @@
+{
+  "schemaVersion": "1.0",
+  "catalogId": "APLL-DK-1402-VERIFIED-EXTRACT-01",
+  "language": "fa",
+  "source": {
+    "sourceId": "APLL-DK-1402",
+    "title": "دستور خط فارسی (ویراست جدید)",
+    "publisher": "فرهنگستان زبان و ادب فارسی",
+    "edition": "ویراست جدید، چاپ اول ۱۴۰۱",
+    "sourceUrl": "https://apll.ir/wp-content/uploads/2023/07/Dastour-e-Khat-17.04.1402.pdf",
+    "pagination": "شماره‌های printedPage مطابق شماره چاپی داخل کتاب است؛ pageInPdf جداگانه ثبت شده است."
+  },
+  "extractionStatus": "verified-manual-extraction-from-uploaded-pdf; partial",
+  "principles": {
+    "threeSpacingClasses": [
+      "full-space",
+      "half-space",
+      "zero-space"
+    ],
+    "doNotNormalizeWithoutMorphology": true,
+    "allowPermittedVariants": true,
+    "doNotFlagAuthorChoiceAsError": true,
+    "protectProperNamesAndQuotedText": true,
+    "neverAutoModifyWordDocument": true
+  },
+  "rules": [
+    {
+      "id": "APLL1402-SPACING-001",
+      "topic": "سه نوع فاصله‌گذاری",
+      "printedPages": [
+        22,
+        23
+      ],
+      "pdfPages": [
+        22,
+        23
+      ],
+      "normativity": "foundational-definition",
+      "summary": "فاصله‌گذاری فارسی سه حالت دارد: فاصله کامل میان واژه‌ها و ترکیب‌های مستقل؛ نیم‌فاصله میان اجزایی که جزء پیشین قابلیت اتصال دارد اما مطابق قاعده نباید پیوسته نوشته شود؛ بی‌فاصله برای اجزایی که جزء پیشین به حرف غیرقابل‌اتصال ختم می‌شود و شکل خط خود فاصله حداقلی ایجاد می‌کند.",
+      "examples": {
+        "fullSpace": [
+          "زبان و ادب فارسی",
+          "مردم ایران"
+        ],
+        "halfSpace": [
+          "بی‌جاومکان",
+          "بی‌دلیل",
+          "جابه‌جا",
+          "دوست‌یابی",
+          "شست‌وشو",
+          "می‌آییم",
+          "وسیع‌تر"
+        ],
+        "zeroSpace": [
+          "بدکنش",
+          "پرفروش",
+          "در اختیارگیری",
+          "مادربزرگ",
+          "هوادار"
+        ]
+      },
+      "implementation": "Model spacing as three distinct relations; do not equate absence of U+200C with an error."
+    },
+    {
+      "id": "APLL1402-SPACING-002",
+      "topic": "حرف ندای ای",
+      "printedPages": [
+        34
+      ],
+      "pdfPages": [
+        34
+      ],
+      "normativity": "mandatory",
+      "summary": "حرف ندای «ای» همیشه با فاصله کامل از منادا نوشته می‌شود.",
+      "examples": {
+        "correct": [
+          "ای خدا",
+          "ای که"
+        ],
+        "incorrect": [
+          "ایخدا"
+        ]
+      },
+      "implementation": "Token-boundary rule; avoid matching lexicalized words."
+    },
+    {
+      "id": "APLL1402-SPACING-003",
+      "topic": "این و آن",
+      "printedPages": [
+        34
+      ],
+      "pdfPages": [
+        34
+      ],
+      "normativity": "mandatory-with-lexicalized-exceptions",
+      "summary": "«این» و «آن» در کاربرد اشاره‌ای با فاصله کامل از واژه بعد نوشته می‌شوند؛ در حروف ربط مرکب میان آن‌ها و جزء بعد نیم‌فاصله می‌آید؛ برخی صورت‌های واژگانی‌شده پیوسته‌اند.",
+      "examples": {
+        "correct": [
+          "این خانه",
+          "آن کتاب",
+          "این‌طور",
+          "آن‌گونه"
+        ],
+        "lexicalized": [
+          "آنجا",
+          "آنچه",
+          "آنکه",
+          "اینجا",
+          "اینکه",
+          "وانگهی"
+        ]
+      },
+      "implementation": "Lexicon-first; syntactic role disambiguation; never blanket split or join."
+    },
+    {
+      "id": "APLL1402-SPACING-004",
+      "topic": "چه و ترکیب‌های آن",
+      "printedPages": [
+        34,
+        35
+      ],
+      "pdfPages": [
+        34,
+        35
+      ],
+      "normativity": "mandatory-with-lexicalized-exceptions",
+      "summary": "«چه» معمولاً با فاصله کامل از واژه پس از خود نوشته می‌شود؛ صورت‌های واژگانی‌شده‌ای مانند چرا، چطور، چقدر و چگونه پیوسته‌اند. «چه» در ترکیب با جزء پیشین پیوسته می‌شود؛ نمونه‌های واژگانی خاص و استثناها باید در واژه‌نامه نگهداری شوند.",
+      "examples": {
+        "correct": [
+          "چه کسی",
+          "چه کتابی"
+        ],
+        "lexicalized": [
+          "چرا",
+          "چطور",
+          "چقدر",
+          "چگونه",
+          "آنچه",
+          "چنانچه",
+          "خوانچه",
+          "کتابچه",
+          "ماهیچه"
+        ]
+      },
+      "implementation": "Curated lexical list; token-context tests required."
+    },
+    {
+      "id": "APLL1402-SPACING-005",
+      "topic": "پسوندنماهای هر، همین/همان و هیچ",
+      "printedPages": [
+        35,
+        36
+      ],
+      "pdfPages": [
+        35,
+        36
+      ],
+      "normativity": "mandatory-with-lexicalized-exceptions",
+      "summary": "«هر»، «همین»، «همان» و «هیچ» در حالت معمول با فاصله کامل از واژه بعد می‌آیند؛ ترکیب‌های واژگانی‌شده ممکن است با نیم‌فاصله یا بی‌فاصله نوشته شوند.",
+      "examples": {
+        "correct": [
+          "هر روز",
+          "همین کتاب",
+          "هیچ کس"
+        ],
+        "lexicalized": [
+          "هرچند",
+          "هرکس",
+          "هرگاه",
+          "همان‌جا",
+          "همین‌جا",
+          "هیچ‌کس",
+          "هیچ‌گاه"
+        ]
+      },
+      "implementation": "Use curated list and context; do not force a single spacing form across all compounds."
+    },
+    {
+      "id": "APLL1402-PREFIX-001",
+      "topic": "پیشوندهای غیرقابل‌اتصال",
+      "printedPages": [
+        36,
+        37
+      ],
+      "pdfPages": [
+        36,
+        37
+      ],
+      "normativity": "mandatory",
+      "summary": "پیشوندها و پیشوندواژه‌هایی که امکان اتصال نوشتاری به جزء پس از خود را ندارند، بی‌فاصله نوشته می‌شوند؛ نمونه‌های کتاب شامل ابر، ار، با، باز، بر، بینا، پاد، پرا، پسا، پیرا، پیشا، ترا، چند، در، دگر، رایـا، زیر، فر، فرا، فرو، نا، وا و ور است.",
+      "examples": {
+        "correct": [
+          "ابررسانا",
+          "بازآفرینی",
+          "درخواست",
+          "دگردیسی",
+          "زیرمجموعه",
+          "فرا‌جناحی"
+        ]
+      },
+      "implementation": "Distinguish orthographic joining from semantic segmentation; use dictionary entries for ambiguous forms."
+    },
+    {
+      "id": "APLL1402-PREFIX-002",
+      "topic": "پیشوندهای دارای نیم‌فاصله",
+      "printedPages": [
+        37
+      ],
+      "pdfPages": [
+        37
+      ],
+      "normativity": "mandatory",
+      "summary": "پیشوندواژه‌هایی که امکان اتصال نوشتاری دارند، با نیم‌فاصله نوشته می‌شوند؛ نمونه‌های تصریح‌شده شامل برون، بوم، تک، درون، زیست، میان و نیم است.",
+      "examples": {
+        "correct": [
+          "برون‌مرزی",
+          "بوم‌شناسی",
+          "تک‌درس",
+          "درون‌مداری",
+          "زیست‌فناوری",
+          "میان‌واکه‌ای",
+          "نیم‌بند"
+        ]
+      },
+      "implementation": "Pattern rules only when lexical/morphological boundary is validated."
+    },
+    {
+      "id": "APLL1402-PREFIX-003",
+      "topic": "پیشوندهای پس و پیش",
+      "printedPages": [
+        37
+      ],
+      "pdfPages": [
+        37
+      ],
+      "normativity": "preferred-with-lexicalized-joined-forms",
+      "summary": "پیشوندواژه‌های «پسـ» و «پیشـ» معمولاً با نیم‌فاصله از واژه بعد نوشته می‌شوند؛ در برخی ترکیب‌های رایج صورت پیوسته نیز ثبت شده است.",
+      "examples": {
+        "preferred": [
+          "پس‌از",
+          "پیش‌از"
+        ],
+        "lexicalized": [
+          "پیشرفت",
+          "پیشرو",
+          "پیشنهاد",
+          "پیشوند",
+          "پسوند",
+          "پسرفت",
+          "پس‌ماند"
+        ]
+      },
+      "implementation": "Do not infer errors from a single split/join template; keep lexicalized forms."
+    },
+    {
+      "id": "APLL1402-BA-001",
+      "topic": "سه نقش نوشتاری به/ب",
+      "printedPages": [
+        38,
+        39
+      ],
+      "pdfPages": [
+        38,
+        39
+      ],
+      "normativity": "mandatory-context-sensitive",
+      "summary": "«بـ/به» در آغاز فعل یا مصدر و در چند صورت واژگانی‌شده پیوسته است؛ در صفت‌ها، قیدها و حروف اضافه مرکب با نیم‌فاصله می‌آید؛ در نقش حرف اضافه مستقل و در عبارت فعلی با حرف اضافه پیش از فعل، با فاصله کامل از اسم بعدی نوشته می‌شود.",
+      "examples": {
+        "joined": [
+          "بروم",
+          "بگفتم",
+          "بگفتن",
+          "بنویس",
+          "بدین",
+          "بدان",
+          "بجا",
+          "بخرد"
+        ],
+        "halfSpace": [
+          "به‌خصوص",
+          "به‌سختی",
+          "به‌محض",
+          "به‌موجب",
+          "به‌جهت"
+        ],
+        "fullSpace": [
+          "به برادرت گفتم",
+          "به کار بردم"
+        ]
+      },
+      "implementation": "Requires POS/verb morphology. Preserve Arabic-origin compounds such as بالکل and بالعکس as lexical entries."
+    },
+    {
+      "id": "APLL1402-BI-001",
+      "topic": "بی در نقش پیشوند و حرف اضافه",
+      "printedPages": [
+        39
+      ],
+      "pdfPages": [
+        39
+      ],
+      "normativity": "mandatory-with-lexicalized-exceptions",
+      "summary": "«بیـ» در نقش پیشوند نفی با نیم‌فاصله از جزء بعد نوشته می‌شود؛ در نقش حرف اضافه با فاصله کامل می‌آید. واژه‌هایی مانند بیجا، بیچاره، بیخود، بیداد، بیکار، بی‌نوا و بیهوش در متن به‌عنوان استثنا/واژه بسیط ثبت شده‌اند.",
+      "examples": {
+        "prefix": [
+          "بی‌حاصل",
+          "بی‌حساب",
+          "بی‌حوصله",
+          "بی‌جهت",
+          "بی‌تردید",
+          "بی‌قرار"
+        ],
+        "preposition": [
+          "بی هیچ چشم‌داشتی"
+        ],
+        "lexicalized": [
+          "بیجا",
+          "بیچاره",
+          "بیخود",
+          "بیداد",
+          "بیدل",
+          "بیراه",
+          "بیزار",
+          "بیعار",
+          "بیکار",
+          "بینا",
+          "بیهوده",
+          "بیگانه",
+          "بیهوش"
+        ]
+      },
+      "implementation": "Do not apply a global ZWNJ after بی; require lexical and syntactic classification."
+    },
+    {
+      "id": "APLL1402-MI-001",
+      "topic": "می و همی استمرار فعلی",
+      "printedPages": [
+        39,
+        40
+      ],
+      "pdfPages": [
+        39,
+        40
+      ],
+      "normativity": "mandatory-with-grammatical-exception",
+      "summary": "«میـ» و «همیـ» در نقش پیشوند استمرار فعل با نیم‌فاصله از جزء اصلی فعل نوشته می‌شوند؛ اگر «همی» نشانه تأکید مستقل باشد، فاصله کامل دارد.",
+      "examples": {
+        "prefix": [
+          "می‌افکند",
+          "می‌رود",
+          "همی‌گوید"
+        ],
+        "independent": [
+          "همی نیست اندر دوزخ جایگاه کافران؟"
+        ],
+        "negative": [
+          "میرود",
+          "می‌ رود"
+        ]
+      },
+      "implementation": "Only apply after verb recognition. Protect lexical words beginning with می such as میز and میوه."
+    },
+    {
+      "id": "APLL1402-HAM-001",
+      "topic": "هم در ترکیب",
+      "printedPages": [
+        40
+      ],
+      "pdfPages": [
+        40
+      ],
+      "normativity": "mandatory-with-lexicalized-exceptions",
+      "summary": "«همـ» در ترکیب با نیم‌فاصله از واژه پس از خود نوشته می‌شود؛ گروهی از صورت‌های واژگانی‌شده استثنا هستند.",
+      "examples": {
+        "preferred": [
+          "هم‌اتاق",
+          "هم‌بازی",
+          "هم‌پایه",
+          "هم‌قدم",
+          "هم‌گروه",
+          "هم‌نسل",
+          "هم‌نگاشت",
+          "هم‌وطن"
+        ],
+        "lexicalized": [
+          "هماره",
+          "همان",
+          "هماورد",
+          "هماهنگ",
+          "همایش",
+          "همچنان",
+          "همچنین",
+          "همراه",
+          "همسان",
+          "همسایه",
+          "همسر",
+          "همکار",
+          "همگون",
+          "همواره"
+        ]
+      },
+      "implementation": "Lexical exception list is mandatory; distinguish independent adverbial هم (full space)."
+    },
+    {
+      "id": "APLL1402-TER-001",
+      "topic": "پسوندهای تر و ترین",
+      "printedPages": [
+        40
+      ],
+      "pdfPages": [
+        40
+      ],
+      "normativity": "permitted-half-space-or-zero-space-with-lexical-exceptions",
+      "summary": "پسوندهای «تر» و «ترین» با نیم‌فاصله یا بی‌فاصله از واژه پیشین نوشته می‌شوند؛ صورت‌های واژگانی‌شده‌ای مانند بهتر، کهتر، مهتر، بیشتر، کمتر و کلانتر استثنا هستند.",
+      "examples": {
+        "permitted": [
+          "زیباتر",
+          "زیبا‌تر",
+          "سریع‌تر",
+          "سریعتر"
+        ],
+        "exceptions": [
+          "بهتر",
+          "کهتر",
+          "مهتر",
+          "بیشتر",
+          "کمتر",
+          "کلانتر"
+        ]
+      },
+      "implementation": "Both permitted forms must be accepted; do not flag connected form as an error."
+    },
+    {
+      "id": "APLL1402-HA-001",
+      "topic": "نشانۀ جمع ها",
+      "printedPages": [
+        40,
+        41
+      ],
+      "pdfPages": [
+        40,
+        41
+      ],
+      "normativity": "permitted-variant-with-preferred-separation",
+      "summary": "نشانۀ جمع «ها» در بسیاری از موارد به دو صورت متصل یا جدا با نیم‌فاصله/بی‌فاصله به کار می‌رود؛ جدانویسی برای آموزش و پردازش متن توصیه می‌شود. در برخی موارد فقط صورت جدا مجاز است، از جمله پس از واژه بیگانه، برای برجسته‌کردن اصل واژه، واژه‌های پردندانه، اسم خاص، واژه مختوم به ه غیرملفوظ و برخی واژه‌های مختوم به یای ساکن.",
+      "examples": {
+        "preferred": [
+          "باغ‌ها",
+          "چاه‌ها",
+          "کتاب‌ها",
+          "کوه‌ها",
+          "گره‌ها"
+        ],
+        "permitted": [
+          "باغها",
+          "کتابها",
+          "کوهها"
+        ],
+        "separateOnly": [
+          "آنزیم‌ها",
+          "ویتامین‌ها",
+          "ایرانی‌ها",
+          "سعدی‌ها",
+          "خانه‌ها",
+          "میوه‌ها",
+          "نی‌ها"
+        ]
+      },
+      "implementation": "Preference-only warning for attached forms in ordinary words; mandatory spacing in listed structural classes."
+    },
+    {
+      "id": "APLL1402-CLITIC-001",
+      "topic": "ضمیرهای شخصی متصل",
+      "printedPages": [
+        44
+      ],
+      "pdfPages": [
+        44
+      ],
+      "normativity": "mandatory-with-morphological-conditions",
+      "summary": "ضمیرهای شخصی متصل در شش حالت با توجه به پایان واژه و صامت میانجی مناسب به واژه پیشین می‌پیوندند؛ در برخی واژه‌های مختوم به مصوت، ی میانجی لازم است و حذف آن در گفتار/شعر یا نثر کهن ممکن است.",
+      "examples": {
+        "correct": [
+          "برادرم",
+          "برادرت",
+          "برادرش",
+          "کتابم",
+          "کتابت",
+          "کتابش",
+          "توجهم",
+          "سعیم",
+          "رهرویش",
+          "عمویش"
+        ],
+        "variantOrLiterary": [
+          "بازوت"
+        ]
+      },
+      "implementation": "Morphological paradigm and stem-final class required; no simple suffix concatenation."
+    }
+  ],
+  "auditNotes": [
+    "شماره صفحه‌ها از خود PDF خوانده شده‌اند؛ pageInPdf برای قابلیت ردیابی نگهداری شده است.",
+    "این فایل استخراج جزئیِ تأییدشده است، نه ادعای پوشش کامل کتاب.",
+    "در صفحات ۲۲ و ۲۳، تعریف سه نوع فاصله مبنای طراحی مدل فاصله‌گذاری است.",
+    "قاعده‌های دارای استثنا یا وابستگی نحوی/صرفی نباید با regex ساده به خطای قطعی تبدیل شوند."
+  ]
+}
