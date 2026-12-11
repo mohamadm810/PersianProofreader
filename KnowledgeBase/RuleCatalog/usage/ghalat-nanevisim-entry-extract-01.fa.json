@@ -9,7 +9,7 @@
     "uploadedCopy": "۴۸۰ صفحه اسکن‌شده؛ چاپ سوم ۱۳۷۰ با تجدیدنظر و چاپ هفدهم ۱۳۹۱ در شناسنامه",
     "sourceUrl": "https://kowsarblog.ir/media/blogs/andishvaran/quick-uploads/_-18.pdf"
   },
-  "extractionStatus": "partial-manual-visual-extraction-through-printed-page-120; only high-confidence or explicitly contextual records retained",
+  "extractionStatus": "partial-manual-visual-extraction-through-printed-page-134; only high-confidence or explicitly contextual records retained",
   "entries": [
     {
       "id": "GN-ENTRY-001-AZUGHE",
@@ -1178,6 +1178,165 @@
       "normativity": "syntactic-style",
       "summary": "کاربرد «توسط» در ساخت‌های مجهولِ ترجمه‌گرایانه اغلب نارساست؛ در فارسی بهتر است تا حد امکان از فعل معلوم و فاعل روشن استفاده شود. خود واژه در کاربردهای دستوری درست می‌تواند معتبر باشد.",
       "engineAction": "syntax-aware style suggestion only; never flag isolated word",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-097-TAHDID-TAHDID",
+      "headwords": [
+        "تهدید",
+        "تحدید"
+      ],
+      "printedPage": 125,
+      "normativity": "distinct-lexemes",
+      "summary": "«تهدید» به معنای ترساندن و بیم‌دادن است؛ «تحدید» به معنای تعیین حد و مرز. این دو صورت نباید به‌جای هم به‌کار روند.",
+      "engineAction": "contextual spelling disambiguation",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-098-TAHLIL-TAHLIL",
+      "headwords": [
+        "تحلیل",
+        "تهلیل"
+      ],
+      "printedPage": 125,
+      "normativity": "distinct-lexemes",
+      "summary": "«تحلیل» به معنای تجزیه و بررسی است؛ «تهلیل» اصطلاحی دینی و به معنای گفتن لااله‌الاالله است. تشخیص بافت لازم است.",
+      "engineAction": "contextual spelling disambiguation; protect religious quotations",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-099-TAHVIYE-HAVA",
+      "headwords": [
+        "تهویه هوا",
+        "تهویه هوا کردن"
+      ],
+      "printedPage": 125,
+      "normativity": "preferred-expression",
+      "preferred": "تهویه هوا",
+      "summary": "برای رساندن مفهوم عوض‌کردن و تازه‌کردن هوای محیط، ترکیب «تهویه هوا» درست است؛ «تهویه هوا کردن» ساختی زائد و نامأنوس دارد.",
+      "engineAction": "phrase-level style suggestion",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-100-SAMAR-SAMAR",
+      "headwords": [
+        "ثمر",
+        "سمر"
+      ],
+      "printedPage": 127,
+      "normativity": "distinct-lexemes",
+      "summary": "«ثمر» به معنای میوه و حاصل است؛ «سمر» به معنای افسانه و حکایت شبانه. این دو واژه از نظر معنا متفاوت‌اند.",
+      "engineAction": "contextual lexical disambiguation",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-101-SAMAN-SAMIN",
+      "headwords": [
+        "ثمن",
+        "سمین"
+      ],
+      "printedPage": 127,
+      "normativity": "distinct-lexemes",
+      "summary": "«ثمن» به معنای قیمت و بهاست؛ «سمین» در عربی به معنای فربه است و در فارسی امروز نباید با «ثمن» اشتباه شود.",
+      "engineAction": "contextual spelling disambiguation",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-102-SAVAB-SAVAB",
+      "headwords": [
+        "ثواب",
+        "صواب"
+      ],
+      "printedPage": 128,
+      "normativity": "distinct-lexemes",
+      "summary": "«ثواب» به معنای پاداش اخروی است؛ «صواب» به معنای درست و بجا. انتخاب املای درست به معنای جمله بستگی دارد.",
+      "engineAction": "contextual spelling disambiguation",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-103-JAROOB-JAROOB",
+      "headwords": [
+        "جاروب",
+        "جارو"
+      ],
+      "printedPage": 129,
+      "normativity": "permitted-variants",
+      "summary": "هر دو صورت «جاروب» و «جارو» در فارسی معتبرند و نباید یکی را غلط قطعی شمرد.",
+      "engineAction": "accept both variants",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-104-JAAVID-JAAVEDAAN",
+      "headwords": [
+        "جاویدان",
+        "جاودان",
+        "جاوید"
+      ],
+      "printedPage": 130,
+      "normativity": "permitted-variants",
+      "summary": "صورت‌های «جاویدان» و «جاودان» هر دو در فارسی معتبرند؛ «جاوید» نیز صفتی هم‌معناست و باید با ساخت جمله سنجیده شود.",
+      "engineAction": "accept documented variants; morphology-aware",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-105-JAA-GAH",
+      "headwords": [
+        "جایگاه",
+        "جای‌گاه"
+      ],
+      "printedPage": 131,
+      "normativity": "preferred-modern-orthography",
+      "preferred": "جایگاه",
+      "summary": "صورت یکپارچه «جایگاه» در فارسی معیار نوشته می‌شود؛ جدانویسی یا نیم‌فاصله‌گذاری آن بی‌مبناست.",
+      "engineAction": "dictionary-backed orthographic suggestion",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-106-JIHOON-JEYHOON",
+      "headwords": [
+        "جیحون",
+        "جیحون"
+      ],
+      "printedPage": 131,
+      "normativity": "proper-name-protection",
+      "summary": "«جیحون» نام خاص جغرافیایی/تاریخی است؛ باید در فهرست نام‌های خاص محافظت شود و اصلاح املایی بدون شناخت مرجع انجام نشود.",
+      "engineAction": "proper-name protection; informational only",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-107-JADARA-JADAR",
+      "headwords": [
+        "جداره",
+        "جدار"
+      ],
+      "printedPage": 132,
+      "normativity": "preferred-expression",
+      "summary": "«جداره» در فارسی برای دیواره و سطح کناری به‌کار می‌رود؛ «جدار» در عربی به معنای دیوار است و در فارسی معیارِ عمومی کمتر مناسب است.",
+      "engineAction": "technical-context-aware terminology suggestion; do not alter established terms",
+      "confidence": "medium"
+    },
+    {
+      "id": "GN-ENTRY-108-JAZB-JAZBEH",
+      "headwords": [
+        "جذب",
+        "جذبه"
+      ],
+      "printedPage": 133,
+      "normativity": "distinct-lexemes",
+      "summary": "«جذب» به معنای کشیدن و جذب‌کردن است؛ «جذبه» به معنای کشش و گیرایی/حال معنوی. تمایز آن‌ها با نقش و معنای جمله روشن می‌شود.",
+      "engineAction": "contextual lexical disambiguation",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-109-JOZ-JOZV",
+      "headwords": [
+        "جزء",
+        "جزو"
+      ],
+      "printedPage": 134,
+      "normativity": "permitted-variants",
+      "summary": "هر دو صورت «جزء» و «جزو» در فارسی معتبرند؛ «جزء» در کاربرد اسمی و «جزو» در کاربرد حرف اضافه‌ای/به‌معنای از جمله رایج است. نقش دستوری تعیین‌کننده است.",
+      "engineAction": "morphology and syntax aware; accept both",
       "confidence": "high"
     }
   ],
