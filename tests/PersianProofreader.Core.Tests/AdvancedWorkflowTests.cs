@@ -379,6 +379,23 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void TextChangeDetectorDoesNotDropFinalSupplementaryCharacterChangesWithSharedLowSurrogate()
+        {
+            // U+10000 and U+10400 have different high surrogates but share U+DC00.
+            string oldText = "A𐀀";
+            string newText = "A𐐀";
+            var change = TextChangeDetector.Detect(oldText, newText);
+
+            Assert.IsTrue(change.HasChanges);
+            Assert.AreEqual(1, change.OldStart);
+            Assert.AreEqual(2, change.OldLength);
+            Assert.AreEqual(1, change.NewStart);
+            Assert.AreEqual(2, change.NewLength);
+            Assert.AreEqual("𐀀", oldText.Substring(change.OldStart, change.OldLength));
+            Assert.AreEqual("𐐀", newText.Substring(change.NewStart, change.NewLength));
+        }
+
+        [TestMethod]
         public void AcademicStyleAdvisorOffersReviewableConservativeChanges()
         {
             var suggestions = AcademicStyleAdvisor.Analyze("این روش مناسب می باشد و نتیجه به عمل می‌آید.");
