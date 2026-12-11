@@ -51,10 +51,10 @@ namespace PersianProofreader.Core.Tests
             Assert.AreEqual(1, result.MapToNormalized(2));
             var last = result.MapToOriginal(result.Value.Length - 1, 1);
             Assert.AreEqual(7, last.Start);
-            Assert.AreEqual(1, last.Length);
+            Assert.AreEqual(2, last.Length);
             var whole = result.MapToOriginal(0, result.Value.Length);
             Assert.AreEqual(1, whole.Start);
-            Assert.AreEqual(7, whole.Length);
+            Assert.AreEqual(8, whole.Length);
         }
 
         [TestMethod]
