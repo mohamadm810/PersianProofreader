@@ -3,6 +3,9 @@
 ## آخرین اجراهای تأییدشده — ۱۱ دسامبر ۲۰۲۶
 
 | اجرا | Commit | Core | Rules | Corpus | Word Integration | مجموع |
+| [#572](https://github.com/mohamadm810/PersianProofreader/actions/runs/48809248995) | `e28354bc36a5aaa631e2d0d075759a56bfbdaab9` | 104/104 | 49/49 | 1/1 | 12/12 | **166/166** |
+| [#571](https://github.com/mohamadm810/PersianProofreader/actions/runs/48808735417) | `a0b18ba4f24dc66cc46e8257a45f2056b4712807` | 104/104 | 49/49 | 1/1 | 12/12 | **166/166** |
+| [#570](https://github.com/mohamadm810/PersianProofreader/actions/runs/48808516630) | `ba9f8904142963f88e1623ee36e5dfa6dfab6f2a` | 104/104 | 48/48 | 1/1 | 12/12 | **165/165** |
 | [#569](https://github.com/mohamadm810/PersianProofreader/actions/runs/48791303422) | `55f1e8a01b008a8a26051ec8149bd592919bdca8` | 104/104 | 48/48 | 1/1 | 12/12 | **165/165** |
 | [#566](https://github.com/mohamadm810/PersianProofreader/actions/runs/48790550639) | `8bbec3aac6e89aea81424a588405cc684a0cb43e` | 103/103 | 47/47 | 1/1 | 12/12 | **163/163** |
 | [#565](https://github.com/mohamadm810/PersianProofreader/actions/runs/48790058556) | `cdfa2d2700e3cebdb57e0224b93d2be6b890a3bd` | 102/102 | 47/47 | 1/1 | 12/12 | **162/162** |
@@ -11,7 +14,7 @@
 | [#559](https://github.com/mohamadm810/PersianProofreader/actions/runs/48784370896) | `13f1e77a5115951f729894ba641a63cca37e28c6` | 102/102 | 45/45 | 1/1 | 12/12 | **160/160** |
 | [#556](https://github.com/mohamadm810/PersianProofreader/actions/runs/48781111477) | `5a8e204f34ddd6675423a82ba6358eef15885352` | 102/102 | 45/45 | 1/1 | 12/12 | **160/160** |
 
-تمام اعداد بالا از فایل‌های TRX هر اجرا مستقیماً خوانده شده‌اند. فایل‌های TRX اجرای #569 به‌صورت مستقل بررسی شدند: Core برابر ۱۰۴/۱۰۴، Rules برابر ۴۸/۴۸، Corpus برابر ۱/۱ و Word Integration برابر ۱۲/۱۲؛ مجموع ۱۶۵ آزمون موفق، بدون شکست، خطا، timeout، abort یا تست اجرا‌نشده.
+تمام اعداد بالا از فایل‌های TRX هر اجرا مستقیماً خوانده شده‌اند. فایل‌های TRX اجرای #572 به‌صورت مستقل بررسی شدند: Core برابر ۱۰۴/۱۰۴، Rules برابر ۴۹/۴۹، Corpus برابر ۱/۱ و Word Integration برابر ۱۲/۱۲؛ مجموع ۱۶۶ آزمون موفق، بدون شکست، خطا، timeout، abort یا تست اجرا‌نشده.
 
 ### رگرسیون‌های نگارشی و واژه‌نامه
 
@@ -24,7 +27,7 @@
 
 نسخهٔ پیشین برای هر واژهٔ ناشناخته، همهٔ واژه‌های چند گروه طول را با فاصلهٔ Damerau–Levenshtein مقایسه می‌کرد؛ در واژه‌نامهٔ همراه، این کار می‌توانست ده‌ها هزار مقایسه برای هر واژه ایجاد کند. اکنون یک BK-tree بر پایهٔ فاصلهٔ متریک Levenshtein هنگام ساخت سرویس ایجاد می‌شود. جست‌وجو شعاع محافظه‌کارانهٔ دوبرابر فاصلهٔ مجاز را می‌گردد تا جابه‌جایی حروف نیز از قلم نیفتد، سپس نامزدها با فاصلهٔ دقیق Damerau–Levenshtein فیلتر و مرتب می‌شوند. آزمون‌های Core و آزمون واژه‌نامهٔ کامل این مسیر را پوشش می‌دهند.
 
-### دامنهٔ موفقیت CI در #569
+### دامنهٔ موفقیت CI در #572
 
 - اعتبارسنجی syntax اسکریپت‌های PowerShell
 - اعتبارسنجی کاتالوگ نجفی و داده‌های پیکره
@@ -34,8 +37,9 @@
 - بررسی و stage کردن واژه‌نامهٔ آفلاین
 - ساخت و بارگذاری بسته‌های میزبان VSTO، آزمون Word و به‌روزرسانی
 - اجرای چهار مجموعه آزمون Core، Rules، Corpus و Word Integration
+- اعتبارسنجی بسته به‌روزرسانی از روی ZIP نهایی: پوشش کامل ۱۷ فایل در manifest، کنترل مسیرها، بررسی SHA-256 و رد فایل‌های اضافی
 
-Artifactهای #569 شامل `word-vsto-release-build`، `word-test-bundle`، `word-update-package` و `test-results` هستند.
+Artifactهای #572 شامل `word-vsto-release-build`، `word-test-bundle`، `word-update-package` و `test-results` هستند.
 
 Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک tag واقعی ایجاد و اجرا نشده است؛ بنابراین مسیر trigger تگ تا زمان اجرای واقعی تأیید نهایی نشده است. این اجراها جایگزین دو Release نهایی از commitهای tagشده نیستند و گواهی امضای تولیدی نیز استفاده نشده است. گواهی خودامضای `CN=PersianProofreader CI Build` داخل خروجی صرفاً برای آزمون CI است و نباید به‌عنوان گواهی انتشار یا نسخهٔ نهایی توزیع شود.
 
