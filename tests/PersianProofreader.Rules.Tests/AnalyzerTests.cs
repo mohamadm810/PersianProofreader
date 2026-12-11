@@ -262,6 +262,19 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void CommonWritingAnalyzerAppliesNajafiRuleForPersianJananAndMalan()
+        {
+            const string source = "ضایعات کشتی جاناً و مالاً بسیار سنگین بوده است.";
+            var issue = new CommonWritingAnalyzer().Analyze(source)
+                .Single(x => x.RuleId == "GN-JANA-MALAN");
+            Assert.AreEqual("جاناً و مالاً", issue.OriginalText);
+            Assert.AreEqual("از لحاظ جانی و مالی", issue.Suggestions[0].Replacement);
+            Assert.AreEqual(PersianProofreader.Core.Analysis.IssueSeverity.Information, issue.Severity);
+            Assert.IsFalse(issue.CanAutoReplace);
+            Assert.IsTrue(issue.IsValidFor(source));
+        }
+
+        [TestMethod]
         public void SentenceStructureAnalyzerReportsSuspiciousPatterns()
         {
             const string source = "این و و آن";
