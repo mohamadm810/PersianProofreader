@@ -1,32 +1,37 @@
 # گزارش آزمون
 
-## آخرین اجرای تأییدشده — Workflow 462 (۱۱ دسامبر ۲۰۲۶)
+## آخرین اجرای تأییدشده — Workflow 516 (۱۱ دسامبر ۲۰۲۶)
 
-- [GitHub Actions — run 462](https://github.com/mohamadm810/PersianProofreader/actions/runs/48711795750)
-- Commit: `539c8e9b2ea923f42595e4955f24a3ebeaaa34c2`
-- اعتبارسنجی syntax اسکریپت PowerShell: موفق
-- اعتبارسنجی کاتالوگ نجفی و TSVهای واژه‌ای: موفق
-- Build میزبان واقعی Word VSTO: موفق
-- Restore و Build Release: موفق؛ بدون هشدار و خطای کامپایل
-- Build سطح رابط Add-in: موفق
+- [GitHub Actions — run 516](https://github.com/mohamadm810/PersianProofreader/actions/runs/48739071810)
+- Commit: `49c47a7d154d64063bc2546915fc44dbbdae1a2f`
+- اعتبارسنجی syntax اسکریپت‌های PowerShell: موفق
+- اعتبارسنجی کاتالوگ نجفی و داده‌های پیکره: موفق
+- ساخت میزبان واقعی Word VSTO با قالب رسمی VS 2022: موفق
+- Restore و Build Release: موفق
+- کامپایل سطح رابط Add-in: موفق
 - بررسی بسته‌بندی واژه‌نامه آفلاین: موفق
-- تولید و بارگذاری بسته VSTO و بسته آزمون Word: موفق
+- ساخت و بارگذاری بسته‌های میزبان VSTO، آزمون Word و به‌روزرسانی: موفق
 
 | مجموعه آزمون | کل | موفق | شکست | پرش |
 |---|---:|---:|---:|---:|
 | Core.Tests | 102 | 102 | 0 | 0 |
-| Rules.Tests | 34 | 34 | 0 | 0 |
+| Rules.Tests | 40 | 40 | 0 | 0 |
 | Corpus.Tests | 1 | 1 | 0 | 0 |
 | WordIntegration.Tests | 12 | 12 | 0 | 0 |
-| **مجموع** | **149** | **149** | **0** | **0** |
+| **مجموع** | **155** | **155** | **0** | **0** |
 
 بسته‌های خروجی این اجرا شامل `word-vsto-release-build`، `word-test-bundle`، `word-update-package` و `test-results` هستند.
 
-**محدودیت آزمون:** ساخت میزبان VSTO در runner ویندوز CI موفق است، اما آزمون تعاملی روی نصب واقعی Word 2021 x64 و بررسی رفتار افزونه در سند واقعی هنوز باید روی رایانه مقصد انجام شود. موفقیت آزمون‌های WordIntegration به‌تنهایی جایگزین آزمون میزبانی Office نیست.
+دو اجرای کامل CI شمارهٔ ۵۱۳ و ۵۱۶ روی نسخه‌های پیاپی کد، Build/Release و مجموعه آزمون‌ها را با موفقیت گذرانده‌اند. این‌ها هنوز دو Release نهایی از commitهای tagشده نیستند و گواهی امضای تولیدی نیز استفاده نشده است. گواهی خودامضای CI فقط برای ساخت آزمایشی manifest است.
 
-## اجرای پیشین — Workflow 253
+**محدودیت آزمون:** ساخت میزبان واقعی VSTO در runner ویندوزی CI موفق است، اما CI جایگزین اجرای افزونه در Word نصب‌شده روی رایانه مقصد نیست. آزمون تعاملی Word 2021 x64، نصب/حذف/به‌روزرسانی واقعی و اعتبارسنجی امضای تولیدی همچنان باقی است.
+
+## اجرای پیشین — Workflow 462
+
+- [GitHub Actions — run 462](https://github.com/mohamadm810/PersianProofreader/actions/runs/48711795750)
+- ۱۴۹ آزمون موفق، بدون شکست یا تست ردشده.
+
+## اجرای تاریخی — Workflow 253
 
 - [GitHub Actions — run 253](https://github.com/mohamadm810/PersianProofreader/actions/runs/48236459296)
-- ۱۱۶ آزمون موفق، بدون شکست یا تست ردشده
-- Build Release و بررسی اولیه رابط موفق
-
+- ۱۱۶ آزمون موفق، بدون شکست یا تست ردشده.
