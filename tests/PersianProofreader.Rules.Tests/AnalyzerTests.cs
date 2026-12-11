@@ -326,12 +326,21 @@ namespace PersianProofreader.Rules.Tests
         [TestMethod]
         public void CommonWritingAnalyzerMapsNormalizedRangesToOriginalText()
         {
-            const string source = "بمن میباشد در رابطه با موضوع";
+            const string source = "بمن در رابطه با موضوع";
             var issues = new CommonWritingAnalyzer().Analyze(source).ToArray();
             Assert.IsTrue(issues.Any(x => x.RuleId == "WRITE-COMMON-MISTAKE" && x.OriginalText == "بمن"));
-            Assert.IsTrue(issues.Any(x => x.RuleId == "WRITE-COMMON-MISTAKE" && x.OriginalText == "میباشد"));
             Assert.IsTrue(issues.Any(x => x.RuleId == "WRITE-WORDY-PHRASE" && x.OriginalText == "در رابطه با"));
             Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
+        }
+
+
+        [TestMethod]
+        public void CommonWritingAnalyzerDoesNotMakeContextBlindModalOrCopulaRewrites()
+        {
+            const string source = "این موضوع مهم می‌باشد و او می‌بایست پاسخ دهد؛ شاید فردا می‌باشد."; 
+            var issues = new CommonWritingAnalyzer().Analyze(source).ToArray();
+            Assert.IsFalse(issues.Any(x => x.OriginalText.Contains("می")),
+                "می‌باشد and می‌بایست need sentence-level syntax and meaning; a fixed replacement can change agreement, tense, or modality.");
         }
 
         [TestMethod]
