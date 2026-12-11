@@ -9,7 +9,7 @@
     "uploadedCopy": "۴۸۰ صفحه اسکن‌شده؛ چاپ سوم ۱۳۷۰ با تجدیدنظر و چاپ هفدهم ۱۳۹۱ در شناسنامه",
     "sourceUrl": "https://kowsarblog.ir/media/blogs/andishvaran/quick-uploads/_-18.pdf"
   },
-  "extractionStatus": "partial-manual-visual-extraction-through-printed-page-22; only high-confidence or explicitly contextual records retained",
+  "extractionStatus": "partial-manual-visual-extraction-through-printed-page-36; only high-confidence or explicitly contextual records retained",
   "entries": [
     {
       "id": "GN-ENTRY-001-AZUGHE",
@@ -200,6 +200,142 @@
       "summary": "کتاب درباره ساخت «از ترس اینکه» و نقش «از اینکه» در جمله توضیح می‌دهد؛ این مورد وابسته به ساخت نحوی است و با تطبیق رشته‌ای قابل داوری نیست.",
       "engineAction": "hold for expanded syntax review; no automatic correction",
       "confidence": "medium"
+    },
+    {
+      "id": "GN-ENTRY-019-ASHOE",
+      "headwords": [
+        "اشعه",
+        "شعاع"
+      ],
+      "printedPage": 27,
+      "normativity": "singular-plural-distinction",
+      "summary": "«اشعه» صورت جمع است و مفرد آن «شعاع» است؛ افزودن نشانه جمع فارسی به «اشعه» جمع‌بستن دوباره محسوب می‌شود.",
+      "engineAction": "morphological advisory; flag اشعه‌ها only when plural sense is clear; protect proper names and quotations",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-020-ESHKAAL",
+      "headwords": [
+        "اشکال"
+      ],
+      "printedPage": 28,
+      "normativity": "orthographic-form",
+      "summary": "صورت املایی واژه «اشکال» با کاف فارسی نوشته می‌شود؛ نباید آن را با صورت‌های دارای نویسه‌های مشابه یا تلفظ‌های نادقیق آمیخت.",
+      "engineAction": "dictionary-backed spelling check only; no broad phonetic substitution",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-021-ETAAGH",
+      "headwords": [
+        "اطاق",
+        "اتاق"
+      ],
+      "printedPage": 28,
+      "normativity": "preferred-modern-orthography",
+      "preferred": "اتاق",
+      "summary": "صورت معیار و ترجیحی در فارسی امروز «اتاق» است؛ «اطاق» صورت نامرجح/قدیمی است و نباید در همه بافت‌ها به‌عنوان خطای قطعی با شدت بالا نمایش داده شود.",
+      "engineAction": "preferred-form suggestion; not a hard error in historical quotation or proper name",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-022-EGHRAAB",
+      "headwords": [
+        "اغراب",
+        "اعراب"
+      ],
+      "printedPage": 29,
+      "normativity": "orthographic-semantic-distinction",
+      "preferred": "اعراب",
+      "summary": "برای اشاره به عرب‌ها صورت «اعراب» به‌کار می‌رود؛ «اغراب» در این معنا صورت نادرست است. تشخیص باید به معنای موردنظر محدود بماند.",
+      "engineAction": "contextual spelling suggestion only; do not globally replace across unrelated contexts",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-023-EFRAAT-TAFRIT",
+      "headwords": [
+        "افراط",
+        "تفریط"
+      ],
+      "printedPage": 31,
+      "normativity": "distinct-lexemes",
+      "summary": "«افراط» و «تفریط» دو واژه با معنای متفاوت و متقابل‌اند؛ انتخاب آن‌ها وابسته به معنای جمله است و نباید صرفاً به‌دلیل شباهت نوشتاری جانشین شوند.",
+      "engineAction": "semantic contrast note; never automatic substitution",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-024-AFRAA",
+      "headwords": [
+        "افراد",
+        "افراد"
+      ],
+      "printedPage": 35,
+      "normativity": "morphological-number",
+      "summary": "«افراد» جمع مکسر «فرد» است؛ در بافت جمع نباید دوباره با نشانه جمع فارسی جمع بسته شود.",
+      "engineAction": "morphological advisory; flag افرادها only when clearly intended as plural",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-025-AFGAANI",
+      "headwords": [
+        "افغان",
+        "افغانستانی",
+        "افغانی"
+      ],
+      "printedPage": 32,
+      "normativity": "lexical-sense-distinction",
+      "summary": "کتاب میان نام مردم/صفت نسبی و «افغانی» در معنای پول یا کاربردهای دیگر تمایز می‌گذارد؛ انتخاب واژه باید با مرجع و معنای جمله سنجیده شود.",
+      "engineAction": "contextual usage note only; do not globally replace افغانی",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-026-EGBAAL-ESTEQBAAL",
+      "headwords": [
+        "اقبال کردن",
+        "استقبال کردن"
+      ],
+      "printedPage": 33,
+      "normativity": "distinct-verbal-constructions",
+      "summary": "«اقبال کردن» و «استقبال کردن» ساخت‌ها و معناهای یکسانی ندارند؛ در معنای رو به چیزی آوردن/گرایش، نباید بی‌دلیل «استقبال» جایگزین «اقبال» شود و بالعکس.",
+      "engineAction": "valency and semantic advisory only; no string-only correction",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-027-EGHSAAR",
+      "headwords": [
+        "اقشار",
+        "قشرها"
+      ],
+      "printedPage": 33,
+      "normativity": "preferred-persian-plural",
+      "preferred": "قشرها",
+      "summary": "کتاب کاربرد «اقشار» را در فارسی نادرست/نامرجح می‌داند و «قشرها» را پیشنهاد می‌کند؛ این مورد باید در سطح پیشنهاد واژگانی/صرفی باشد، نه خطای تایپی قطعی.",
+      "engineAction": "preferred plural suggestion; context and register review required",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-028-AQLAN",
+      "headwords": [
+        "اقلاً",
+        "لااقل"
+      ],
+      "printedPage": 33,
+      "normativity": "preferred-persian-equivalent",
+      "preferred": "لااقل",
+      "summary": "صورت عربی‌مآب «اقلاً» در فارسی معیار بهتر است با معادل فارسی/رایج «لااقل» یا «دست‌کم» جایگزین شود؛ پیشنهاد سبکی است.",
+      "engineAction": "style suggestion only; no hard error",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-029-AKTHAR-AKTHARIYAT",
+      "headwords": [
+        "اکثر",
+        "اکثریت"
+      ],
+      "printedPage": 34,
+      "normativity": "semantic-and-syntactic-distinction",
+      "summary": "«اکثر» به معنای بیشتر/بیشترین و «اکثریت» اسم به معنای بیشتر بودن/گروه بزرگ‌تر است؛ نباید در همه ساخت‌ها به‌جای هم نشانده شوند.",
+      "engineAction": "contextual syntax advisory; no blind replacement",
+      "confidence": "high"
     }
   ],
   "safeguards": [
