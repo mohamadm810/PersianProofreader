@@ -1,0 +1,88 @@
+{
+  "schemaVersion": "1.0",
+  "catalogId": "NAJAFI-GN-ENTRY-EXTRACT-01",
+  "language": "fa",
+  "source": {
+    "sourceId": "NAJAFI-GHALAT-NANEVISIM",
+    "title": "غلط ننویسیم: فرهنگ دشواری‌های زبان فارسی",
+    "author": "ابوالحسن نجفی",
+    "uploadedCopy": "۴۸۰ صفحه اسکن‌شده؛ چاپ سوم ۱۳۷۰ با تجدیدنظر و چاپ هفدهم ۱۳۹۱ در شناسنامه",
+    "sourceUrl": "https://kowsarblog.ir/media/blogs/andishvaran/quick-uploads/_-18.pdf"
+  },
+  "extractionStatus": "partial-manual-visual-extraction-from-first-alphabetical-pages",
+  "entries": [
+    {
+      "id": "GN-ENTRY-001-AZUGHE",
+      "headwords": [
+        "آذوقه",
+        "آزوقه"
+      ],
+      "printedPage": 6,
+      "normativity": "preferred-variant",
+      "preferred": "آذوقه",
+      "permitted": [
+        "آزوقه"
+      ],
+      "summary": "کتاب صورت «آزوقه» را به‌دلیل سابقه کاربرد در متون دو قرن اخیر غلط نمی‌شمارد، اما «آذوقه» را صورت صحیح‌تر/ترجیحی معرفی می‌کند.",
+      "engineAction": "preferred-form-suggestion-only; never hard-error for آزوقه",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-002-ASHIYAN",
+      "headwords": [
+        "آشیان",
+        "آشیانه"
+      ],
+      "printedPage": 7,
+      "normativity": "permitted-synonymous-variants",
+      "summary": "هر دو واژه در جمله معنای یکسان دارند و می‌توانند به‌جای یکدیگر به کار روند.",
+      "engineAction": "accept both; do not normalize one to the other",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-003-ASIA-ASIAB",
+      "headwords": [
+        "آسیا",
+        "آسیاب"
+      ],
+      "printedPage": 7,
+      "normativity": "distinct-lexemes",
+      "summary": "دو واژه از نظر صورت نزدیک‌اند اما معنای متفاوت دارند؛ نباید به‌عنوان غلط املایی یا صورت‌های جانشین هم در نظر گرفته شوند.",
+      "engineAction": "lexical disambiguation; only flag when context evidence is strong",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-004-ASHKAR",
+      "headwords": [
+        "آشکار",
+        "آشکارا",
+        "آشکاره"
+      ],
+      "printedPage": 7,
+      "normativity": "context-dependent-distinct-forms",
+      "summary": "این صورت‌ها معانی و نقش‌های متفاوت دارند و نمی‌توان آن‌ها را در همه بافت‌ها جانشین یکدیگر کرد.",
+      "engineAction": "do not offer blind replacements; require POS and context",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-005-AGAH-BA",
+      "headwords": [
+        "آگاه به",
+        "آگاه از",
+        "آگاهی به",
+        "آگاهی از"
+      ],
+      "printedPage": 8,
+      "normativity": "contested-context-dependent",
+      "summary": "کتاب کاربرد حرف اضافه پس از «آگاه/آگاهی» را با توجه به معنا و شواهد متون بررسی می‌کند؛ کاربرد «آگاه به» در برخی منابع محل اختلاف است و نباید با قاعده ساده و قطعی رد شود.",
+      "engineAction": "candidate for usage note only; require syntactic-semantic context and contemporary corroboration",
+      "confidence": "medium"
+    }
+  ],
+  "safeguards": [
+    "این مدخل‌ها از صفحات آغازین الفبایی استخراج شده‌اند و نماینده کل کتاب نیستند.",
+    "پیشنهاد سبکی یا صورت ترجیحی از غلط قطعی جداست.",
+    "صورت‌های مجاز و هم‌معنا نباید به‌صورت خودکار تغییر کنند.",
+    "جایگزینی واژه‌های نزدیک‌نویس فقط با شواهد معنایی قوی مجاز به پیشنهاد است."
+  ]
+}
