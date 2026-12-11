@@ -441,16 +441,24 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
-        public void OnlyArabicYehAndKafAreClassifiedAsCertainCharacterCorrections()
+        public void ArabicCharacterCandidatesRemainReviewOnly()
         {
             const string source = "\u064A \u0643 \u0649 \u0640 \u064E \u200B";
             var issues = new ArabicCharacterAnalyzer().Analyze(source).ToArray();
-            Assert.AreEqual(IssueConfidence.CertainError,
-                issues.Single(x => x.RuleId == "CHAR-ARABIC-YEH").Confidence);
-            Assert.AreEqual(IssueConfidence.CertainError,
-                issues.Single(x => x.RuleId == "CHAR-ARABIC-KAF").Confidence);
-            Assert.IsTrue(issues.Where(x => x.RuleId != "CHAR-ARABIC-YEH" &&
-                x.RuleId != "CHAR-ARABIC-KAF").All(x => x.Confidence == IssueConfidence.ProbableError));
+            Assert.AreEqual(6, issues.Length);
+            Assert.IsTrue(issues.All(x => x.Severity == IssueSeverity.Information &&
+                x.Confidence == IssueConfidence.Suspicious && !x.CanAutoReplace));
+        }
+
+        [TestMethod]
+        public void ArabicDiacriticsInReligiousQuotationAreNeverAutoReplaced()
+        {
+            const string source = "قال تعالى: بِسْمِ اللَّهِ";
+            var issues = new ArabicCharacterAnalyzer().Analyze(source).ToArray();
+            Assert.IsTrue(issues.Any(x => x.RuleId == "CHAR-DIACRITIC"));
+            Assert.IsTrue(issues.All(x => !x.CanAutoReplace &&
+                x.Severity == IssueSeverity.Information));
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
         }
 
         [TestMethod]
