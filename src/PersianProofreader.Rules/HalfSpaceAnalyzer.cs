@@ -55,8 +55,8 @@ namespace PersianProofreader.Rules
                 if (stem.Length < 2 || IsProtected(stem) || IsPluralException(stem, suffix) ||
                     !NeedsZwnjBeforeSuffix(stem)) continue;
                 string id = suffix == "های" ? "ZWNJ-MISSING-PLURAL-HAYE" : "ZWNJ-MISSING-PLURAL-HA";
-                yield return Create(id, text, m.Index, m.Length, m.Value,
-                    stem + "\u200C" + suffix, "نیم‌فاصله پیش از پسوند جمع جا افتاده است.");
+                yield return CreatePluralPreference(id, m.Index, m.Length, m.Value,
+                    stem + "\u200C" + suffix);
             }
 
             foreach (Match m in Comparative.Matches(text))
@@ -97,6 +97,24 @@ namespace PersianProofreader.Rules
                     text.Substring(start, end - start).Replace("\u200C", string.Empty),
                     "نیم‌فاصله در جایگاه نامناسب به‌کار رفته است.");
             }
+        }
+
+        private static TextIssue CreatePluralPreference(string id, int start, int length,
+            string original, string replacement)
+        {
+            return new TextIssue
+            {
+                Id = id, RuleId = id, Category = IssueCategory.HalfSpace,
+                Severity = IssueSeverity.Information, Confidence = IssueConfidence.Suspicious,
+                StartOffset = start, Length = length, OriginalText = original,
+                Message = "صورت جدانویسی‌شده ترجیح دارد",
+                Explanation = "طبق دستور خط فارسی، نشانۀ جمع «ها» در بسیاری از واژه‌ها می‌تواند پیوسته یا جدا نوشته شود؛ جدانویسی برای یکدستی و پردازش متن ترجیح دارد، اما صورت پیوسته به‌تنهایی خطای قطعی نیست.",
+                Suggestions = new[] { new CorrectionSuggestion
+                {
+                    Replacement = replacement, Description = "صورت ترجیحی با نیم‌فاصله", Score = 0.8
+                }},
+                CanAutoReplace = false
+            };
         }
 
         private static TextIssue Create(string id, string source, int start, int length, string original,
