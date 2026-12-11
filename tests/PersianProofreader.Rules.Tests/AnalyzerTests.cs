@@ -115,6 +115,21 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void HalfSpaceAnalyzerTreatsAttachedPluralHaAsStylePreferenceNotDefiniteError()
+        {
+            const string source = "باغها کتابها کوهها";
+            var issues = new HalfSpaceAnalyzer().Analyze(source).ToArray();
+            Assert.AreEqual(3, issues.Length);
+            Assert.IsTrue(issues.All(x =>
+                x.Severity == PersianProofreader.Core.Analysis.IssueSeverity.Information &&
+                x.Confidence == PersianProofreader.Core.Analysis.IssueConfidence.Suspicious &&
+                !x.CanAutoReplace));
+            Assert.IsTrue(issues.Any(x => x.OriginalText == "باغها" &&
+                x.Suggestions[0].Replacement == "باغ\u200Cها"));
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
+        }
+
+        [TestMethod]
         public void HalfSpaceAnalyzerDoesNotSplitCommonWordsBeginningWithMi()
         {
             const string source = "میز میوه میدان میزان میهن میلاد میانه میکروب میگرن میله میخ میمون میانگین میراث میزبان";
