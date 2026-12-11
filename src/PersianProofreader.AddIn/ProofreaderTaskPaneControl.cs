@@ -148,7 +148,7 @@ namespace PersianProofreader.AddIn
             _analyzeButton.Click += AnalyzeButton_Click;
             _analyzeSelectionButton.Click += AnalyzeSelectionButton_Click;
             _issues.SelectedIndexChanged += Issues_SelectedIndexChanged;
-            _suggestions.SelectedIndexChanged += (s, e) => _applyButton.Enabled = _issues.SelectedItem != null && _suggestions.SelectedItem != null;
+            _suggestions.SelectedIndexChanged += (s, e) => _applyButton.Enabled = CanApplySelectedSuggestion();
             _categoryFilter.SelectedIndexChanged += (s, e) => RefreshIssueList(false);
             _applyButton.Click += ApplySuggestion_Click;
             _applyRuleButton.Click += ApplyRuleSuggestions_Click;
@@ -708,7 +708,7 @@ namespace PersianProofreader.AddIn
             foreach (var suggestion in issue.Suggestions ?? new PersianProofreader.Core.Analysis.CorrectionSuggestion[0])
                 _suggestions.Items.Add(new SuggestionListItem(suggestion));
             if (_suggestions.Items.Count > 0) _suggestions.SelectedIndex = 0;
-            _applyButton.Enabled = _suggestions.Items.Count > 0;
+            _applyButton.Enabled = CanApplySelectedSuggestion();
             _applyRuleButton.Enabled = issue.CanAutoReplace && _currentIssues.Any(x =>
                 x.RuleId == issue.RuleId && x.CanAutoReplace && x.HasSuggestions &&
                 x.Confidence >= IssueConfidence.ProbableError);
@@ -799,11 +799,26 @@ namespace PersianProofreader.AddIn
         }
 
 
+        private bool CanApplySelectedSuggestion()
+        {
+            var issueItem = _issues.SelectedItem as IssueListItem;
+            var suggestionItem = _suggestions.SelectedItem as SuggestionListItem;
+            if (issueItem == null || suggestionItem == null) return false;
+            string replacement = suggestionItem.Suggestion.Replacement ?? string.Empty;
+            return !string.Equals(issueItem.Issue.OriginalText, replacement, StringComparison.Ordinal);
+        }
+
         private void ApplySuggestion_Click(object sender, EventArgs e)
         {
             var issueItem = _issues.SelectedItem as IssueListItem;
             var suggestionItem = _suggestions.SelectedItem as SuggestionListItem;
             if (issueItem == null || suggestionItem == null || _snapshot == null) return;
+            if (string.Equals(issueItem.Issue.OriginalText,
+                suggestionItem.Suggestion.Replacement ?? string.Empty, StringComparison.Ordinal))
+            {
+                _status.Text = "این پیشنهاد تغییری در متن ایجاد نمی‌کند.";
+                return;
+            }
             Word.Document document = null;
             Word.Range range = null;
             try
