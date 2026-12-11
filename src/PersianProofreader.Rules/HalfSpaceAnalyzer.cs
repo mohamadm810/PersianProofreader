@@ -44,8 +44,8 @@ namespace PersianProofreader.Rules
                 string stem = m.Groups["stem"].Value;
                 if (stem.Length < 1 || IsProtected(stem) || (prefix == "می" && MiPrefixExceptions.Contains(m.Value))) continue;
                 string id = prefix == "می" ? "ZWNJ-MISSING-MI-PREFIX" : "ZWNJ-MISSING-NEMI-PREFIX";
-                yield return Create(id, text, m.Index, m.Length, m.Value,
-                    prefix + "\u200C" + stem, "نیم‌فاصله پس از پیشوند فعل جا افتاده است.");
+                yield return CreatePrefixReview(id, m.Index, m.Length, m.Value,
+                    prefix + "\u200C" + stem);
             }
 
             foreach (Match m in Plural.Matches(text))
@@ -97,6 +97,24 @@ namespace PersianProofreader.Rules
                     text.Substring(start, end - start).Replace("\u200C", string.Empty),
                     "نیم‌فاصله در جایگاه نامناسب به‌کار رفته است.");
             }
+        }
+
+        private static TextIssue CreatePrefixReview(string id, int start, int length,
+            string original, string replacement)
+        {
+            return new TextIssue
+            {
+                Id = id, RuleId = id, Category = IssueCategory.HalfSpace,
+                Severity = IssueSeverity.Information, Confidence = IssueConfidence.Suspicious,
+                StartOffset = start, Length = length, OriginalText = original,
+                Message = "جایگاه نیم‌فاصله نیازمند بررسی است",
+                Explanation = "این الگو معمولاً پیشوند فعل «می/نمی» است، اما واژه‌های مستقل و نام‌های خاص نیز ممکن است با همین حروف آغاز شوند؛ پیشنهاد را فقط پس از بررسی بافت بپذیرید.",
+                Suggestions = new[] { new CorrectionSuggestion
+                {
+                    Replacement = replacement, Description = "پیشنهاد نیم‌فاصله پس از پیشوند", Score = 0.8
+                }},
+                CanAutoReplace = false
+            };
         }
 
         private static TextIssue CreatePluralPreference(string id, int start, int length,
