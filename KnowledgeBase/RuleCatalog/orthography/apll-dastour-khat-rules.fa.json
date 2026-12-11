@@ -4,7 +4,7 @@
   "language": "fa",
   "sourceId": "APLL-DK-1402",
   "sourceUrl": "https://apll.ir/wp-content/uploads/2023/07/Dastour-e-Khat-17.04.1402.pdf",
-  "status": "curated-extraction-v1",
+  "status": "legacy-candidate-catalog; partial-source-audit-required",
   "extractionBasis": "متن قابل‌جست‌وجوی PDF رسمی فرهنگستان؛ شماره صفحه‌ها بر اساس شماره چاپی کتاب است.",
   "policy": {
     "authority": "primary-orthography-reference",
@@ -32,7 +32,8 @@
       },
       "implementation": "token-pattern; protect lexicalized forms",
       "confidence": "high",
-      "reviewStatus": "ready-for-engine-test"
+      "reviewStatus": "ready-for-engine-test",
+      "sourcePageStatus": "visually-verified-against-uploaded-pdf"
     },
     {
       "ruleId": "DK-002-THIS-THAT",
@@ -55,7 +56,8 @@
       },
       "implementation": "lexicon-first; context-sensitive; do not apply a blanket regex",
       "confidence": "high",
-      "reviewStatus": "ready-for-engine-test"
+      "reviewStatus": "ready-for-engine-test",
+      "sourcePageStatus": "visually-verified-against-uploaded-pdf"
     },
     {
       "ruleId": "DK-003-RA",
@@ -75,7 +77,8 @@
       },
       "implementation": "lexical-and-syntactic-context; never split inside a token",
       "confidence": "high",
-      "reviewStatus": "needs-context-tests"
+      "reviewStatus": "needs-context-tests",
+      "sourcePageStatus": "visually-verified-against-uploaded-pdf"
     },
     {
       "ruleId": "DK-004-PREFIX-MI",
@@ -100,7 +103,8 @@
       ],
       "implementation": "verb-stem lexicon plus morphology; reject naïve prefix matching (e.g. میز، میوه)",
       "confidence": "high",
-      "reviewStatus": "ready-for-engine-test"
+      "reviewStatus": "ready-for-engine-test",
+      "sourcePageStatus": "visually-verified-against-uploaded-pdf"
     },
     {
       "ruleId": "DK-005-PREFIX-BI",
@@ -123,7 +127,8 @@
       },
       "implementation": "part-of-speech/lexicon required; do not globally insert ZWNJ after بی",
       "confidence": "high",
-      "reviewStatus": "ready-for-engine-test"
+      "reviewStatus": "ready-for-engine-test",
+      "sourcePageStatus": "visually-verified-against-uploaded-pdf"
     },
     {
       "ruleId": "DK-006-PREFIX-HAM",
@@ -151,14 +156,15 @@
       },
       "implementation": "curated lexical list; semantic disambiguation for هم as adverb/particle",
       "confidence": "high",
-      "reviewStatus": "ready-for-engine-test"
+      "reviewStatus": "ready-for-engine-test",
+      "sourcePageStatus": "visually-verified-against-uploaded-pdf"
     },
     {
       "ruleId": "DK-007-COMPARATIVE",
       "topic": "پسوند تر و ترین",
       "printedPage": 40,
       "normativity": "mandatory-with-lexical-exceptions",
-      "summary": "پسوندهای «تر» و «ترین» به واژه پیشین می‌پیوندند؛ اگر اتصال نوشتاریِ حروف اجازه ندهد، نیم‌فاصله لازم است. صورت‌های واژگانی‌شده‌ای مانند «بهتر» و «بیشتر» استثنا هستند.",
+      "summary": "پسوندهای «تر» و «ترین» با نیم‌فاصله یا بی‌فاصله از واژه پیشین نوشته می‌شوند؛ هر دو صورت مجازند. صورت‌های واژگانی‌شده‌ای مانند بهتر، کهتر، مهتر، بیشتر، کمتر و کلانتر استثنا هستند.",
       "examples": {
         "preferred": [
           "زیباتر",
@@ -181,7 +187,8 @@
       },
       "implementation": "Unicode joining-character logic plus exception lexicon; no blanket ZWNJ insertion",
       "confidence": "high",
-      "reviewStatus": "critical-regression-test"
+      "reviewStatus": "critical-regression-test",
+      "sourcePageStatus": "visually-verified-against-uploaded-pdf"
     },
     {
       "ruleId": "DK-008-PLURAL-HA",
@@ -205,7 +212,8 @@
       },
       "implementation": "warning-only preference; never label a permitted variant as a definite error",
       "confidence": "high",
-      "reviewStatus": "ready-for-engine-test"
+      "reviewStatus": "ready-for-engine-test",
+      "sourcePageStatus": "visually-verified-against-uploaded-pdf"
     },
     {
       "ruleId": "DK-009-POSSESSIVE-CLITICS",
@@ -226,7 +234,8 @@
       },
       "implementation": "morphology and stem-ending classes; do not use generic suffix concatenation",
       "confidence": "medium",
-      "reviewStatus": "needs-full-paradigm-tests"
+      "reviewStatus": "needs-full-paradigm-tests",
+      "sourcePageStatus": "visually-verified-against-uploaded-pdf"
     },
     {
       "ruleId": "DK-010-EZAFE-HEH",
@@ -246,7 +255,8 @@
       },
       "implementation": "orthographic suggestion; account for Unicode forms U+0647 U+0654 and font rendering",
       "confidence": "high",
-      "reviewStatus": "needs-rendering-tests"
+      "reviewStatus": "needs-rendering-tests",
+      "sourcePageStatus": "candidate-page-not-yet-verified"
     },
     {
       "ruleId": "DK-011-EZAFE-MARK",
@@ -265,7 +275,8 @@
       },
       "implementation": "never flag omission; optional clarity suggestion only",
       "confidence": "high",
-      "reviewStatus": "ready-for-engine-test"
+      "reviewStatus": "ready-for-engine-test",
+      "sourcePageStatus": "candidate-page-not-yet-verified"
     },
     {
       "ruleId": "DK-012-MEDIAL-HAMZEH",
@@ -286,7 +297,8 @@
       },
       "implementation": "lexicon/rule table; never derive all spellings from a single regex",
       "confidence": "medium",
-      "reviewStatus": "needs-wordlist-and-tests"
+      "reviewStatus": "needs-wordlist-and-tests",
+      "sourcePageStatus": "candidate-page-not-yet-verified"
     },
     {
       "ruleId": "DK-013-FINAL-HAMZEH",
@@ -307,7 +319,8 @@
       },
       "implementation": "lexicon and inflection table; no blanket conversion",
       "confidence": "medium",
-      "reviewStatus": "needs-wordlist-and-tests"
+      "reviewStatus": "needs-wordlist-and-tests",
+      "sourcePageStatus": "candidate-page-not-yet-verified"
     },
     {
       "ruleId": "DK-014-ARABIC-TA-MARBUTA",
@@ -331,7 +344,8 @@
       },
       "implementation": "pronunciation-aware lexicon; do not globally replace ة",
       "confidence": "high",
-      "reviewStatus": "needs-lexical-tests"
+      "reviewStatus": "needs-lexical-tests",
+      "sourcePageStatus": "candidate-page-not-yet-verified"
     },
     {
       "ruleId": "DK-015-ARABIC-ALIF-MAQSURA",
@@ -354,7 +368,8 @@
       },
       "implementation": "lexicon only; preserve proper names and quoted Arabic",
       "confidence": "medium",
-      "reviewStatus": "needs-lexical-tests"
+      "reviewStatus": "needs-lexical-tests",
+      "sourcePageStatus": "candidate-page-not-yet-verified"
     },
     {
       "ruleId": "DK-016-COMPOUND-SUFFIXES",
@@ -383,7 +398,8 @@
       },
       "implementation": "suffix lexicon and compound dictionary; ambiguous forms are suggestions, not hard errors",
       "confidence": "medium",
-      "reviewStatus": "needs-lexical-tests"
+      "reviewStatus": "needs-lexical-tests",
+      "sourcePageStatus": "candidate-page-not-yet-verified"
     },
     {
       "ruleId": "DK-017-REDUPLICATION",
@@ -408,7 +424,8 @@
       },
       "implementation": "pattern plus ezafe detection; whitelist lexicalized forms",
       "confidence": "high",
-      "reviewStatus": "ready-for-engine-test"
+      "reviewStatus": "ready-for-engine-test",
+      "sourcePageStatus": "candidate-page-not-yet-verified"
     },
     {
       "ruleId": "DK-018-IDAFE-COMPOUND",
@@ -434,7 +451,8 @@
       },
       "implementation": "syntax/lexicon required; do not treat every adjacent noun as a compound",
       "confidence": "high",
-      "reviewStatus": "needs-context-tests"
+      "reviewStatus": "needs-context-tests",
+      "sourcePageStatus": "candidate-page-not-yet-verified"
     },
     {
       "ruleId": "DK-019-COMPOUND-VERBS",
@@ -460,7 +478,8 @@
       },
       "implementation": "light-verb lexicon and morphological analysis",
       "confidence": "high",
-      "reviewStatus": "needs-morphological-tests"
+      "reviewStatus": "needs-morphological-tests",
+      "sourcePageStatus": "candidate-page-not-yet-verified"
     },
     {
       "ruleId": "DK-020-COMPOUND-PREPOSITIONS",
@@ -487,7 +506,8 @@
       },
       "implementation": "curated multiword-expression lexicon; avoid generic token joining",
       "confidence": "medium",
-      "reviewStatus": "needs-phrase-tests"
+      "reviewStatus": "needs-phrase-tests",
+      "sourcePageStatus": "candidate-page-not-yet-verified"
     },
     {
       "ruleId": "DK-021-WORD-NUMERALS",
@@ -509,7 +529,8 @@
       },
       "implementation": "number grammar; preserve digits, identifiers, dates and mixed-language technical text",
       "confidence": "medium",
-      "reviewStatus": "needs-number-tests"
+      "reviewStatus": "needs-number-tests",
+      "sourcePageStatus": "candidate-page-not-yet-verified"
     }
   ],
   "implementationWarnings": [
@@ -518,5 +539,7 @@
     "«ها» صورت‌های مجاز دارد؛ صورت بی‌فاصله را غلط قطعی گزارش نکنید.",
     "نشانۀ کسره اضافه در بیشتر متن‌ها الزامی نیست؛ نبود آن خطا نیست.",
     "قواعد همزه، الف مقصوره، ضمایر پی‌بستی و ترکیب‌ها به واژه‌نامه/تحلیل صرفی نیاز دارند؛ regex عمومی خطر false positive دارد."
-  ]
+  ],
+  "extractionStatus": "این کاتالوگ پیش از بررسی مستقیم نسخه ارسالی تهیه شده است. قواعد صفحات ۳۴ تا ۴۴ با PDF تطبیق داده شده‌اند؛ شماره‌صفحه‌ها و خلاصه‌های صفحات ۴۷ به بعد هنوز راستی‌آزمایی نشده‌اند. برای موضوعات بررسی‌شده، فایل apll-dastour-khat-verified-extract-01.fa.json مرجع معتبرتر است.",
+  "usageWarning": "این کاتالوگ به‌تنهایی نباید منبع فعال موتور تلقی شود؛ قواعد دارای sourcePageStatus=candidate-page-not-yet-verified تا تطبیق مستقیم با PDF فقط نامزد هستند."
 }
