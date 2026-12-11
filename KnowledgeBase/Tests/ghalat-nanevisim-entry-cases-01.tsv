@@ -121,3 +121,40 @@ GN-ENTRY-075-TASFIYE-HESAB	تصفیه حساب	pass	settling/clearing accounts
 GN-ENTRY-075-TASFIYE-HESAB	تسویه حساب	review	meaning must be verified
 GN-ENTRY-076-TASHT	تشت	pass	preferred modern spelling
 GN-ENTRY-076-TASHT	طشت	suggestion	historical variant; preferred form
+GN-ENTRY-077-TAKMIL-NAQAYES	رفع نقایص	pass	correct collocation
+GN-ENTRY-077-TAKMIL-NAQAYES	تکمیل نقایص	suggestion	semantic mismatch
+GN-ENTRY-078-TALAAOL-MOTALAALE	تلألؤ	pass	correct spelling
+GN-ENTRY-079-TALAGHRAAFAT	تلگراف‌ها	pass	Persian plural
+GN-ENTRY-079-TALAGHRAAFAT	تلگرافات	flag	Arabic plural suffix
+GN-ENTRY-080-TALAGHRAAF-TELEGRAM	تلگراف	review	technical/historical context
+GN-ENTRY-080-TALAGHRAAF-TELEGRAM	تلگرام	review	technical/historical context
+GN-ENTRY-081-TAMAS-GEREFTAN	با او تماس گرفت	pass	preferred collocation
+GN-ENTRY-081-TAMAS-GEREFTAN	تماس کرد	suggestion	collocation depends on sense
+GN-ENTRY-082-TAMASHA-TAMASHAAGAR	تماشاگر	pass	noun form
+GN-ENTRY-083-TAMAMAT-TAMAMIYAT	تمامیت ارضی	pass	correct noun
+GN-ENTRY-083-TAMAMAT-TAMAMIYAT	تمامت ارضی	suggestion	preferred form
+GN-ENTRY-084-TASAKHRO	تسخیر شهر	pass	conquest
+GN-ENTRY-084-TASAKHRO	تسخر گرفت	review	ridicule sense and syntax
+GN-ENTRY-085-TAMYIZ	تمیز	pass	preferred Persian form
+GN-ENTRY-085-TAMYIZ	تمییز	suggestion	Arabic form in Persian prose
+GN-ENTRY-086-TAN-ASANI	تن‌آسانی	pass	permitted variant
+GN-ENTRY-086-TAN-ASANI	تن‌آسایی	pass	permitted variant
+GN-ENTRY-087-TANBOOR	تنبور	pass	preferred spelling
+GN-ENTRY-087-TANBOOR	طنبور	suggestion	historical variant
+GN-ENTRY-088-TANBEEH	تنبیه	pass	valid modern sense includes punishment
+GN-ENTRY-089-TANZIM-TANZIB	تنظیم	pass	correct form
+GN-ENTRY-089-TANZIM-TANZIB	تنظیب	flag	wrong form in ordinary sense
+GN-ENTRY-090-TANQID-MONTAQED	منتقد	pass	person noun
+GN-ENTRY-090-TANQID-MONTAQED	انتقاد	pass	noun
+GN-ENTRY-090-TANQID-MONTAQED	تنقید	suggestion	preferred modern form
+GN-ENTRY-091-TANHA	تنها او آمد	review	adverb/adjective role depends on syntax
+GN-ENTRY-092-TAVAANESTAN	می‌تواند این کار را انجام دهد	pass	ability modal
+GN-ENTRY-092-TAVAANESTAN	می‌توانی وارد شوی	review	permission reading depends on context
+GN-ENTRY-093-TOJJEH-TOJJE	توجه	pass	standard unmarked form
+GN-ENTRY-093-TOJJEH-TOJJE	توجّه	suggestion	diacritic optional
+GN-ENTRY-094-TORAT	تورات	pass	Persian spelling
+GN-ENTRY-094-TORAT	توراة	suggestion	Arabic form only in quotation
+GN-ENTRY-095-TOORQ	ورق زدن	pass	preferred Persian phrase
+GN-ENTRY-095-TOORQ	تورق	suggestion	Arabic-derived form; register-dependent
+GN-ENTRY-096-TAVASOT	این گزارش توسط کمیته تهیه شد	review	passive construction style review; word alone is not error
+GN-ENTRY-096-TAVASOT	کاغذ توسط دستگاه منتقل شد	review	prefer active/clear agent when context permits
