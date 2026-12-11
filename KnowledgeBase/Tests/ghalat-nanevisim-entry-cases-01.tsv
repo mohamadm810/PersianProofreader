@@ -57,3 +57,22 @@ GN-ENTRY-038-OWSAAF	اوصاف	pass	already plural
 GN-ENTRY-038-OWSAAF	اوصاف‌ها	review	avoid double pluralization
 GN-ENTRY-039-AHL-O-AYAAL	اهل و عیال	pass	accepted phrase
 GN-ENTRY-040-AYMAN	ایمن	pass	context-sensitive homograph
+GN-ENTRY-041-BADANJAN	بادنجان	pass	permitted variant
+GN-ENTRY-041-BADANJAN	بادمجان	pass	preferred common variant
+GN-ENTRY-042-BAAZRESIN	بازرسان	pass	standard plural
+GN-ENTRY-042-BAAZRESIN	بازرسین	flag	morphological correction
+GN-ENTRY-043-BAAZNAMOODAN	بازنمودن نتیجه	review	semantic usage context required
+GN-ENTRY-044-BAASMEH	باسمه تعالی	pass	correct phrase
+GN-ENTRY-044-BAASMEH	بسمه تعالی	flag	phrase spelling
+GN-ENTRY-045-BAAGHAAT	باغ‌ها	pass	Persian plural
+GN-ENTRY-045-BAAGHAAT	باغات	flag	Arabic plural suffix on Persian noun
+GN-ENTRY-046-BAALON	بالن	suggestion	preferred spelling
+GN-ENTRY-046-BAALON	بالون	suggestion	preferred variant; no hard error
+GN-ENTRY-047-BAANK-BAANG	بانک	pass	financial institution
+GN-ENTRY-047-BAANK-BAANG	بانگ	pass	cry or call
+GN-ENTRY-048-BAKHATER	به خاطر	pass	correct spacing
+GN-ENTRY-048-BAKHATER	بخاطر	flag	separate preposition and noun
+GN-ENTRY-049-BADATGOZAAR	بدعت‌گذار	pass	correct compound
+GN-ENTRY-049-BADATGOZAAR	بدعت‌گزار	flag	wrong morpheme for this sense
+GN-ENTRY-050-BAAQIYAAT	باقیات صالحات	pass	common Persian construction
+GN-ENTRY-050-BAAQIYAAT	باقیات الصالحات	review	Arabic quotation/register context
