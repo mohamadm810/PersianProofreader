@@ -9,7 +9,7 @@
     "uploadedCopy": "۴۸۰ صفحه اسکن‌شده؛ چاپ سوم ۱۳۷۰ با تجدیدنظر و چاپ هفدهم ۱۳۹۱ در شناسنامه",
     "sourceUrl": "https://kowsarblog.ir/media/blogs/andishvaran/quick-uploads/_-18.pdf"
   },
-  "extractionStatus": "partial-manual-visual-extraction-through-printed-page-50; only high-confidence or explicitly contextual records retained",
+  "extractionStatus": "partial-manual-visual-extraction-through-printed-page-64; only high-confidence or explicitly contextual records retained",
   "entries": [
     {
       "id": "GN-ENTRY-001-AZUGHE",
@@ -468,6 +468,134 @@
       "normativity": "homograph-context-dependent",
       "summary": "واژه‌های هم‌نویسه/هم‌آوا در این مدخل معانی متفاوت دارند؛ تشخیص به بافت و نقش دستوری وابسته است و نباید با جایگزینی کور انجام شود.",
       "engineAction": "contextual lexical note only; no automatic correction",
+      "confidence": "medium"
+    },
+    {
+      "id": "GN-ENTRY-041-BADANJAN",
+      "headwords": [
+        "بادنجان",
+        "بادمجان"
+      ],
+      "printedPage": 55,
+      "normativity": "permitted-variants",
+      "preferred": "بادمجان",
+      "summary": "هر دو صورت «بادنجان» و «بادمجان» درست‌اند؛ صورت «بادمجان» در متون امروز رایج‌تر است.",
+      "engineAction": "accept both; optional frequency-based preference only",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-042-BAAZRESIN",
+      "headwords": [
+        "بازرسین",
+        "بازرسان"
+      ],
+      "printedPage": 56,
+      "normativity": "morphological-correction",
+      "preferred": "بازرسان",
+      "summary": "«بازرسین» جمع‌سازی نادرست/نامرجح است؛ صورت جمع معیار «بازرسان» است.",
+      "engineAction": "morphological correction suggestion; protect quoted text",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-043-BAAZNAMOODAN",
+      "headwords": [
+        "بازنمودن",
+        "بیان کردن",
+        "توضیح دادن"
+      ],
+      "printedPage": 56,
+      "normativity": "lexical-sense-restriction",
+      "summary": "کاربرد «بازنمودن» در معنای «بیان کردن، توضیح دادن، نشان دادن یا علنی کردن» نادرست دانسته شده است؛ باید فعل مناسب با معنای جمله انتخاب شود.",
+      "engineAction": "semantic usage advisory; no fixed replacement without context",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-044-BAASMEH",
+      "headwords": [
+        "باسمه تعالی",
+        "بسمه تعالی"
+      ],
+      "printedPage": 57,
+      "normativity": "orthographic-correction",
+      "preferred": "باسمه تعالی",
+      "summary": "صورت درست عبارت «باسمه تعالی» است؛ «بسمه تعالی» ضبط نادرست معرفی شده است.",
+      "engineAction": "phrase-level correction suggestion; protect quotations",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-045-BAAGHAAT",
+      "headwords": [
+        "باغات",
+        "باغ‌ها"
+      ],
+      "printedPage": 57,
+      "normativity": "plural-morphology",
+      "preferred": "باغ‌ها",
+      "summary": "«باغ» واژه فارسی است و جمع آن با نشانه فارسی «ها» ساخته می‌شود؛ جمع‌بستن آن با «ات» نادرست است.",
+      "engineAction": "morphological correction; distinguish proper names and quotations",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-046-BAALON",
+      "headwords": [
+        "بالون",
+        "بالن"
+      ],
+      "printedPage": 57,
+      "normativity": "preferred-loanword-spelling",
+      "preferred": "بالن",
+      "summary": "کتاب صورت «بالن» را برای واژه فرانسوی ballon ترجیح می‌دهد؛ «بالون» صورت نامرجح است.",
+      "engineAction": "preferred spelling suggestion; not a hard error in proper names",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-047-BAANK-BAANG",
+      "headwords": [
+        "بانک",
+        "بانگ"
+      ],
+      "printedPage": 58,
+      "normativity": "distinct-lexemes",
+      "summary": "«بانک» به معنای مؤسسه اقتصادی و «بانگ» به معنای فریاد/آواز دو واژه متفاوت‌اند؛ تمایز آن‌ها وابسته به معنی جمله است.",
+      "engineAction": "semantic disambiguation only; no blind substitution",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-048-BAKHATER",
+      "headwords": [
+        "بخاطر",
+        "به خاطر"
+      ],
+      "printedPage": 60,
+      "normativity": "orthographic-spacing",
+      "preferred": "به خاطر",
+      "summary": "ترکیب حرف اضافه «به» و اسم «خاطر» باید جدا نوشته شود: «به خاطر».",
+      "engineAction": "spacing correction suggestion; protect proper names and quotations",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-049-BADATGOZAAR",
+      "headwords": [
+        "بدعت‌گذار",
+        "بدعت‌گزار"
+      ],
+      "printedPage": 64,
+      "normativity": "morphological-lexical-distinction",
+      "preferred": "بدعت‌گذار",
+      "summary": "در معنای ایجادکننده بدعت، جزء دوم از «گذاشتن» است و با ذال نوشته می‌شود: «بدعت‌گذار»، نه «بدعت‌گزار».",
+      "engineAction": "lexical spelling correction; validate compound sense",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-050-BAAQIYAAT",
+      "headwords": [
+        "باقیات صالحات",
+        "باقیات الصالحات"
+      ],
+      "printedPage": 57,
+      "normativity": "permitted-or-source-form-variant",
+      "summary": "ترکیب عربیِ «باقیات صالحات» در فارسی به همین صورت رایج است؛ صورت دارای الف و لام باید با توجه به نقل عربی و ساخت عبارت بررسی شود.",
+      "engineAction": "informational variant note; no hard error",
       "confidence": "medium"
     }
   ],
