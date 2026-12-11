@@ -11,6 +11,7 @@
 - نقشه موضوعی قواعد: [../RuleCatalog/orthography/apll-dastour-khat-map.fa.json](../RuleCatalog/orthography/apll-dastour-khat-map.fa.json)
 - استخراج تأییدشده بخش اول: [../RuleCatalog/orthography/apll-dastour-khat-verified-extract-01.fa.json](../RuleCatalog/orthography/apll-dastour-khat-verified-extract-01.fa.json)
 - آزمون‌های رگرسیون استخراج بخش اول: [../Tests/apll-dastour-khat-verified-cases-01.tsv](../Tests/apll-dastour-khat-verified-cases-01.tsv)
+- توجه: کاتالوگ قدیمی [apll-dastour-khat-rules.fa.json](../RuleCatalog/orthography/apll-dastour-khat-rules.fa.json) به‌عنوان نامزدِ نیازمند بازبینی علامت‌گذاری شده است؛ فقط قواعدی که مستقیماً با نسخه ارسالی تطبیق داده شده‌اند قابل اتکا هستند.
 
 ## منبع شماره ۲ — غلط ننویسیم
 
