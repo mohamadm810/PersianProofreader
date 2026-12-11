@@ -113,7 +113,7 @@ namespace PersianProofreader.WordIntegration.Tests
         [TestMethod]
         public void IncrementalIssueMergerInvalidatesZeroLengthFindingAtEditedEof()
         {
-            string oldText = "متن فارسی بدون نشانه";
+            string oldText = "این پاراگراف نخست برای حفظ زمینه است.\r\nاین پاراگراف دوم نیز برای آزمون است.\r\nمتن فارسی بدون نشانه";
             string newText = oldText + ".";
             var oldSnapshot = new WordTextSnapshot(oldText, 0);
             var newSnapshot = new WordTextSnapshot(newText, 0);
