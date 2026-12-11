@@ -195,7 +195,7 @@
           "درخواست",
           "دگردیسی",
           "زیرمجموعه",
-          "فرا‌جناحی"
+          "فراجناحی"
         ]
       },
       "implementation": "Distinguish orthographic joining from semantic segmentation; use dictionary entries for ambiguous forms."
