@@ -158,3 +158,27 @@ GN-ENTRY-095-TOORQ	ورق زدن	pass	preferred Persian phrase
 GN-ENTRY-095-TOORQ	تورق	suggestion	Arabic-derived form; register-dependent
 GN-ENTRY-096-TAVASOT	این گزارش توسط کمیته تهیه شد	review	passive construction style review; word alone is not error
 GN-ENTRY-096-TAVASOT	کاغذ توسط دستگاه منتقل شد	review	prefer active/clear agent when context permits
+GN-ENTRY-097-TAHDID-TAHDID	تهدید کرد	pass	threatened
+GN-ENTRY-097-TAHDID-TAHDID	تحدید حدود	pass	boundary delimitation
+GN-ENTRY-098-TAHLIL-TAHLIL	تحلیل داده	pass	analysis
+GN-ENTRY-098-TAHLIL-TAHLIL	تهلیل گفت	pass	religious expression
+GN-ENTRY-099-TAHVIYE-HAVA	تهویه هوا	pass	correct noun phrase
+GN-ENTRY-099-TAHVIYE-HAVA	تهویه هوا کردن	suggestion	redundant construction
+GN-ENTRY-100-SAMAR-SAMAR	ثمره تلاش	pass	fruit/result
+GN-ENTRY-100-SAMAR-SAMAR	سمر شبانه	pass	night story
+GN-ENTRY-101-SAMAN-SAMIN	ثمن کالا	pass	price
+GN-ENTRY-101-SAMAN-SAMIN	سمین	review	Arabic adjective; contextual
+GN-ENTRY-102-SAVAB-SAVAB	ثواب دارد	pass	religious reward
+GN-ENTRY-102-SAVAB-SAVAB	این پاسخ صواب است	pass	correct/right
+GN-ENTRY-103-JAROOB-JAROOB	جاروب	pass	permitted variant
+GN-ENTRY-103-JAROOB-JAROOB	جارو	pass	permitted variant
+GN-ENTRY-104-JAAVID-JAAVEDAAN	جاودان	pass	permitted variant
+GN-ENTRY-104-JAAVID-JAAVEDAAN	جاویدان	pass	permitted variant
+GN-ENTRY-105-JAA-GAH	جایگاه	pass	standard spelling
+GN-ENTRY-105-JAA-GAH	جای‌گاه	suggestion	orthographic normalization
+GN-ENTRY-106-JIHOON-JEYHOON	رود جیحون	pass	protect geographical proper name
+GN-ENTRY-107-JADARA-JADAR	جداره مخزن	review	technical terminology context
+GN-ENTRY-108-JAZB-JAZBEH	جذب انرژی	pass	absorption
+GN-ENTRY-108-JAZB-JAZBEH	جذبه معنوی	pass	attraction/charisma
+GN-ENTRY-109-JOZ-JOZV	جزء اصلی	pass	noun: component
+GN-ENTRY-109-JOZ-JOZV	جزو گروه	pass	prepositional use
