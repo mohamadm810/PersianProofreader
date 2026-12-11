@@ -1,0 +1,14 @@
+ruleId	text	expectation	note
+GN-MORPH-001	کتاب‌ها	pass	plural with ها
+GN-MORPH-001	دانشجویان	pass	plural with ان
+GN-MORPH-001	پرنده‌ها	review	animacy and register sensitive
+GN-MORPH-002	آزمایش‌ها	pass	Persian noun plural
+GN-MORPH-002	پیشنهادها	pass	Persian noun plural
+GN-MORPH-002	طبقات	pass	established Arabic plural
+GN-MORPH-002	اطلاعات	pass	lexicalized plural form
+GN-MORPH-003	مرغگان	review	lexicalized stem alternation
+GN-MORPH-003	دیدگان	review	lexicalized stem alternation
+GN-MORPH-004	مردان	pass	preferred human plural
+GN-MORPH-004	مردها	review	context and register sensitive
+GN-MORPH-005	نام خانوادگی‌ها	review	protect named entities and style
+GN-MORPH-006	صورت جمع ثبت‌شده	pass	lexicon-first inflection
