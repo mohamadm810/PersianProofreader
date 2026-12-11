@@ -103,17 +103,12 @@ namespace PersianProofreader.Rules.Tests
 
 
         [TestMethod]
-        public void HalfSpaceAnalyzerDetectsMissingPrefixAndSuffixSeparators()
+        public void HalfSpaceAnalyzerDoesNotGuessMiPrefixWithoutVerbMorphology()
         {
-            var analyzer = new HalfSpaceAnalyzer();
-            var issues = analyzer.Analyze("میروم درختها گزارشهای سریعترین").ToArray();
-            CollectionAssert.IsSubsetOf(
-                new[] { "ZWNJ-MISSING-MI-PREFIX", "ZWNJ-MISSING-PLURAL-HA",
-                    "ZWNJ-MISSING-PLURAL-HAYE", "ZWNJ-MISSING-SUFFIX-TARIN" },
-                issues.Select(x => x.RuleId).ToArray());
-            Assert.IsTrue(issues.All(x => x.IsValidFor("میروم درختها گزارشهای سریعترین")));
-            Assert.IsTrue(issues.Any(x => x.RuleId == "ZWNJ-MISSING-SUFFIX-TARIN" &&
-                x.Suggestions[0].Replacement == "سریع‌ترین"));
+            const string source = "میروم می‌کنم میترا نمی‌روم نمیکنم";
+            var issues = new HalfSpaceAnalyzer().Analyze(source).ToArray();
+            Assert.IsFalse(issues.Any(x => x.RuleId == "ZWNJ-MISSING-MI-PREFIX" ||
+                x.RuleId == "ZWNJ-MISSING-NEMI-PREFIX"));
         }
 
         [TestMethod]
@@ -132,27 +127,11 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
-        public void HalfSpacePrefixCandidatesAreReviewOnlyToProtectProperNames()
+        public void HalfSpaceAnalyzerDoesNotFlagWordsOrNamesBeginningWithMi()
         {
-            var issues = new HalfSpaceAnalyzer().Analyze("میروم میترا").ToArray();
-            Assert.AreEqual(2, issues.Count(x => x.RuleId == "ZWNJ-MISSING-MI-PREFIX"));
-            Assert.IsTrue(issues.All(x =>
-                x.Severity == PersianProofreader.Core.Analysis.IssueSeverity.Information &&
-                x.Confidence == PersianProofreader.Core.Analysis.IssueConfidence.Suspicious &&
-                !x.CanAutoReplace));
-            Assert.IsTrue(issues.Any(x => x.OriginalText == "میترا" &&
-                x.Suggestions[0].Replacement == "می\u200Cترا"));
-        }
-
-        [TestMethod]
-        public void HalfSpaceAnalyzerDoesNotSplitCommonWordsBeginningWithMi()
-        {
-            const string source = "میز میوه میدان میزان میهن میلاد میانه میکروب میگرن میله میخ میمون میانگین میراث میزبان";
+            const string source = "میز میوه میدان میزان میهن میلاد میانه میکروب میگرن میله میخ میمون میانگین میراث میزبان میترا";
             var issues = new HalfSpaceAnalyzer().Analyze(source).ToArray();
             Assert.IsFalse(issues.Any(x => x.RuleId == "ZWNJ-MISSING-MI-PREFIX"));
-            Assert.IsTrue(new HalfSpaceAnalyzer().Analyze("میروم").Any(x =>
-                x.RuleId == "ZWNJ-MISSING-MI-PREFIX" &&
-                x.Suggestions[0].Replacement == "می\u200Cروم"));
         }
 
         [TestMethod]
