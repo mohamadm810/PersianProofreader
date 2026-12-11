@@ -118,7 +118,7 @@ namespace PersianProofreader.WordIntegration.Tests
             var oldSnapshot = new WordTextSnapshot(oldText, 0);
             var newSnapshot = new WordTextSnapshot(newText, 0);
             TextIssue missingTerminator = TextIssueFactory.Create(oldText,
-                "STRUCT-MISSING-SENTENCE-END", IssueCategory.Structure,
+                "STRUCT-MISSING-SENTENCE-END", IssueCategory.SuspiciousStructure,
                 IssueSeverity.Warning, IssueConfidence.ProbableError,
                 oldText.Length, 0, "نشانهٔ پایان جمله لازم است", "test");
 
