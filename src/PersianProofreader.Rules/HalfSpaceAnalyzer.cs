@@ -28,7 +28,7 @@ namespace PersianProofreader.Rules
             {
                 string stem = m.Groups["stem"].Value;
                 string suffix = m.Groups["suffix"].Value;
-                if (stem.Length < 2 || IsProtected(stem) ||
+                if (stem.Length < 2 || IsProtected(stem) || IsPluralLexicalException(stem + suffix) ||
                     !NeedsZwnjBeforeSuffix(stem)) continue;
                 string id = suffix == "های" ? "ZWNJ-MISSING-PLURAL-HAYE" : "ZWNJ-MISSING-PLURAL-HA";
                 yield return CreatePluralPreference(id, m.Index, m.Length, m.Value,
@@ -123,10 +123,18 @@ namespace PersianProofreader.Rules
                 case "کمتر": case "کمترین":
                 case "مهتر": case "مهترین":
                 case "کهتر": case "کهترین":
+                // Lexical words ending in the same letters as the comparative suffix.
+                case "دختر": case "دفتر": case "کبوتر": case "بستر": case "اختر":
                     return true;
                 default:
                     return false;
             }
+        }
+
+        private static bool IsPluralLexicalException(string word)
+        {
+            // "تنها/تنهای" are ordinary lexical forms, not the plural of "تن".
+            return word == "تنها" || word == "تنهای";
         }
 
         private static bool NeedsZwnjBeforeSuffix(string stem)
