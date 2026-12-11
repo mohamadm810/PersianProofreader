@@ -9,7 +9,7 @@
     "uploadedCopy": "۴۸۰ صفحه اسکن‌شده؛ چاپ سوم ۱۳۷۰ با تجدیدنظر و چاپ هفدهم ۱۳۹۱ در شناسنامه",
     "sourceUrl": "https://kowsarblog.ir/media/blogs/andishvaran/quick-uploads/_-18.pdf"
   },
-  "extractionStatus": "partial-manual-visual-extraction-from-first-alphabetical-pages",
+  "extractionStatus": "partial-manual-visual-extraction-through-printed-page-22; selected entries include quarantined/context-dependent records",
   "entries": [
     {
       "id": "GN-ENTRY-001-AZUGHE",
@@ -77,12 +77,171 @@
       "summary": "کتاب کاربرد حرف اضافه پس از «آگاه/آگاهی» را با توجه به معنا و شواهد متون بررسی می‌کند؛ کاربرد «آگاه به» در برخی منابع محل اختلاف است و نباید با قاعده ساده و قطعی رد شود.",
       "engineAction": "candidate for usage note only; require syntactic-semantic context and contemporary corroboration",
       "confidence": "medium"
+    },
+    {
+      "id": "GN-ENTRY-006-AGAH",
+      "headwords": [
+        "آگاه",
+        "آگاه به",
+        "آگاه از",
+        "آگاهی"
+      ],
+      "printedPage": 8,
+      "normativity": "usage-variant-context-dependent",
+      "summary": "«آگاه/آگاهی» غالباً با «از» می‌آید؛ بااین‌حال کتاب نمونه‌های معتبرِ «آگاه به» را نیز ثبت می‌کند. پس رد مطلق «آگاه به» موجه نیست.",
+      "engineAction": "accept both constructions; optionally provide usage note; no hard error",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-007-ADABIYAT",
+      "headwords": [
+        "ادبیات"
+      ],
+      "printedPage": 18,
+      "normativity": "lexical-sense-restriction",
+      "summary": "«ادبیات» در فارسی به آثار شعری و نثری یک زبان یا دوره/موضوع ادبی گفته می‌شود و معادل literature است؛ برای معنای عام دانش/اطلاعات یا نوشته‌های علمی نباید بی‌دقت به کار رود.",
+      "engineAction": "semantic usage advisory only; requires context classification",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-008-ATASH",
+      "headwords": [
+        "آتش",
+        "آتو"
+      ],
+      "printedPage": 13,
+      "normativity": "preferred-form",
+      "summary": "در فارسی معیار، صورت «آتو» برای معنای اصطلاحیِ آتش در برخی کاربردها درست دانسته نمی‌شود؛ «آتش» صورت معیار است. موارد تخصصی یا نام خاص باید مستثنا باشند.",
+      "engineAction": "dictionary-based spelling suggestion only; check proper nouns",
+      "confidence": "medium"
+    },
+    {
+      "id": "GN-ENTRY-009-ATOBUS",
+      "headwords": [
+        "اتوبوس گرفتن",
+        "اتوبوس‌گرفتن"
+      ],
+      "printedPage": 13,
+      "normativity": "usage-and-compound-structure",
+      "summary": "کتاب «اتوبوس گرفتن» را در معنای سوار شدن/گرفتن اتوبوس درست می‌داند و درباره ساخت‌های ترجمه‌زده و ترکیب‌های نادرست هشدار می‌دهد؛ «اتوبوس‌گرفتن» را نباید بدون تحلیل ساختاری تحمیل کرد.",
+      "engineAction": "phrase-level contextual advisory; no automatic join/split",
+      "confidence": "medium"
+    },
+    {
+      "id": "GN-ENTRY-010-ATHAR",
+      "headwords": [
+        "اثر",
+        "اثر بر",
+        "اثر گذاشتن"
+      ],
+      "printedPage": 14,
+      "normativity": "permitted-construction-with-style-note",
+      "summary": "کتاب نمونه‌های معتبر «اثر بر» و «اثر گذاشتن بر» را ثبت می‌کند؛ کاربرد حرف اضافه باید با ساخت جمله سنجیده شود و جایگزینی مکانیکی «بر» با «در» یا برعکس مجاز نیست.",
+      "engineAction": "phrase dictionary; preserve valid valency patterns",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-011-ATHAS",
+      "headwords": [
+        "اثاث",
+        "اثاثیه"
+      ],
+      "printedPage": 14,
+      "normativity": "preferred-form",
+      "summary": "«اثاث» در فارسی به‌جای «اثاثیه» ترجیح داده می‌شود؛ کتاب صورت «اثاثیه» را نامناسب می‌داند. این مورد باید به‌عنوان پیشنهاد واژگانی/سبکی سطح پایین‌تر از خطای املایی مدل شود.",
+      "engineAction": "preferred-word suggestion; no spelling hard-error",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-012-ATHARAT",
+      "headwords": [
+        "اثرات",
+        "آثار"
+      ],
+      "printedPage": 14,
+      "normativity": "morphological-correction",
+      "summary": "کتاب «اثرات» را نادرست می‌داند؛ جمع مناسب «اثر» در فارسی «آثار» است، نه جمع‌بستن دوباره با «ات».",
+      "engineAction": "flag with suggestion آثار when noun sense is confirmed; protect proper names/quotes",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-013-AHYA",
+      "headwords": [
+        "احیا",
+        "احیاء"
+      ],
+      "printedPage": 17,
+      "normativity": "preferred-modern-orthography",
+      "summary": "صورت نوشتاری «احیا» با الف پایانی برای فارسی معیار ترجیح داده می‌شود؛ تلفظ و فتحه پایانی در نوشتار معمول درج نمی‌شود.",
+      "engineAction": "orthographic preferred-form suggestion; handle citations and Arabic quotations separately",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-014-AKHBAAR",
+      "headwords": [
+        "اخبار",
+        "اخبارِ"
+      ],
+      "printedPage": 17,
+      "normativity": "pronunciation-not-spelling",
+      "summary": "«اخبار» در فارسی با تلفظ رایجِ آغازِ واژه خوانده می‌شود؛ کتاب به تمایز ضبط و تلفظ اشاره دارد. این تفاوت نباید به غلط املایی تبدیل شود.",
+      "engineAction": "pronunciation note only; do not flag spelling",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-015-EDN",
+      "headwords": [
+        "اذن",
+        "اجازه"
+      ],
+      "printedPage": 18,
+      "normativity": "semantic-distinction",
+      "summary": "«اذن» و «اجازه» در برخی بافت‌ها نزدیک‌اند، اما کتاب تفاوت معنایی و کاربردی آن‌ها را شرح می‌دهد؛ نباید به‌صورت جانشین‌های همیشگی تلقی شوند.",
+      "engineAction": "semantic advisory only; requires context and valency",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-016-ARZ",
+      "headwords": [
+        "ارز",
+        "ارزاق",
+        "عرض"
+      ],
+      "printedPage": 20,
+      "normativity": "distinct-lexemes",
+      "summary": "واژه‌های نزدیک‌نویس/هم‌آوا با معنای متفاوت باید در واژه‌نامه تفکیک شوند؛ انتخاب میان آن‌ها وابسته به معنی جمله است.",
+      "engineAction": "spell-check candidate only with strong semantic evidence",
+      "confidence": "medium"
+    },
+    {
+      "id": "GN-ENTRY-017-ARTEJAA",
+      "headwords": [
+        "ارتجاع"
+      ],
+      "printedPage": 20,
+      "normativity": "semantic-usage-error",
+      "summary": "کاربرد «ارتجاع» به معنای «مرتع‌گرفتن/مرتع‌کردن» نادرست معرفی شده و برای آن «بشریت»؟ کتاب به معنای «مرتع‌جعان» اشاره دارد؛ این مدخل باید پیش از تبدیل به قاعده عمومی با بازخوانی دقیق تصویر مقابله شود.",
+      "engineAction": "quarantine; do not implement until re-read",
+      "confidence": "low"
+    },
+    {
+      "id": "GN-ENTRY-018-AZ",
+      "headwords": [
+        "از ترس اینکه",
+        "از اینکه"
+      ],
+      "printedPage": 21,
+      "normativity": "syntactic-semantic-usage",
+      "summary": "کتاب درباره ساخت «از ترس اینکه» و نقش «از اینکه» در جمله توضیح می‌دهد؛ این مورد وابسته به ساخت نحوی است و با تطبیق رشته‌ای قابل داوری نیست.",
+      "engineAction": "hold for expanded syntax review; no automatic correction",
+      "confidence": "medium"
     }
   ],
   "safeguards": [
     "این مدخل‌ها از صفحات آغازین الفبایی استخراج شده‌اند و نماینده کل کتاب نیستند.",
     "پیشنهاد سبکی یا صورت ترجیحی از غلط قطعی جداست.",
     "صورت‌های مجاز و هم‌معنا نباید به‌صورت خودکار تغییر کنند.",
-    "جایگزینی واژه‌های نزدیک‌نویس فقط با شواهد معنایی قوی مجاز به پیشنهاد است."
+    "جایگزینی واژه‌های نزدیک‌نویس فقط با شواهد معنایی قوی مجاز به پیشنهاد است.",
+    "مدخل GN-ENTRY-017-ARTEJAA عمداً در وضعیت قرنطینه است و نباید وارد موتور شود تا متن تصویری دوباره مقابله شود."
   ]
 }
