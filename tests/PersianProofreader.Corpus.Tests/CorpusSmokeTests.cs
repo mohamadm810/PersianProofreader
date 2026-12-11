@@ -42,7 +42,7 @@ namespace PersianProofreader.Corpus.Tests
                     Assert.IsTrue(issue.IsValidFor(sample), "Invalid issue range in case " + expectedRuleId);
 
                 if (expectedRuleId == "NONE")
-                    Assert.AreEqual(0, issues.Count, "Unexpected issue for clean sample: " + sample);
+                    Assert.AreEqual(0, issues.Count, "Unexpected issue for clean sample: " + sample + "; issues: " + string.Join(" | ", issues.Select(x => x.RuleId + " [" + x.OriginalText + "]: " + x.Explanation)));
                 else
                     Assert.IsTrue(issues.Any(x => x.RuleId == expectedRuleId),
                         "Expected rule " + expectedRuleId + " did not fire for sample: " + sample);
