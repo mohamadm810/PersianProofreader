@@ -39,7 +39,7 @@ namespace PersianProofreader.Rules
             int last = text.Length - 1;
             while (last >= 0 && char.IsWhiteSpace(text[last])) last--;
             while (last >= 0 && IsClosing(text[last])) last--;
-            if (last >= 0 && HasPersianText(text) && !IsTerminator(text[last]))
+            if (last >= 0 && HasPersianText(text) && Words.Matches(text).Count >= 3 && !IsTerminator(text[last]))
             {
                 yield return new TextIssue
                 {
