@@ -5,6 +5,22 @@
   "author": "ابوالحسن نجفی",
   "publisher": "مرکز نشر دانشگاهی",
   "originalPublicationYear": 1366,
+  "uploadedCopy": {
+    "pageCount": 480,
+    "editionEvidence": "شناسنامه نسخه ارسالی: چاپ اول ۱۳۶۶؛ چاپ سوم ۱۳۷۰ با تجدیدنظر؛ چاپ هفدهم ۱۳۹۱.",
+    "inspectionStatus": "inspected-visually",
+    "textLayer": "اسکن تصویری؛ صفحات بررسی‌شده در پیشگفتار متن قابل استخراج ماشینی نداشتند.",
+    "inspectedPrintedPages": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ]
+  },
   "subject": [
     "دشواری‌های کاربردی زبان فارسی",
     "املاء و صورت واژه‌ها",
@@ -13,32 +29,9 @@
     "گرته‌برداری و ترجمه‌زدگی"
   ],
   "sourceUrl": "https://kowsarblog.ir/media/blogs/andishvaran/quick-uploads/_-18.pdf",
-  "bibliographicVerification": {
-    "status": "partially-verified",
-    "notes": [
-      "عنوان، نام نویسنده و ناشر با رکوردهای کتاب‌شناختی مستقل تطبیق داده شده‌اند.",
-      "سال انتشار نخستین اثر در منابع معرفی کتاب ۱۳۶۶ گزارش شده است.",
-      "نسخه، نوبت چاپ و سال دقیق فایل PDF پیوندشده هنوز از روی خود فایل بررسی نشده است."
-    ],
-    "references": [
-      "https://library.knu.edu.af/opac/index.php?id=2802&lvl=record_display",
-      "https://library.darakhtdanesh.org/fa/resource/11515"
-    ]
-  },
   "authority": "secondary-descriptive-and-usage-reference",
-  "scopeLimitations": [
-    "این کتاب را نباید جایگزین دستور خط رسمی فرهنگستان کرد.",
-    "برخی داوری‌های تجویزی کتاب محل نقد زبان‌شناختی بوده‌اند و نباید بدون بررسی پیکره و منابع جدید به خطای قطعی تبدیل شوند.",
-    "کاربردهای نو، گونه‌های معیار و تفاوت‌های سبکی/منطقه‌ای باید جداگانه بررسی شوند."
-  ],
-  "implementationPolicy": {
-    "priority": "secondary-reference-requiring-corroboration",
-    "useFor": [
-      "شناسایی مدخل‌های دشواری کاربردی",
-      "پیشنهاد بررسی برای کاربرد واژه‌ها و ترکیب‌ها",
-      "ساخت نامزدهای قاعده و آزمون"
-    ],
-    "doNotTreatAs": "sole-authority-for-declaring-modern-usage-incorrect",
+  "policy": {
+    "notSoleModernNormativeAuthority": true,
     "requireIndependentCorroboration": true,
     "requireEditionAndPageCitation": true,
     "distinguishMandatoryPreferredOptionalAndContested": true,
@@ -48,7 +41,7 @@
   },
   "rights": {
     "pdfRedistribution": "not-authorized-by-this-repository",
-    "note": "وجود فایل در یک وب‌سایت یا دسترسی رایگان به آن به‌تنهایی مجوز بازنشر نیست. فقط فراداده و پیوند منبع ثبت می‌شود تا وضعیت مجوز نسخه مشخص شود."
+    "note": "فایل PDF در مخزن بازنشر نمی‌شود؛ وجود نسخه در وب مجوز بازنشر ایجاد نمی‌کند."
   },
-  "extractionStatus": "source-registered; PDF edition and full text not yet inspected; rule extraction pending"
+  "extractionStatus": "uploaded-copy-visually-inspected; preface-methodology-extracted; alphabetical-entry-extraction-in-progress"
 }
