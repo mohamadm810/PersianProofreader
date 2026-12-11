@@ -49,9 +49,9 @@ powershell -ExecutionPolicy Bypass -File scripts/Test-WordVstoEnvironment.ps1 -R
 
 ## آخرین اجرای تأییدشده
 
-[GitHub Actions — run 521](https://github.com/mohamadm810/PersianProofreader/actions/runs/48753697993)
+[GitHub Actions — run 525](https://github.com/mohamadm810/PersianProofreader/actions/runs/48756592952)
 
-- Commit: `b661c9cb4e17dd4314592ecf241ca44e3bbb0bc5`
+- Commit: `bc09af73d17aad5f97addf9ab85fa98bf9faffd6`
 - اعتبارسنجی syntax اسکریپت‌های PowerShell: موفق
 - اعتبارسنجی کاتالوگ نجفی و داده‌های پیکره: موفق
 - ساخت میزبان واقعی Word VSTO با قالب رسمی VS 2022: موفق
@@ -65,7 +65,7 @@ powershell -ExecutionPolicy Bypass -File scripts/Test-WordVstoEnvironment.ps1 -R
 - WordIntegration.Tests: ۱۲ موفق
 - **مجموع: ۱۵۶ آزمون موفق، صفر شکست و صفر تست ردشده**
 
-سه اجرای کامل CI، شماره‌های ۵۱۳، ۵۱۶ و ۵۲۱، روی نسخه‌های پیاپی کد Build/Release و آزمون‌هایشان را با موفقیت گذرانده‌اند. این دو اجرا هنوز جایگزین دو Release نهایی از commitهای tagشده و اعتبارسنجی امضای تولیدی نیستند. گواهی امضای CI موقت و صرفاً آزمایشی است؛ آن را گواهی ناشر نهایی تلقی نکنید.
+چهار اجرای کامل CI، شماره‌های ۵۱۳، ۵۱۶، ۵۲۱ و ۵۲۵، روی نسخه‌های پیاپی کد Build/Release و آزمون‌هایشان را با موفقیت گذرانده‌اند. این دو اجرا هنوز جایگزین دو Release نهایی از commitهای tagشده و اعتبارسنجی امضای تولیدی نیستند. گواهی امضای CI موقت و صرفاً آزمایشی است؛ آن را گواهی ناشر نهایی تلقی نکنید.
 
 **محدودیت باقی‌مانده:** اجرای تعاملی روی Word 2021 x64 در Windows 10، آزمون نصب/حذف/به‌روزرسانی روی رایانه مقصد و امضای تولیدی هنوز لازم‌اند. گزارش تفصیلی در [TEST-REPORT](docs/TEST-REPORT.md) نگهداری می‌شود.
 
