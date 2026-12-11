@@ -35,7 +35,7 @@ namespace PersianProofreader.WordIntegration
             foreach (TextIssue oldIssue in previousIssues ?? new TextIssue[0])
             {
                 bool intersectsDirtyParagraph = oldPlan.Ranges.Any(range =>
-                    oldIssue.StartOffset < range.End && oldIssue.StartOffset + oldIssue.Length > range.Start);
+                    Intersects(oldIssue, range));
                 if (intersectsDirtyParagraph) continue;
 
                 int mappedOffset = oldIssue.StartOffset;
@@ -56,6 +56,16 @@ namespace PersianProofreader.WordIntegration
             merged.AddRange(changedIssues ?? new TextIssue[0]);
             return merged.GroupBy(x => x.Id, StringComparer.Ordinal).Select(x => x.First())
                 .OrderBy(x => x.StartOffset).ThenBy(x => x.RuleId, StringComparer.Ordinal).ToArray();
+        }
+
+        private static bool Intersects(TextIssue issue, TextRange range)
+        {
+            // Zero-width findings at paragraph boundaries must be invalidated by edits there.
+            if (issue.Length == 0)
+                return issue.StartOffset >= range.Start && issue.StartOffset <= range.End;
+
+            long issueEnd = (long)issue.StartOffset + issue.Length;
+            return issue.StartOffset < range.End && issueEnd > range.Start;
         }
     }
 }
