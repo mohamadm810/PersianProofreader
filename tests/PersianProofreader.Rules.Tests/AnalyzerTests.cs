@@ -222,6 +222,14 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void PunctuationAnalyzerDoesNotTreatEnglishApostropheAsUnbalancedQuote()
+        {
+            const string source = "نسخه Word’s جدید منتشر شد.";
+            var issues = new PunctuationAnalyzer().Analyze(source).ToArray();
+            Assert.IsFalse(issues.Any(x => x.RuleId == "PUNC-UNBALANCED-QUOTES"));
+        }
+
+        [TestMethod]
         public void RepeatedWordAnalyzerProtectsIntentionalReduplication()
         {
             var issues = new RepeatedWordAnalyzer().Analyze("این متن متن است؛ آرام آرام، یواش یواش، کم کم").ToArray();
