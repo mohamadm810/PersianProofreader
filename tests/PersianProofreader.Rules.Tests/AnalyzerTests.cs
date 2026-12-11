@@ -344,6 +344,17 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void CommonWritingAnalyzerDoesNotReplaceSomeOrPartlyWithSometimes()
+        {
+            // «بعضاً» can mean some/partly; «گاهی» means sometimes. A context-free
+            // substitution changes meaning, so this analyzer must not suggest it.
+            const string source = "بعضا از نمونه‌ها بررسی شد.";
+            var issues = new CommonWritingAnalyzer().Analyze(source).ToArray();
+            Assert.IsFalse(issues.Any(x => x.OriginalText == "بعضا"),
+                "A lexical substitution must not be proposed without sentence-level semantic analysis.");
+        }
+
+        [TestMethod]
         public void CommonWritingAnalyzerAppliesNajafiRuleForPersianJananAndMalan()
         {
             const string source = "ضایعات کشتی جاناً و مالاً بسیار سنگین بوده است.";
