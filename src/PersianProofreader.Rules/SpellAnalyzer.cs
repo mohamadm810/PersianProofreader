@@ -51,6 +51,7 @@ namespace PersianProofreader.Rules
             var counts = tokens.GroupBy(x => Normalize(x.Value), StringComparer.Ordinal)
                 .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
 
+            var suggestionCache = new Dictionary<string, CorrectionSuggestion[]>(StringComparer.Ordinal);
             for (int tokenIndex = 0; tokenIndex < tokens.Length; tokenIndex++)
             {
                 if (cancellationToken.IsCancellationRequested) yield break;
@@ -60,7 +61,11 @@ namespace PersianProofreader.Rules
                 if (_personalVocabulary != null && _personalVocabulary.Contains(word)) continue;
                 if (IsKnownAffixedWord(word)) continue;
 
-                CorrectionSuggestion[] suggestions = BuildContextualSuggestions(word, tokens, tokenIndex, counts);
+                if (!suggestionCache.TryGetValue(word, out CorrectionSuggestion[] suggestions))
+                {
+                    suggestions = BuildContextualSuggestions(word, tokens, tokenIndex, counts);
+                    suggestionCache.Add(word, suggestions);
+                }
                 yield return new TextIssue
                 {
                     Id = RuleId, RuleId = RuleId, Category = IssueCategory.Spelling,

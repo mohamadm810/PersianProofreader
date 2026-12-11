@@ -19,6 +19,17 @@ namespace PersianProofreader.Rules.Tests
             }
         }
 
+        private sealed class CountingSuggestionService : PersianProofreader.Core.Spelling.ISpellingSuggestionService
+        {
+            public int CallCount { get; private set; }
+
+            public IReadOnlyList<string> Suggest(string word, int maximumCount)
+            {
+                CallCount++;
+                return new[] { "کتاب" };
+            }
+        }
+
         [TestMethod]
         public void RepeatedSpacesAreReportedAtExactOffset()
         {
@@ -486,6 +497,20 @@ namespace PersianProofreader.Rules.Tests
                 new PersianProofreader.Core.Spelling.DictionarySpellingSuggestionService(dictionary));
             const string source = "رفته‌اند کتاب‌هایشان خانه‌ها زیباترین";
             Assert.AreEqual(0, analyzer.Analyze(source).Count());
+        }
+
+        [TestMethod]
+        public void SpellAnalyzerCachesSuggestionsForRepeatedUnknownWordsWithinOneDocument()
+        {
+            var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(new[] { "کتاب" });
+            var suggestionService = new CountingSuggestionService();
+            var analyzer = new SpellAnalyzer(dictionary, null, suggestionService);
+            var issues = analyzer.Analyze("غلطواژه غلطواژه غلطواژه").ToArray();
+
+            Assert.AreEqual(3, issues.Length);
+            Assert.AreEqual(1, suggestionService.CallCount,
+                "Repeated occurrences of the same unknown word should reuse the ranked dictionary suggestions.");
+            Assert.IsTrue(issues.All(issue => issue.Suggestions.Any(item => item.Replacement == "کتاب")));
         }
 
         [TestMethod]
