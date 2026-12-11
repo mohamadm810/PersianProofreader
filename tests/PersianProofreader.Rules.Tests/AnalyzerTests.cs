@@ -271,6 +271,15 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void SentenceStructureAnalyzerDoesNotTreatShortFragmentsAsIncompleteSentences()
+        {
+            var analyzer = new SentenceStructureAnalyzer();
+            Assert.IsFalse(analyzer.Analyze("زیباتر").Any(x => x.RuleId == "STRUCT-MISSING-SENTENCE-END"));
+            Assert.IsFalse(analyzer.Analyze("سلام دنیا").Any(x => x.RuleId == "STRUCT-MISSING-SENTENCE-END"));
+            Assert.IsTrue(analyzer.Analyze("این یک جمله است").Any(x => x.RuleId == "STRUCT-MISSING-SENTENCE-END"));
+        }
+
+        [TestMethod]
         public void SentenceStructureAnalyzerUsesFortyWordThreshold()
         {
             string source = string.Join(" ", Enumerable.Repeat("واژه", 41)) + ".";
