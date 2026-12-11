@@ -47,25 +47,17 @@ powershell -ExecutionPolicy Bypass -File scripts/Test-WordVstoEnvironment.ps1 -R
 
 ساخت میزبان واقعی VSTO در CI با `scripts/Build-WordVstoHost.ps1` و قالب رسمی تولیدشده توسط Office Developer Tools انجام می‌شود. برای ساخت دستی یا تغییر میزبان، Word PIA و Office Core PIA فقط در پروژه VSTO واقعی و از نصب Office Developer Tools ارجاع داده می‌شوند؛ آن‌ها را به Core یا WordIntegration اضافه نکنید. دستورالعمل در [راهنمای اتصال VSTO](docs/VSTO-INTEGRATION-FA.md) است.
 
-## آخرین اجرای تأییدشده
+## آخرین اجراهای تأییدشده
 
-[GitHub Actions — run 538](https://github.com/mohamadm810/PersianProofreader/actions/runs/48769888830)
+| اجرا | Commit | Core | Rules | Corpus | Word Integration | مجموع |
+|---|---|---:|---:|---:|---:|---:|
+| [#540](https://github.com/mohamadm810/PersianProofreader/actions/runs/48771159229) | `edeb8cabd3f69ff80a346e0d7c49309ed9b505c2` | 102/102 | 42/42 | 1/1 | 12/12 | **157/157** |
+| [#539](https://github.com/mohamadm810/PersianProofreader/actions/runs/48771128152) | `282eb380c81c63bc1edcf153c6efc6a6be646e07` | 102/102 | 42/42 | 1/1 | 12/12 | **157/157** |
+| [#538](https://github.com/mohamadm810/PersianProofreader/actions/runs/48769888830) | `efe86b497c8b69a6853efff5233afc3870fd2ffc` | 102/102 | 42/42 | 1/1 | 12/12 | **157/157** |
 
-- Commit: `efe86b497c8b69a6853efff5233afc3870fd2ffc`
-- اعتبارسنجی syntax اسکریپت‌های PowerShell: موفق
-- اعتبارسنجی کاتالوگ نجفی و داده‌های پیکره: موفق
-- ساخت میزبان واقعی Word VSTO با قالب رسمی VS 2022: موفق
-- Restore و Build Release: موفق
-- کامپایل سطح رابط Add-in: موفق
-- بررسی بسته‌بندی واژه‌نامه آفلاین: موفق
-- تولید و بارگذاری بستهٔ میزبان VSTO، بستهٔ آزمون Word و بستهٔ به‌روزرسانی: موفق
-- Core.Tests: ۱۰۲ موفق
-- Rules.Tests: ۴۲ موفق
-- Corpus.Tests: ۱ موفق
-- WordIntegration.Tests: ۱۲ موفق
-- **مجموع: ۱۵۷ آزمون موفق، صفر شکست و صفر تست ردشده**
+نتایج تعداد تست‌ها از فایل‌های TRX هر اجرا مستقیماً بررسی شده‌اند. در هر سه اجرا صفر شکست و صفر تست ردشده وجود دارد. ساخت میزبان واقعی VSTO، Build Release، کامپایل رابط، بسته‌بندی واژه‌نامه و تولید بسته‌های آزمون و به‌روزرسانی نیز موفق بوده‌اند.
 
-نتایج تعداد تست‌ها از فایل‌های TRX در artifact همین اجرا مستقیماً بررسی شده‌اند. Workflow برای tagهای `v*` پیکربندی شده، اما تا اجرای واقعی یک tag، مسیر انتشار مبتنی بر tag تأییدشده محسوب نمی‌شود. این اجراها جایگزین دو Release نهایی از commitهای tagشده و اعتبارسنجی امضای تولیدی نیستند. گواهی `PersianProofreader CI Build` موقت و صرفاً آزمایشی است؛ آن را گواهی ناشر نهایی تلقی نکنید.
+Workflow برای tagهای `v*` پیکربندی شده، اما تا اجرای واقعی یک tag، مسیر انتشار مبتنی بر tag تأییدشده محسوب نمی‌شود. این اجراها جایگزین دو Release نهایی از commitهای tagشده و اعتبارسنجی امضای تولیدی نیستند. گواهی `PersianProofreader CI Build` موقت و صرفاً آزمایشی است؛ آن را گواهی ناشر نهایی تلقی نکنید.
 
 **محدودیت باقی‌مانده:** اجرای تعاملی روی Word 2021 x64 در Windows 10، آزمون نصب/حذف/به‌روزرسانی روی رایانه مقصد و امضای تولیدی هنوز لازم‌اند. گزارش تفصیلی در [TEST-REPORT](docs/TEST-REPORT.md) نگهداری می‌شود.
 
