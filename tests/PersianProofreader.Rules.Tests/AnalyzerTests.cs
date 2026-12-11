@@ -296,6 +296,27 @@ namespace PersianProofreader.Rules.Tests
             Assert.AreEqual(1, issues.Length);
             Assert.AreEqual("متن متن", issues[0].OriginalText);
             Assert.AreEqual("متن", issues[0].Suggestions[0].Replacement);
+            Assert.AreEqual(PersianProofreader.Core.Analysis.IssueSeverity.Information, issues[0].Severity);
+            Assert.AreEqual(PersianProofreader.Core.Analysis.IssueConfidence.Suspicious, issues[0].Confidence);
+            Assert.IsFalse(issues[0].CanAutoReplace);
+            StringAssert.Contains(issues[0].Suggestions[0].Description, "فقط اگر تکرار سهوی است");
+        }
+
+        [TestMethod]
+        public void RepeatedWordAnalyzerProtectsCommonPersianReduplicativeExpressions()
+        {
+            const string source = "خیلی خیلی، بسیار بسیار، یکی یکی، نه نه، بله بله، تکه تکه، قطره قطره، دانه دانه، قدم قدم، ذره ذره، تند تند";
+            Assert.AreEqual(0, new RepeatedWordAnalyzer().Analyze(source).Count(),
+                "Common intensifying, distributive, dialogic and gradual expressions are not accidental duplicate-word errors.");
+        }
+
+        [TestMethod]
+        public void RepeatedWordAnalyzerNeverMarksDuplicateDeletionAsBatchSafe()
+        {
+            var issue = new RepeatedWordAnalyzer().Analyze("کتاب کتاب روی میز").Single();
+            Assert.IsFalse(issue.CanAutoReplace);
+            Assert.AreEqual(PersianProofreader.Core.Analysis.IssueConfidence.Suspicious, issue.Confidence);
+            StringAssert.Contains(issue.Suggestions[0].Description, "فقط اگر تکرار سهوی است");
         }
 
         [TestMethod]
