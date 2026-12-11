@@ -39,7 +39,7 @@ namespace PersianProofreader.Rules
             {
                 string stem = m.Groups["stem"].Value;
                 string suffix = m.Groups["suffix"].Value;
-                if (stem.Length < 2 || IsProtected(stem) || IsComparativeException(stem + suffix) ||
+                if (stem.Length < 2 || IsProtected(stem) || IsProtected(stem + suffix) || IsComparativeException(stem + suffix) ||
                     !NeedsZwnjBeforeSuffix(stem)) continue;
                 string id = suffix == "ترین" ? "ZWNJ-MISSING-SUFFIX-TARIN" : "ZWNJ-MISSING-SUFFIX-TAR";
                 yield return Create(id, text, m.Index, m.Length, m.Value,
