@@ -1,0 +1,9 @@
+ruleId	text	expectation	note
+GN-ENTRY-001-AZUGHE	آذوقه	pass	preferred spelling
+GN-ENTRY-001-AZUGHE	آزوقه	pass	permitted historical variant; no hard error
+GN-ENTRY-002-ASHIYAN	آشیان	pass	accepted variant
+GN-ENTRY-002-ASHIYAN	آشیانه	pass	accepted variant
+GN-ENTRY-003-ASIA-ASIAB	آسیا	pass	distinct lexical item
+GN-ENTRY-003-ASIA-ASIAB	آسیاب	pass	distinct lexical item
+GN-ENTRY-004-ASHKAR	آشکارا	pass	adverb form; do not replace blindly
+GN-ENTRY-005-AGAH-BA	آگاه به موضوع	review	contested; context required
