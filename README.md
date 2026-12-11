@@ -51,7 +51,7 @@ powershell -ExecutionPolicy Bypass -File scripts/Test-WordVstoEnvironment.ps1 -R
 
 | اجرا | Commit | Core | Rules | Corpus | Word Integration | مجموع |
 | [#548](https://github.com/mohamadm810/PersianProofreader/actions/runs/48775095020) | `b626c92f982fa9f96a2008539a9f10ca0c2b9e73` | 102/102 | 43/43 | 1/1 | 12/12 | **158/158** |
-| [#547](https://github.com/mohamadm810/PersianProofreader/actions/runs/48774640959) | `23e8b176f79f27105d4feb53fbda26507be1640e` | 102/102 | 43/43 | 1/1 | 12/12 | **158/158** |
+| [#547](https://github.com/mohamadm810/PersianProofreader/actions/runs/48774640959) | `23e8b176ce57886cfa06ec97580cfc552f45b51d` | 102/102 | 43/43 | 1/1 | 12/12 | **158/158** |
 | [#544](https://github.com/mohamadm810/PersianProofreader/actions/runs/48774532216) | `1a24b84879268c2fdc7f89d4b358453ea0f032da` | 102/102 | 42/42 | 1/1 | 12/12 | **157/157** |
 | [#543](https://github.com/mohamadm810/PersianProofreader/actions/runs/48773364985) | `18cc20e8ef387a7ab71fb11df7c971c8e03c9981` | 102/102 | 42/42 | 1/1 | 12/12 | **157/157** |
 | [#542](https://github.com/mohamadm810/PersianProofreader/actions/runs/48772662000) | `46c9b8332921aeef1a43823273e01941777cfc6c` | 102/102 | 42/42 | 1/1 | 12/12 | **157/157** |
