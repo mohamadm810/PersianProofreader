@@ -1409,6 +1409,7 @@ namespace PersianProofreader.AddIn
             Word.UndoRecord undoRecord = null;
             bool customUndoStarted = false;
             int applied = 0;
+            var appliedTargets = new List<Tuple<BatchCandidate, Word.Range>>();
             var appliedFeedback = new List<Tuple<string, string, UserDecision>>();
             try
             {
@@ -1445,17 +1446,56 @@ namespace PersianProofreader.AddIn
                     string replacement = target.Item1.Suggestion.Replacement ?? string.Empty;
                     target.Item2.Text = replacement;
                     applied++;
-                    // Queue feedback only after Word confirms this individual replacement.
-                    // Persist the completed subset once, even if a later edit fails.
+                    appliedTargets.Add(target);
+                    // Feedback is committed only for replacements that remain applied
+                    // after the transaction completes.
                     appliedFeedback.Add(Tuple.Create(target.Item1.Issue.RuleId,
                         replacement, UserDecision.Accepted));
                 }
             }
             catch (Exception ex)
             {
-                _status.Text = applied == 0
-                    ? "اصلاح گروهی انجام نشد: " + ex.Message
-                    : "اصلاح گروهی پس از " + applied + " تغییر متوقف شد؛ همه تغییرهای انجام‌شده در یک مرحله Undo قرار دارند. " + ex.Message;
+                if (appliedTargets.Count > 0)
+                {
+                    // Roll back successful writes in reverse application order. The
+                    // ranges were applied from highest to lowest document offset, so
+                    // reversing that order keeps earlier offsets stable while restoring.
+                    var rollbackErrors = new List<string>();
+                    for (int i = appliedTargets.Count - 1; i >= 0; i--)
+                    {
+                        var target = appliedTargets[i];
+                        try
+                        {
+                            target.Item2.Text = target.Item1.Issue.OriginalText;
+                            appliedTargets.RemoveAt(i);
+                        }
+                        catch (Exception rollbackException)
+                        {
+                            rollbackErrors.Add(rollbackException.Message);
+                        }
+                    }
+
+                    applied = appliedTargets.Count;
+                    appliedFeedback.Clear();
+                    foreach (var target in appliedTargets)
+                    {
+                        appliedFeedback.Add(Tuple.Create(target.Item1.Issue.RuleId,
+                            target.Item1.Suggestion.Replacement ?? string.Empty,
+                            UserDecision.Accepted));
+                    }
+
+                    if (applied == 0 && rollbackErrors.Count == 0)
+                        _status.Text = "اعمال گروهی با خطا متوقف شد؛ تمام تغییرهای انجام‌شده به‌طور کامل بازگردانی شدند. " + ex.Message;
+                    else
+                        _status.Text = "اعمال گروهی با خطا متوقف شد؛ بازگردانی " +
+                            (safe.Count - applied) + " تغییر موفق بود و " + applied +
+                            " تغییر هنوز اعمال‌شده باقی مانده است. از Undo ورد برای بازگردانی استفاده کنید. " +
+                            ex.Message + (rollbackErrors.Count > 0 ? " خطاهای بازگردانی: " + string.Join(" | ", rollbackErrors) : string.Empty);
+                }
+                else
+                {
+                    _status.Text = "اصلاح گروهی انجام نشد: " + ex.Message;
+                }
             }
             finally
             {
