@@ -137,7 +137,7 @@ namespace PersianProofreader.Rules.Tests
         [TestMethod]
         public void HalfSpaceAnalyzerDoesNotSplitLexicalWordsThatEndLikeSuffixes()
         {
-            const string source = "تنها تنهای دختر دفتر کبوتر بستر اختر";
+            const string source = "تنها تنهای دختر دفتر کبوتر بستر اختر دکتر";
             var issues = new HalfSpaceAnalyzer().Analyze(source).ToArray();
             Assert.IsFalse(issues.Any(x =>
                 x.RuleId == "ZWNJ-MISSING-PLURAL-HA" ||
