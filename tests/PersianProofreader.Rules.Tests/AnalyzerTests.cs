@@ -345,10 +345,12 @@ namespace PersianProofreader.Rules.Tests
             var analyzer = new SpellAnalyzer(dictionary, personal, service);
             const string source = "کتاب کتااب نام‌خاص غلطواژه غلطواژه غلطواژه";
             var issues = analyzer.Analyze(source).ToArray();
-            Assert.AreEqual(1, issues.Length);
-            Assert.AreEqual("کتااب", issues[0].OriginalText);
-            Assert.IsTrue(issues[0].Suggestions.Any(x => x.Replacement == "کتاب"));
-            Assert.IsTrue(issues[0].IsValidFor(source));
+            Assert.AreEqual(4, issues.Length,
+                "Repeated unknown words must remain visible; repetition alone does not prove a word is correct.");
+            var misspelling = issues.Single(x => x.OriginalText == "کتااب");
+            Assert.IsTrue(misspelling.Suggestions.Any(x => x.Replacement == "کتاب"));
+            Assert.AreEqual(3, issues.Count(x => x.OriginalText == "غلطواژه"));
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
         }
 
 
