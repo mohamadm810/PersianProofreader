@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PersianProofreader.Core.Spelling;
@@ -64,6 +65,49 @@ namespace PersianProofreader.Core.Tests
             var twoEditSuggestions = service.Suggest("abcdefgh", 5);
             Assert.IsTrue(twoEditSuggestions.Contains("abXYefgh"));
             Assert.IsFalse(twoEditSuggestions.Contains("zzzzzzzz"));
+        }
+
+        [TestMethod]
+        public void IndexedSuggestionSearchMatchesBruteForceForSmallExhaustiveDictionary()
+        {
+            const string alphabet = "abcd";
+            var words = new List<string>();
+            for (int length = 2; length <= 4; length++)
+            {
+                int count = 1 << (2 * length);
+                for (int code = 0; code < count; code++)
+                {
+                    int remaining = code;
+                    char[] characters = new char[length];
+                    for (int position = length - 1; position >= 0; position--)
+                    {
+                        characters[position] = alphabet[remaining % alphabet.Length];
+                        remaining /= alphabet.Length;
+                    }
+                    words.Add(new string(characters));
+                }
+            }
+
+            var service = new DictionarySpellingSuggestionService(new DictionaryWordIndex(words));
+            foreach (string query in words.Concat(new[] { "abcde", "badc", "dcba" }).Distinct())
+            {
+                int maximumDistance = query.Length <= 4 ? 1 : 2;
+                string[] expected = words
+                    .Select(candidate => new
+                    {
+                        Word = candidate,
+                        Distance = DamerauLevenshtein.Distance(query, candidate)
+                    })
+                    .Where(item => item.Distance > 0 && item.Distance <= maximumDistance)
+                    .OrderBy(item => item.Distance)
+                    .ThenBy(item => item.Word, System.StringComparer.Ordinal)
+                    .Take(20)
+                    .Select(item => item.Word)
+                    .ToArray();
+
+                CollectionAssert.AreEqual(expected, service.Suggest(query, 20).ToArray(),
+                    "Indexed candidates must match exhaustive Damerau-Levenshtein search for " + query);
+            }
         }
 
         [TestMethod]
