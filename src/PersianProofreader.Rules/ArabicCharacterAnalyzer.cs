@@ -53,17 +53,17 @@ namespace PersianProofreader.Rules
                 yield return new TextIssue
                 {
                     Id = id, RuleId = id, Category = IssueCategory.Character,
-                    Severity = IssueSeverity.Warning, Confidence = (id == "CHAR-ARABIC-YEH" || id == "CHAR-ARABIC-KAF") ? IssueConfidence.CertainError : IssueConfidence.ProbableError,
+                    Severity = IssueSeverity.Information, Confidence = IssueConfidence.Suspicious,
                     StartOffset = i, Length = 1, OriginalText = c.ToString(),
                     Message = message,
-                    Explanation = "این نویسه ممکن است باعث ناهماهنگی نمایش، جست‌وجو یا پردازش متن شود.",
+                    Explanation = "این نویسه در متن فارسی ممکن است ناهماهنگی ایجاد کند؛ اما در نقل‌قول عربی، متن دینی یا نام خاص می‌تواند صورت درست و عمدی باشد. پیش از اصلاح، بافت را بررسی کنید.",
                     Suggestions = new[] { new CorrectionSuggestion
                     {
                         Replacement = replacement,
                         Description = replacement.Length == 0 ? "حذف نویسه" : "جایگزینی با نویسه معیار",
                         Score = 1.0
                     }},
-                    CanAutoReplace = true
+                    CanAutoReplace = false
                 };
             }
         }
