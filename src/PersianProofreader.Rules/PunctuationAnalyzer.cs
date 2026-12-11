@@ -43,7 +43,10 @@ namespace PersianProofreader.Rules
                 char current = text[cursor++];
                 while (cursor < text.Length && text[cursor] == current) cursor++;
                 int length = cursor - start;
-                if (length < 2 || Overlaps(protectedRanges, start, cursor) || IsDecimalRun(text, start, cursor)) continue;
+                // Three or more consecutive full stops are a conventional ellipsis,
+                // not an accidental repeated punctuation mark.
+                if (length < 2 || (current == '.' && length >= 3) ||
+                    Overlaps(protectedRanges, start, cursor) || IsDecimalRun(text, start, cursor)) continue;
                 yield return Create("PUNC-DUPLICATE", text, start, length, current.ToString(),
                     "نشانه‌گذاری تکراری است.");
             }
