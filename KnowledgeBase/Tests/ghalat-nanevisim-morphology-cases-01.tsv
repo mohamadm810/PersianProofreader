@@ -22,3 +22,7 @@ GN-MORPH-005	معلمان	pass	modern alternative
 GN-MORPH-005	روحانیون	review	historical/formal register
 GN-MORPH-005	روحانیان	pass	modern alternative
 GN-MORPH-006	جمع واژه ناشناخته	review	abstain without lexical evidence
+GN-MORPH-001	ادبیات	pass	lexicalized collective plural; do not mechanically pluralize again
+GN-MORPH-001	عملیات	pass	lexicalized collective plural; singular/plural behavior is entry-specific
+GN-MORPH-001	واژه عربی کوتاهِ ناشناخته با پسوند ات	review	short Arabic-origin forms need explicit lexical evidence; do not infer correctness from suffix
+GN-MORPH-002	روزنامه‌جات	review	-jat is a lexicalized form with medial consonant; check preferred spelling and register
