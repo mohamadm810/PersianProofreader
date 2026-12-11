@@ -50,6 +50,7 @@ powershell -ExecutionPolicy Bypass -File scripts/Test-WordVstoEnvironment.ps1 -R
 ## آخرین اجراهای تأییدشده
 
 | اجرا | Commit | Core | Rules | Corpus | Word Integration | مجموع |
+| [#559](https://github.com/mohamadm810/PersianProofreader/actions/runs/48784370896) | `13f1e77a5115951f729894ba641a63cca37e28c6` | 102/102 | 45/45 | 1/1 | 12/12 | **160/160** |
 | [#556](https://github.com/mohamadm810/PersianProofreader/actions/runs/48781111477) | `5a8e204f34ddd6675423a82ba6358eef15885352` | 102/102 | 45/45 | 1/1 | 12/12 | **160/160** |
 | [#548](https://github.com/mohamadm810/PersianProofreader/actions/runs/48775095020) | `b626c92f982fa9f96a2008539a9f10ca0c2b9e73` | 102/102 | 43/43 | 1/1 | 12/12 | **158/158** |
 | [#547](https://github.com/mohamadm810/PersianProofreader/actions/runs/48774640959) | `23e8b176ce57886cfa06ec97580cfc552f45b51d` | 102/102 | 43/43 | 1/1 | 12/12 | **158/158** |
@@ -57,7 +58,7 @@ powershell -ExecutionPolicy Bypass -File scripts/Test-WordVstoEnvironment.ps1 -R
 | [#543](https://github.com/mohamadm810/PersianProofreader/actions/runs/48773364985) | `18cc20e8ef387a7ab71fb11df7c971c8e03c9981` | 102/102 | 42/42 | 1/1 | 12/12 | **157/157** |
 | [#542](https://github.com/mohamadm810/PersianProofreader/actions/runs/48772662000) | `46c9b8332921aeef1a43823273e01941777cfc6c` | 102/102 | 42/42 | 1/1 | 12/12 | **157/157** |
 
-نتایج تعداد تست‌ها از فایل‌های TRX اجراها مستقیماً بررسی شده‌اند. آخرین اجرا (#556) شامل ۱۶۰ آزمون موفق و بدون شکست یا تست ردشده است. ساخت میزبان واقعی VSTO، Build Release، کامپایل رابط، بسته‌بندی واژه‌نامه و تولید بسته‌های آزمون و به‌روزرسانی نیز موفق بوده‌اند.
+نتایج تعداد تست‌ها از فایل‌های TRX اجراها مستقیماً بررسی شده‌اند. آخرین اجرا (#559) شامل ۱۶۰ آزمون موفق و بدون شکست یا تست ردشده است. این اجرا صورت‌های مثبت و منفی «می‌باشد/می‌بایست» را در شکل‌های پیوسته و نیم‌فاصله‌دار در برابر گزارش غلط املایی محافظت می‌کند. ساخت میزبان واقعی VSTO، Build Release، کامپایل رابط، بسته‌بندی واژه‌نامه و تولید بسته‌های آزمون و به‌روزرسانی نیز موفق بوده‌اند.
 
 Workflow برای tagهای `v*` پیکربندی شده، اما تا اجرای واقعی یک tag، مسیر انتشار مبتنی بر tag تأییدشده محسوب نمی‌شود. این اجراها جایگزین دو Release نهایی از commitهای tagشده و اعتبارسنجی امضای تولیدی نیستند. گواهی `PersianProofreader CI Build` موقت و صرفاً آزمایشی است؛ آن را گواهی ناشر نهایی تلقی نکنید.
 
