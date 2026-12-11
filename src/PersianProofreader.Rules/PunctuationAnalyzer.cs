@@ -111,6 +111,14 @@ namespace PersianProofreader.Rules
                     else opens.Push(Tuple.Create(c, i));
                 }
                 else if (c == '“' || c == '‘' || c == '«') opens.Push(Tuple.Create(c, i));
+                else if (c == '’' && i > 0 && i + 1 < text.Length &&
+                    char.IsLetterOrDigit(text[i - 1]) && char.IsLetterOrDigit(text[i + 1]))
+                {
+                    // U+2019 is also a typographic apostrophe in English contractions
+                    // and possessives (e.g. Word’s); it is not a closing quotation mark
+                    // when embedded inside a word.
+                    continue;
+                }
                 else if (c == '”' || c == '’' || c == '»')
                 {
                     char expected = c == '”' ? '“' : c == '’' ? '‘' : '«';
