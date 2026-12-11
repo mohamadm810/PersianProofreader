@@ -251,6 +251,16 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void UnbalancedOpeningBracketDoesNotOfferNoOpAutoReplacement()
+        {
+            var issue = new PunctuationAnalyzer().Analyze("این (متن").Single(x =>
+                x.RuleId == "PUNC-UNBALANCED-PARENTHESES");
+            Assert.IsFalse(issue.CanAutoReplace);
+            Assert.AreEqual("(", issue.OriginalText);
+            Assert.AreEqual("(", issue.Suggestions[0].Replacement);
+        }
+
+        [TestMethod]
         public void PunctuationAnalyzerDoesNotTreatEnglishApostropheAsUnbalancedQuote()
         {
             const string source = "نسخه Word’s جدید منتشر شد.";
