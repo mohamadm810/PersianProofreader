@@ -111,6 +111,25 @@ namespace PersianProofreader.WordIntegration.Tests
         }
 
         [TestMethod]
+        public void IncrementalIssueMergerInvalidatesZeroLengthFindingAtEditedEof()
+        {
+            string oldText = "متن فارسی بدون نشانه";
+            string newText = oldText + ".";
+            var oldSnapshot = new WordTextSnapshot(oldText, 0);
+            var newSnapshot = new WordTextSnapshot(newText, 0);
+            TextIssue missingTerminator = TextIssueFactory.Create(oldText,
+                "STRUCT-MISSING-SENTENCE-END", IssueCategory.Structure,
+                IssueSeverity.Warning, IssueConfidence.ProbableError,
+                oldText.Length, 0, "نشانهٔ پایان جمله لازم است", "test");
+
+            IReadOnlyList<TextIssue> merged = IncrementalIssueMerger.Merge(oldSnapshot,
+                newSnapshot, new[] { missingTerminator }, new TextIssue[0]);
+
+            Assert.AreEqual(0, merged.Count,
+                "Appending a sentence terminator must invalidate the old zero-width EOF finding.");
+        }
+
+        [TestMethod]
         public async Task IncrementalBridgeReanalyzesBothParagraphsWhenLineBreakIsInserted()
         {
             var bridge = new WordDocumentBridge(
