@@ -143,11 +143,12 @@ namespace PersianProofreader.Rules
                 Severity = IssueSeverity.Warning, Confidence = IssueConfidence.ProbableError,
                 StartOffset = start, Length = length, OriginalText = source.Substring(start, length),
                 Message = "نشانه‌گذاری نیازمند بازبینی است", Explanation = explanation,
-                Suggestions = new[] { new CorrectionSuggestion
-                {
-                    Replacement = replacement, Description = replacement.Length == 0 ? "بازبینی نشانه‌گذاری" : "اصلاح نشانه‌گذاری",
-                    Score = 1.0
-                }},
+                Suggestions = replacement.Length == 0 || string.Equals(replacement, source.Substring(start, length), StringComparison.Ordinal)
+                    ? new CorrectionSuggestion[0]
+                    : new[] { new CorrectionSuggestion
+                    {
+                        Replacement = replacement, Description = "اصلاح نشانه‌گذاری", Score = 1.0
+                    }},
                 CanAutoReplace = replacement.Length > 0 && !string.Equals(replacement, source.Substring(start, length), StringComparison.Ordinal)
             };
         }
