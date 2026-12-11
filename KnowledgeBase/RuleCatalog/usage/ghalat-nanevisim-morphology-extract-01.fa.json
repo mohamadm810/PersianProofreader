@@ -8,7 +8,7 @@
     "author": "ابوالحسن نجفی",
     "sourceUrl": "https://kowsarblog.ir/media/blogs/andishvaran/quick-uploads/_-18.pdf"
   },
-  "extractionStatus": "visually-verified-manual-extraction-through-printed-pages-135-138; examples and cautions transcribed from the scanned pages; not a complete morphology grammar",
+  "extractionStatus": "visually-verified-manual-extraction-through-printed-pages-135-138; additional page-level constraints on short Arabic nouns, collective nouns, and the -جات medial consonant clarified from page 136-137; not a complete morphology grammar",
   "rules": [
     {
       "id": "GN-MORPH-001",
@@ -18,7 +18,7 @@
         136
       ],
       "normativity": "lexicon-governed",
-      "summary": "«ات» در فارسی برای جمع‌بستن شماری از واژه‌های عربیِ رایج به‌کار می‌رود؛ اما قاعده‌ای همگانی برای همه واژه‌های عربی یا فارسی نیست. نجفی نمونه‌هایی چون طبقات، کلمات، مقدمات، ادارات، سیارات، تعلیقات و استعارات را می‌آورد. برای بسیاری از واژه‌های فارسی و وام‌واژه‌های غیرفارسی، جمع با «ها» مناسب‌تر است.",
+      "summary": "«ات» در فارسی برای جمع‌بستن شماری از واژه‌های عربیِ رایج به‌کار می‌رود؛ اما قاعده‌ای همگانی برای همه واژه‌های عربی یا فارسی نیست. نجفی نمونه‌هایی چون طبقات، کلمات، مقدمات، ادارات، سیارات، تعلیقات و استعارات را می‌آورد. برای بسیاری از واژه‌های فارسی و وام‌واژه‌های غیرفارسی، جمع با «ها» مناسب‌تر است. در همان بخش، نجفی یادآور می‌شود واژه‌های عربیِ کوتاهِ کمتر از سه حرف به‌ندرت با «ات» جمع بسته می‌شوند و برای این موارد باید به استثناهای ثبت‌شده توجه کرد؛ همچنین برخی اسم‌های جمعی مفردِ رایج ندارند یا کاربرد جمع‌بستن آن‌ها محدود است.",
       "examples": {
         "attested": [
           "طبقات",
@@ -43,9 +43,13 @@
           "فرمان‌ها",
           "روزنامه‌ها",
           "کارخانه‌ها"
+        ],
+        "caution": [
+          "واژه عربی کمتر از سه حرف: بدون شاهد واژه‌نامه‌ای «ات» نسازید",
+          "اسم جمعیِ فاقد مفرد رایج: جمع‌بستن مکانیکی نکنید"
         ]
       },
-      "implementation": "Use a curated lexical allowlist; never attach -ات to arbitrary nouns. Prefer -ها for Persian-origin and many borrowed words unless a lexicalized form is recorded.",
+      "implementation": "Use a curated lexical allowlist; never attach -ات to arbitrary nouns. Prefer -ها for Persian-origin and many borrowed words unless a lexicalized form is recorded. Add a conservative length/lexical gate: Arabic-origin words shorter than three letters should not receive -ات without an explicitly attested exception. Collective nouns with no ordinary singular require entry-specific handling.",
       "confidence": "high"
     },
     {
@@ -56,7 +60,7 @@
         137
       ],
       "normativity": "lexicalized-and-usage-sensitive",
-      "summary": "در برخی واژه‌ها، صورت جمعِ دارای «جات» در کاربرد تثبیت شده است؛ اما این صورت را نباید به‌طور مکانیکی به هر اسم افزود. صورت‌های ثبت‌شده و املای دقیق هر مدخل باید جداگانه بررسی شوند.",
+      "summary": "در برخی واژه‌ها، صورت جمعِ دارای «جات» در کاربرد تثبیت شده است؛ اما این صورت را نباید به‌طور مکانیکی به هر اسم افزود. صورت‌های ثبت‌شده و املای دقیق هر مدخل باید جداگانه بررسی شوند. «جات» در این کاربرد غالباً صورتِ دارای صامت میانجیِ «ج» برای همان نشانۀ جمع «ات» است، نه پسوندی مستقل با قاعده‌ای آزاد؛ فهرست واژه‌های تثبیت‌شده و موارد املاییِ اختلافی باید جداگانه نگهداری شود.",
       "examples": {
         "attested": [
           "روزنامه‌جات",
@@ -65,10 +69,11 @@
           "سبزیجات"
         ],
         "caution": [
-          "خالصه‌جات"
+          "خالصه‌جات",
+          "صورت‌های دارای «جات» که املای معیارشان نیازمند بررسی مدخل‌محور است"
         ]
       },
-      "implementation": "Treat -جات as lexicalized entries only. Verify each spelling and accepted variant independently; do not generate the suffix by regex.",
+      "implementation": "Treat -جات as lexicalized entries only. Verify each spelling and accepted variant independently; do not generate the suffix by regex. Model the observed -جات as lexicalized -ات with an intervening glide/consonant pattern where supported, not as a productive suffix rule. Keep spelling variants and disputed forms as per-entry metadata.",
       "confidence": "high"
     },
     {
