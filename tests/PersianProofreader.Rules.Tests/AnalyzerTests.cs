@@ -141,7 +141,7 @@ namespace PersianProofreader.Rules.Tests
             Assert.IsTrue(issues.All(x =>
                 x.Severity == PersianProofreader.Core.Analysis.IssueSeverity.Information &&
                 x.Confidence == PersianProofreader.Core.Analysis.IssueConfidence.Suspicious &&
-                !x.CanAutoReplace && x.Suggestions.Single().Replacement.Contains("\\u200C")));
+                !x.CanAutoReplace && x.Suggestions.Single().Replacement.Contains("\u200C")));
             Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
         }
 
