@@ -448,7 +448,6 @@ namespace PersianProofreader.Rules.Tests
 
 
         [TestMethod]
-        [TestMethod]
         public void SpellAnalyzerAcceptsLexicalizedBaazFormsWithoutSpeculativeCorrections()
         {
             var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(new[] { "کتاب" });
