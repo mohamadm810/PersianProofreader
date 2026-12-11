@@ -47,6 +47,9 @@ jobs:
           $null = [scriptblock]::Create((Get-Content 'scripts/Install-WordAddIn.ps1' -Raw))
           $null = [scriptblock]::Create((Get-Content 'scripts/Uninstall-WordAddIn.ps1' -Raw))
           $null = [scriptblock]::Create((Get-Content 'scripts/Apply-WordAddInUpdate.ps1' -Raw))
+      - name: Validate Najafi knowledge base and regression cases
+        shell: pwsh
+        run: ./scripts/Validate-NajafiKnowledgeBase.ps1
       - name: Build actual Word VSTO host
         shell: pwsh
         run: ./scripts/Build-WordVstoHost.ps1
