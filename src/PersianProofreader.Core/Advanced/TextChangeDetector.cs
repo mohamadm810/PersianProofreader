@@ -41,11 +41,19 @@ namespace PersianProofreader.Core.Advanced
                 newEnd--;
             }
 
-            if (oldEnd < previous.Length && oldEnd > 0 &&
-                char.IsLowSurrogate(previous[oldEnd]) && char.IsHighSurrogate(previous[oldEnd - 1]))
+            // A matching low surrogate may have been trimmed from the common suffix
+            // while its preceding high surrogate differs. Include the whole pair in
+            // the changed span; shrinking the end here would leave a split pair and
+            // can incorrectly turn a real final-character edit into "no change".
+            if (oldEnd < previous.Length && newEnd < current.Length &&
+                oldEnd > prefix && newEnd > prefix &&
+                char.IsLowSurrogate(previous[oldEnd]) &&
+                char.IsHighSurrogate(previous[oldEnd - 1]) &&
+                char.IsLowSurrogate(current[newEnd]) &&
+                char.IsHighSurrogate(current[newEnd - 1]))
             {
-                oldEnd--;
-                newEnd = Math.Max(prefix, newEnd - 1);
+                oldEnd++;
+                newEnd++;
             }
 
             return new TextChange
