@@ -56,6 +56,14 @@ namespace PersianProofreader.Rules
                 bool leftPersian = i > 0 && IsPersian(text[i - 1]);
                 bool rightPersian = i + 1 < text.Length && IsPersian(text[i + 1]);
                 if (leftPersian && rightPersian) continue;
+                // Preserve intentional script boundaries in mixed Persian/Latin or
+                // Persian/digit compounds (for example: نسخه‌Word and شناسه‌123).
+                // A ZWNJ next to a non-Persian letter/digit is not an orthographic
+                // error that this language-only heuristic can safely repair.
+                bool leftNonPersianWordChar = i > 0 && char.IsLetterOrDigit(text[i - 1]) && !leftPersian;
+                bool rightNonPersianWordChar = i + 1 < text.Length &&
+                    char.IsLetterOrDigit(text[i + 1]) && !rightPersian;
+                if (leftNonPersianWordChar || rightNonPersianWordChar) continue;
                 if (i > 0 && char.IsWhiteSpace(text[i - 1]) || i + 1 < text.Length && char.IsWhiteSpace(text[i + 1])) continue;
                 int start = i;
                 int end = i + 1;
