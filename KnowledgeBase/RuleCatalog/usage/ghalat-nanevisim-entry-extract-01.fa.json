@@ -9,7 +9,7 @@
     "uploadedCopy": "۴۸۰ صفحه اسکن‌شده؛ چاپ سوم ۱۳۷۰ با تجدیدنظر و چاپ هفدهم ۱۳۹۱ در شناسنامه",
     "sourceUrl": "https://kowsarblog.ir/media/blogs/andishvaran/quick-uploads/_-18.pdf"
   },
-  "extractionStatus": "partial-manual-visual-extraction-through-printed-page-36; only high-confidence or explicitly contextual records retained",
+  "extractionStatus": "partial-manual-visual-extraction-through-printed-page-50; only high-confidence or explicitly contextual records retained",
   "entries": [
     {
       "id": "GN-ENTRY-001-AZUGHE",
@@ -336,6 +336,139 @@
       "summary": "«اکثر» به معنای بیشتر/بیشترین و «اکثریت» اسم به معنای بیشتر بودن/گروه بزرگ‌تر است؛ نباید در همه ساخت‌ها به‌جای هم نشانده شوند.",
       "engineAction": "contextual syntax advisory; no blind replacement",
       "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-030-ENTESAAB-ENTESAB",
+      "headwords": [
+        "انتساب",
+        "انتصاب"
+      ],
+      "printedPage": 42,
+      "normativity": "distinct-lexemes",
+      "summary": "«انتساب» به معنای نسبت داشتن/وابستگی و «انتصاب» به معنای گماردن و نصب‌کردن است؛ دو واژه هم‌معنا نیستند.",
+      "engineAction": "contextual lexical distinction; suggest only with strong semantic evidence",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-031-ENTEHA-ENTEHAA",
+      "headwords": [
+        "انتها",
+        "انتهی"
+      ],
+      "printedPage": 43,
+      "normativity": "part-of-speech-distinction",
+      "summary": "«انتها» اسم به معنای پایان است؛ «انتهی» صورت فعلی/صرفی با معنای پایان یافتن است. جایگزینی آن‌ها باید با نقش دستوری سنجیده شود.",
+      "engineAction": "POS-aware usage note; no string-only replacement",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-032-ANDISHEHMAND",
+      "headwords": [
+        "اندیشمند",
+        "اندیشه‌مند"
+      ],
+      "printedPage": 45,
+      "normativity": "preferred-form",
+      "preferred": "اندیشمند",
+      "summary": "در متن فارسی، «اندیشمند» صورت رایج و ترجیحی است؛ شکل‌های دیگر باید با توجه به بافت و رسم‌الخط بررسی شوند.",
+      "engineAction": "low-severity preferred-form suggestion only",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-033-ANDISHIDAN-BA",
+      "headwords": [
+        "اندیشیدن",
+        "اندیشیدن به",
+        "اندیشیدن از"
+      ],
+      "printedPage": 46,
+      "normativity": "valency-and-sense-distinction",
+      "summary": "فعل «اندیشیدن» در ساخت‌های مختلف معنا و ظرفیت نحوی متفاوت دارد؛ «اندیشیدن به» برای تأمل/تعمق و ساخت‌های دیگر با معنای متفاوت به‌کار می‌روند. حرف اضافه نباید مکانیکی اصلاح شود.",
+      "engineAction": "valency-aware advisory; do not flag without syntactic-semantic analysis",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-034-ENZEJAR",
+      "headwords": [
+        "انزجار",
+        "انضجار"
+      ],
+      "printedPage": 47,
+      "normativity": "orthographic-correction",
+      "preferred": "انزجار",
+      "summary": "صورت درست واژه «انزجار» است؛ «انضجار» غلط املایی است.",
+      "engineAction": "dictionary-backed correction suggestion; protect quoted historical forms",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-035-ENSANIYAT",
+      "headwords": [
+        "انسانیت"
+      ],
+      "printedPage": 47,
+      "normativity": "lexical-sense-restriction",
+      "summary": "کتاب کاربرد «انسانیت» را در معنای «آدمیان/بشر» نادرست می‌داند؛ واژه در فارسی/عربی معانی دیگری دارد و باید از این استعمال پرهیز شود.",
+      "engineAction": "semantic usage advisory only; requires context classification",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-036-ENKAASHAF",
+      "headwords": [
+        "انکشاف"
+      ],
+      "printedPage": 48,
+      "normativity": "lexical-sense-restriction",
+      "summary": "«انکشاف» در فارسی به معنای «توسعه» به‌کار نمی‌رود؛ کاربرد درست آن در معنای آشکارشدن/برملاشدن است. برای development معادل «توسعه» مناسب است.",
+      "engineAction": "contextual lexical suggestion; require intended sense",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-037-OBAASH",
+      "headwords": [
+        "اوباش",
+        "اوباشان"
+      ],
+      "printedPage": 49,
+      "normativity": "plural-morphology",
+      "summary": "«اوباش» در فارسی به‌صورت جمع به‌کار می‌رود و افزودن دوباره نشانه جمع به آن نادرست/نامرجح است.",
+      "engineAction": "morphological advisory; flag اوباشان only in clear plural context",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-038-OWSAAF",
+      "headwords": [
+        "اوصاف",
+        "وصف"
+      ],
+      "printedPage": 49,
+      "normativity": "singular-plural-distinction",
+      "summary": "«اوصاف» جمع مکسر «وصف» است؛ در بافت جمع نباید دوباره جمع بسته شود.",
+      "engineAction": "morphological advisory; flag اوصاف‌ها only when plural intent is clear",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-039-AHL-O-AYAAL",
+      "headwords": [
+        "اهل و عیال",
+        "اهل و عیال"
+      ],
+      "printedPage": 50,
+      "normativity": "preferred-expression",
+      "summary": "در فارسی معیار، ترکیب «اهل و عیال» صورت مناسب‌تر از ضبط‌های نادقیق/عامیانه مشابه است.",
+      "engineAction": "phrase-level preferred expression only; low severity",
+      "confidence": "medium"
+    },
+    {
+      "id": "GN-ENTRY-040-AYMAN",
+      "headwords": [
+        "ایمن",
+        "ایمن"
+      ],
+      "printedPage": 50,
+      "normativity": "homograph-context-dependent",
+      "summary": "واژه‌های هم‌نویسه/هم‌آوا در این مدخل معانی متفاوت دارند؛ تشخیص به بافت و نقش دستوری وابسته است و نباید با جایگزینی کور انجام شود.",
+      "engineAction": "contextual lexical note only; no automatic correction",
+      "confidence": "medium"
     }
   ],
   "safeguards": [
