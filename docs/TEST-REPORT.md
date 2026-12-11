@@ -1,14 +1,15 @@
 # گزارش آزمون
 
-## آخرین اجراهای تأییدشده — Workflowهای 538 تا 540 (۱۱ دسامبر ۲۰۲۶)
+## آخرین اجراهای تأییدشده — Workflowهای 538 تا 541 (۱۱ دسامبر ۲۰۲۶)
 
 | اجرا | Commit | Core | Rules | Corpus | Word Integration | مجموع |
+| [#541](https://github.com/mohamadm810/PersianProofreader/actions/runs/48772111600) | `9ce6d5cba89ab59500401dd6172033cb058ce37c` | 102/102 | 42/42 | 1/1 | 12/12 | **157/157** |
 |---|---|---:|---:|---:|---:|---:|
 | [#540](https://github.com/mohamadm810/PersianProofreader/actions/runs/48771159229) | `edeb8cabd3f69ff80a346e0d7c49309ed9b505c2` | 102/102 | 42/42 | 1/1 | 12/12 | **157/157** |
 | [#539](https://github.com/mohamadm810/PersianProofreader/actions/runs/48771128152) | `282eb380c81c63bc1edcf153c6efc6a6be646e07` | 102/102 | 42/42 | 1/1 | 12/12 | **157/157** |
 | [#538](https://github.com/mohamadm810/PersianProofreader/actions/runs/48769888830) | `efe86b497c8b69a6853efff5233afc3870fd2ffc` | 102/102 | 42/42 | 1/1 | 12/12 | **157/157** |
 
-تمام اعداد بالا از فایل‌های TRX هر اجرا مستقیماً خوانده شده‌اند؛ در هر سه اجرا صفر شکست و صفر تست ردشده ثبت شده است.
+تمام اعداد بالا از فایل‌های TRX هر اجرا مستقیماً خوانده شده‌اند؛ در هر چهار اجرا صفر شکست و صفر تست ردشده ثبت شده است.
 
 در این اجراها موارد زیر نیز موفق بوده‌اند:
 - اعتبارسنجی syntax اسکریپت‌های PowerShell
