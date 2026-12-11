@@ -44,8 +44,20 @@ namespace PersianProofreader.Corpus.Tests
                 if (expectedRuleId == "NONE")
                     Assert.AreEqual(0, issues.Count, "Unexpected issue for clean sample: " + sample + "; issues: " + string.Join(" | ", issues.Select(x => x.RuleId + " [" + x.OriginalText + "]: " + x.Explanation)));
                 else
+                {
                     Assert.IsTrue(issues.Any(x => x.RuleId == expectedRuleId),
                         "Expected rule " + expectedRuleId + " did not fire for sample: " + sample);
+
+                    if (expectedRuleId == "ZWNJ-MISSING-PLURAL-HA" ||
+                        expectedRuleId == "ZWNJ-MISSING-PLURAL-HAYE")
+                    {
+                        var preference = issues.Single(x => x.RuleId == expectedRuleId);
+                        Assert.AreEqual(IssueSeverity.Information, preference.Severity,
+                            "Attached plural-ha forms are a style preference, not a definite error.");
+                        Assert.IsFalse(preference.CanAutoReplace,
+                            "Plural-ha preference must never be applied automatically.");
+                    }
+                }
             }
         }
     }
