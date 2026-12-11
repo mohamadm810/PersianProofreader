@@ -20,7 +20,7 @@
 - نسخه PDF معرفی‌شده: https://kowsarblog.ir/media/blogs/andishvaran/quick-uploads/_-18.pdf
 - شناسنامه ماشینی: [ghalat-nanevisim-abolhasan-najafi.json](ghalat-nanevisim-abolhasan-najafi.json)
 - نسخه ارسالی ۴۸۰ صفحه اسکن‌شده است. شناسنامه نسخه، چاپ اول ۱۳۶۶، چاپ سوم ۱۳۷۰ با تجدیدنظر و چاپ هفدهم ۱۳۹۱ را ثبت می‌کند.
-- پیشگفتار صفحات چاپی ۳ تا ۱۰ به‌صورت تصویری بررسی شده است؛ استخراج دستی مدخل‌های الفبایی تا صفحه چاپی ۱۳۴ پیش رفته است؛ مدخل‌های با اطمینان بالا یا وابسته به بافت همراه با سطح اعتبار و احتیاط اجرایی ثبت شده‌اند. این استخراج جزئی است و هنوز نماینده کل کتاب نیست.
+- پیشگفتار صفحات چاپی ۳ تا ۱۰ به‌صورت تصویری بررسی شده است؛ استخراج دستی مدخل‌های الفبایی تا صفحه چاپی ۱۳۸ پیش رفته است؛ مدخل‌های با اطمینان بالا یا وابسته به بافت همراه با سطح اعتبار و احتیاط اجرایی ثبت شده‌اند. این استخراج جزئی است و هنوز نماینده کل کتاب نیست.
 - استخراج روش‌شناسی پیشگفتار: [../RuleCatalog/usage/ghalat-nanevisim-methodology-extract-01.fa.json](../RuleCatalog/usage/ghalat-nanevisim-methodology-extract-01.fa.json)
 - استخراج مدخل‌های الفباییِ بررسی‌شده تا صفحه ۹۲: [../RuleCatalog/usage/ghalat-nanevisim-entry-extract-01.fa.json](../RuleCatalog/usage/ghalat-nanevisim-entry-extract-01.fa.json)
 - آزمون‌های مدخل‌های استخراج‌شده: [../Tests/ghalat-nanevisim-entry-cases-01.tsv](../Tests/ghalat-nanevisim-entry-cases-01.tsv)
@@ -48,3 +48,5 @@
 4. هر قاعده باید با مثال مثبت، مثال منفی، استثنا و آزمون‌های رگرسیون پشتیبانی شود.
 5. هیچ اصلاحی نباید خودکار روی سند Word اعمال شود؛ موتور فقط تشخیص و پیشنهاد ارائه می‌کند.
 6. متن کامل کتاب‌ها یا پیکره‌ها بدون مجوز در مخزن بازنشر نمی‌شود.
+
+- استخراج صرفی مستقل نجفی: `../RuleCatalog/usage/ghalat-nanevisim-morphology-extract-01.fa.json`؛ قواعد جمع‌های «ها»، «ان»، «ات» و «گان» از صفحات چاپی ۱۳۵ تا ۱۳۸، با سیاست واژه‌نامه‌محور و منع جایگزینی سراسری. آزمون‌ها: `../Tests/ghalat-nanevisim-morphology-cases-01.tsv`.
