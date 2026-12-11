@@ -49,23 +49,23 @@ powershell -ExecutionPolicy Bypass -File scripts/Test-WordVstoEnvironment.ps1 -R
 
 ## آخرین اجرای تأییدشده
 
-[GitHub Actions — run 535](https://github.com/mohamadm810/PersianProofreader/actions/runs/48768090764)
+[GitHub Actions — run 538](https://github.com/mohamadm810/PersianProofreader/actions/runs/48769888830)
 
-- Commit: `bb0fadfec9658954923b5276fef1fa98c205a17b`
+- Commit: `efe86b497c8b69a6853efff5233afc3870fd2ffc`
 - اعتبارسنجی syntax اسکریپت‌های PowerShell: موفق
 - اعتبارسنجی کاتالوگ نجفی و داده‌های پیکره: موفق
 - ساخت میزبان واقعی Word VSTO با قالب رسمی VS 2022: موفق
 - Restore و Build Release: موفق
 - کامپایل سطح رابط Add-in: موفق
 - بررسی بسته‌بندی واژه‌نامه آفلاین: موفق
-- تولید بستهٔ میزبان VSTO، بستهٔ آزمون Word و بستهٔ به‌روزرسانی: موفق
+- تولید و بارگذاری بستهٔ میزبان VSTO، بستهٔ آزمون Word و بستهٔ به‌روزرسانی: موفق
 - Core.Tests: ۱۰۲ موفق
 - Rules.Tests: ۴۲ موفق
 - Corpus.Tests: ۱ موفق
 - WordIntegration.Tests: ۱۲ موفق
 - **مجموع: ۱۵۷ آزمون موفق، صفر شکست و صفر تست ردشده**
 
-اجرای ۵۳۵ نیز پس از همگام‌سازی مستندات با موفقیت انجام شد. Workflow برای tagهای `v*` نیز پیکربندی شده، اما تا اجرای واقعی یک tag، مسیر انتشار مبتنی بر tag تأییدشده محسوب نمی‌شود. این اجراها جایگزین دو Release نهایی از commitهای tagشده و اعتبارسنجی امضای تولیدی نیستند. گواهی `PersianProofreader CI Build` موقت و صرفاً آزمایشی است؛ آن را گواهی ناشر نهایی تلقی نکنید.
+نتایج تعداد تست‌ها از فایل‌های TRX در artifact همین اجرا مستقیماً بررسی شده‌اند. Workflow برای tagهای `v*` پیکربندی شده، اما تا اجرای واقعی یک tag، مسیر انتشار مبتنی بر tag تأییدشده محسوب نمی‌شود. این اجراها جایگزین دو Release نهایی از commitهای tagشده و اعتبارسنجی امضای تولیدی نیستند. گواهی `PersianProofreader CI Build` موقت و صرفاً آزمایشی است؛ آن را گواهی ناشر نهایی تلقی نکنید.
 
 **محدودیت باقی‌مانده:** اجرای تعاملی روی Word 2021 x64 در Windows 10، آزمون نصب/حذف/به‌روزرسانی روی رایانه مقصد و امضای تولیدی هنوز لازم‌اند. گزارش تفصیلی در [TEST-REPORT](docs/TEST-REPORT.md) نگهداری می‌شود.
 
