@@ -347,13 +347,24 @@ namespace PersianProofreader.Rules.Tests
         [TestMethod]
         public void CommonWritingAnalyzerMapsNormalizedRangesToOriginalText()
         {
-            const string source = "بمن در رابطه با موضوع";
+            const string source = "بمن به منظور ثبت موضوع";
             var issues = new CommonWritingAnalyzer().Analyze(source).ToArray();
             Assert.IsTrue(issues.Any(x => x.RuleId == "WRITE-COMMON-MISTAKE" && x.OriginalText == "بمن"));
-            Assert.IsTrue(issues.Any(x => x.RuleId == "WRITE-WORDY-PHRASE" && x.OriginalText == "در رابطه با"));
+            Assert.IsTrue(issues.Any(x => x.RuleId == "WRITE-WORDY-PHRASE" && x.OriginalText == "به منظور"));
             Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
         }
 
+
+        [TestMethod]
+        public void CommonWritingAnalyzerAvoidsContextDependentInstrumentalAndRelationalRewrites()
+        {
+            const string source = "در رابطه با یکدیگر گفتگو کردند و این کار به وسیله ابزار انجام شد.";
+            var issues = new CommonWritingAnalyzer().Analyze(source).ToArray();
+            Assert.IsFalse(issues.Any(x => x.OriginalText == "در رابطه با"),
+                "«در رابطه با یکدیگر» does not always mean «درباره یکدیگر».");
+            Assert.IsFalse(issues.Any(x => x.OriginalText == "به وسیله"),
+                "«به وسیله» can mark an agent or instrument; replacing it with «با» can change the relation.");
+        }
 
         [TestMethod]
         public void CommonWritingAnalyzerDoesNotMakeContextBlindModalOrCopulaRewrites()
