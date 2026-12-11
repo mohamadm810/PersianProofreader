@@ -45,26 +45,40 @@ else {
     Add-Check 'Windows architecture' 'FAIL' '64-bit Windows is required.' $true
 }
 
-# Office Click-to-Run and Word installation
+# Office Click-to-Run and Word installation. Word 2021 commonly uses
+# Click-to-Run and may not populate the legacy InstallRoot registry key.
 $c2rPath = 'HKLM:\SOFTWARE\Microsoft\Office\ClickToRun\Configuration'
-$officePlatform = Get-RegistryValue @($c2rPath) 'Platform'
+$officeConfig = Get-ItemProperty -LiteralPath $c2rPath -ErrorAction SilentlyContinue
+$officePlatform = if ($officeConfig) { $officeConfig.Platform } else { $null }
+$wordCandidates = @()
 $wordInstallRoots = @(
     'HKLM:\SOFTWARE\Microsoft\Office\16.0\Word\InstallRoot',
     'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Office\16.0\Word\InstallRoot'
 )
 $wordInstallPath = Get-RegistryValue $wordInstallRoots 'Path'
-$wordExe = $null
 if ($wordInstallPath) {
-    $candidate = Join-Path $wordInstallPath 'WINWORD.EXE'
-    if (Test-Path -LiteralPath $candidate) { $wordExe = $candidate }
+    $wordCandidates += Join-Path $wordInstallPath 'WINWORD.EXE'
 }
+if ($officeConfig -and $officeConfig.InstallationPath) {
+    foreach ($relativePath in @('root\Office16\WINWORD.EXE', 'Office16\WINWORD.EXE', 'WINWORD.EXE')) {
+        $wordCandidates += Join-Path $officeConfig.InstallationPath $relativePath
+    }
+}
+$appPathKey = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe' -ErrorAction SilentlyContinue
+if ($appPathKey -and $appPathKey.'(default)') {
+    $wordCandidates += [string]$appPathKey.'(default)'
+}
+$wordExe = $wordCandidates |
+    Select-Object -Unique |
+    Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } |
+    Select-Object -First 1
 
 if ($wordExe) {
     $version = (Get-Item -LiteralPath $wordExe).VersionInfo.FileVersion
     Add-Check 'Microsoft Word' 'PASS' "Word executable found: $version ($wordExe)." $true
 }
 else {
-    Add-Check 'Microsoft Word' 'FAIL' 'Word 2016/2019/2021/ Microsoft 365 installation was not found in the standard registry location.' $true
+    Add-Check 'Microsoft Word' 'FAIL' 'Word 2016/2019/2021 or Microsoft 365 installation was not found in the standard registry locations.' $true
 }
 
 if ($officePlatform) {
@@ -106,6 +120,7 @@ else {
 }
 
 # Visual Studio is a build prerequisite, not a runtime prerequisite.
+$vsInstall = $null
 $vswhereCandidates = @(
     (Join-Path $env:ProgramFiles(x86) 'Microsoft Visual Studio\Installer\vswhere.exe'),
     (Join-Path $env:ProgramFiles 'Microsoft Visual Studio\Installer\vswhere.exe')
@@ -126,11 +141,11 @@ else {
 # Office Developer Tools / VSTO MSBuild targets are needed to build the actual host.
 $officeToolsTargets = @()
 if ($vsInstall) {
-    $officeToolsTargets += Join-Path $vsInstall 'MSBuild\\Microsoft\\VisualStudio\\v17.0\\OfficeTools\\Microsoft.VisualStudio.Tools.Office.targets'
-    $officeToolsTargets += Join-Path $vsInstall 'MSBuild\\Microsoft\\VisualStudio\\v16.0\\OfficeTools\\Microsoft.VisualStudio.Tools.Office.targets'
-    $officeToolsTargets += Join-Path $vsInstall 'Common7\\IDE\\Extensions\\Microsoft\\VSTO\\Microsoft.VisualStudio.Tools.Office.targets'
+    $officeToolsTargets += Join-Path $vsInstall 'MSBuild\Microsoft\VisualStudio\v17.0\OfficeTools\Microsoft.VisualStudio.Tools.Office.targets'
+    $officeToolsTargets += Join-Path $vsInstall 'MSBuild\Microsoft\VisualStudio\v16.0\OfficeTools\Microsoft.VisualStudio.Tools.Office.targets'
+    $officeToolsTargets += Join-Path $vsInstall 'Common7\IDE\Extensions\Microsoft\VSTO\Microsoft.VisualStudio.Tools.Office.targets'
 }
-$officeToolsTargets += Join-Path ${env:ProgramFiles(x86)} 'MSBuild\\Microsoft\\VisualStudio\\v17.0\\OfficeTools\\Microsoft.VisualStudio.Tools.Office.targets'
+$officeToolsTargets += Join-Path ${env:ProgramFiles(x86)} 'MSBuild\Microsoft\VisualStudio\v17.0\OfficeTools\Microsoft.VisualStudio.Tools.Office.targets'
 $officeToolsFound = @($officeToolsTargets | Where-Object { $_ -and (Test-Path -LiteralPath $_) })
 if ($officeToolsFound.Count -gt 0) {
     Add-Check 'Office Developer Tools' 'PASS' "VSTO MSBuild targets found: $($officeToolsFound[0])." $false
@@ -139,7 +154,7 @@ else {
     Add-Check 'Office Developer Tools' 'WARN' 'VSTO MSBuild targets were not found. Install the Office/SharePoint development workload in Visual Studio Installer before building the real Word add-in.' $false
 }
 
-# Add-in registration is intentionally optional until the VSTO host and installer exist.
+# Registration is optional during preflight; the installation script creates it.
 $addinPaths = @(
     'HKCU:\SOFTWARE\Microsoft\Office\Word\Addins\PersianProofreader.AddIn',
     'HKLM:\SOFTWARE\Microsoft\Office\Word\Addins\PersianProofreader.AddIn'
@@ -153,7 +168,7 @@ elseif ($RequireAddinRegistration) {
     Add-Check 'Add-in registration' 'FAIL' 'PersianProofreader.AddIn is not registered for Word with LoadBehavior=3 and a manifest path.' $true
 }
 else {
-    Add-Check 'Add-in registration' 'INFO' 'Not registered yet. This is expected until the VSTO host and installer are completed.' $false
+    Add-Check 'Add-in registration' 'INFO' 'Not registered yet. Run scripts/Install-WordAddIn.ps1 after extracting the complete package.' $false
 }
 
 Write-Host ''
