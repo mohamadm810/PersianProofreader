@@ -58,7 +58,7 @@ namespace PersianProofreader.Rules
                 string word = Normalize(token.Value);
                 if (word.Length < 2 || _dictionary.Contains(word)) continue;
                 if (_personalVocabulary != null && _personalVocabulary.Contains(word)) continue;
-                if (counts[word] >= 3 || IsKnownAffixedWord(word)) continue;
+                if (IsKnownAffixedWord(word)) continue;
 
                 CorrectionSuggestion[] suggestions = BuildContextualSuggestions(word, tokens, tokenIndex, counts);
                 yield return new TextIssue
