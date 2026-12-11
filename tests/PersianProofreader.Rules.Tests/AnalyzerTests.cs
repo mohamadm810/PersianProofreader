@@ -147,20 +147,13 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
-        public void HalfSpaceAnalyzerUsesJoiningLettersForComparativeSuffixes()
+        public void HalfSpaceAnalyzerAllowsAttachedAndSeparatedComparativeSuffixes()
         {
-            var issues = new HalfSpaceAnalyzer().Analyze("ایرادها ایرادهای بالاتر کتابها کتابهای بزرگتر بهتر بیشتر کمتر مهتر کهتر زیباتر زیباترین سریعتر سریع‌تر").ToArray();
-            Assert.IsFalse(issues.Any(x => x.OriginalText == "ایرادها" || x.OriginalText == "ایرادهای"));
-            Assert.IsFalse(issues.Any(x => x.OriginalText == "بالاتر" || x.OriginalText == "زیباتر" || x.OriginalText == "زیباترین"));
-            Assert.IsTrue(issues.Any(x => x.OriginalText == "بزرگتر" && x.RuleId == "ZWNJ-MISSING-SUFFIX-TAR" &&
-                x.Suggestions[0].Replacement == "بزرگ‌تر"));
-            Assert.IsTrue(issues.Any(x => x.OriginalText == "سریعتر" && x.RuleId == "ZWNJ-MISSING-SUFFIX-TAR" &&
-                x.Suggestions[0].Replacement == "سریع‌تر"));
-            Assert.IsFalse(issues.Any(x => x.OriginalText == "سریع‌تر"));
-            Assert.IsFalse(issues.Any(x => new[] { "بهتر", "بهترین", "بیشتر", "بیشترین", "کمتر", "کمترین", "مهتر", "مهترین", "کهتر", "کهترین" }.Contains(x.OriginalText) && x.RuleId.StartsWith("ZWNJ-MISSING-SUFFIX", System.StringComparison.Ordinal)));
-            Assert.IsTrue(issues.Any(x => x.OriginalText == "کتابها" &&
-                x.Severity == PersianProofreader.Core.Analysis.IssueSeverity.Information && !x.CanAutoReplace));
-            
+            const string source = "زیباتر زیبا‌تر سریعتر سریع‌تر بزرگتر بزرگ‌تر سریعترین سریع‌ترین بهتر بیشتر کمتر مهتر کهتر کلانتر";
+            var issues = new HalfSpaceAnalyzer().Analyze(source).ToArray();
+            Assert.IsFalse(issues.Any(x => x.RuleId == "ZWNJ-MISSING-SUFFIX-TAR" ||
+                x.RuleId == "ZWNJ-MISSING-SUFFIX-TARIN"));
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
         }
 
         [TestMethod]

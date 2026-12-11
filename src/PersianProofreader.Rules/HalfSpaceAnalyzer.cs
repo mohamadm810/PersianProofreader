@@ -9,7 +9,6 @@ namespace PersianProofreader.Rules
     public sealed class HalfSpaceAnalyzer : TextAnalyzerBase
     {
         private static readonly Regex Plural = new Regex(@"(?<![\u0600-\u06FF])(?<stem>[\u0600-\u06FF]{2,})(?<suffix>های|ها)(?![\u0600-\u06FF])", RegexOptions.Compiled);
-        private static readonly Regex Comparative = new Regex(@"(?<![\u0600-\u06FF])(?<stem>[\u0600-\u06FF]{2,})(?<suffix>ترین|تر)(?![\u0600-\u06FF])", RegexOptions.Compiled);
         private static readonly Regex Duplicate = new Regex(@"\u200C{2,}", RegexOptions.Compiled);
         private static readonly Regex Around = new Regex(@"[ \t]*\u200C[ \t]*", RegexOptions.Compiled);
         private static readonly string[] ProtectedWords = { "دکتر", "مهندس", "آقای", "خانم", "شهر", "کشور" };
@@ -35,16 +34,9 @@ namespace PersianProofreader.Rules
                     stem + "\u200C" + suffix);
             }
 
-            foreach (Match m in Comparative.Matches(text))
-            {
-                string stem = m.Groups["stem"].Value;
-                string suffix = m.Groups["suffix"].Value;
-                if (stem.Length < 2 || IsProtected(stem) || IsProtected(stem + suffix) || IsComparativeException(stem + suffix) ||
-                    !NeedsZwnjBeforeSuffix(stem)) continue;
-                string id = suffix == "ترین" ? "ZWNJ-MISSING-SUFFIX-TARIN" : "ZWNJ-MISSING-SUFFIX-TAR";
-                yield return Create(id, text, m.Index, m.Length, m.Value,
-                    stem + "\u200C" + suffix, "نیم‌فاصله پیش از پسوند صفت جا افتاده است.");
-            }
+            // The Academy's 1402 orthography guide permits both attached and
+            // half-spaced forms of -تر/-ترین (printed p. 40). Do not report
+            // either spelling as a missing-ZWNJ error.
 
             foreach (Match m in Duplicate.Matches(text))
                 yield return Create("ZWNJ-DUPLICATE", text, m.Index, m.Length, m.Value,
@@ -110,26 +102,6 @@ namespace PersianProofreader.Rules
             };
         }
 
-
-        // Based on APLL Dastour-e Khat (1402), p. 40: -تر/-ترین may be
-        // written attached after non-joining letters; use ZWNJ only when
-        // the preceding Persian letter joins to the following character.
-        private static bool IsComparativeException(string word)
-        {
-            switch (word)
-            {
-                case "بهتر": case "بهترین":
-                case "بیشتر": case "بیشترین":
-                case "کمتر": case "کمترین":
-                case "مهتر": case "مهترین":
-                case "کهتر": case "کهترین":
-                // Lexical words ending in the same letters as the comparative suffix.
-                case "دختر": case "دفتر": case "کبوتر": case "بستر": case "اختر":
-                    return true;
-                default:
-                    return false;
-            }
-        }
 
         private static bool IsPluralLexicalException(string word)
         {
