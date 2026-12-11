@@ -9,6 +9,12 @@ $installDirectory = Join-Path ([Environment]::GetFolderPath('LocalApplicationDat
 $addinId = 'PersianProofreader.AddIn'
 $registryPath = "HKCU:\Software\Microsoft\Office\Word\Addins\$addinId"
 
+# A first-time install must not overwrite an existing deployment. Use the
+# verified update package for upgrades, or uninstall the previous build first.
+if ((Test-Path -LiteralPath $installDirectory) -or (Test-Path -LiteralPath $registryPath)) {
+    throw 'نصب قبلی یا ثبت افزونه پیدا شد؛ برای جلوگیری از بازنویسی ناخواسته، ابتدا نسخه قبلی را حذف کنید یا از بسته به‌روزرسانی استفاده کنید.'
+}
+
 function Test-VstoRuntime {
     $paths = @(
         'HKLM:\SOFTWARE\Microsoft\VSTO Runtime Setup\v4R',
