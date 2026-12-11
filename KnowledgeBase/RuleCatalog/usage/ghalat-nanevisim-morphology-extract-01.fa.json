@@ -8,123 +8,154 @@
     "author": "ابوالحسن نجفی",
     "sourceUrl": "https://kowsarblog.ir/media/blogs/andishvaran/quick-uploads/_-18.pdf"
   },
-  "extractionStatus": "partial-manual-visual-extraction-through-printed-pages-135-138; morphology guidance requires lexicon-backed implementation",
+  "extractionStatus": "visually-verified-manual-extraction-through-printed-pages-135-138; examples and cautions transcribed from the scanned pages; not a complete morphology grammar",
   "rules": [
     {
       "id": "GN-MORPH-001",
-      "topic": "جمع فارسی با «ها» و «ان»",
-      "printedPages": [
-        135,
-        136,
-        137,
-        138
-      ],
-      "normativity": "morphology-dependent",
-      "summary": "در فارسی، انتخاب نشانه جمع تابع ریشه واژه، جانداری، ساخت واژه و عرف تثبیت‌شده است. «ها» برای بسیاری از اسم‌ها، به‌ویژه نام‌های غیرجاندار، کاربرد دارد؛ «ان» در بسیاری از نام‌های جاندار رایج است، اما هیچ‌یک قاعده‌ای بی‌استثنا نیست.",
-      "examples": {
-        "ha": [
-          "کتاب‌ها",
-          "روزنامه‌ها",
-          "کارخانه‌ها"
-        ],
-        "an": [
-          "مردان",
-          "زنان",
-          "دانشجویان"
-        ]
-      },
-      "implementation": "Do not apply suffix substitution globally. Require lexical class, animacy and exception lexicon.",
-      "confidence": "high"
-    },
-    {
-      "id": "GN-MORPH-002",
-      "topic": "جمع به «ات» در واژه‌های عربی",
+      "topic": "جمع به «ات»",
       "printedPages": [
         135,
         136
       ],
       "normativity": "lexicon-governed",
-      "summary": "نشانه جمع «ات» در شماری از واژه‌های عربیِ واردشده به فارسی و صورت‌های تثبیت‌شده به‌کار می‌رود؛ اما افزودن آن به هر واژه فارسی یا هر اسم عربی مجاز نیست. بسیاری از واژه‌های دخیل در فارسی با «ها» جمع بسته می‌شوند.",
+      "summary": "«ات» در فارسی برای جمع‌بستن شماری از واژه‌های عربیِ رایج به‌کار می‌رود؛ اما قاعده‌ای همگانی برای همه واژه‌های عربی یا فارسی نیست. نجفی نمونه‌هایی چون طبقات، کلمات، مقدمات، ادارات، سیارات، تعلیقات و استعارات را می‌آورد. برای بسیاری از واژه‌های فارسی و وام‌واژه‌های غیرفارسی، جمع با «ها» مناسب‌تر است.",
       "examples": {
-        "established": [
+        "attested": [
           "طبقات",
           "کلمات",
           "مقدمات",
-          "اطلاعات"
+          "ادارات",
+          "سیارات",
+          "تعلیقات",
+          "استعارات",
+          "بیانات",
+          "تذکرات",
+          "احساسات",
+          "انتخابات",
+          "استنباطات"
         ],
         "preferHa": [
+          "باغ‌ها",
+          "ده‌ها",
           "آزمایش‌ها",
           "پیشنهادها",
           "گزارش‌ها",
           "فرمان‌ها",
-          "کتاب‌ها"
+          "روزنامه‌ها",
+          "کارخانه‌ها"
         ]
       },
-      "implementation": "Use an allowlist of established -ات plurals and dictionary morphology; never infer that every Arabic-origin noun takes -ات.",
+      "implementation": "Use a curated lexical allowlist; never attach -ات to arbitrary nouns. Prefer -ها for Persian-origin and many borrowed words unless a lexicalized form is recorded.",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-MORPH-002",
+      "topic": "جمع به «جات»",
+      "printedPages": [
+        136,
+        137
+      ],
+      "normativity": "lexicalized-and-usage-sensitive",
+      "summary": "در برخی واژه‌ها، صورت جمعِ دارای «جات» در کاربرد تثبیت شده است؛ اما این صورت را نباید به‌طور مکانیکی به هر اسم افزود. صورت‌های ثبت‌شده و املای دقیق هر مدخل باید جداگانه بررسی شوند.",
+      "examples": {
+        "attested": [
+          "روزنامه‌جات",
+          "کارخانجات",
+          "نوشتجات",
+          "سبزیجات"
+        ],
+        "caution": [
+          "خالصه‌جات"
+        ]
+      },
+      "implementation": "Treat -جات as lexicalized entries only. Verify each spelling and accepted variant independently; do not generate the suffix by regex.",
       "confidence": "high"
     },
     {
       "id": "GN-MORPH-003",
-      "topic": "جمع به «گان» و دگرگونی پایانی واژه",
+      "topic": "جمع به «گان» و حذف «ه» پایانی",
       "printedPages": [
         137
       ],
       "normativity": "morphology-dependent",
-      "summary": "در برخی اسم‌ها، هنگام جمع‌بستن با «گان» دگرگونی یا حذف حرف پایانی رخ می‌دهد؛ صورت جمع باید از مدخل صرفی معتبر استخراج شود، نه با افزودن مکانیکی پسوند.",
+      "summary": "در گروهی از اسم‌ها که به «ه» غیرملفوظ ختم می‌شوند، هنگام جمع‌بستن با «گان» آن «ه» حذف می‌شود؛ مانند برده ← بردگان، مورچه ← مورچگان، دیده ← دیدگان، تشنه ← تشنگان و گرسنه ← گرسنگان. حفظ «ه» در نمونه‌هایی مانند «کشته‌گان» نادرست دانسته شده و صورت «کشتگان» می‌آید.",
       "examples": {
-        "illustrative": [
-          "مرغگان",
-          "کشتگان",
-          "دیدگان"
+        "attested": [
+          "بردگان",
+          "مورچگان",
+          "دیدگان",
+          "تشنگان",
+          "گرسنگان",
+          "کشتگان"
+        ],
+        "avoid": [
+          "کشته‌گان",
+          "دیده‌گان"
         ]
       },
-      "implementation": "Store irregular and stem-alternating plurals in the lexicon; no generic regex replacement.",
+      "implementation": "Store each stem alternation in a lexicon; no generic suffix concatenation. Preserve lexical exceptions and verify each paradigm.",
       "confidence": "high"
     },
     {
       "id": "GN-MORPH-004",
-      "topic": "جمع اسم‌های جاندار",
+      "topic": "جمع به «ها» برای نام‌های جاندار و غیرجاندار",
       "printedPages": [
         137,
         138
       ],
-      "normativity": "context-dependent",
-      "summary": "برای بسیاری از نام‌های جاندار، به‌ویژه انسان، «ان» صورت طبیعی و معیار است؛ کاربرد «ها» برای جانداران در برخی بافت‌ها و گونه‌های زبانی دیده می‌شود و نباید بدون توجه به سبک و معنا خطای قطعی شمرده شود.",
+      "normativity": "accepted-variant-with-style-preference",
+      "summary": "«ها» مخصوص نام‌های غیرجاندار نیست. کاربرد آن برای نام جانداران نیز در فارسی امروز دیده می‌شود و نباید همه موارد آن را غلط شمرد؛ بااین‌حال نجفی در نثر فصیح، به‌ویژه درباره جانداران صاحب‌شعور، جمع به «ان» را ترجیح می‌دهد.",
       "examples": {
-        "preferredAn": [
-          "دانشجویان",
-          "مردان",
-          "زنان"
+        "accepted": [
+          "کتاب‌ها",
+          "روزنامه‌ها",
+          "گاوها"
         ],
-        "contextualHa": [
-          "پرنده‌ها",
-          "گربه‌ها"
+        "preferredForHumans": [
+          "جانداران",
+          "مردان",
+          "دانشجویان"
         ]
       },
-      "implementation": "Treat -ها/-ان alternatives as register-sensitive unless a specific lexical rule establishes a mandatory form.",
+      "implementation": "Do not flag -ها on animate nouns as a categorical error. At most offer a low-confidence register suggestion when context supports it.",
       "confidence": "high"
     },
     {
       "id": "GN-MORPH-005",
-      "topic": "جمع در نام‌های خاص و گروه‌های انسانی",
+      "topic": "جمع به «ین» و «ون»",
       "printedPages": [
         138
       ],
-      "normativity": "proper-name-and-style-sensitive",
-      "summary": "در نام‌های خاص، نام گروه‌ها و عنوان‌های جمعی، صورت جمع ممکن است تابع قرارداد نام‌گذاری یا بافت تاریخی باشد؛ تبدیل خودکار پسوند جمع می‌تواند نام خاص را مخدوش کند.",
+      "normativity": "historical-register-sensitive",
+      "summary": "صورت‌های عربیِ جمع به «ین» و «ون» در متون فارسیِ چند قرن اخیر، به‌ویژه برای نام‌های جاندار صاحب‌شعور، دیده می‌شوند؛ اما در فارسی امروز قاعده‌ای همگانی نیستند و برای بسیاری از این واژه‌ها جمع به «ها» یا «ان» مناسب‌تر است.",
       "examples": {
-        "protect": [
-          "نام خانوادگی‌ها",
-          "نام گروه‌ها",
-          "عنوان‌های تاریخی"
+        "historical": [
+          "معلمین",
+          "مسافرین",
+          "مؤمنین",
+          "منافقین",
+          "مترجمین",
+          "مهندسین",
+          "روحانیون",
+          "انقلابیون"
+        ],
+        "modernAlternatives": [
+          "معلمان",
+          "مسافران",
+          "مؤمنان",
+          "منافقان",
+          "مترجمان",
+          "مهندسان",
+          "روحانیان",
+          "انقلابیان"
         ]
       },
-      "implementation": "Protect proper names and quoted/historical forms; never normalize suffixes without entity recognition.",
+      "implementation": "Do not mark historical, quoted, or established institutional forms as errors. Modern style alternatives are suggestions, not automatic replacements.",
       "confidence": "high"
     },
     {
       "id": "GN-MORPH-006",
-      "topic": "جمع‌بستن واژه‌های تثبیت‌شده و بی‌قاعده",
+      "topic": "جمع‌های واژه‌نامه‌ای و استثناها",
       "printedPages": [
         135,
         136,
@@ -132,24 +163,27 @@
         138
       ],
       "normativity": "lexicon-first",
-      "summary": "برخی واژه‌ها جمع‌های تثبیت‌شده، عربی، نامنظم یا چندگانه دارند؛ از جمله مواردی که صورت جمع در فرهنگ ثبت شده است. موتور باید شکل جمع را از واژه‌نامه صرفی بگیرد و صورت‌های پذیرفته را حفظ کند.",
+      "summary": "نجفی تأکید می‌کند که قواعد جمع‌بستن پیچیده‌اند و تشخیص ریشه، خاستگاه واژه، ساخت صرفی و صورت تثبیت‌شده لازم است. برخی واژه‌ها جمع‌های نامنظم یا چندگانه دارند و برخی جمع‌های عربی در فارسی پذیرفته شده‌اند؛ بنابراین تصمیم باید مدخل‌محور باشد.",
       "examples": {
         "principle": [
-          "صورت‌های جمع ثبت‌شده در فرهنگ",
-          "صورت‌های تاریخی در نقل‌قول"
+          "ثبت صورت جمع و خاستگاه در واژه‌نامه",
+          "حفظ صورت‌های تاریخی و نقل‌قولی"
         ],
         "avoid": [
-          "افزودن مکانیکی «ها» یا «ات» به همه اسم‌ها"
+          "جایگزینی سراسری پسوندها",
+          "ساخت جمع تازه برای واژه ناشناخته"
         ]
       },
-      "implementation": "Build a curated inflection lexicon with accepted variants and provenance; abstain when no entry exists.",
+      "implementation": "Use a provenance-aware inflection lexicon; abstain when no verified entry exists.",
       "confidence": "high"
     }
   ],
   "enginePolicy": [
     "هیچ پسوند جمعی به‌صورت سراسری با regex جایگزین نشود.",
-    "قواعد جمع فقط پس از تشخیص واژه پایه و نقش دستوری اجرا شوند.",
-    "صورت‌های مجاز و تاریخی از خطای قطعی مستثنا باشند.",
+    "جمع‌های «ات» و «جات» فقط با مدخل واژه‌نامه‌ای تأییدشده بررسی شوند.",
+    "در جمع «گان» تغییر ریشه و حذف «ه» باید مدخل‌محور باشد.",
+    "«ها» برای جانداران خطای قطعی نیست؛ ترجیح «ان» فقط پیشنهاد سبکی بافت‌محور است.",
+    "صورت‌های تاریخی «ین/ون» در نقل‌قول و بافت تاریخی حفظ شوند.",
     "برای واژه ناشناخته، موتور از صدور حکم قطعی خودداری کند."
   ]
 }
