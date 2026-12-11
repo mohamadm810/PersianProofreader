@@ -7,3 +7,16 @@ GN-ENTRY-003-ASIA-ASIAB	آسیا	pass	distinct lexical item
 GN-ENTRY-003-ASIA-ASIAB	آسیاب	pass	distinct lexical item
 GN-ENTRY-004-ASHKAR	آشکارا	pass	adverb form; do not replace blindly
 GN-ENTRY-005-AGAH-BA	آگاه به موضوع	review	contested; context required
+GN-ENTRY-006-AGAH	آگاه به موضوع	pass	documented construction; no hard error
+GN-ENTRY-006-AGAH	آگاه از موضوع	pass	common valid construction
+GN-ENTRY-007-ADABIYAT	ادبیات فارسی	pass	literary domain usage
+GN-ENTRY-007-ADABIYAT	ادبیات علمی	review	semantic context required; may be valid in a specific sense
+GN-ENTRY-010-ATHAR	اثر بر جامعه	pass	valid prepositional construction
+GN-ENTRY-011-ATHAS	اثاث	pass	preferred lexical form
+GN-ENTRY-011-ATHAS	اثاثیه	suggestion	preferred form only; do not hard-error
+GN-ENTRY-012-ATHARAT	اثرات	flag	suggest آثار when plural noun sense is confirmed
+GN-ENTRY-012-ATHARAT	آثار	pass	correct plural form
+GN-ENTRY-013-AHYA	احیا	pass	preferred Persian spelling
+GN-ENTRY-015-EDN	اذن	pass	distinct lexical item
+GN-ENTRY-015-EDN	اجازه	pass	distinct lexical item
+GN-ENTRY-016-ARZ	ارز	review	context needed to distinguish similar words
