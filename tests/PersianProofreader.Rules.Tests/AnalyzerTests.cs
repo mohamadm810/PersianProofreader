@@ -442,7 +442,7 @@ namespace PersianProofreader.Rules.Tests
             var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(new[] { "کتاب" });
             var analyzer = new SpellAnalyzer(dictionary, null,
                 new PersianProofreader.Core.Spelling.DictionarySpellingSuggestionService(dictionary));
-            const string source = "میباشد میبایست می‌باشد می‌بایست";
+            const string source = "میباشد میبایست می‌باشد می‌بایست نمیباشد نمیبایست نمی‌باشد نمی‌بایست";
             Assert.AreEqual(0, analyzer.Analyze(source).Count(),
                 "Context-dependent mi-forms must not be presented as unknown words or receive speculative spelling suggestions.");
         }

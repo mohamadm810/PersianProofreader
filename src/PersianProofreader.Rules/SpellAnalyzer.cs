@@ -121,7 +121,7 @@ namespace PersianProofreader.Rules
         {
             // These lexicalized, context-dependent forms cannot be safely normalized by a spelling heuristic.
             // Treat them as known to avoid speculative corrections such as splitting or rewriting می‌باشد/می‌بایست.
-            string[] contextDependentForms = { "میباشد", "میبایست", "می\u200Cباشد", "می\u200Cبایست" };
+            string[] contextDependentForms = { "میباشد", "میبایست", "می\u200Cباشد", "می\u200Cبایست",\n                "نمیباشد", "نمیبایست", "نمی\u200Cباشد", "نمی\u200Cبایست" };
             if (contextDependentForms.Contains(word, StringComparer.Ordinal)) return true;
             if (_dictionary is HunspellWordDictionary)
             {
