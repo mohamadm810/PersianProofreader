@@ -12,7 +12,7 @@ namespace PersianProofreader.Corpus.Tests
     public class CorpusSmokeTests
     {
         [TestMethod]
-        public void OneHundredTwentyCorpusSamplesMatchExpectedRulesAndValidRanges()
+        public void CorpusSamplesMatchExpectedRulesAndValidRanges()
         {
             string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "persian-corpus.tsv");
             Assert.IsTrue(File.Exists(path), "Corpus file was not copied to the test output directory.");
@@ -25,6 +25,7 @@ namespace PersianProofreader.Corpus.Tests
             var dictionary = new DictionaryWordIndex(new[]
             {
                 "سلام", "دنیا", "میترا", "آرام", "یواش", "کم", "می‌روم", "کتاب‌ها",
+                "تنها", "تنهای", "دختر", "کبوتر", "بستر", "اختر",
                 "متن", "واژه", "این", "کتاب", "دفتر", "فارسی", "موضوع",
                 "سال", "عدد", "مقدار", "پایان", "جمله", "است", "روی", "میز",
                 "خوبی", "آماده", "پاسخ", "ادامه", "سطر", "خانه", "گزارش",
