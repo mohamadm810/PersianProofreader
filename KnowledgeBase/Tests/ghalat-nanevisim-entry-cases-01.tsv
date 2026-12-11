@@ -39,3 +39,21 @@ GN-ENTRY-028-AQLAN	لااقل	pass	preferred Persian equivalent
 GN-ENTRY-028-AQLAN	اقلاً	suggestion	style suggestion only
 GN-ENTRY-029-AKTHAR-AKTHARIYAT	اکثر مردم	pass	quantifier construction
 GN-ENTRY-029-AKTHAR-AKTHARIYAT	اکثریت مردم	pass	noun construction
+GN-ENTRY-030-ENTESAAB-ENTESAB	انتساب به سازمان	pass	relation or affiliation
+GN-ENTRY-030-ENTESAAB-ENTESAB	انتصاب مدیر	pass	appointment
+GN-ENTRY-031-ENTEHA-ENTEHAA	انتها	pass	noun: end
+GN-ENTRY-031-ENTEHA-ENTEHAA	انتهی شد	pass	verbal form in context
+GN-ENTRY-032-ANDISHEHMAND	اندیشمند tpass	preferred form
+GN-ENTRY-033-ANDISHIDAN-BA	به موضوع اندیشید	pass	valid valency
+GN-ENTRY-033-ANDISHIDAN-BA	از این کار اندیشید	review	preposition and intended meaning required
+GN-ENTRY-034-ENZEJAR	انزجار	pass	correct spelling
+GN-ENTRY-034-ENZEJAR	انضجار	flag	orthographic error
+GN-ENTRY-035-ENSANIYAT	انسانیت بشر	review	semantic misuse depends on context
+GN-ENTRY-036-ENKAASHAF	توسعه اقتصادی	pass	preferred equivalent
+GN-ENTRY-036-ENKAASHAF	انکشاف اقتصادی	suggestion	contextual misuse of انکشاف for development
+GN-ENTRY-037-OBAASH	اوباش	pass	already plural
+GN-ENTRY-037-OBAASH	اوباشان	review	avoid double pluralization
+GN-ENTRY-038-OWSAAF	اوصاف	pass	already plural
+GN-ENTRY-038-OWSAAF	اوصاف‌ها	review	avoid double pluralization
+GN-ENTRY-039-AHL-O-AYAAL	اهل و عیال	pass	accepted phrase
+GN-ENTRY-040-AYMAN	ایمن	pass	context-sensitive homograph
