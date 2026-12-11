@@ -132,6 +132,19 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void HalfSpacePrefixCandidatesAreReviewOnlyToProtectProperNames()
+        {
+            var issues = new HalfSpaceAnalyzer().Analyze("میروم میترا").ToArray();
+            Assert.AreEqual(2, issues.Count(x => x.RuleId == "ZWNJ-MISSING-MI-PREFIX"));
+            Assert.IsTrue(issues.All(x =>
+                x.Severity == PersianProofreader.Core.Analysis.IssueSeverity.Information &&
+                x.Confidence == PersianProofreader.Core.Analysis.IssueConfidence.Suspicious &&
+                !x.CanAutoReplace));
+            Assert.IsTrue(issues.Any(x => x.OriginalText == "میترا" &&
+                x.Suggestions[0].Replacement == "می\u200Cترا"));
+        }
+
+        [TestMethod]
         public void HalfSpaceAnalyzerDoesNotSplitCommonWordsBeginningWithMi()
         {
             const string source = "میز میوه میدان میزان میهن میلاد میانه میکروب میگرن میله میخ میمون میانگین میراث میزبان";
