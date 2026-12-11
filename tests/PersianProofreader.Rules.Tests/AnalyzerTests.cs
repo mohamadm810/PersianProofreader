@@ -142,7 +142,11 @@ namespace PersianProofreader.Rules.Tests
                 x.Severity == PersianProofreader.Core.Analysis.IssueSeverity.Information &&
                 x.Confidence == PersianProofreader.Core.Analysis.IssueConfidence.Suspicious &&
                 !x.CanAutoReplace && x.Suggestions.Single().Replacement.Contains("\u200C")));
-            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source)),
+                string.Join(" | ", issues.Select(x => string.Format(
+                    "{0}@{1}+{2}: original=[{3}], actual=[{4}]", x.RuleId, x.StartOffset, x.Length,
+                    x.OriginalText, x.StartOffset >= 0 && x.Length >= 0 && x.StartOffset <= source.Length - x.Length
+                        ? source.Substring(x.StartOffset, x.Length) : "<out-of-range>"))));
         }
 
         [TestMethod]
