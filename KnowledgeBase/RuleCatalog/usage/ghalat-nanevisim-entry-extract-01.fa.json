@@ -9,7 +9,7 @@
     "uploadedCopy": "۴۸۰ صفحه اسکن‌شده؛ چاپ سوم ۱۳۷۰ با تجدیدنظر و چاپ هفدهم ۱۳۹۱ در شناسنامه",
     "sourceUrl": "https://kowsarblog.ir/media/blogs/andishvaran/quick-uploads/_-18.pdf"
   },
-  "extractionStatus": "partial-manual-visual-extraction-through-printed-page-134; only high-confidence or explicitly contextual records retained",
+  "extractionStatus": "partial-manual-visual-extraction-through-printed-page-138; supplementary review also captured overlooked entries on printed page 130; catalog is not a complete transcription",
   "entries": [
     {
       "id": "GN-ENTRY-001-AZUGHE",
@@ -1337,6 +1337,72 @@
       "normativity": "permitted-variants",
       "summary": "هر دو صورت «جزء» و «جزو» در فارسی معتبرند؛ «جزء» در کاربرد اسمی و «جزو» در کاربرد حرف اضافه‌ای/به‌معنای از جمله رایج است. نقش دستوری تعیین‌کننده است.",
       "engineAction": "morphology and syntax aware; accept both",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-110-JAAMEHDAN-CHAMDAN",
+      "headwords": [
+        "جامه‌دان",
+        "چمدان"
+      ],
+      "printedPage": 130,
+      "normativity": "preferred-modern-lexeme",
+      "preferred": "چمدان",
+      "summary": "در این مدخل، صورت رایج و پذیرفته «چمدان» است؛ «جامه‌دان» را نباید به‌عنوان صورت معیار جایگزین آن پیشنهاد کرد.",
+      "engineAction": "lexical preference suggestion; no blind replacement",
+      "confidence": "medium"
+    },
+    {
+      "id": "GN-ENTRY-111-JANA-JANAN",
+      "headwords": [
+        "جانا",
+        "جاناً",
+        "جاناً و مالاً"
+      ],
+      "printedPage": 130,
+      "normativity": "nonstandard-analogical-tanwin",
+      "preferred": "از لحاظ جانی و مالی",
+      "summary": "«جان» واژه فارسی است و افزودن تنوین عربی به آن در ساخت‌هایی مانند «جاناً و مالاً» قیاس نادرستی است. بسته به جمله می‌توان از «از لحاظ جانی و مالی» یا «ضایعات جانی و مالی» استفاده کرد.",
+      "engineAction": "phrase-level contextual suggestion; preserve quotations",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-112-JANAN-JANANEH",
+      "headwords": [
+        "جانان",
+        "جانانه"
+      ],
+      "printedPage": 130,
+      "normativity": "permitted-synonymous-forms",
+      "summary": "«جانان» و «جانانه» در معنای محبوب و عزیزِ چون جان، در بسیاری از جمله‌ها هم‌معنا هستند و می‌توانند جای یکدیگر بنشینند؛ نقش دستوری و ساخت جمله باید حفظ شود.",
+      "engineAction": "accept both; morphology-aware",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-113-JANI-ARABIC-PERSIAN",
+      "headwords": [
+        "جانی"
+      ],
+      "printedPage": 130,
+      "normativity": "homograph-distinct-senses",
+      "summary": "«جانی» در کاربرد عربی به معنی جنایتکار/قاتل است؛ در فارسی می‌تواند صفتی ساخته‌شده از «جان» باشد، به معنی عزیزِ چون جان، یا در ترکیب‌هایی مانند «ضایعات جانی» به امور مربوط به جان اشاره کند. تشخیص باید معنایی و بافت‌محور باشد.",
+      "engineAction": "contextual disambiguation; never flag standalone token",
+      "confidence": "high"
+    },
+    {
+      "id": "GN-ENTRY-114-JAVID-JAVIDANEH",
+      "headwords": [
+        "جاودان",
+        "جاودانه",
+        "جاودانی",
+        "جاوید",
+        "جاویدان",
+        "جاویدانه"
+      ],
+      "printedPage": 130,
+      "normativity": "permitted-variants",
+      "summary": "صورت‌های «جاودان»، «جاودانه»، «جاودانی»، «جاوید»، «جاویدان» و «جاویدانه» در کاربرد وصفیِ مربوط به ماندگاری و بی‌مرگی هم‌معنا یا نزدیک‌معنا هستند؛ نقش دستوری و ساخت جمله تعیین‌کننده است.",
+      "engineAction": "accept documented variants; morphology-aware",
       "confidence": "high"
     }
   ],
