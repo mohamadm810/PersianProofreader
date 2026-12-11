@@ -135,6 +135,18 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void HalfSpaceAnalyzerDoesNotSplitLexicalWordsThatEndLikeSuffixes()
+        {
+            const string source = "تنها تنهای دختر دفتر کبوتر بستر اختر";
+            var issues = new HalfSpaceAnalyzer().Analyze(source).ToArray();
+            Assert.IsFalse(issues.Any(x =>
+                x.RuleId == "ZWNJ-MISSING-PLURAL-HA" ||
+                x.RuleId == "ZWNJ-MISSING-PLURAL-HAYE" ||
+                x.RuleId == "ZWNJ-MISSING-SUFFIX-TAR" ||
+                x.RuleId == "ZWNJ-MISSING-SUFFIX-TARIN"));
+        }
+
+        [TestMethod]
         public void HalfSpaceAnalyzerUsesJoiningLettersForComparativeSuffixes()
         {
             var issues = new HalfSpaceAnalyzer().Analyze("ایرادها ایرادهای بالاتر کتابها کتابهای بزرگتر بهتر بیشتر کمتر مهتر کهتر زیباتر زیباترین سریعتر سریع‌تر").ToArray();
