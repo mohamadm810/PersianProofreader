@@ -167,6 +167,15 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void HalfSpaceAnalyzerPreservesMixedScriptAndDigitBoundaries()
+        {
+            const string source = "نسخه‌Word و Word‌فارسی و شناسه‌123";
+            var issues = new HalfSpaceAnalyzer().Analyze(source).ToArray();
+            Assert.IsFalse(issues.Any(x => x.RuleId == "ZWNJ-EXTRA"),
+                "A language-only heuristic must not remove ZWNJ at mixed-script or digit boundaries.");
+        }
+
+        [TestMethod]
         public void HalfSpaceAnalyzerReportsSpacesAroundZwnj()
         {
             var issue = new HalfSpaceAnalyzer().Analyze("کتاب ‌ها")
