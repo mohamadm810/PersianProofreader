@@ -119,6 +119,10 @@ namespace PersianProofreader.Rules
 
         private bool IsKnownAffixedWord(string word)
         {
+            // These lexicalized, context-dependent forms cannot be safely normalized by a spelling heuristic.
+            // Treat them as known to avoid speculative corrections such as splitting or rewriting می‌باشد/می‌بایست.
+            string[] contextDependentForms = { "میباشد", "میبایست", "می\u200Cباشد", "می\u200Cبایست" };
+            if (contextDependentForms.Contains(word, StringComparer.Ordinal)) return true;
             if (_dictionary is HunspellWordDictionary)
             {
                 string[] unmodeledPrefixes = { "نمی\u200C", "می\u200C", "هم\u200C" };
