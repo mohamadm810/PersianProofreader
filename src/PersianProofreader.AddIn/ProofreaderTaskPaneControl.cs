@@ -1409,6 +1409,9 @@ namespace PersianProofreader.AddIn
             Word.UndoRecord undoRecord = null;
             bool customUndoStarted = false;
             int applied = 0;
+            bool batchFailed = false;
+            bool undoFinalizationFailed = false;
+            string batchFailureStatus = null;
             var appliedTargets = new List<Tuple<BatchCandidate, Word.Range>>();
             var appliedFeedback = new List<Tuple<string, string, UserDecision>>();
             try
@@ -1455,11 +1458,13 @@ namespace PersianProofreader.AddIn
             }
             catch (Exception ex)
             {
+                batchFailed = true;
                 if (appliedTargets.Count > 0)
                 {
                     // Roll back successful writes in reverse application order. The
                     // ranges were applied from highest to lowest document offset, so
                     // reversing that order keeps earlier offsets stable while restoring.
+                    int initiallyAppliedCount = appliedTargets.Count;
                     var rollbackErrors = new List<string>();
                     for (int i = appliedTargets.Count - 1; i >= 0; i--)
                     {
@@ -1484,17 +1489,19 @@ namespace PersianProofreader.AddIn
                             UserDecision.Accepted));
                     }
 
+                    int rollbackCompletedCount = initiallyAppliedCount - applied;
                     if (applied == 0 && rollbackErrors.Count == 0)
-                        _status.Text = "اعمال گروهی با خطا متوقف شد؛ تمام تغییرهای انجام‌شده به‌طور کامل بازگردانی شدند. " + ex.Message;
+                        batchFailureStatus = "اعمال گروهی با خطا متوقف شد؛ هر " +
+                            rollbackCompletedCount + " تغییر اعمال‌شده بازگردانی شد. " + ex.Message;
                     else
-                        _status.Text = "اعمال گروهی با خطا متوقف شد؛ بازگردانی " +
-                            (safe.Count - applied) + " تغییر موفق بود و " + applied +
+                        batchFailureStatus = "اعمال گروهی با خطا متوقف شد؛ " +
+                            rollbackCompletedCount + " تغییر بازگردانی شد و " + applied +
                             " تغییر هنوز اعمال‌شده باقی مانده است. از Undo ورد برای بازگردانی استفاده کنید. " +
                             ex.Message + (rollbackErrors.Count > 0 ? " خطاهای بازگردانی: " + string.Join(" | ", rollbackErrors) : string.Empty);
                 }
                 else
                 {
-                    _status.Text = "اصلاح گروهی انجام نشد: " + ex.Message;
+                    batchFailureStatus = "اصلاح گروهی انجام نشد: " + ex.Message;
                 }
             }
             finally
@@ -1502,7 +1509,12 @@ namespace PersianProofreader.AddIn
                 if (customUndoStarted)
                 {
                     try { undoRecord.EndCustomRecord(); }
-                    catch (Exception ex) { _status.Text = "پایان ثبت Undo با خطا روبه‌رو شد: " + ex.Message; }
+                    catch (Exception ex)
+                    {
+                        undoFinalizationFailed = true;
+                        batchFailureStatus = (batchFailureStatus == null ? string.Empty : batchFailureStatus + " ") +
+                            "پایان ثبت Undo با خطا روبه‌رو شد؛ وضعیت Undo را در Word بررسی کنید: " + ex.Message;
+                    }
                 }
                 if (appliedFeedback.Count > 0)
                     RecordLearningFeedbackBatch(appliedFeedback);
@@ -1515,6 +1527,11 @@ namespace PersianProofreader.AddIn
                     System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
             }
 
+            if (batchFailureStatus != null)
+                _status.Text = batchFailureStatus;
+            else if (applied > 0 && undoFinalizationFailed)
+                _status.Text = "تغییرها اعمال شدند، اما ثبت گروه Undo کامل نشد؛ وضعیت Undo را در Word بررسی کنید.";
+
             if (applied > 0)
             {
                 _snapshot = null;
@@ -1525,7 +1542,7 @@ namespace PersianProofreader.AddIn
                 _applyButton.Enabled = false;
                 _applyRuleButton.Enabled = false;
                 _addToDictionaryButton.Visible = false;
-                if (applied == safe.Count)
+                if (applied == safe.Count && !batchFailed && !undoFinalizationFailed)
                     _status.Text = "اصلاح گروهی کامل شد: " + applied + " مورد. تمام تغییرها با یک Undo بازگردانی می‌شوند.";
             }
         }
