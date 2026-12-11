@@ -71,7 +71,10 @@ namespace PersianProofreader.Core.Text
                 return new OriginalTextRange(point, 0);
             }
             int start = _normalizedToOriginal[normalizedStart];
-            int end = _normalizedToOriginal[normalizedStart + normalizedLength - 1] + 1;
+            int normalizedEnd = normalizedStart + normalizedLength;
+            int end = normalizedEnd < Value.Length
+                ? _normalizedToOriginal[normalizedEnd]
+                : OriginalText.Length;
             return new OriginalTextRange(start, end - start);
         }
 
