@@ -30,6 +30,16 @@ namespace PersianProofreader.Rules.Tests
             }
         }
 
+        private sealed class StaticSuggestionService : PersianProofreader.Core.Spelling.ISpellingSuggestionService
+        {
+            private readonly string[] _suggestions;
+            public StaticSuggestionService(params string[] suggestions) { _suggestions = suggestions; }
+            public IReadOnlyList<string> Suggest(string word, int maximumCount)
+            {
+                return _suggestions.Take(maximumCount).ToArray();
+            }
+        }
+
         [TestMethod]
         public void RepeatedSpacesAreReportedAtExactOffset()
         {
@@ -511,6 +521,21 @@ namespace PersianProofreader.Rules.Tests
             Assert.AreEqual(1, suggestionService.CallCount,
                 "Repeated occurrences of the same unknown word should reuse the ranked dictionary suggestions.");
             Assert.IsTrue(issues.All(issue => issue.Suggestions.Any(item => item.Replacement == "کتاب")));
+        }
+
+        [TestMethod]
+        public void SpellAnalyzerRanksCachedSuggestionsUsingEachDocumentFrequencyProfile()
+        {
+            var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(
+                new[] { "کتاب", "کتب" });
+            var service = new StaticSuggestionService("کتب", "کتاب");
+            var analyzer = new SpellAnalyzer(dictionary, null, service);
+
+            var firstDocumentIssue = analyzer.Analyze("کتبب کتاب کتاب کتاب کتب").Single();
+            Assert.AreEqual("کتاب", firstDocumentIssue.Suggestions[0].Replacement);
+
+            var secondDocumentIssue = analyzer.Analyze("کتبب کتب کتب کتب کتاب").Single();
+            Assert.AreEqual("کتب", secondDocumentIssue.Suggestions[0].Replacement);
         }
 
         [TestMethod]

@@ -63,7 +63,7 @@ namespace PersianProofreader.Rules
 
                 if (!suggestionCache.TryGetValue(word, out CorrectionSuggestion[] suggestions))
                 {
-                    suggestions = BuildContextualSuggestions(word, tokens, tokenIndex, counts);
+                    suggestions = BuildDocumentRankedSuggestions(word, counts);
                     suggestionCache.Add(word, suggestions);
                 }
                 yield return new TextIssue
@@ -80,8 +80,8 @@ namespace PersianProofreader.Rules
         }
 
 
-        private CorrectionSuggestion[] BuildContextualSuggestions(string word, PersianToken[] tokens,
-            int tokenIndex, IDictionary<string, int> documentWordCounts)
+        private CorrectionSuggestion[] BuildDocumentRankedSuggestions(string word,
+            IDictionary<string, int> documentWordCounts)
         {
             // Suggestions must be real dictionary entries. The document context is a
             // conservative ranking signal, not a claim of full semantic understanding.
