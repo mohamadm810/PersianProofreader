@@ -9,7 +9,7 @@
     "uploadedCopy": "۴۸۰ صفحه اسکن‌شده؛ چاپ سوم ۱۳۷۰ با تجدیدنظر و چاپ هفدهم ۱۳۹۱ در شناسنامه",
     "sourceUrl": "https://kowsarblog.ir/media/blogs/andishvaran/quick-uploads/_-18.pdf"
   },
-  "extractionStatus": "partial-manual-visual-extraction-through-printed-page-22; selected entries include quarantined/context-dependent records",
+  "extractionStatus": "partial-manual-visual-extraction-through-printed-page-22; only high-confidence or explicitly contextual records retained",
   "entries": [
     {
       "id": "GN-ENTRY-001-AZUGHE",
@@ -104,30 +104,6 @@
       "confidence": "high"
     },
     {
-      "id": "GN-ENTRY-008-ATASH",
-      "headwords": [
-        "آتش",
-        "آتو"
-      ],
-      "printedPage": 13,
-      "normativity": "preferred-form",
-      "summary": "در فارسی معیار، صورت «آتو» برای معنای اصطلاحیِ آتش در برخی کاربردها درست دانسته نمی‌شود؛ «آتش» صورت معیار است. موارد تخصصی یا نام خاص باید مستثنا باشند.",
-      "engineAction": "dictionary-based spelling suggestion only; check proper nouns",
-      "confidence": "medium"
-    },
-    {
-      "id": "GN-ENTRY-009-ATOBUS",
-      "headwords": [
-        "اتوبوس گرفتن",
-        "اتوبوس‌گرفتن"
-      ],
-      "printedPage": 13,
-      "normativity": "usage-and-compound-structure",
-      "summary": "کتاب «اتوبوس گرفتن» را در معنای سوار شدن/گرفتن اتوبوس درست می‌داند و درباره ساخت‌های ترجمه‌زده و ترکیب‌های نادرست هشدار می‌دهد؛ «اتوبوس‌گرفتن» را نباید بدون تحلیل ساختاری تحمیل کرد.",
-      "engineAction": "phrase-level contextual advisory; no automatic join/split",
-      "confidence": "medium"
-    },
-    {
       "id": "GN-ENTRY-010-ATHAR",
       "headwords": [
         "اثر",
@@ -214,17 +190,6 @@
       "confidence": "medium"
     },
     {
-      "id": "GN-ENTRY-017-ARTEJAA",
-      "headwords": [
-        "ارتجاع"
-      ],
-      "printedPage": 20,
-      "normativity": "semantic-usage-error",
-      "summary": "کاربرد «ارتجاع» به معنای «مرتع‌گرفتن/مرتع‌کردن» نادرست معرفی شده و برای آن «بشریت»؟ کتاب به معنای «مرتع‌جعان» اشاره دارد؛ این مدخل باید پیش از تبدیل به قاعده عمومی با بازخوانی دقیق تصویر مقابله شود.",
-      "engineAction": "quarantine; do not implement until re-read",
-      "confidence": "low"
-    },
-    {
       "id": "GN-ENTRY-018-AZ",
       "headwords": [
         "از ترس اینکه",
@@ -241,7 +206,6 @@
     "این مدخل‌ها از صفحات آغازین الفبایی استخراج شده‌اند و نماینده کل کتاب نیستند.",
     "پیشنهاد سبکی یا صورت ترجیحی از غلط قطعی جداست.",
     "صورت‌های مجاز و هم‌معنا نباید به‌صورت خودکار تغییر کنند.",
-    "جایگزینی واژه‌های نزدیک‌نویس فقط با شواهد معنایی قوی مجاز به پیشنهاد است.",
-    "مدخل GN-ENTRY-017-ARTEJAA عمداً در وضعیت قرنطینه است و نباید وارد موتور شود تا متن تصویری دوباره مقابله شود."
+    "جایگزینی واژه‌های نزدیک‌نویس فقط با شواهد معنایی قوی مجاز به پیشنهاد است."
   ]
 }
