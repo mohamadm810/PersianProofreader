@@ -148,7 +148,7 @@ namespace PersianProofreader.Rules
                     Replacement = replacement, Description = replacement.Length == 0 ? "بازبینی نشانه‌گذاری" : "اصلاح نشانه‌گذاری",
                     Score = 1.0
                 }},
-                CanAutoReplace = replacement.Length > 0
+                CanAutoReplace = replacement.Length > 0 && !string.Equals(replacement, source.Substring(start, length), StringComparison.Ordinal)
             };
         }
 
