@@ -26,6 +26,7 @@ namespace PersianProofreader.AddIn
         private TerminologyDictionary _terminologyDictionary;
         private readonly Button _terminologyButton;
         private readonly Button _settingsButton;
+        private readonly Button _personalDictionaryButton;
         private ProofreaderPreferences _preferences;
         private string _colorTheme = "Light";
         private readonly Button _analyzeButton;
@@ -113,6 +114,7 @@ namespace PersianProofreader.AddIn
             _addToDictionaryButton = new Button { Text = "افزودن واژه به واژه‌نامه شخصی", Visible = false };
             _terminologyButton = new Button { Text = "مدیریت واژه‌نامه تخصصی" };
             _settingsButton = new Button { Text = "تنظیمات ویراستاری" };
+            _personalDictionaryButton = new Button { Text = "مدیریت واژه‌نامه شخصی" };
             _categoryFilter = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 132, Font = new Font("Tahoma", 8F) };
             _categoryFilter.Items.Add(new CategoryFilterItem(null, "همه دسته‌ها"));
             foreach (IssueCategory category in Enum.GetValues(typeof(IssueCategory)))
@@ -144,6 +146,7 @@ namespace PersianProofreader.AddIn
             StyleButton(_addToDictionaryButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             StyleButton(_terminologyButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             StyleButton(_settingsButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
+            StyleButton(_personalDictionaryButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             _issues.DrawItem += Issues_DrawItem;
             LoadAppearancePreferences();
             BuildProfessionalLayout();
@@ -160,6 +163,7 @@ namespace PersianProofreader.AddIn
             _addToDictionaryButton.Click += AddToPersonalDictionary_Click;
             _terminologyButton.Click += TerminologyButton_Click;
             _settingsButton.Click += SettingsButton_Click;
+            _personalDictionaryButton.Click += PersonalDictionaryButton_Click;
             Disposed += (s, e) =>
             {
                 _incrementalTimer.Stop();
@@ -1431,16 +1435,20 @@ namespace PersianProofreader.AddIn
             _terminologyButton.Width = 320;
             _settingsButton.Height = 27;
             _settingsButton.Width = 320;
+            _personalDictionaryButton.Height = 27;
+            _personalDictionaryButton.Width = 320;
             _applyButton.Margin = new Padding(0, 1, 0, 1);
             _applyRuleButton.Margin = new Padding(0, 1, 0, 1);
             _addToDictionaryButton.Margin = new Padding(0, 1, 0, 1);
             _terminologyButton.Margin = new Padding(0, 1, 0, 1);
             _settingsButton.Margin = new Padding(0, 1, 0, 1);
+            _personalDictionaryButton.Margin = new Padding(0, 1, 0, 1);
             footer.Controls.Add(_applyButton);
             footer.Controls.Add(_applyRuleButton);
             footer.Controls.Add(_addToDictionaryButton);
             footer.Controls.Add(_terminologyButton);
             footer.Controls.Add(_settingsButton);
+            footer.Controls.Add(_personalDictionaryButton);
             Action resizeFooter = () =>
             {
                 int availableWidth = Math.Max(170, footer.ClientSize.Width -
@@ -1458,7 +1466,7 @@ namespace PersianProofreader.AddIn
             AddLayoutRow(_details, 23F, SizeType.Percent);
             AddLayoutRow(suggestionHeader, 24F, SizeType.Absolute);
             AddLayoutRow(_suggestions, 19F, SizeType.Percent);
-            AddLayoutRow(footer, 154F, SizeType.Absolute);
+            AddLayoutRow(footer, 186F, SizeType.Absolute);
             Controls.Add(_layout);
         }
 
@@ -1660,6 +1668,7 @@ namespace PersianProofreader.AddIn
             StyleButton(_addToDictionaryButton, raised, text);
             StyleButton(_terminologyButton, raised, text);
             StyleButton(_settingsButton, raised, text);
+            StyleButton(_personalDictionaryButton, raised, text);
             if (classic) SetClassicButtonBorders(_layout);
             else SetModernButtonStyles(_layout, dark);
             _issues.Invalidate();
@@ -1840,6 +1849,150 @@ namespace PersianProofreader.AddIn
             {
                 if (range != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(range);
                 if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+            }
+        }
+
+        private async void PersonalDictionaryButton_Click(object sender, EventArgs e)
+        {
+            if (_cancellation != null ||
+                (_bridgeInitializationTask != null && !_bridgeInitializationTask.IsCompleted))
+            {
+                _status.Text = "ابتدا بررسی جاری را تمام یا متوقف کنید؛ سپس واژه‌نامه را ویرایش کنید.";
+                return;
+            }
+
+            bool hadSnapshot = _snapshot != null;
+            bool changed = false;
+            string path = PersianProofreader.Core.Spelling.ApplicationPaths.PersonalVocabularyPath;
+            var vocabulary = PersianProofreader.Core.Spelling.PersonalVocabulary.Load(path);
+
+            using (var dialog = new Form
+            {
+                Text = "مدیریت واژه‌نامه شخصی",
+                StartPosition = FormStartPosition.CenterParent,
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                MinimizeBox = false,
+                MaximizeBox = false,
+                RightToLeft = RightToLeft.Yes,
+                RightToLeftLayout = true,
+                ClientSize = new Size(470, 430),
+                Font = new Font("Tahoma", 9F)
+            })
+            {
+                var heading = new Label { Text = "واژه‌های پذیرفته‌شده فقط در پروفایل محلی شما ذخیره می‌شوند.", Left = 18, Top = 12, Width = 430, Height = 25, TextAlign = ContentAlignment.MiddleRight };
+                var words = new ListBox { Left = 18, Top = 42, Width = 430, Height = 245, RightToLeft = RightToLeft.Yes, HorizontalScrollbar = true };
+                var wordBox = new TextBox { Left = 18, Top = 296, Width = 430, RightToLeft = RightToLeft.Yes };
+                var count = new Label { Left = 18, Top = 326, Width = 430, Height = 22, TextAlign = ContentAlignment.MiddleRight };
+                var add = new Button { Text = "افزودن واژه", Left = 338, Top = 354, Width = 110, Height = 30 };
+                var remove = new Button { Text = "حذف انتخاب‌شده", Left = 218, Top = 354, Width = 112, Height = 30 };
+                var import = new Button { Text = "ورود از فایل", Left = 108, Top = 354, Width = 102, Height = 30 };
+                var export = new Button { Text = "خروجی گرفتن", Left = 18, Top = 354, Width = 82, Height = 30 };
+                var close = new Button { Text = "بستن", Left = 18, Top = 392, Width = 430, Height = 28, DialogResult = DialogResult.OK };
+
+                Action refresh = () =>
+                {
+                    words.BeginUpdate();
+                    words.Items.Clear();
+                    foreach (string word in vocabulary.GetWords().OrderBy(x => x, StringComparer.Ordinal))
+                        words.Items.Add(word);
+                    words.EndUpdate();
+                    count.Text = "تعداد واژه‌ها: " + ToPersianDigits(vocabulary.GetWords().Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    remove.Enabled = words.Items.Count > 0;
+                };
+                Action saveChanges = () =>
+                {
+                    vocabulary.Save(path);
+                    changed = true;
+                    refresh();
+                };
+                add.Click += (s, args) =>
+                {
+                    try
+                    {
+                        if (!vocabulary.Add(wordBox.Text))
+                        {
+                            _status.Text = "واژه خالی است یا از قبل در واژه‌نامه وجود دارد.";
+                            return;
+                        }
+                        saveChanges();
+                        wordBox.Clear();
+                        _status.Text = "واژه به واژه‌نامه شخصی افزوده شد.";
+                    }
+                    catch (Exception ex) { MessageBox.Show(dialog, ex.Message, "خطا", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                };
+                remove.Click += (s, args) =>
+                {
+                    try
+                    {
+                        string selected = words.SelectedItem as string;
+                        if (string.IsNullOrEmpty(selected)) return;
+                        if (MessageBox.Show(dialog, "واژه «" + selected + "» از واژه‌نامه شخصی حذف شود؟",
+                            "تأیید حذف", MessageBoxButtons.YesNo, MessageBoxIcon.Question,
+                            MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                        if (vocabulary.Remove(selected)) saveChanges();
+                    }
+                    catch (Exception ex) { MessageBox.Show(dialog, ex.Message, "خطا", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                };
+                import.Click += (s, args) =>
+                {
+                    using (var picker = new OpenFileDialog
+                    {
+                        Title = "ورود واژه‌ها",
+                        Filter = "فایل متنی (*.txt)|*.txt|همه فایل‌ها (*.*)|*.*",
+                        CheckFileExists = true,
+                        Multiselect = false
+                    })
+                    {
+                        if (picker.ShowDialog(dialog) != DialogResult.OK) return;
+                        try
+                        {
+                            int added = 0;
+                            foreach (string line in File.ReadAllLines(picker.FileName))
+                                if (vocabulary.Add(line)) added++;
+                            if (added > 0) saveChanges();
+                            _status.Text = "ورود واژه‌ها انجام شد • " + ToPersianDigits(added.ToString(System.Globalization.CultureInfo.InvariantCulture)) + " واژه جدید";
+                        }
+                        catch (Exception ex) { MessageBox.Show(dialog, ex.Message, "خطا", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                    }
+                };
+                export.Click += (s, args) =>
+                {
+                    using (var picker = new SaveFileDialog
+                    {
+                        Title = "خروجی واژه‌نامه شخصی",
+                        Filter = "فایل متنی (*.txt)|*.txt",
+                        DefaultExt = "txt",
+                        AddExtension = true,
+                        FileName = "personal-vocabulary.txt"
+                    })
+                    {
+                        if (picker.ShowDialog(dialog) != DialogResult.OK) return;
+                        try
+                        {
+                            File.WriteAllLines(picker.FileName,
+                                vocabulary.GetWords().OrderBy(x => x, StringComparer.Ordinal));
+                            _status.Text = "خروجی واژه‌نامه شخصی ذخیره شد.";
+                        }
+                        catch (Exception ex) { MessageBox.Show(dialog, ex.Message, "خطا", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                    }
+                };
+                dialog.Controls.AddRange(new Control[] { heading, words, wordBox, count, add, remove, import, export, close });
+                dialog.AcceptButton = add;
+                dialog.CancelButton = close;
+                ApplyDialogPalette(dialog);
+                words.BackColor = _colorTheme == "Dark" ? Color.FromArgb(43, 56, 72) : Color.White;
+                words.ForeColor = dialog.ForeColor;
+                refresh();
+                dialog.ShowDialog(this);
+            }
+
+            if (changed)
+            {
+                _bridge = null;
+                _bridgeInitializationTask = null;
+                ClearDocumentFindings();
+                _status.Text = "واژه‌نامه شخصی به‌روزرسانی شد؛ در حال بررسی دوباره سند…";
+                if (hadSnapshot) await AnalyzeAsync(false);
             }
         }
 
