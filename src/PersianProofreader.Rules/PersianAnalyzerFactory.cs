@@ -46,6 +46,7 @@ namespace PersianProofreader.Rules
                 new SpellAnalyzer(dictionary, personalVocabulary, suggestions),
                 new CommonWritingAnalyzer(),
                 new UpstreamPersianLexiconAnalyzer(),
+                new HazmInformalToFormalAnalyzer(ApplicationPaths.InformalDictionaryPath),
                 new SemanticAmbiguityAnalyzer(),
                 new SentenceStructureAnalyzer()
             };
