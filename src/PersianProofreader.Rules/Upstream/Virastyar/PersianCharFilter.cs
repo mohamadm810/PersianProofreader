@@ -1,3 +1,6 @@
+// Source: https://github.com/alishakiba/virastyar/blob/master/PersianTools/PersianTools.Lib/PersianCharFilter.cs
+// Original project authors: Omid Kashefi, Sina Iravanian, Mehrdad Senobari. GPL-3.0; see data/upstream/virastyar/COPYING.
+// Local adaptation: the full StringUtil dependency is narrowed to StringFromCodes.
 using System;
 using System.Collections.Generic;
 using System.Text;
