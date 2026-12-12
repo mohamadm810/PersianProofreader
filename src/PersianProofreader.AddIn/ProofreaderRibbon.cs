@@ -58,16 +58,6 @@ namespace PersianProofreader.AddIn
             controller.ToggleTheme();
             _ribbon?.Invalidate();
         }
-        public string GetThemeLabel(Office.IRibbonControl control)
-        {
-            ProofreaderAddInController controller = _controllerProvider();
-            return controller == null ? "حالت شب و روز" : controller.GetThemeRibbonLabel();
-        }
-        public string GetThemeImage(Office.IRibbonControl control)
-        {
-            ProofreaderAddInController controller = _controllerProvider();
-            return controller == null ? "Moon" : controller.GetThemeRibbonImage();
-        }
         public void CheckParagraphIndent(Office.IRibbonControl control)
         {
             ProofreaderAddInController controller = _controllerProvider();
