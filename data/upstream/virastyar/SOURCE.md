@@ -4,7 +4,7 @@
 - Snapshot commit: 3100fd7c8be9506164c21294cb6eb6ae05533d14
 - Upstream project: Virastyar 1.3.1; copyright © 2011 SCICT.
 - Original authors of the reused keyboard files: Omid Kashefi and Mitra Nasri.
-- License: GNU General Public License version 3, or (at the user's option) any later version. The complete upstream COPYING file is stored beside this document.
+- License: GNU General Public License version 3 (GPL-3.0-only). The complete upstream COPYING file is stored beside this document.
 - Scope note: the upstream README describes Virastyar as a Microsoft Word add-in, but the explicit GPLv3 section 7 additional-permission notice was found in certain spell-checker source files, not in these three keyboard helper files. This project does not rely on that separate exception for the keyboard helper; the helper is treated as GPL-3.0-or-later.
 
 ## Files reused unchanged
