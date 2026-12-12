@@ -42,6 +42,7 @@
 - از جدول‌های منتخب `fixes.js` و فهرست `WORDS.md` در `UpstreamPersianLexiconAnalyzer` اقتباس شده است؛ موتور JavaScript اصلاح خودکار وارد پروژه نشده است.
 - تطبیق جدول‌های snapshot محلی: ۲۸۳ زوج `PTF_COMPOUNDS`، ۷۷ زوج `PTF_COMMON_TYPOS`، ۷ زوج `PTF_STEM_FIXES`، ۱۰ زوج `PTF_SUB_FIXES` و ۴ زوج `PTF_ATTACHED_FIXES`؛ قواعد رایج در صورت نیاز میان `UpstreamPersianLexiconAnalyzer`، `CommonWritingAnalyzer` و `SemanticAmbiguityAnalyzer` توزیع شده‌اند تا هشدارها متناسب با قطعیت و بافت باشند.
 - همهٔ موارد اقتباسی در Word فقط پیشنهاد بازبینی‌اند و `CanAutoReplace=false` دارند؛ تغییر سند فقط با اقدام صریح کاربر انجام می‌شود.
+- از `ptfFixTashkeel` فقط استثنای نگهداری تنوین متعارف پس از الف (`اً`) اقتباس شد؛ حذف سراسری اعراب از متن سند وارد افزونه نشده است.
 
 ### نسخهٔ دسکتاپ
 - منبع: https://github.com/TheGreatAzizi/Persian-Typo-Desktop
