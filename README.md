@@ -8,7 +8,7 @@
 
 ## وضعیت واقعی پروژه
 
-اجرای CI شمارهٔ [#868](https://github.com/mohamadm810/PersianProofreader/actions/runs/48989322654) روی commit `297a272752d6021995554003c0cfb4964d55f149` موفق شد: ساخت VSTO واقعی، Release، UI، بسته‌بندی و updater؛ ۲۲۲/۲۲۲ تست داخلی و **۱۷٬۴۵۰/۱۷٬۴۵۰ assertion** parity. پیکرهٔ رگرسیون نیز ۵۰۰ ورودی یکتا دارد: ۴۰۰ نمونهٔ دارای انتظار خطا و ۱۰۰ نمونهٔ پاک.
+دو دور Release متوالی [#868](https://github.com/mohamadm810/PersianProofreader/actions/runs/48989322654) و [#869](https://github.com/mohamadm810/PersianProofreader/actions/runs/48989703288) موفق شدند: هر دور ساخت VSTO واقعی، Release، UI، بسته‌بندی و updater؛ ۲۲۲/۲۲۲ تست داخلی و **۱۷٬۴۵۰/۱۷٬۴۵۰ assertion** parity. پیکرهٔ رگرسیون ۵۰۰ ورودی یکتا دارد: ۴۰۰ نمونهٔ دارای انتظار خطا و ۱۰۰ نمونهٔ پاک.
 
 
 ## اعتبارسنجی موتور upstream
