@@ -275,13 +275,46 @@ jobs:
           Copy-Item 'Install.bat','Uninstall.bat' $bundleRoot
           Copy-Item 'docs/WORD-TEST-BUNDLE-FA.md' (Join-Path $bundleRoot 'README.md')
 
-          # GPL-covered binaries must ship with the exact corresponding source.
-          $sourceArchive = Join-Path $bundleRoot 'corresponding-source.zip'
-          git archive --format=zip --output=$sourceArchive HEAD
-          if ($LASTEXITCODE -ne 0 -or !(Test-Path $sourceArchive)) {
-            throw 'Could not create the exact corresponding-source archive for this build.'
+          # GPL/LGPL-covered binaries ship with the exact corresponding project and library source.
+          $sourceRoot = Join-Path $bundleRoot 'source'
+          New-Item -ItemType Directory -Path $sourceRoot -Force | Out-Null
+          $sourceTar = Join-Path $env:RUNNER_TEMP 'persianproofreader-source.tar'
+          git archive --format=tar --output=$sourceTar HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Could not archive the exact project source revision.' }
+          tar -xf $sourceTar -C $sourceRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract the project source archive.' }
+
+          $vendorRoot = Join-Path $sourceRoot 'vendor'
+          New-Item -ItemType Directory -Path $vendorRoot -Force | Out-Null
+          $hunspellRoot = Join-Path $vendorRoot 'wecantspell-hunspell'
+          git clone --filter=blob:none https://github.com/aarondandy/WeCantSpell.Hunspell.git $hunspellRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Could not retrieve WeCantSpell.Hunspell corresponding source.' }
+          $hunspellRevision = 'ab5709d95b2d23541984d22baa0ab2d1e783582f'
+          git -C $hunspellRoot checkout --detach $hunspellRevision
+          if ($LASTEXITCODE -ne 0) { throw 'Could not check out the pinned WeCantSpell.Hunspell source revision.' }
+          git -C $hunspellRoot submodule update --init --recursive hunspell-origin
+          if ($LASTEXITCODE -ne 0) { throw 'Could not retrieve the pinned Hunspell origin source.' }
+          $actualHunspellRevision = (git -C $hunspellRoot rev-parse HEAD).Trim()
+          if ($actualHunspellRevision -ne $hunspellRevision) {
+            throw "WeCantSpell.Hunspell source revision mismatch: $actualHunspellRevision"
           }
+          if (!(Test-Path (Join-Path $hunspellRoot 'WeCantSpell.Hunspell/WeCantSpell.Hunspell.csproj')) -or
+              !(Test-Path (Join-Path $hunspellRoot 'license.txt')) -or
+              !(Test-Path (Join-Path $hunspellRoot 'hunspell-origin/README.md'))) {
+            throw 'The offline source bundle is missing the managed Hunspell library source or its upstream origin.'
+          }
+          Get-ChildItem -LiteralPath $hunspellRoot -Force -Recurse |
+            Where-Object { $_.Name -eq '.git' } |
+            Sort-Object { $_.FullName.Length } -Descending |
+            ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force }
+
           $sourceRevision = (git rev-parse HEAD).Trim()
+          $hunspellOriginRevision = '96466a695cd1aabc2eb038e349a02b9970592d8c'
+          @("Project commit: $sourceRevision","WeCantSpell.Hunspell commit: $hunspellRevision","Hunspell origin commit: $hunspellOriginRevision") |
+            Set-Content -LiteralPath (Join-Path $sourceRoot 'SOURCE-REVISION.txt') -Encoding UTF8
+          $sourceArchive = Join-Path $bundleRoot 'corresponding-source.zip'
+          Compress-Archive -Path (Join-Path $sourceRoot '*') -DestinationPath $sourceArchive -CompressionLevel Optimal -Force
+          if (!(Test-Path $sourceArchive)) { throw 'Could not create the corresponding-source ZIP.' }
           Set-Content -LiteralPath (Join-Path $bundleRoot 'SOURCE-REVISION.txt') -Value $sourceRevision -Encoding ASCII
           $zip = Join-Path $PWD 'dist/PersianProofreader-Word-Test-Bundle.zip'
           Compress-Archive -Path (Join-Path $bundleRoot '*') -DestinationPath $zip -CompressionLevel Optimal -Force
