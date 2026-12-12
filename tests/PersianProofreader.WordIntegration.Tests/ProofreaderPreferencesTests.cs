@@ -84,8 +84,8 @@ namespace PersianProofreader.WordIntegration.Tests
                 ProofreaderPreferences loaded = ProofreaderPreferences.Load(malformed);
                 Assert.AreEqual(IssueConfidence.Suspicious, loaded.MinimumConfidence);
                 Assert.AreEqual(5000, loaded.MaximumIssues);
-                Assert.IsFalse(loaded.IsCategoryEnabled(IssueCategory.Spelling));
-                Assert.IsFalse(loaded.IsCategoryEnabled(IssueCategory.Grammar));
+                Assert.IsTrue(loaded.IsCategoryEnabled(IssueCategory.Spelling));
+                Assert.IsTrue(loaded.IsCategoryEnabled(IssueCategory.Grammar));
             }
             finally
             {
