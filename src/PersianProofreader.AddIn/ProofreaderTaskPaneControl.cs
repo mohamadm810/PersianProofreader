@@ -766,6 +766,7 @@ namespace PersianProofreader.AddIn
                     else
                     {
                         range.Select();
+                        _status.Text = "محل مورد انتخاب‌شده در متن Word مشخص شد.";
                     }
                 }
                 finally { System.Runtime.InteropServices.Marshal.ReleaseComObject(range); }
