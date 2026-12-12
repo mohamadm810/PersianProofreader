@@ -2,14 +2,14 @@
   <PropertyGroup><TargetFramework>net48</TargetFramework><LangVersion>latest</LangVersion><Nullable>disable</Nullable></PropertyGroup>
   <ItemGroup><ProjectReference Include="..\PersianProofreader.Core\PersianProofreader.Core.csproj" /></ItemGroup>
   <ItemGroup>
-    <Reference Include="SCICT.NLP.TextProofing.SpellChecker"><HintPath>..\..\vendor\virastyar\Lib\SCICT.NLP.TextProofing.SpellChecker.dll</HintPath><Private>true</Private></Reference>
-    <Reference Include="SCICT.NLP.Morphology.Inflection"><HintPath>..\..\vendor\virastyar\Lib\SCICT.NLP.Morphology.Inflection.dll</HintPath><Private>true</Private></Reference>
-    <Reference Include="SCICT.NLP.Morphology.Inflection.Conjugation"><HintPath>..\..\vendor\virastyar\Lib\SCICT.NLP.Morphology.Inflection.Conjugation.dll</HintPath><Private>true</Private></Reference>
-    <Reference Include="SCICT.NLP.Utility.StringDistance"><HintPath>..\..\vendor\virastyar\Lib\SCICT.NLP.Utility.StringDistance.dll</HintPath><Private>true</Private></Reference>
-    <Reference Include="SCICT.NLP.Utility.WordContainer"><HintPath>..\..\vendor\virastyar\Lib\SCICT.NLP.Utility.WordContainer.dll</HintPath><Private>true</Private></Reference>
-    <Reference Include="SCICT.NLP.Utility.WordGenerator"><HintPath>..\..\vendor\virastyar\Lib\SCICT.NLP.Utility.WordGenerator.dll</HintPath><Private>true</Private></Reference>
-    <Reference Include="SCICT.PersianTools"><HintPath>..\..\vendor\virastyar\Lib\SCICT.PersianTools.dll</HintPath><Private>true</Private></Reference>
-    <Reference Include="SCICT.Utility"><HintPath>..\..\vendor\virastyar\Lib\SCICT.Utility.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="SCICT.NLP.TextProofing.SpellChecker"><HintPath>..\..\vendor\virastyar\Examples\Virastyar_SpellCheck_Sample1\Virastyar_SpellCheck_Sample1\Lib\SCICT.NLP.TextProofing.SpellChecker.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="SCICT.NLP.Morphology.Inflection"><HintPath>..\..\vendor\virastyar\Examples\Virastyar_SpellCheck_Sample1\Virastyar_SpellCheck_Sample1\Lib\SCICT.NLP.Morphology.Inflection.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="SCICT.NLP.Morphology.Inflection.Conjugation"><HintPath>..\..\vendor\virastyar\Examples\Virastyar_SpellCheck_Sample1\Virastyar_SpellCheck_Sample1\Lib\SCICT.NLP.Morphology.Inflection.Conjugation.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="SCICT.NLP.Utility.StringDistance"><HintPath>..\..\vendor\virastyar\Examples\Virastyar_SpellCheck_Sample1\Virastyar_SpellCheck_Sample1\Lib\SCICT.NLP.Utility.StringDistance.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="SCICT.NLP.Utility.WordContainer"><HintPath>..\..\vendor\virastyar\Examples\Virastyar_SpellCheck_Sample1\Virastyar_SpellCheck_Sample1\Lib\SCICT.NLP.Utility.WordContainer.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="SCICT.NLP.Utility.WordGenerator"><HintPath>..\..\vendor\virastyar\Examples\Virastyar_SpellCheck_Sample1\Virastyar_SpellCheck_Sample1\Lib\SCICT.NLP.Utility.WordGenerator.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="SCICT.PersianTools"><HintPath>..\..\vendor\virastyar\Examples\Virastyar_SpellCheck_Sample1\Virastyar_SpellCheck_Sample1\Lib\SCICT.PersianTools.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="SCICT.Utility"><HintPath>..\..\vendor\virastyar\Examples\Virastyar_SpellCheck_Sample1\Virastyar_SpellCheck_Sample1\Lib\SCICT.Utility.dll</HintPath><Private>true</Private></Reference>
   </ItemGroup>
   <ItemGroup><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
     <PackageReference Include="Jint" Version="4.18.2" />
