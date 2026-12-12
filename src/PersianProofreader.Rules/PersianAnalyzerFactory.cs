@@ -31,6 +31,7 @@ namespace PersianProofreader.Rules
                 new NumberStyleAnalyzer(),
                 new SpellAnalyzer(dictionary, personalVocabulary, suggestions),
                 new CommonWritingAnalyzer(),
+                new SemanticAmbiguityAnalyzer(),
                 new SentenceStructureAnalyzer()
             };
         }
