@@ -22,7 +22,6 @@ namespace Microsoft.Office.Interop.Word
         Documents Documents { get; }
         Selection Selection { get; }
         UndoRecord UndoRecord { get; }
-        object ActiveWindow { get; }
     }
 
     public interface Documents
