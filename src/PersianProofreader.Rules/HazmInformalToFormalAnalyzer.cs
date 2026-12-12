@@ -73,6 +73,27 @@ namespace PersianProofreader.Rules
             }
         }
 
+        private static string NormalizeMappingTarget(string value,
+            IPersianTextNormalizer normalizer)
+        {
+            // Keep the conventional fathatan-after-alef spelling used by
+            // formal targets (e.g. واقعاً); the general text normalizer
+            // intentionally strips combining marks from document matching.
+            const char preservedFathatan = '\uE000';
+            var protectedValue = new StringBuilder(value.Length);
+            for (int i = 0; i < value.Length; i++)
+            {
+                char current = value[i];
+                if (current == '\u064B' && i > 0 && value[i - 1] == '\u0627')
+                    protectedValue.Append(preservedFathatan);
+                else
+                    protectedValue.Append(current);
+            }
+
+            return normalizer.Normalize(protectedValue.ToString()).Value
+                .Replace(preservedFathatan, '\u064B');
+        }
+
         private static Dictionary<string, string> LoadMappings(string path,
             IPersianTextNormalizer normalizer)
         {
@@ -88,7 +109,8 @@ namespace PersianProofreader.Rules
                     StringSplitOptions.RemoveEmptyEntries);
                 if (fields.Length < 2) continue;
                 string source = normalizer.Normalize(fields[0]).Value;
-                string target = normalizer.Normalize(string.Join(" ", fields, 1, fields.Length - 1)).Value;
+                string target = NormalizeMappingTarget(
+                    string.Join(" ", fields, 1, fields.Length - 1), normalizer);
                 if (source.Length == 0 || target.Length == 0 ||
                     string.Equals(source, target, StringComparison.Ordinal) ||
                     ambiguousSources.Contains(source)) continue;
