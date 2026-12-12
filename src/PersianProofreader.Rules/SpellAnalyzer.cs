@@ -97,9 +97,6 @@ namespace PersianProofreader.Rules
                     string normalizedCandidate = Normalize(candidate);
                     int distance = DamerauLevenshtein.Distance(word, normalizedCandidate);
                     double score = 1.0 / (1.0 + distance);
-                    // A small tie-breaker rewards likely adjacent-key mistakes without
-                    // allowing keyboard geometry to override edit distance or context.
-                    score += 0.06 * GetKeyboardProximity(word, normalizedCandidate);
                     if (documentWordCounts.TryGetValue(Normalize(candidate), out int occurrences))
                         score += Math.Min(0.18, occurrences * 0.06);
                     if (_dictionary is ManagedHunspellWordDictionary frequencyDictionary)
@@ -120,6 +117,8 @@ namespace PersianProofreader.Rules
                 .Where(item => item.Score > 0 && IsPlausibleSpellingDistance(word.Length,
                     DamerauLevenshtein.Distance(word, Normalize(item.Replacement))))
                 .OrderByDescending(item => item.Score)
+                .ThenBy(item => DamerauLevenshtein.Distance(word, Normalize(item.Replacement)))
+                .ThenByDescending(item => GetKeyboardProximity(word, Normalize(item.Replacement)))
                 .ThenBy(item => item.Replacement, StringComparer.Ordinal)
                 .Take(5)
                 .ToArray();
