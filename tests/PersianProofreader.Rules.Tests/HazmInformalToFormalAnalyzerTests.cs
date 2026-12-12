@@ -98,6 +98,30 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void PersianMappingPreservesOriginalOffsetsAcrossDiacriticsAndZwnjBoundaries()
+        {
+            string path = Path.Combine(Path.GetTempPath(), "hazm-iwords-unicode-" +
+                System.Guid.NewGuid().ToString("N") + ".dat");
+            File.WriteAllText(path, "واسه برای\\n", new UTF8Encoding(false));
+            try
+            {
+                const string source = "وَاسه واسه\\u200C";
+                var issues = new HazmInformalToFormalAnalyzer(path).Analyze(source).ToArray();
+
+                Assert.AreEqual(1, issues.Length,
+                    "A diacritic-insensitive standalone mapping must not consume a token continued by ZWNJ.");
+                Assert.AreEqual("وَاسه", issues[0].OriginalText);
+                Assert.AreEqual(0, issues[0].StartOffset);
+                Assert.AreEqual(5, issues[0].Length);
+                Assert.IsTrue(issues[0].IsValidFor(source));
+            }
+            finally
+            {
+                if (File.Exists(path)) File.Delete(path);
+            }
+        }
+
+        [TestMethod]
         public void BundledHazmMappingsAreAvailableToTheOfflineRulesAssembly()
         {
             string path = System.IO.Path.Combine(System.AppContext.BaseDirectory,
