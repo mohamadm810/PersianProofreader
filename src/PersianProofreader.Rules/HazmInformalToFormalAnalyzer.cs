@@ -77,6 +77,7 @@ namespace PersianProofreader.Rules
             IPersianTextNormalizer normalizer)
         {
             var mappings = new Dictionary<string, string>(StringComparer.Ordinal);
+            var ambiguousSources = new HashSet<string>(StringComparer.Ordinal);
             if (!File.Exists(path)) return mappings;
 
             foreach (string line in File.ReadLines(path))
@@ -89,8 +90,22 @@ namespace PersianProofreader.Rules
                 string source = normalizer.Normalize(fields[0]).Value;
                 string target = normalizer.Normalize(fields[1]).Value;
                 if (source.Length == 0 || target.Length == 0 ||
-                    string.Equals(source, target, StringComparison.Ordinal)) continue;
-                mappings[source] = target;
+                    string.Equals(source, target, StringComparison.Ordinal) ||
+                    ambiguousSources.Contains(source)) continue;
+
+                if (mappings.TryGetValue(source, out string existingTarget))
+                {
+                    if (!string.Equals(existingTarget, target, StringComparison.Ordinal))
+                    {
+                        // This corpus-derived list is not context-sensitive.
+                        // Never select an arbitrary target for ambiguous tokens.
+                        mappings.Remove(source);
+                        ambiguousSources.Add(source);
+                    }
+                    continue;
+                }
+
+                mappings.Add(source, target);
             }
             return mappings;
         }
