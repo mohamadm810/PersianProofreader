@@ -75,7 +75,7 @@ namespace PersianProofreader.Core.Spelling
                     if (word.Length < 2 || word.Any(char.IsWhiteSpace)) continue;
                     if (!int.TryParse(fields[1], NumberStyles.Integer, CultureInfo.InvariantCulture,
                         out int frequency) || frequency <= 0) continue;
-                    if (!ContainsPersianLetter(word)) continue;
+                    if (!IsValidSupplementalWord(word)) continue;
 
                     // Add frequency-backed Hazm words as independent roots so Hunspell's
                     // own suggestion engine can also propose them.
@@ -92,11 +92,23 @@ namespace PersianProofreader.Core.Spelling
             return Normalizer.Normalize(word.Trim()).Value;
         }
 
-        private static bool ContainsPersianLetter(string value)
+        private static bool IsValidSupplementalWord(string value)
         {
+            bool hasPersianLetter = false;
             for (int i = 0; i < value.Length; i++)
-                if (PersianCharacterUtility.IsPersianLetter(value[i])) return true;
-            return false;
+            {
+                if (PersianCharacterUtility.IsPersianLetter(value[i]))
+                {
+                    hasPersianLetter = true;
+                    continue;
+                }
+                if (value[i] == '\u200C' && i > 0 && i + 1 < value.Length &&
+                    PersianCharacterUtility.IsPersianLetter(value[i - 1]) &&
+                    PersianCharacterUtility.IsPersianLetter(value[i + 1]))
+                    continue;
+                return false;
+            }
+            return hasPersianLetter;
         }
     }
 
