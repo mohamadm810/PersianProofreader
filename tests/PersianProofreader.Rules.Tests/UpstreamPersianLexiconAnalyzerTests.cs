@@ -51,6 +51,20 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void CommonTypoRulesDoNotMatchInsideMixedOrIdentifierTokens()
+        {
+            const string embedded = "WordهولهWord 123هوله ۴هوله _هوله_ هوله_ _هوله";
+            Assert.AreEqual(0, _analyzer.Analyze(embedded).Count(),
+                "A common-typo entry must be an independent token, not a substring of an identifier.");
+
+            const string separated = "Word، هوله، Word";
+            var issue = _analyzer.Analyze(separated).Single();
+            Assert.AreEqual("هوله", issue.OriginalText);
+            Assert.AreEqual(separated.IndexOf("هوله", System.StringComparison.Ordinal), issue.StartOffset);
+            Assert.IsTrue(issue.IsValidFor(separated));
+        }
+
+        [TestMethod]
         public void DoesNotFlagAlreadyCorrectCommonForms()
         {
             const string source = "حوله ثانیه راجع آذوقه املت قیمه خوشحال";
