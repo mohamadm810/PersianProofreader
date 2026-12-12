@@ -95,3 +95,15 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - آزمون‌ها: Core برابر ۱۰۵/۱۰۵، Rules برابر ۵۹/۵۹، Corpus برابر ۱/۱ و Word Integration برابر ۱۳/۱۳؛ مجموع ۱۷۸ آزمون موفق، بدون شکست.
 - بستهٔ آفلاین Word و بستهٔ به‌روزرسانی ساخته شدند؛ اعتبارسنجی بستهٔ به‌روزرسانی در Windows PowerShell 5.1 موفق بود.
 - این اجرا آزمون تعاملی در Word نصب‌شده را جایگزین نمی‌کند.
+
+
+## Pull-request validation — Workflow #766
+
+- Run: [GitHub Actions #766](https://github.com/mohamadm810/PersianProofreader/actions/runs/48973254333)
+- Tested branch: `feature/user-customization`
+- Tested commit: `123a56bc67dd4964d53ca3cb58d4a4259e3af27c`
+- Overall workflow: **success**; all 30 build, validation, packaging, and test steps completed successfully.
+- Build validation: official Word VSTO host build, Release build, Add-in UI compile, offline dictionary staging, offline test-bundle packaging, and lightweight update-package validation all succeeded.
+- Test results were read from the workflow log: Core **109/109**, Rules **85/85**, Corpus **1/1**, Word Integration **16/16**; total **211/211**, with zero failures and zero skipped tests.
+- Artifacts were produced for the VSTO host build, offline Word test bundle, update package, and test results. The Word test bundle is 42,737,753 bytes; its existence does not prove installation or interactive execution on the user's PC.
+- This run validates the PR branch in CI only. It does **not** replace the required manual test in Microsoft Word 2021 x64 on Windows 10, nor does it validate production code signing or two tagged release builds.
