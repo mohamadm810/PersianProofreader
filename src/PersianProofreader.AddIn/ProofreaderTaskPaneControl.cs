@@ -842,10 +842,15 @@ namespace PersianProofreader.AddIn
 
         private bool HasSafeBatchCandidates()
         {
-            return _snapshot != null && _currentIssues != null &&
-                _currentIssues.Any(issue => issue.RuleId != "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
-                    issue.CanAutoReplace && issue.Confidence >= IssueConfidence.ProbableError &&
-                    issue.HasSuggestions && issue.IsValidFor(_snapshot.Text));
+            if (_snapshot == null || _currentIssues == null) return false;
+
+            bool hasOrdinaryCandidates = _currentIssues.Any(issue =>
+                issue.RuleId != "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
+                issue.CanAutoReplace && issue.Confidence >= IssueConfidence.ProbableError &&
+                issue.HasSuggestions && issue.IsValidFor(_snapshot.Text));
+            bool hasCompleteGuillemetPairs =
+                ReversedGuillemetPairPlanner.FindCompletePairs(_snapshot.Text, _currentIssues).Count > 0;
+            return hasOrdinaryCandidates || hasCompleteGuillemetPairs;
         }
 
         private async Task<bool> ApplyReversedGuillemetPairAsync(TextIssue selectedIssue)
@@ -854,14 +859,17 @@ namespace PersianProofreader.AddIn
                 selectedIssue.RuleId != "PUNC-REVERSED-PERSIAN-GUILLEMETS")
                 return false;
 
-            int openingIndex;
-            int closingIndex;
-            if (!TryFindReversedGuillemetPair(_snapshot.Text, selectedIssue.StartOffset,
-                out openingIndex, out closingIndex))
+            Tuple<int, int> pair = ReversedGuillemetPairPlanner
+                .FindCompletePairs(_snapshot.Text, _currentIssues)
+                .FirstOrDefault(candidate => candidate.Item1 == selectedIssue.StartOffset ||
+                    candidate.Item2 == selectedIssue.StartOffset);
+            if (pair == null)
             {
-                _status.Text = "جفت گیومه در متن فعلی پیدا نشد؛ ابتدا سند را دوباره بررسی کنید.";
+                _status.Text = "جفت کامل گیومه در متن فعلی پیدا نشد؛ ابتدا سند را دوباره بررسی کنید.";
                 return true;
             }
+            int openingIndex = pair.Item1;
+            int closingIndex = pair.Item2;
 
             Word.Document document = null;
             Word.Range openingRange = null;
@@ -1823,6 +1831,28 @@ namespace PersianProofreader.AddIn
                 .OrderBy(item => item.Issue.StartOffset)
                 .ThenByDescending(item => item.Issue.Length)
                 .ToList();
+
+            // A reversed guillemet pair is two character edits, but it is one logical
+            // correction. Add both sides only when the planner verifies the complete pair.
+            foreach (Tuple<int, int> pair in ReversedGuillemetPairPlanner
+                .FindCompletePairs(_snapshot.Text, _currentIssues))
+            {
+                TextIssue openingIssue = _currentIssues.FirstOrDefault(issue =>
+                    issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
+                    issue.StartOffset == pair.Item1 && issue.OriginalText == "»");
+                TextIssue closingIssue = _currentIssues.FirstOrDefault(issue =>
+                    issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
+                    issue.StartOffset == pair.Item2 && issue.OriginalText == "«");
+                if (openingIssue != null)
+                    candidates.Add(new BatchCandidate(openingIssue,
+                        openingIssue.Suggestions.OrderByDescending(item => item.Score).First()));
+                if (closingIssue != null)
+                    candidates.Add(new BatchCandidate(closingIssue,
+                        closingIssue.Suggestions.OrderByDescending(item => item.Score).First()));
+            }
+
+            candidates = candidates.OrderBy(item => item.Issue.StartOffset)
+                .ThenByDescending(item => item.Issue.Length).ToList();
 
             var safe = new List<BatchCandidate>();
             foreach (BatchCandidate candidate in candidates)
