@@ -40,6 +40,7 @@ namespace PersianProofreader.Rules
                 new ArabicCharacterAnalyzer(),
                 new WhitespaceAnalyzer(),
                 new HalfSpaceAnalyzer(),
+                new VerbPrefixHalfSpaceAnalyzer(dictionary),
                 new PunctuationAnalyzer(),
                 new RepeatedWordAnalyzer(),
                 new NumberStyleAnalyzer(),
