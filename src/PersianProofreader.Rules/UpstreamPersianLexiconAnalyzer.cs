@@ -465,23 +465,34 @@ namespace PersianProofreader.Rules
         private static bool IsEmbeddedInNonPersianIdentifier(string text, int start, int length)
         {
             int end = start + length;
-            return (start > 0 && IsNonPersianIdentifierContinuation(text[start - 1])) ||
-                (end < text.Length && IsNonPersianIdentifierContinuation(text[end]));
+            return HasNonPersianIdentifierContinuation(text, start - 1, -1) ||
+                HasNonPersianIdentifierContinuation(text, end, 1);
         }
 
-        private static bool IsNonPersianIdentifierContinuation(char value)
+        private static bool HasNonPersianIdentifierContinuation(string text, int index, int direction)
         {
-            if (value == PersianCharacterUtility.Zwnj ||
-                PersianCharacterUtility.IsPersianLetter(value))
-                return false;
+            // ZWNJ and combining marks can sit between the matched stem and the
+            // surrounding token. Look through them before deciding whether the
+            // match is attached to a Persian word or embedded in a Latin/numeric ID.
+            while (index >= 0 && index < text.Length)
+            {
+                char value = text[index];
+                System.Globalization.UnicodeCategory category =
+                    System.Globalization.CharUnicodeInfo.GetUnicodeCategory(value);
+                if (value == PersianCharacterUtility.Zwnj ||
+                    category == System.Globalization.UnicodeCategory.NonSpacingMark ||
+                    category == System.Globalization.UnicodeCategory.SpacingCombiningMark ||
+                    category == System.Globalization.UnicodeCategory.EnclosingMark)
+                {
+                    index += direction;
+                    continue;
+                }
 
-            System.Globalization.UnicodeCategory category =
-                System.Globalization.CharUnicodeInfo.GetUnicodeCategory(value);
-            return char.IsLetterOrDigit(value) ||
-                category == System.Globalization.UnicodeCategory.NonSpacingMark ||
-                category == System.Globalization.UnicodeCategory.SpacingCombiningMark ||
-                category == System.Globalization.UnicodeCategory.EnclosingMark ||
-                category == System.Globalization.UnicodeCategory.ConnectorPunctuation;
+                if (PersianCharacterUtility.IsPersianLetter(value)) return false;
+                return char.IsLetterOrDigit(value) ||
+                    category == System.Globalization.UnicodeCategory.ConnectorPunctuation;
+            }
+            return false;
         }
     }
 }
