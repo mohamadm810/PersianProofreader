@@ -1,7 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net48</TargetFramework><LangVersion>latest</LangVersion><Nullable>disable</Nullable></PropertyGroup>
   <ItemGroup><ProjectReference Include="..\PersianProofreader.Core\PersianProofreader.Core.csproj" /></ItemGroup>
-  <ItemGroup><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" /></ItemGroup>
+  <ItemGroup><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="Jint" Version="4.18.2" />
+    <PackageReference Include="DiffPlex" Version="1.9.0" /></ItemGroup>
   <ItemGroup>
     <None Include="..\..\data\upstream\fa_IR\fa-IR.dic" Link="data\fa-IR.dic" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\fa_IR\fa-IR.aff" Link="data\fa-IR.aff" CopyToOutputDirectory="PreserveNewest" />
@@ -11,6 +13,7 @@
     <None Include="..\..\data\upstream\hazm\words-frequency.txt" Link="data\upstream\hazm\words-frequency.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\hazm\iwords.dat" Link="data\upstream\hazm\iwords.dat" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\hazm\LICENSE" Link="data\upstream\hazm\LICENSE" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="..\..\data\upstream\persian-typo-fixer\fixes.js" LogicalName="PersianProofreader.Rules.Upstream.PersianTypoFixer.fixes.js" />
     <None Include="..\..\data\upstream\persian-typo-fixer\LICENSE" Link="data\upstream\persian-typo-fixer\LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\wecantspell-hunspell\LICENSE.txt" Link="data\upstream\wecantspell-hunspell\LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
