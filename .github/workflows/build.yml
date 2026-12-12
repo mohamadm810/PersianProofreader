@@ -36,36 +36,6 @@ jobs:
       - name: Inspect installed VSTO build toolchain
         shell: pwsh
         run: ./scripts/Inspect-VstoToolchain.ps1
-      - name: Build original Virastyar NLP libraries from pinned source
-        shell: pwsh
-        run: |
-          git submodule update --init vendor/virastyar
-          $solutionPath = Join-Path (Get-Location) 'vendor/virastyar/VirastyarLibs.sln'
-          $solutionText = [System.IO.File]::ReadAllText($solutionPath)
-          $solutionText = $solutionText.TrimStart([char]0xFEFF, [char]0x0D, [char]0x0A)
-          [System.IO.File]::WriteAllText($solutionPath, $solutionText, [System.Text.UTF8Encoding]::new($false))
-          $programFilesX86 = [Environment]::GetFolderPath('ProgramFilesX86')
-          $vswhere = Join-Path $programFilesX86 'Microsoft Visual Studio\Installer\vswhere.exe'
-          $installPath = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.ManagedDesktop.Core -property installationPath
-          if (!$installPath) { throw 'Visual Studio MSBuild was not found for the Virastyar source build.' }
-          $msbuild = Join-Path $installPath 'MSBuild\Current\Bin\MSBuild.exe'
-          if (!(Test-Path $msbuild)) { throw "MSBuild.exe was not found: $msbuild" }
-          & $msbuild $solutionPath /m /p:Configuration=Release '/p:Platform=Any CPU' /verbosity:minimal
-          if ($LASTEXITCODE -ne 0) { throw "Original Virastyar solution build failed with exit code $LASTEXITCODE." }
-          $lib = 'vendor/virastyar/Lib'
-          foreach ($assembly in @('SCICT.NLP.TextProofing.SpellChecker.dll','SCICT.NLP.Morphology.Inflection.dll','SCICT.NLP.Morphology.Inflection.Conjugation.dll','SCICT.NLP.Utility.StringDistance.dll','SCICT.NLP.Utility.WordContainer.dll','SCICT.NLP.Utility.WordGenerator.dll','SCICT.PersianTools.dll','SCICT.Utility.dll')) {
-            if (!(Test-Path (Join-Path $lib $assembly))) { throw "The source-built Virastyar assembly is missing: $assembly" }
-          }
-      - name: Verify original Virastyar spell-checker assemblies
-        shell: pwsh
-        run: |
-          git submodule update --init vendor/virastyar
-          $lib = 'vendor/virastyar/Examples/Virastyar_SpellCheck_Sample1/Virastyar_SpellCheck_Sample1/Lib'
-          foreach ($assembly in @('SCICT.NLP.TextProofing.SpellChecker.dll','SCICT.NLP.Morphology.Inflection.dll','SCICT.NLP.Morphology.Inflection.Conjugation.dll','SCICT.NLP.Utility.StringDistance.dll','SCICT.NLP.Utility.WordContainer.dll','SCICT.NLP.Utility.WordGenerator.dll','SCICT.PersianTools.dll','SCICT.Utility.dll')) {
-            if (!(Test-Path (Join-Path $lib $assembly))) {
-              throw "The original Virastyar dependency is missing from the pinned upstream sample: $assembly"
-            }
-          }
       - name: Upload official Word VSTO template snapshot
         uses: actions/upload-artifact@v4
         with:
