@@ -15,6 +15,7 @@
     <None Include="..\..\data\upstream\hazm\iwords.dat" Link="data\upstream\hazm\iwords.dat" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\hazm\LICENSE" Link="data\upstream\hazm\LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="..\..\data\upstream\persian-typo-fixer\fixes.js" LogicalName="PersianProofreader.Rules.Upstream.PersianTypoFixer.fixes.js" />
+    <None Include="..\..\LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\docs\LICENSES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\persian-typo-fixer\LICENSE" Link="data\upstream\persian-typo-fixer\LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\dotnet-runtime\LICENSE.TXT" Link="data\upstream\dotnet-runtime\LICENSE.TXT" CopyToOutputDirectory="PreserveNewest" />
