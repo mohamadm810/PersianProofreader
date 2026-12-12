@@ -219,6 +219,9 @@ jobs:
               throw "The real VSTO output is missing original Virastyar dictionary data: $dataFile"
             }
           }
+          if (!(Test-Path (Join-Path $destination 'upstream/hazm/README.md'))) {
+            throw 'The real VSTO output is missing Hazm source attribution.'
+          }
           $hostOutput = "src/PersianProofreader.WordAddIn/bin/Release"
           foreach ($runtime in @('Jint.dll','Acornima.dll','DiffPlex.dll')) {
             if (!(Test-Path (Join-Path $hostOutput $runtime))) {
