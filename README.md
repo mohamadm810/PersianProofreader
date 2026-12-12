@@ -67,6 +67,8 @@ powershell -ExecutionPolicy Bypass -File scripts/Test-WordVstoEnvironment.ps1 -R
 
 | اجرا | Commit | Core | Rules | Corpus | Word Integration | مجموع |
 |---|---|---:|---:|---:|---:|---:|
+| [#876](https://github.com/mohamadm810/PersianProofreader/actions/runs/48991621956) | `a42bd301678aaecd96fc64f6cddeccfb75af3ea2` | 109/109 | 96/96 | 1/1 | 16/16 | **222/222** |
+| [#875](https://github.com/mohamadm810/PersianProofreader/actions/runs/48991499480) | `3a1a7c3e018ad680be4f118c14654a3170a39054` | 109/109 | 96/96 | 1/1 | 16/16 | **222/222** |
 | [#874](https://github.com/mohamadm810/PersianProofreader/actions/runs/48990928641) | `35cf26f523259ed9dd0fed55cdfc1e3a20ecb675` | 109/109 | 96/96 | 1/1 | 16/16 | **222/222** |
 | [#873](https://github.com/mohamadm810/PersianProofreader/actions/runs/48990727985) | `7351f2db3bcf47490c6a1f4e3bd7685651e172c1` | 109/109 | 96/96 | 1/1 | 16/16 | **222/222** |
 | [#869](https://github.com/mohamadm810/PersianProofreader/actions/runs/48989703288) | `6e77e1b4cab80dc4e33bc4ff5b2abe1fbc77d8e1` | 109/109 | 96/96 | 1/1 | 16/16 | **222/222** |
@@ -88,7 +90,7 @@ powershell -ExecutionPolicy Bypass -File scripts/Test-WordVstoEnvironment.ps1 -R
 | [#560](https://github.com/mohamadm810/PersianProofreader/actions/runs/48785614874) | `557eff86631cc0e1e892f0afcdba4546706ec544` | 102/102 | 45/45 | 1/1 | 12/12 | **160/160** |
 | [#559](https://github.com/mohamadm810/PersianProofreader/actions/runs/48784370896) | `13f1e77a5115951f729894ba641a63cca37e28c6` | 102/102 | 45/45 | 1/1 | 12/12 | **160/160** |
 
-نتایج جدول از فایل‌های TRX اجراهای CI خوانده شده‌اند. دو اجرای تازهٔ #873 و #874 روی commitهای اجرایی جدید، هر دو Build/Release را با موفقیت گذراندند و هر کدام ۲۲۲/۲۲۲ آزمون داخلی داشتند: Core (109)، Rules (96)، Corpus (1) و Word Integration (16)، بدون شکست، خطا یا تست اجرا‌نشده. جزئیات و محدودیت‌های آزمون دستی Word در [گزارش آزمون](docs/TEST-REPORT.md) آمده است.
+نتایج جدول از فایل‌های TRX اجراهای CI خوانده شده‌اند. چهار اجرای متوالی #873 تا #876 روی revisionهای اجرایی/مستنداتی جدید، Build/Release را با موفقیت گذراندند و هر کدام ۲۲۲/۲۲۲ آزمون داخلی و ۱۷٬۴۵۰ assertion parity بدون شکست داشتند. جزئیات و محدودیت‌های آزمون دستی Word در [گزارش آزمون](docs/TEST-REPORT.md) آمده است.
 
 موتور پیشنهاد املایی اکنون از BK-tree برای جست‌وجوی محدود فاصلهٔ ویرایشی استفاده می‌کند؛ به‌جای اسکن ده‌ها هزار واژهٔ هم‌طول برای هر واژهٔ ناشناخته، ابتدا نامزدهای نزدیک بازیابی و سپس با فاصلهٔ Damerau–Levenshtein دقیق پالایش می‌شوند. آزمون واژه‌نامهٔ کامل نیز بازیابی جابه‌جایی حروف و نامزدهای دوویرایشی را تأیید می‌کند.
 
