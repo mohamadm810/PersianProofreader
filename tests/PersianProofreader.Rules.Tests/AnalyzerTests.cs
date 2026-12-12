@@ -95,6 +95,17 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void ArabicCharacterAnalyzerKeepsDirectionalMarksAsInvisibleControls()
+        {
+            const string source = "واژه\u200E فارسی و واژه\u200F فارسی";
+            var issues = new ArabicCharacterAnalyzer().Analyze(source).ToArray();
+
+            Assert.AreEqual(2, issues.Count(x => x.RuleId == "CHAR-INVISIBLE"));
+            Assert.IsTrue(issues.All(x => x.Suggestions.Single().Replacement == string.Empty));
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
+        }
+
+        [TestMethod]
         public void MissingSpaceAfterPersianPunctuationIsInsertionIssue()
         {
             const string source = "سلام،دنیا";
