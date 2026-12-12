@@ -48,5 +48,18 @@ namespace PersianProofreader.Rules.Tests
                 if (File.Exists(path)) File.Delete(path);
             }
         }
+        [TestMethod]
+        public void BundledHazmMappingsAreAvailableToTheOfflineRulesAssembly()
+        {
+            string path = System.IO.Path.Combine(System.AppContext.BaseDirectory,
+                "data", "upstream", "hazm", "iwords.dat");
+            Assert.IsTrue(File.Exists(path));
+
+            const string source = "یه کتاب واسه اونا";
+            var issues = new HazmInformalToFormalAnalyzer(path).Analyze(source).ToArray();
+            Assert.AreEqual(3, issues.Length);
+            Assert.AreEqual("یک", issues.Single(x => x.OriginalText == "یه").Suggestions.Single().Replacement);
+        }
+
     }
 }
