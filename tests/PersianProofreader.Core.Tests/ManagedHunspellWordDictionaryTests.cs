@@ -105,5 +105,27 @@ namespace PersianProofreader.Core.Tests
             }
         }
 
+        [TestMethod]
+        public void RealLilakAndHazmDictionariesLoadTogetherAndRecognizeCommonForms()
+        {
+            string data = Path.Combine(AppContext.BaseDirectory, "data");
+            string dictionaryPath = Path.Combine(data, "fa-IR.dic");
+            string affixPath = Path.Combine(data, "fa-IR.aff");
+            string supplementalPath = Path.Combine(data, "upstream", "hazm", "words-frequency.txt");
+
+            Assert.IsTrue(File.Exists(dictionaryPath));
+            Assert.IsTrue(File.Exists(affixPath));
+            Assert.IsTrue(File.Exists(supplementalPath));
+
+            var dictionary = ManagedHunspellWordDictionary.Load(
+                dictionaryPath, affixPath, supplementalPath);
+
+            Assert.IsTrue(dictionary.Count > 25000);
+            Assert.IsTrue(dictionary.Contains("کتاب"));
+            Assert.IsTrue(dictionary.Contains("کتاب‌ها"));
+            Assert.IsTrue(dictionary.Contains("آبخوان"));
+            Assert.IsTrue(dictionary.GetFrequency("آبخوان") > 0);
+        }
+
     }
 }
