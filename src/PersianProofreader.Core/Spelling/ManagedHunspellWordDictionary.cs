@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Globalization;
 using System.Linq;
 using PersianProofreader.Core.Text;
 using WeCantSpell.Hunspell;
@@ -15,16 +16,24 @@ namespace PersianProofreader.Core.Spelling
     {
         private static readonly IPersianTextNormalizer Normalizer = new DefaultPersianTextNormalizer();
         private readonly WordList _wordList;
+        private readonly Dictionary<string, int> _frequencies;
 
-        private ManagedHunspellWordDictionary(WordList wordList)
+        private ManagedHunspellWordDictionary(WordList wordList, Dictionary<string, int> frequencies)
         {
             _wordList = wordList ?? throw new ArgumentNullException(nameof(wordList));
+            _frequencies = frequencies ?? new Dictionary<string, int>(StringComparer.Ordinal);
             if (_wordList.IsEmpty)
                 throw new InvalidDataException("Hunspell dictionary loaded but contains no root entries.");
         }
 
         public int Count { get { return _wordList.RootCount; } }
         public IEnumerable<string> Words { get { return _wordList.RootWords; } }
+
+        public int GetFrequency(string word)
+        {
+            if (string.IsNullOrWhiteSpace(word)) return 0;
+            return _frequencies.TryGetValue(Normalize(word), out int frequency) ? frequency : 0;
+        }
 
         public bool Contains(string word)
         {
@@ -42,7 +51,7 @@ namespace PersianProofreader.Core.Spelling
                 .ToArray();
         }
 
-        public static ManagedHunspellWordDictionary Load(string dictionaryPath, string affixPath)
+        public static ManagedHunspellWordDictionary Load(string dictionaryPath, string affixPath, string supplementalLexiconPath = null)
         {
             if (string.IsNullOrWhiteSpace(dictionaryPath))
                 throw new ArgumentException("A Hunspell dictionary path is required.", nameof(dictionaryPath));
@@ -54,12 +63,40 @@ namespace PersianProofreader.Core.Spelling
                 throw new FileNotFoundException("Hunspell affix file was not found.", affixPath);
 
             WordList wordList = WordList.CreateFromFiles(dictionaryPath, affixPath);
-            return new ManagedHunspellWordDictionary(wordList);
+            var frequencies = new Dictionary<string, int>(StringComparer.Ordinal);
+            if (!string.IsNullOrWhiteSpace(supplementalLexiconPath) && File.Exists(supplementalLexiconPath))
+            {
+                foreach (string line in File.ReadLines(supplementalLexiconPath))
+                {
+                    if (string.IsNullOrWhiteSpace(line)) continue;
+                    string[] fields = line.Split('\t');
+                    if (fields.Length < 2) continue;
+                    string word = Normalize(fields[0]);
+                    if (word.Length < 2 || word.Any(char.IsWhiteSpace)) continue;
+                    if (!int.TryParse(fields[1], NumberStyles.Integer, CultureInfo.InvariantCulture,
+                        out int frequency) || frequency <= 0) continue;
+                    if (!ContainsPersianLetter(word)) continue;
+
+                    // Add frequency-backed Hazm words as independent roots so Hunspell's
+                    // own suggestion engine can also propose them.
+                    wordList.Add(word);
+                    frequencies[word] = Math.Max(frequency,
+                        frequencies.TryGetValue(word, out int previous) ? previous : 0);
+                }
+            }
+            return new ManagedHunspellWordDictionary(wordList, frequencies);
         }
 
         private static string Normalize(string word)
         {
             return Normalizer.Normalize(word.Trim()).Value;
+        }
+
+        private static bool ContainsPersianLetter(string value)
+        {
+            for (int i = 0; i < value.Length; i++)
+                if (PersianCharacterUtility.IsPersianLetter(value[i])) return true;
+            return false;
         }
     }
 
