@@ -68,6 +68,7 @@ namespace PersianProofreader.Core.Tests
                 var suggestions = new ManagedHunspellSuggestionService(dictionary).Suggest("کتابخ", 3);
 
                 Assert.IsTrue(suggestions.Count <= 3);
+                Assert.IsTrue(suggestions.Contains("کتاب"));
                 Assert.IsTrue(suggestions.All(dictionary.Contains));
             }
             finally
