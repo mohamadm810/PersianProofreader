@@ -1,11 +1,17 @@
 # مجوزها و وابستگی‌ها
 
-## کد پروژه
-مجوز نهایی کد پروژه هنوز انتخاب و تثبیت نشده است. تا پیش از انتشار عمومی، فایل LICENSE نهایی اضافه نخواهد شد.
+## مجوز کد پروژه
+به‌دلیل ادغام مستقیم کد GPL-3.0 از Virastyar، کد پروژه به‌صورت یک اثر ترکیبی تحت **GNU GPL version 3 only** منتشر می‌شود. فایل کامل مجوز در ریشه مخزن با نام `LICENSE` قرار دارد. توزیع نسخه اجرایی باید همراه کد منبع متناظر و رعایت شرایط بخش‌های ۴ تا ۶ GPLv3 باشد.
 
 ## کد و موتورهای متن‌باز ادغام‌شده
 
 - **Persian Typo Fixer** — سازنده: TheAzizi؛ مخزن: [TheGreatAzizi/Persian-Typo-Fixer](https://github.com/TheGreatAzizi/Persian-Typo-Fixer)؛ نسخه منبع: `v1.11.0`؛ tag commit: `614f1c9c7eec2bad0af7b67a018c88254fba1acc`؛ نویسنده انتشار: Mohammad Mehdi Azizi؛ مجوز MIT. فایل اصلی `fixes.js` بدون بازنویسی در `data/upstream/persian-typo-fixer/` نگهداری و به‌صورت Embedded Resource اجرا می‌شود. در Word فقط موتور پیشنهاددهنده فراخوانی می‌شود؛ دستکاری خودکار سند و کدهای وابسته به DOM مرورگر استفاده نمی‌شوند. فایل LICENSE upstream همراه خروجی نگهداری می‌شود.
+
+## کد ادغام‌شده: Virastyar
+- پروژه: [alishakiba/virastyar](https://github.com/alishakiba/virastyar)، سازندگان اصلی: Omid Kashefi، Sina Iravanian و Mehrdad Senobari؛ مجوز مخزن: GPL-3.0.
+- کد `PersianCharFilter.cs` و `ICharFilter.cs` از مسیر `PersianTools/PersianTools.Lib/` به‌صورت مستقیم وارد شده‌اند. `FilterResultsWithStats.cs` و زیرمجموعه ثابت‌های `StandardCharacters` نیز برای وابستگی‌های لازم استفاده شده‌اند.
+- تغییرات این ادغام: کلاس‌های upstream در مسیر `src/PersianProofreader.Rules/Upstream/Virastyar/` قرار گرفته‌اند؛ `StringUtil` به تابع موردنیاز `StringFromCodes` محدود شده و ثابت‌های لازم استخراج شده‌اند. تحلیل‌گر نویسه از نگاشت upstream استفاده می‌کند.
+- فایل `LICENSE` در ریشه، متن کامل GPLv3 است. تاریخچه و تغییرات محلی در commitهای Git قابل مشاهده‌اند. این ادغام باعث می‌شود کد ترکیبی پروژه نیز GPL-3.0-only باشد؛ انتشار باینری باید همراه Corresponding Source و اعلان‌های قانونی انجام شود.
 
 ## وابستگی‌های فعلی
 - Microsoft.NETFramework.ReferenceAssemblies 1.0.3 — بسته مرجع برای Build پروژه‌های net48 خارج از ماشین دارای .NET Framework Developer Pack.
