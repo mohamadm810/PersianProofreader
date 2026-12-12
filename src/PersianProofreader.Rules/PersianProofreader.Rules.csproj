@@ -22,6 +22,8 @@
     <None Include="..\..\data\upstream\jint\LICENSE.txt" Link="data\upstream\jint\LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\acornima\LICENSE" Link="data\upstream\acornima\LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\diffplex\LICENSE.txt" Link="data\upstream\diffplex\LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\upstream\virastyar\COPYING" Link="data\upstream\virastyar\COPYING" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\upstream\virastyar\README.md" Link="data\upstream\virastyar\README.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\wecantspell-hunspell\LICENSE.txt" Link="data\upstream\wecantspell-hunspell\LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
