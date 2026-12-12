@@ -167,6 +167,10 @@ jobs:
           if (!(Test-Path $hazm) -or (Get-Item $hazm).Length -lt 100000) {
             throw "The frequency-backed Hazm supplemental Persian lexicon is missing or unexpectedly small."
           }
+          $hazmInformal = Join-Path $output 'upstream/hazm/iwords.dat'
+          if (!(Test-Path $hazmInformal) -or (Get-Item $hazmInformal).Length -lt 1000) {
+            throw "The Hazm informal-to-formal mapping data is missing from the Add-in output directory."
+          }
       - name: Stage offline dictionary for real VSTO host
         shell: pwsh
         run: |
