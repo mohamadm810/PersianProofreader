@@ -23,7 +23,7 @@ namespace PersianProofreader.AddIn
     <tabs>
       <tab id=""tabPersianProofreader"" label=""ویراستار فارسی"">
         <group id=""grpProofreader"" label=""بازبینی متن"">
-          <button id=""btnToggleProofreader"" label=""نمایش ویراستار"" imageMso=""ProofingTools"" size=""large"" onAction=""TogglePane""/>
+          <button id=""btnToggleProofreader"" label=""نمایش ویراستار"" imageMso=""Spelling"" size=""large"" onAction=""TogglePane""/>
         </group>
         <group id=""grpParagraphFormat"" label=""قالب‌بندی پاراگراف"">
           <button id=""btnIndentJustify"" label=""تورفتگی و تراز دوطرفه"" imageMso=""IndentIncrease"" size=""large"" onAction=""FormatParagraphs""/>
