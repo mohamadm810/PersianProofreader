@@ -224,7 +224,9 @@ jobs:
             'upstream/persian-typo-desktop/SOURCE.md',
             'upstream/wecantspell-hunspell/LICENSE.txt',
             'upstream/wecantspell-hunspell/LGPL-2.1.txt',
-            'upstream/wecantspell-hunspell/SOURCE.md'
+            'upstream/wecantspell-hunspell/SOURCE.md',
+            'upstream/virastyar/COPYING',
+            'upstream/virastyar/SOURCE.md'
           )) {
             if (!(Test-Path (Join-Path $output $notice))) {
               throw "A required third-party license notice is missing: $notice"
