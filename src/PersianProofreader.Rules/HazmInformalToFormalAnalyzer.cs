@@ -45,6 +45,7 @@ namespace PersianProofreader.Rules
                 if (!_mappings.TryGetValue(match.Value, out string replacement)) continue;
                 OriginalTextRange range = normalized.MapToOriginal(match.Index, match.Length);
                 string original = text.Substring(range.Start, range.Length);
+                if (string.Equals(original, replacement, StringComparison.Ordinal)) continue;
                 yield return new TextIssue
                 {
                     Id = "HAZM-ITF",
