@@ -1013,12 +1013,12 @@ namespace PersianProofreader.AddIn
             }
         }
 
-        private static void SelectAndRevealRange(Word.Document document, Word.Range range)
+        private void SelectAndRevealRange(Word.Document document, Word.Range range)
         {
             Word.Window window = null;
             try
             {
-                window = document.ActiveWindow;
+                window = _word.ActiveWindow;
                 if (window != null) window.ScrollIntoView(range, true);
                 range.Select();
             }
