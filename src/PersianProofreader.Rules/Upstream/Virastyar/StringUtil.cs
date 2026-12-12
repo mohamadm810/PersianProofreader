@@ -1,7 +1,7 @@
 using System;
 using System.Text;
 
-namespace SCICT.NLP.Utility
+namespace PersianProofreader.Rules.Upstream.Virastyar
 {
     /// <summary>Minimal compatibility helper for the upstream Virastyar PersianCharFilter.</summary>
     internal static class StringUtil
