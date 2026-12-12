@@ -772,6 +772,20 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void CommonWritingRulesRespectMixedTokenBoundariesAndPersianPunctuation()
+        {
+            const string embedded = "WordراجبWord 123راجب ۴راجب _راجب_ راجب_ _راجب";
+            Assert.AreEqual(0, new CommonWritingAnalyzer().Analyze(embedded).Count(),
+                "A common typo must not be detected inside an alphanumeric or underscore identifier.");
+
+            const string separated = "Word، راجب، Word";
+            var issue = new CommonWritingAnalyzer().Analyze(separated).Single();
+            Assert.AreEqual("راجب", issue.OriginalText);
+            Assert.AreEqual(separated.IndexOf("راجب", System.StringComparison.Ordinal), issue.StartOffset);
+            Assert.IsTrue(issue.IsValidFor(separated));
+        }
+
+        [TestMethod]
         public void CommonWritingAnalyzerDoesNotReportCorrectUpstreamTypoTargets()
         {
             const string source = "راجع آذوقه ثانیه قورباغه معذرت ذهن لذت لذیذ اتاق";
