@@ -159,7 +159,11 @@ jobs:
       - name: Verify bundled spelling data in Add-in output
         shell: pwsh
         run: |
-          $output = "src/PersianProofreader.AddIn/bin/Release/net48/data"
+          $assemblyOutput = "src/PersianProofreader.AddIn/bin/Release/net48"
+          if (!(Test-Path "$assemblyOutput/WeCantSpell.Hunspell.dll")) {
+            throw "The managed Hunspell engine assembly is missing from the offline Add-in output."
+          }
+          $output = Join-Path $assemblyOutput "data"
           if (!(Test-Path "$output/fa-IR.dic") -or !(Test-Path "$output/fa-IR.aff")) {
             throw "Bundled Hunspell dictionary and affix files are missing from the Add-in output directory."
           }
@@ -185,6 +189,9 @@ jobs:
           Copy-Item "$source/*" $destination -Recurse -Force
           if (!(Test-Path "$destination/fa-IR.dic") -or !(Test-Path "$destination/fa-IR.aff")) {
             throw "The real VSTO output is missing the offline Hunspell data."
+          }
+          if (!(Test-Path "src/PersianProofreader.WordAddIn/bin/Release/WeCantSpell.Hunspell.dll")) {
+            throw "The real VSTO output is missing the managed Hunspell engine assembly."
           }
       - name: Upload real Word VSTO build output
         uses: actions/upload-artifact@v4
