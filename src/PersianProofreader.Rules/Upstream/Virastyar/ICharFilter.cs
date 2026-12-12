@@ -1,6 +1,6 @@
 // Source: https://github.com/alishakiba/virastyar/blob/master/PersianTools/PersianTools.Lib/ICharFilter.cs
 // Original project authors: Omid Kashefi, Sina Iravanian, Mehrdad Senobari. GPL-3.0; see data/upstream/virastyar/COPYING.
-namespace SCICT.NLP.Persian
+namespace PersianProofreader.Rules.Upstream.Virastyar
 {
     /// <summary>
     /// Interface to Character Filters that provide means to replace non-standard characters with
