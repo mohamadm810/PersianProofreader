@@ -21,7 +21,7 @@ This offline application uses or incorporates the following third-party software
 - Sources: https://github.com/TheGreatAzizi/Persian-Typo-Fixer and https://github.com/TheGreatAzizi/Persian-Typo-Desktop
 - Copyright 2026 TheAzizi.
 - License: MIT.
-- Use: selected rule tables and lexical pairs are adapted into review-only analyzers; the upstream automatic rewriting engine is not included.
+- Use: selected rule tables, lexical pairs and punctuation patterns are adapted into review-only analyzers; the upstream bulk automatic rewriting engine is not included.
 - License and provenance: `upstream/persian-typo-fixer/` and `upstream/persian-typo-desktop/`.
 
 ## WeCantSpell.Hunspell
