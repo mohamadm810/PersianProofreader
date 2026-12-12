@@ -1823,6 +1823,23 @@ namespace PersianProofreader.AddIn
                 safe.Add(candidate);
             }
 
+            // Overlap filtering must never leave only one side of a paired quote edit.
+            foreach (Tuple<int, int> pair in ReversedGuillemetPairPlanner
+                .FindCompletePairs(_snapshot.Text, _currentIssues))
+            {
+                bool openingIncluded = safe.Any(candidate =>
+                    candidate.Issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
+                    candidate.Issue.StartOffset == pair.Item1);
+                bool closingIncluded = safe.Any(candidate =>
+                    candidate.Issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
+                    candidate.Issue.StartOffset == pair.Item2);
+                if (!openingIncluded || !closingIncluded)
+                    safe.RemoveAll(candidate =>
+                        candidate.Issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
+                        (candidate.Issue.StartOffset == pair.Item1 ||
+                         candidate.Issue.StartOffset == pair.Item2));
+            }
+
             if (safe.Count == 0)
             {
                 _status.Text = "در حال حاضر هیچ پیشنهاد قطعی و امنی برای اصلاح گروهی وجود ندارد.";
