@@ -1984,11 +1984,15 @@ namespace PersianProofreader.AddIn
                     if (applied == 0 && rollbackErrors.Count == 0)
                         batchFailureStatus = "اعمال گروهی با خطا متوقف شد؛ هر " +
                             rollbackCompletedCount + " تغییر اعمال‌شده بازگردانی شد. " + ex.Message;
+                    else if (rollbackErrors.Count > 0)
+                        batchFailureStatus = "اعمال گروهی با خطا متوقف شد؛ وضعیت بازگردانی همهٔ محدوده‌ها به‌طور قطعی قابل تأیید نیست. " +
+                            applied + " محدوده با متن جایگزین شناسایی شد؛ از Undo ورد برای بازگردانی و بررسی سند استفاده کنید. " +
+                            ex.Message + " خطاهای بازگردانی: " + string.Join(" | ", rollbackErrors);
                     else
                         batchFailureStatus = "اعمال گروهی با خطا متوقف شد؛ " +
                             rollbackCompletedCount + " تغییر بازگردانی شد و " + applied +
                             " تغییر هنوز اعمال‌شده باقی مانده است. از Undo ورد برای بازگردانی استفاده کنید. " +
-                            ex.Message + (rollbackErrors.Count > 0 ? " خطاهای بازگردانی: " + string.Join(" | ", rollbackErrors) : string.Empty);
+                            ex.Message;
                 }
                 else
                 {
