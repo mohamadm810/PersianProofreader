@@ -565,12 +565,13 @@ namespace PersianProofreader.Rules.Tests
             var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(new[] { "کتاب" });
             var suggestionService = new CountingSuggestionService();
             var analyzer = new SpellAnalyzer(dictionary, null, suggestionService);
-            var issues = analyzer.Analyze("غلطواژه غلطواژه غلطواژه").ToArray();
+            var issues = analyzer.Analyze("کتبا کتبا کتبا").ToArray();
 
             Assert.AreEqual(3, issues.Length);
             Assert.AreEqual(1, suggestionService.CallCount,
                 "Repeated occurrences of the same unknown word should reuse the ranked dictionary suggestions.");
-            Assert.IsTrue(issues.All(issue => issue.Suggestions.Any(item => item.Replacement == "کتاب")));
+            Assert.IsTrue(issues.All(issue => issue.OriginalText == "کتبا" &&
+                issue.Suggestions.Any(item => item.Replacement == "کتاب")));
         }
 
         [TestMethod]
