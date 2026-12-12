@@ -1,0 +1,52 @@
+using System.IO;
+using System.Linq;
+using System.Text;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using PersianProofreader.Core.Analysis;
+using PersianProofreader.Rules;
+
+namespace PersianProofreader.Rules.Tests
+{
+    [TestClass]
+    public sealed class HazmInformalToFormalAnalyzerTests
+    {
+        [TestMethod]
+        public void ColloquialWordsOfferFormalAlternativesWithoutBeingTreatedAsErrors()
+        {
+            string path = Path.Combine(Path.GetTempPath(), "hazm-iwords-test.dat");
+            File.WriteAllText(path, "یه یک\nواسه برای\nاونا آن‌ها\n", new UTF8Encoding(false));
+            try
+            {
+                const string source = "یه کتاب واسه اونا";
+                var issues = new HazmInformalToFormalAnalyzer(path).Analyze(source).ToArray();
+
+                Assert.AreEqual(3, issues.Length);
+                Assert.AreEqual("یک", issues.Single(x => x.OriginalText == "یه").Suggestions.Single().Replacement);
+                Assert.AreEqual("برای", issues.Single(x => x.OriginalText == "واسه").Suggestions.Single().Replacement);
+                Assert.AreEqual("آن‌ها", issues.Single(x => x.OriginalText == "اونا").Suggestions.Single().Replacement);
+                Assert.IsTrue(issues.All(x => x.Confidence == IssueConfidence.StyleSuggestion &&
+                    x.Severity == IssueSeverity.Information && !x.CanAutoReplace && x.IsValidFor(source)));
+            }
+            finally
+            {
+                if (File.Exists(path)) File.Delete(path);
+            }
+        }
+
+        [TestMethod]
+        public void FormalWordsAreNotReportedAsInformal()
+        {
+            string path = Path.Combine(Path.GetTempPath(), "hazm-iwords-test.dat");
+            File.WriteAllText(path, "یه یک\nواسه برای\n", new UTF8Encoding(false));
+            try
+            {
+                Assert.AreEqual(0, new HazmInformalToFormalAnalyzer(path)
+                    .Analyze("یک کتاب برای شما").Count());
+            }
+            finally
+            {
+                if (File.Exists(path)) File.Delete(path);
+            }
+        }
+    }
+}
