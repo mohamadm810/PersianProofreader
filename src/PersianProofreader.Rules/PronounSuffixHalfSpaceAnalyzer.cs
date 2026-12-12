@@ -47,8 +47,10 @@ namespace PersianProofreader.Rules
                 string stem = match.Groups["stem"].Value;
                 if (!_dictionary.Contains(stem)) continue;
                 OriginalTextRange range = normalized.MapToOriginal(match.Index, match.Length);
-                yield return CreateIssue("ZWNJ-PRONOUN-SUFFIX-ATTACHED", text, range,
-                    stem + "\u200C" + match.Groups["suffix"].Value,
+                string replacement = stem + "\u200C" + match.Groups["suffix"].Value;
+                if (string.Equals(text.Substring(range.Start, range.Length), replacement, StringComparison.Ordinal))
+                    continue;
+                yield return CreateIssue("ZWNJ-PRONOUN-SUFFIX-ATTACHED", text, range, replacement,
                     "پسوند ضمیر به واژه پایان‌یافته به «ه» چسبیده است");
             }
 
@@ -57,8 +59,10 @@ namespace PersianProofreader.Rules
                 string stem = match.Groups["stem"].Value;
                 if (!_dictionary.Contains(stem)) continue;
                 OriginalTextRange range = normalized.MapToOriginal(match.Index, match.Length);
-                yield return CreateIssue("ZWNJ-PRONOUN-SUFFIX-SEPARATED", text, range,
-                    stem + "\u200C" + match.Groups["suffix"].Value,
+                string replacement = stem + "\u200C" + match.Groups["suffix"].Value;
+                if (string.Equals(text.Substring(range.Start, range.Length), replacement, StringComparison.Ordinal))
+                    continue;
+                yield return CreateIssue("ZWNJ-PRONOUN-SUFFIX-SEPARATED", text, range, replacement,
                     "پسوند ضمیر با فاصله معمولی جدا شده است");
             }
         }
