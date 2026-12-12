@@ -723,7 +723,6 @@ namespace PersianProofreader.AddIn
             _addToDictionaryButton.Enabled = issue.Category == IssueCategory.Spelling;
 
             Word.Document document = null;
-            Word.Window activeWindow = null;
             try
             {
                 document = _word.ActiveDocument;
@@ -741,8 +740,6 @@ namespace PersianProofreader.AddIn
                 try
                 {
                     range.Select();
-                    activeWindow = _word.ActiveWindow;
-                    if (activeWindow != null) activeWindow.ScrollIntoView(range, true);
                     if (issue.Length == 0)
                         _status.Text = "محل درج نشانه‌گذاری در سند انتخاب شد.";
                 }
@@ -754,7 +751,6 @@ namespace PersianProofreader.AddIn
             }
             finally
             {
-                if (activeWindow != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(activeWindow);
                 if (document != null)
                     System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
             }
@@ -1631,13 +1627,14 @@ namespace PersianProofreader.AddIn
                         scanned++;
                         format = range.ParagraphFormat;
                         bool needsIndent = Math.Abs(format.FirstLineIndent - StandardFirstLineIndentPoints) > 0.75f;
-                        bool needsJustification = format.Alignment != Word.WdParagraphAlignment.wdAlignParagraphJustify;
+                        dynamic paragraphFormatDispatch = format;
+                        bool needsJustification = Convert.ToInt32(paragraphFormatDispatch.Alignment) != 3;
                         if (!needsIndent && !needsJustification) continue;
                         changed++;
                         if (apply)
                         {
                             format.FirstLineIndent = StandardFirstLineIndentPoints;
-                            format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphJustify;
+                            paragraphFormatDispatch.Alignment = 3;
                         }
                     }
                     finally
