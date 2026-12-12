@@ -74,6 +74,30 @@ jobs:
         run: dotnet restore PersianProofreader.Headless.sln
       - name: Build Release
         run: dotnet build PersianProofreader.Headless.sln -c Release --no-restore
+      - name: Guard independent paragraph formatting commands
+        shell: pwsh
+        run: |
+          $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
+          $controller = Get-Content "src/PersianProofreader.AddIn/ProofreaderAddInController.cs" -Raw
+          $ribbon = Get-Content "src/PersianProofreader.AddIn/ProofreaderRibbon.cs" -Raw
+          if ($pane -notmatch 'ApplyParagraphJustificationFromRibbon' -or
+              $controller -notmatch 'ApplyParagraphJustification\(\)' -or
+              $ribbon -notmatch 'JustifyParagraphs' -or
+              $ribbon -notmatch 'label=""تراز دوطرفه""') {
+            throw "The dedicated paragraph justification command is missing from the Ribbon/controller path."
+          }
+          $indentStart = $pane.IndexOf("private static int ProcessParagraphIndentation")
+          $indentEnd = $pane.IndexOf("private sealed class BatchCandidate", $indentStart)
+          if ($indentStart -lt 0 -or $indentEnd -le $indentStart) {
+            throw "Could not locate the indentation-only processor."
+          }
+          $indentProcessor = $pane.Substring($indentStart, $indentEnd - $indentStart)
+          if ($indentProcessor -match 'Alignment|Justify') {
+            throw "Indentation processing must not read or modify paragraph alignment."
+          }
+          if ($pane -notmatch 'ProcessParagraphJustification') {
+            throw "The independent paragraph justification processor is missing."
+          }
       - name: Build Add-in UI compile surface
         run: dotnet build src/PersianProofreader.AddIn/PersianProofreader.AddIn.UI.csproj -c Release --no-restore
       - name: Verify bundled spelling data in Add-in output
