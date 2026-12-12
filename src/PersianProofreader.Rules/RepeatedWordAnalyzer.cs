@@ -2,14 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using PersianProofreader.Core.Analysis;
+using PersianProofreader.Core.Text;
 
 namespace PersianProofreader.Rules
 {
     public sealed class RepeatedWordAnalyzer : TextAnalyzerBase
     {
+        private const string PersianLetters = @"\u0621-\u064A\u067E\u0686\u0698\u06A9\u06AF\u06CC\u06BE\u06C0";
+        private const string TokenContinuation = @"\p{L}\p{M}\p{N}\p{Pc}\u200C";
         private static readonly Regex Repeated = new Regex(
-            @"(?=(?<pair>(?<first>[\u0600-\u06FF]+) (?<second>[\u0600-\u06FF]+))(?![\u0600-\u06FF]))",
-            RegexOptions.Compiled);
+            @"(?<![" + TokenContinuation + @"])(?=(?<pair>(?<first>(?:[" + PersianLetters + @"]\p{M}*)+) (?<second>(?:[" + PersianLetters + @"]\p{M}*)+))(?![" + TokenContinuation + @"]))",
+            RegexOptions.Compiled | RegexOptions.CultureInvariant);
+        private static readonly IPersianTextNormalizer Normalizer = new DefaultPersianTextNormalizer();
         private static readonly string[] Intentional = { "آرام", "یواش", "کم", "خیلی", "بسیار", "تند", "سریع", "آهسته", "یکی", "نه", "بله", "آره", "دسته", "گروه", "تکه", "قطره", "دانه", "قدم", "لحظه", "پاره", "ریز", "ذره", "بار", "روز", "شب", "سال", "ساعت" };
 
         public override string AnalyzerId { get { return "WORD-ACCIDENTAL-REPETITION"; } }
@@ -41,8 +45,9 @@ namespace PersianProofreader.Rules
 
         private static bool IsIntentional(string word)
         {
+            string normalized = Normalizer.Normalize(word).Value;
             foreach (string value in Intentional)
-                if (string.Equals(word, value, StringComparison.Ordinal)) return true;
+                if (string.Equals(normalized, value, StringComparison.Ordinal)) return true;
             return false;
         }
     }
