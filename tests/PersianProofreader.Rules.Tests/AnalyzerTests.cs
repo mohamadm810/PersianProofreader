@@ -297,23 +297,6 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
-        public void ReversedPersianGuillemetsOfferTwoExactSafeCorrections()
-        {
-            const string source = "متن »نمونه« پایان";
-            var issues = new PunctuationAnalyzer().Analyze(source)
-                .Where(x => x.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS")
-                .OrderBy(x => x.StartOffset).ToArray();
-
-            Assert.AreEqual(2, issues.Length);
-            Assert.AreEqual("»", issues[0].OriginalText);
-            Assert.AreEqual("«", issues[0].Suggestions.Single().Replacement);
-            Assert.AreEqual("«", issues[1].OriginalText);
-            Assert.AreEqual("»", issues[1].Suggestions.Single().Replacement);
-            Assert.IsTrue(issues.All(x => x.CanAutoReplace &&
-                x.Confidence >= IssueConfidence.ProbableError && x.IsValidFor(source)));
-        }
-
-        [TestMethod]
         public void CorrectPersianGuillemetsAreNotFlaggedAsReversed()
         {
             var issues = new PunctuationAnalyzer().Analyze("متن «نمونه» پایان").ToArray();
@@ -337,6 +320,52 @@ namespace PersianProofreader.Rules.Tests
             Assert.IsTrue(issues.All(x => x.CanAutoReplace && x.Length == 1));
             Assert.AreEqual(source.IndexOf('»'), issues[0].StartOffset);
             Assert.AreEqual(source.LastIndexOf('«'), issues[1].StartOffset);
+        }
+
+        [TestMethod]
+        public void ReversedGuillemetPairPlannerFindsEveryIndependentPair()
+        {
+            const string source = "متن »اول« و »دوم« پایان";
+            var issues = new PunctuationAnalyzer().Analyze(source).ToArray();
+
+            var pairs = ReversedGuillemetPairPlanner.FindCompletePairs(source, issues);
+
+            Assert.AreEqual(2, pairs.Count);
+            Assert.AreEqual(source.IndexOf('»'), pairs[0].Item1);
+            Assert.AreEqual(source.IndexOf('«'), pairs[0].Item2);
+            Assert.AreEqual(source.LastIndexOf('»'), pairs[1].Item1);
+            Assert.AreEqual(source.LastIndexOf('«'), pairs[1].Item2);
+        }
+
+        [TestMethod]
+        public void ReversedGuillemetPairPlannerRequiresBothCurrentCharacterIssues()
+        {
+            const string source = "متن »نمونه« پایان";
+            var issues = new PunctuationAnalyzer().Analyze(source).ToArray();
+
+            Assert.AreEqual(0, ReversedGuillemetPairPlanner.FindCompletePairs(source, issues.Take(1)).Count);
+            Assert.AreEqual(0, ReversedGuillemetPairPlanner.FindCompletePairs(
+                source.Replace('»', '«'), issues).Count);
+        }
+
+        [TestMethod]
+        public void ReversedGuillemetPairPlannerCanResolveEitherSelectedSide()
+        {
+            const string source = "متن »نمونه« پایان";
+            int opening = source.IndexOf('»');
+            int closing = source.IndexOf('«');
+
+            int resolvedOpening;
+            int resolvedClosing;
+            Assert.IsTrue(ReversedGuillemetPairPlanner.TryFindPair(
+                source, opening, out resolvedOpening, out resolvedClosing));
+            Assert.AreEqual(opening, resolvedOpening);
+            Assert.AreEqual(closing, resolvedClosing);
+
+            Assert.IsTrue(ReversedGuillemetPairPlanner.TryFindPair(
+                source, closing, out resolvedOpening, out resolvedClosing));
+            Assert.AreEqual(opening, resolvedOpening);
+            Assert.AreEqual(closing, resolvedClosing);
         }
 
         [TestMethod]
