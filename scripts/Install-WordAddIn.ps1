@@ -78,16 +78,28 @@ if (!(Test-Path $certificatePath) -or !(Test-Path $manifestSource)) {
     throw 'فایل گواهی یا مانیفست افزونه در بسته ناقص است.'
 }
 
+$activeCertificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certificatePath)
+if ($activeCertificate.Subject -ne 'CN=PersianProofreader CI Build' -or
+    $activeCertificate.NotAfter -le (Get-Date) -or $activeCertificate.NotBefore -gt (Get-Date)) {
+    throw 'گواهی موقت امضای افزونه معتبر یا مورد انتظار نیست.'
+}
+Write-Host ''
+Write-Host 'هشدار امنیتی: این نسخه با گواهی موقت CI امضا شده است، نه گواهی عمومی ناشر.'
+Write-Host ('ناشر: ' + $activeCertificate.Subject)
+Write-Host ('اثر انگشت SHA-1 گواهی: ' + $activeCertificate.Thumbprint)
+Write-Host 'با تأیید، این گواهی در مخازن اعتماد کاربر فعلی Windows ثبت می‌شود.'
+$trustConfirmation = Read-Host 'برای اعتماد به این بسته، عبارت TRUST را دقیقاً وارد کنید'
+if ($trustConfirmation -cne 'TRUST') {
+    throw 'کاربر اعتماد به گواهی موقت را تأیید نکرد؛ نصب متوقف شد.'
+}
+
 New-Item -ItemType Directory -Path $installDirectory -Force | Out-Null
 Copy-Item -Path (Join-Path $appSource '*') -Destination $installDirectory -Recurse -Force
-
 
 $certificatePath = Join-Path $installDirectory 'PersianProofreader-CI.cer'
 $manifestPath = Join-Path $installDirectory 'PersianProofreader.AddIn.vsto'
 Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
 Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\CurrentUser\TrustedPublisher' | Out-Null
-
-$activeCertificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certificatePath)
 foreach ($storeName in @('Root','TrustedPublisher')) {
     $store = [System.Security.Cryptography.X509Certificates.X509Store]::new($storeName,'CurrentUser')
     $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
