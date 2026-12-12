@@ -15,6 +15,7 @@ This offline application uses or incorporates the following third-party software
 - Copyright 2013 Alireza Nourian.
 - License: MIT.
 - Files: `upstream/hazm/words-frequency.txt`, `upstream/hazm/iwords.dat`.
+- Local adaptation: the `ایشالا` target in `iwords.dat` is normalized to the canonical `ان‌شاءالله` form; the upstream MIT license and attribution remain unchanged.
 - License text: `upstream/hazm/LICENSE`.
 
 ## Persian Typo Fixer rule data
