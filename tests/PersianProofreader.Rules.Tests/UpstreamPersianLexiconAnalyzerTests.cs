@@ -79,6 +79,22 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void SubstringTypoRulesAvoidMixedAndNumericIdentifiersButKeepPersianInflections()
+        {
+            const string embedded = "WordتاثیرWord 123تاثیر ۴تاثیر _تاثیر_ تاثیر_ _تاثیر";
+            Assert.AreEqual(0, _analyzer.Analyze(embedded).Count(),
+                "Substring typo rules must not rewrite a fragment of a mixed-script or numeric identifier.");
+
+            const string valid = "بی‌تاثیر و تاثیرات";
+            var issues = _analyzer.Analyze(valid)
+                .Where(issue => issue.OriginalText == "تاثیر").ToArray();
+            Assert.AreEqual(2, issues.Length,
+                "Persian affixes and ZWNJ compounds must remain eligible for the upstream substring rules.");
+            Assert.IsTrue(issues.All(issue => issue.Suggestions.Single().Replacement == "تأثیر"));
+            Assert.IsTrue(issues.All(issue => issue.IsValidFor(valid)));
+        }
+
+        [TestMethod]
         public void CommonTypoRulesDoNotMatchInsideMixedOrIdentifierTokens()
         {
             const string embedded = "WordهولهWord 123هوله ۴هوله _هوله_ هوله_ _هوله";
