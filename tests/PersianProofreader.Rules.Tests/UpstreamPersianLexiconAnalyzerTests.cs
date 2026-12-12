@@ -51,31 +51,43 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
-        public void DesktopUpstreamCommonTypoPairsAreAvailableAsReviewOnlySuggestions()
+        public void DesktopPairsAlreadyCoveredBySemanticAnalyzerAreNotDuplicated()
         {
             const string source = "حول شدم، حول شد، حول شده، هول محور، حل دادن، حل داد، غریب الوقوع";
-            var issues = _analyzer.Analyze(source).ToArray();
+            var upstreamIssues = _analyzer.Analyze(source).ToArray();
+            var semanticIssues = new SemanticAmbiguityAnalyzer().Analyze(source).ToArray();
 
-            Assert.AreEqual(7, issues.Length);
-            CollectionAssert.AreEqual(
-                new[] { "هول شدم", "هول شد", "هول شده", "حول محور", "هل دادن", "هل داد", "قریب‌الوقوع" },
-                issues.Select(x => x.Suggestions.Single().Replacement).ToArray());
-            Assert.IsTrue(issues.All(x => !x.CanAutoReplace));
-            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
+            Assert.AreEqual(1, upstreamIssues.Length);
+            Assert.AreEqual("غریب الوقوع", upstreamIssues[0].OriginalText);
+            Assert.AreEqual("قریب‌الوقوع", upstreamIssues[0].Suggestions.Single().Replacement);
+            Assert.AreEqual(6, semanticIssues.Length);
+            Assert.IsTrue(upstreamIssues.Concat(semanticIssues).All(x => !x.CanAutoReplace));
+            Assert.IsTrue(upstreamIssues.Concat(semanticIssues).All(x => x.IsValidFor(source)));
         }
 
         [TestMethod]
-        public void DesktopUpstreamGozarStemPairsAreAvailableAsReviewOnlySuggestions()
+        public void GozarPairsAreHandledBySemanticAnalyzerWithoutDuplicateUpstreamRules()
         {
             const string source = "نمازگذار خدمتگذار خوابگذار سپاسگذار شکرگذار";
-            var issues = _analyzer.Analyze(source).ToArray();
+            Assert.AreEqual(0, _analyzer.Analyze(source).Count());
 
+            var issues = new SemanticAmbiguityAnalyzer().Analyze(source).ToArray();
             Assert.AreEqual(5, issues.Length);
             CollectionAssert.AreEqual(
                 new[] { "نمازگزار", "خدمتگزار", "خوابگزار", "سپاسگزار", "شکرگزار" },
                 issues.Select(x => x.Suggestions.Single().Replacement).ToArray());
-            Assert.IsTrue(issues.All(x => !x.CanAutoReplace));
-            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
+            Assert.IsTrue(issues.All(x => !x.CanAutoReplace && x.IsValidFor(source)));
+        }
+
+        [TestMethod]
+        public void CommonWritingRulesAreNotDuplicatedByUpstreamPort()
+        {
+            const string source = "سانیه راجب آزوقه اطاق غورباقه قورباقه معزرت زهن لزت لذیز";
+            Assert.AreEqual(0, _analyzer.Analyze(source).Count());
+
+            var issues = new CommonWritingAnalyzer().Analyze(source).ToArray();
+            Assert.AreEqual(10, issues.Length);
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source) && !x.CanAutoReplace));
         }
 
         [TestMethod]
