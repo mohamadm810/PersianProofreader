@@ -30,7 +30,7 @@ namespace PersianProofreader.AddIn
           <button id=""btnCheckIndent"" label=""بررسی قالب‌بندی"" imageMso=""ParagraphDialog"" onAction=""CheckParagraphIndent""/>
         </group>
         <group id=""grpPreferences"" label=""تنظیمات سریع"">
-          <button id=""btnToggleTheme"" getLabel=""GetThemeLabel"" getImageMso=""GetThemeImage"" showLabel=""false"" size=""large"" onAction=""ToggleTheme"" screentip=""تغییر پوسته روز و شب"" supertip=""برای جابه‌جایی بین پوسته روشن و تیره کلیک کنید."" />
+          <button id=""btnToggleTheme"" label=""پوسته شب و روز"" imageMso=""Sun"" showLabel=""false"" size=""large"" onAction=""ToggleTheme"" screentip=""تغییر پوسته شب و روز"" supertip=""برای جابه‌جایی بین پوسته روشن و تیره کلیک کنید."" />
         </group>
       </tab>
     </tabs>
