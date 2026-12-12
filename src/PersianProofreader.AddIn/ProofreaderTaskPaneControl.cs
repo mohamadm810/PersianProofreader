@@ -24,7 +24,6 @@ namespace PersianProofreader.AddIn
         private LocalLearningStore _learningStore;
         private TerminologyDictionary _terminologyDictionary;
         private readonly Button _terminologyButton;
-        private string _visualStyle = "Modern";
         private string _colorTheme = "Light";
         private readonly Button _analyzeButton;
         private readonly Button _analyzeSelectionButton;
@@ -1437,11 +1436,10 @@ namespace PersianProofreader.AddIn
                 {
                     string[] parts = line.Split(new[] { '=' }, 2);
                     if (parts.Length != 2) continue;
-                    if (parts[0] == "style" && (parts[1] == "Modern" || parts[1] == "Classic")) _visualStyle = parts[1];
                     if (parts[0] == "theme" && (parts[1] == "Light" || parts[1] == "Dark")) _colorTheme = parts[1];
                 }
             }
-            catch { _visualStyle = "Modern"; _colorTheme = "Light"; }
+            catch { _colorTheme = "Light"; }
         }
 
         private void SaveAppearancePreferences()
@@ -1478,7 +1476,7 @@ namespace PersianProofreader.AddIn
             {
                 Text = "تنظیمات ظاهر ویراستار فارسی",
                 Width = 330,
-                Height = 205,
+                Height = 175,
                 FormBorderStyle = FormBorderStyle.FixedDialog,
                 StartPosition = FormStartPosition.CenterParent,
                 MaximizeBox = false,
@@ -1488,22 +1486,16 @@ namespace PersianProofreader.AddIn
                 Font = new Font("Tahoma", 9F)
             })
             {
-                var styleLabel = new Label { Text = "سبک رابط کاربری", Left = 18, Top = 18, Width = 270, Height = 22, TextAlign = ContentAlignment.MiddleRight };
-                var style = new ComboBox { Left = 18, Top = 43, Width = 270, DropDownStyle = ComboBoxStyle.DropDownList };
-                style.Items.Add(new CategoryFilterItem(null, "مدرن"));
-                style.Items.Add(new CategoryFilterItem(null, "کلاسیک"));
-                style.SelectedIndex = _visualStyle == "Classic" ? 1 : 0;
-                var themeLabel = new Label { Text = "تم رنگی", Left = 18, Top = 76, Width = 270, Height = 22, TextAlign = ContentAlignment.MiddleRight };
-                var theme = new ComboBox { Left = 18, Top = 101, Width = 270, DropDownStyle = ComboBoxStyle.DropDownList };
+                var themeLabel = new Label { Text = "حالت نمایش", Left = 18, Top = 18, Width = 270, Height = 22, TextAlign = ContentAlignment.MiddleRight };
+                var theme = new ComboBox { Left = 18, Top = 45, Width = 270, DropDownStyle = ComboBoxStyle.DropDownList };
                 theme.Items.Add("روز"); theme.Items.Add("شب");
                 theme.SelectedIndex = _colorTheme == "Dark" ? 1 : 0;
-                var ok = new Button { Text = "ذخیره", Left = 174, Top = 137, Width = 114, Height = 30, DialogResult = DialogResult.OK };
-                var cancel = new Button { Text = "انصراف", Left = 18, Top = 137, Width = 114, Height = 30, DialogResult = DialogResult.Cancel };
-                dialog.Controls.AddRange(new Control[] { styleLabel, style, themeLabel, theme, ok, cancel });
+                var ok = new Button { Text = "ذخیره", Left = 174, Top = 91, Width = 114, Height = 30, DialogResult = DialogResult.OK };
+                var cancel = new Button { Text = "انصراف", Left = 18, Top = 91, Width = 114, Height = 30, DialogResult = DialogResult.Cancel };
+                dialog.Controls.AddRange(new Control[] { themeLabel, theme, ok, cancel });
                 dialog.AcceptButton = ok; dialog.CancelButton = cancel;
                 ApplyDialogPalette(dialog);
                 if (dialog.ShowDialog(this) != DialogResult.OK) return;
-                _visualStyle = style.SelectedIndex == 1 ? "Classic" : "Modern";
                 _colorTheme = theme.SelectedIndex == 1 ? "Dark" : "Light";
                 try { SaveAppearancePreferences(); }
                 catch (Exception ex) { _status.Text = "ذخیره تنظیمات ظاهر انجام نشد: " + ex.Message; }
