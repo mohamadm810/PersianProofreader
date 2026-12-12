@@ -105,7 +105,7 @@ namespace PersianProofreader.Rules.Tests
             File.WriteAllText(path, "واسه برای\\n", new UTF8Encoding(false));
             try
             {
-                const string source = "وَاسه واسه\\u200C";
+                const string source = "وَاسه واسه\u200C";
                 var issues = new HazmInformalToFormalAnalyzer(path).Analyze(source).ToArray();
 
                 Assert.AreEqual(1, issues.Length,
