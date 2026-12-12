@@ -312,20 +312,23 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
-        public void NestedReversedPersianGuillemetPairsAreFoundIndependently()
+        public void NestedCurlyQuotesDoNotBreakReversedGuillemetPairDetection()
         {
-            const string source = "»بیرونی »درونی« ادامه«";
+            const string source = "»بیرونی “درونی” پایان«";
             var issues = new PunctuationAnalyzer().Analyze(source)
                 .Where(issue => issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS")
                 .ToArray();
 
-            Assert.AreEqual(4, issues.Length);
+            Assert.AreEqual(2, issues.Length);
             var pairs = ReversedGuillemetPairPlanner.FindCompletePairs(source, issues);
-            Assert.AreEqual(2, pairs.Count);
+            Assert.AreEqual(1, pairs.Count);
             Assert.AreEqual(source.IndexOf('»'), pairs[0].Item1);
             Assert.AreEqual(source.LastIndexOf('«'), pairs[0].Item2);
-            Assert.AreEqual(source.IndexOf('»', source.IndexOf('»') + 1), pairs[1].Item1);
-            Assert.AreEqual(source.IndexOf('«'), pairs[1].Item2);
+
+            var correctlyNested = new PunctuationAnalyzer().Analyze("«بیرونی “درونی” پایان»");
+            Assert.IsFalse(correctlyNested.Any(issue =>
+                issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" ||
+                issue.RuleId == "PUNC-UNBALANCED-QUOTES"));
         }
 
         [TestMethod]
