@@ -32,8 +32,8 @@ namespace PersianProofreader.Rules
                     // Preserve the established analyzer contract: a zero-width space is an
                     // invisible control, not a generic alternative half-space.
                     id = "CHAR-INVISIBLE";
-                    replacement = string.Empty;
-                    message = "نویسه نامرئی یا کنترلی";
+                    replacement = "\u200C";
+                    message = "نویسه نامرئی جایگزین نیم‌فاصله استاندارد است";
                 }
                 else if (!string.Equals(replacement, c.ToString(), StringComparison.Ordinal))
                 {
