@@ -1059,9 +1059,9 @@ namespace PersianProofreader.AddIn
             _applyButton.Height = 27;
             _applyRuleButton.Height = 27;
             _addToDictionaryButton.Height = 27;
-            _applyButton.Width = 320;
-            _applyRuleButton.Width = 320;
-            _addToDictionaryButton.Width = 320;
+            _applyButton.Width = 240;
+            _applyRuleButton.Width = 240;
+            _addToDictionaryButton.Width = 240;
             _terminologyButton.Height = 27;
             _terminologyButton.Width = 320;
             _applyButton.Margin = new Padding(0, 1, 0, 1);
@@ -1072,6 +1072,14 @@ namespace PersianProofreader.AddIn
             footer.Controls.Add(_applyRuleButton);
             footer.Controls.Add(_addToDictionaryButton);
             footer.Controls.Add(_terminologyButton);
+            Action resizeFooter = () =>
+            {
+                int availableWidth = Math.Max(170, footer.ClientSize.Width -
+                    footer.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth - 4);
+                foreach (Control child in footer.Controls) child.Width = availableWidth;
+            };
+            footer.Resize += (sender, args) => resizeFooter();
+            Resize += (sender, args) => resizeFooter();
 
             AddLayoutRow(header, 54F, SizeType.Absolute);
             AddLayoutRow(_appearanceButton, 36F, SizeType.Absolute);
