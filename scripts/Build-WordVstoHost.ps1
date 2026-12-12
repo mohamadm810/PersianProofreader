@@ -102,5 +102,9 @@ if ($LASTEXITCODE -ne 0) { throw "Real Word VSTO host build failed with exit cod
 $output = Join-Path $ProjectDirectory 'bin\Release'
 $assembly = Join-Path $output 'PersianProofreader.AddIn.dll'
 if (!(Test-Path $assembly)) { throw "VSTO host assembly was not produced: $assembly" }
+$noticesSource = Join-Path (Split-Path -Parent $PSScriptRoot) 'docs\LICENSES.md'
+$noticesTarget = Join-Path $output 'THIRD-PARTY-NOTICES.md'
+Copy-Item $noticesSource $noticesTarget -Force
+if (!(Test-Path $noticesTarget)) { throw 'Third-party notices were not copied into the real VSTO output.' }
 Export-Certificate -Cert $certificate -FilePath (Join-Path $output 'PersianProofreader-CI.cer') -Force | Out-Null
 Write-Host "REAL_VSTO_BUILD_OK: $assembly"
