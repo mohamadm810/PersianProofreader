@@ -1816,10 +1816,8 @@ namespace PersianProofreader.AddIn
         {
             if (_snapshot == null || _currentIssues == null || _refreshingAfterEdit) return;
 
-            // Reversed Persian guillemets are a two-range semantic operation. Keep
-            // them out of the generic one-range batch transaction: applying either
-            // glyph independently would create a malformed pair. They remain available
-            // through the dedicated paired correction action.
+            // Reversed Persian guillemets are included only as complete pairs:
+            // the planner contributes both one-character ranges together, never one side alone.
             var candidates = _currentIssues
                 .Where(issue => issue.RuleId != "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
                     issue.CanAutoReplace && issue.Confidence >= IssueConfidence.ProbableError &&
