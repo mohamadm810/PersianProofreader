@@ -451,6 +451,24 @@ namespace PersianProofreader.Core.Spelling
             }
         }
 
+        public static string SupplementalDictionaryPath
+        {
+            get
+            {
+                string relative = Path.Combine("data", "upstream", "hazm", "words-frequency.txt");
+                string installDirectory = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "Programs", "PersianProofreader");
+                string installed = Path.Combine(installDirectory, relative);
+                if (File.Exists(installed)) return installed;
+
+                string assemblyDirectory = Path.GetDirectoryName(typeof(ApplicationPaths).Assembly.Location);
+                string bundled = Path.Combine(assemblyDirectory, relative);
+                if (File.Exists(bundled)) return bundled;
+                return installed;
+            }
+        }
+
         public static string PersonalVocabularyPath { get { return Path.Combine(RootDirectory, "personal-vocabulary.txt"); } }
         public static string LearningProfilePath { get { return Path.Combine(RootDirectory, "learning-profile.tsv"); } }
     }
