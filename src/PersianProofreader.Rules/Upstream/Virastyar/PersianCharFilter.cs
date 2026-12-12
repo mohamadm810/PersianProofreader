@@ -8,7 +8,7 @@ using SCICT.NLP.Persian.Constants;
 using SCICT.NLP.Utility;
 // Upstream source adapted for this project: dependency on the full Virastyar StringUtil is narrowed to StringFromCodes only.
 
-namespace SCICT.NLP.Persian
+namespace PersianProofreader.Rules.Upstream.Virastyar
 {
     /// <summary>
     /// Filter for the Persian characters that provide means for replacing non-standard characters with their standard ones.
