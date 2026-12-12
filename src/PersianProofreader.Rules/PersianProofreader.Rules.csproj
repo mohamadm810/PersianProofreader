@@ -19,5 +19,7 @@
     <None Include="..\..\data\upstream\wecantspell-hunspell\LICENSE.txt" Link="data\upstream\wecantspell-hunspell\LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\wecantspell-hunspell\LGPL-2.1.txt" Link="data\upstream\wecantspell-hunspell\LGPL-2.1.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\wecantspell-hunspell\SOURCE.md" Link="data\upstream\wecantspell-hunspell\SOURCE.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\upstream\virastyar\COPYING" Link="data\upstream\virastyar\COPYING" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\upstream\virastyar\SOURCE.md" Link="data\upstream\virastyar\SOURCE.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
