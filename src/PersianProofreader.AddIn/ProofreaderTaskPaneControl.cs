@@ -868,8 +868,7 @@ namespace PersianProofreader.AddIn
             Word.Range closingRange = null;
             Word.UndoRecord undoRecord = null;
             bool undoStarted = false;
-            bool openingChanged = false;
-            bool closingChanged = false;
+            bool mutationStarted = false;
             bool applied = false;
             try
             {
@@ -900,10 +899,9 @@ namespace PersianProofreader.AddIn
 
                 // Both edits are one-character substitutions. Apply the later range first
                 // so the earlier Word position remains stable, then the opening side.
+                mutationStarted = true;
                 closingRange.Text = "»";
-                closingChanged = true;
                 openingRange.Text = "«";
-                openingChanged = true;
                 applied = true;
             }
             catch (Exception ex)
@@ -912,6 +910,12 @@ namespace PersianProofreader.AddIn
                 // A failed COM setter may have mutated its range before throwing. Inspect
                 // both live ranges, restore only known replacement glyphs, and verify
                 // every result. Unknown text must never be reported as a successful rollback.
+                if (!mutationStarted)
+                {
+                    _status.Text = "اصلاح جفت گیومه پیش از هرگونه تغییر متوقف شد: " + ex.Message;
+                }
+                else
+                {
                 if (openingRange != null)
                 {
                     try
@@ -962,6 +966,7 @@ namespace PersianProofreader.AddIn
                     (rollbackErrors.Count == 0
                         ? " هر دو علامت به وضعیت اولیه بازگردانی و تأیید شدند."
                         : " بازگردانی کامل تأیید نشد؛ از Undo در Word استفاده کنید. " + string.Join(" | ", rollbackErrors));
+                }
             }
             finally
             {
