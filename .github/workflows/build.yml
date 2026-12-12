@@ -171,6 +171,11 @@ jobs:
           if (!(Test-Path $hazmInformal) -or (Get-Item $hazmInformal).Length -lt 1000) {
             throw "The Hazm informal-to-formal mapping data is missing from the Add-in output directory."
           }
+          foreach ($notice in @('upstream/hazm/LICENSE','upstream/persian-typo-fixer/LICENSE','upstream/wecantspell-hunspell/LICENSE.txt')) {
+            if (!(Test-Path (Join-Path $output $notice))) {
+              throw "A required third-party license notice is missing: $notice"
+            }
+          }
       - name: Stage offline dictionary for real VSTO host
         shell: pwsh
         run: |
