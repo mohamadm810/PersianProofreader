@@ -24,7 +24,6 @@ namespace PersianProofreader.AddIn
         private LocalLearningStore _learningStore;
         private TerminologyDictionary _terminologyDictionary;
         private readonly Button _terminologyButton;
-        private readonly Button _appearanceButton;
         private string _visualStyle = "Modern";
         private string _colorTheme = "Light";
         private readonly Button _analyzeButton;
@@ -52,6 +51,7 @@ namespace PersianProofreader.AddIn
         private CancellationTokenSource _incrementalCancellation;
         private int _incrementalRevision;
         private bool _autoAnalysisEnabled;
+        private bool _refreshingAfterEdit;
 
         public ProofreaderTaskPaneControl(Word.Application word, Func<WordDocumentBridge> bridgeFactory)
         {
@@ -109,7 +109,6 @@ namespace PersianProofreader.AddIn
             _paragraphFixButton = new Button { Text = "تنظیم تورفتگی پاراگراف‌ها" };
             _addToDictionaryButton = new Button { Text = "افزودن واژه به واژه‌نامه شخصی", Visible = false };
             _terminologyButton = new Button { Text = "مدیریت واژه‌نامه تخصصی" };
-            _appearanceButton = new Button { Text = "تنظیم ظاهر و پوسته", Height = 34 };
             _categoryFilter = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 132, Font = new Font("Tahoma", 8F) };
             _categoryFilter.Items.Add(new CategoryFilterItem(null, "همه دسته‌ها"));
             foreach (IssueCategory category in Enum.GetValues(typeof(IssueCategory)))
@@ -140,12 +139,10 @@ namespace PersianProofreader.AddIn
             StyleButton(_applyRuleButton, Color.FromArgb(37, 77, 117), Color.White);
             StyleButton(_addToDictionaryButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             StyleButton(_terminologyButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
-            StyleButton(_appearanceButton, Color.FromArgb(225, 235, 243), Color.FromArgb(34, 57, 78));
             _issues.DrawItem += Issues_DrawItem;
             LoadAppearancePreferences();
             BuildProfessionalLayout();
             ApplyVisualTheme();
-            _appearanceButton.Click += AppearanceButton_Click;
             _analyzeButton.Click += AnalyzeButton_Click;
             _analyzeSelectionButton.Click += AnalyzeSelectionButton_Click;
             _issues.SelectedIndexChanged += Issues_SelectedIndexChanged;
@@ -504,7 +501,7 @@ namespace PersianProofreader.AddIn
 
         private void Word_DocumentChange()
         {
-            if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null) return;
+            if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null || _refreshingAfterEdit) return;
             // DocumentChange fires when Word activates, opens, or creates a document.
             // Reuse the debounce timer so all COM inspection remains on the Word STA.
             _incrementalTimer.Stop();
@@ -513,7 +510,7 @@ namespace PersianProofreader.AddIn
 
         private void Word_WindowSelectionChange(Word.Selection selection)
         {
-            if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null) return;
+            if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null || _refreshingAfterEdit) return;
             // Word raises this event for caret movement as well as edits. Delay the COM
             // snapshot until the user pauses, avoiding a full-document read on every key.
             _incrementalTimer.Stop();
@@ -522,7 +519,7 @@ namespace PersianProofreader.AddIn
 
         private void QueueIncrementalRefresh()
         {
-            if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null) return;
+            if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null || _refreshingAfterEdit) return;
             _incrementalTimer.Stop();
             _incrementalTimer.Start();
         }
@@ -575,7 +572,7 @@ namespace PersianProofreader.AddIn
         private async void IncrementalTimer_Tick(object sender, EventArgs e)
         {
             _incrementalTimer.Stop();
-            if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null) return;
+            if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null || _refreshingAfterEdit) return;
             if (_cancellation != null)
             {
                 _incrementalTimer.Start();
@@ -1016,7 +1013,7 @@ namespace PersianProofreader.AddIn
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 1,
-                RowCount = 11,
+                RowCount = 10,
                 BackColor = Color.FromArgb(244, 247, 250),
                 Padding = new Padding(8),
                 RightToLeft = RightToLeft.Yes
@@ -1114,7 +1111,6 @@ namespace PersianProofreader.AddIn
             Resize += (sender, args) => resizeFooter();
 
             AddLayoutRow(header, 54F, SizeType.Absolute);
-            AddLayoutRow(_appearanceButton, 36F, SizeType.Absolute);
             AddLayoutRow(actions, 56F, SizeType.Absolute);
             AddLayoutRow(_status, 30F, SizeType.Absolute);
             AddLayoutRow(issueHeader, 28F, SizeType.Absolute);
@@ -1156,6 +1152,11 @@ namespace PersianProofreader.AddIn
             File.WriteAllLines(temp, new[] { "style=" + _visualStyle, "theme=" + _colorTheme });
             if (File.Exists(path)) File.Replace(temp, path, null);
             else File.Move(temp, path);
+        }
+
+        public void ShowAppearanceSettingsFromRibbon()
+        {
+            AppearanceButton_Click(this, EventArgs.Empty);
         }
 
         private void AppearanceButton_Click(object sender, EventArgs e)
@@ -1227,14 +1228,32 @@ namespace PersianProofreader.AddIn
             StyleButton(_analyzeButton, accent, accentText);
             StyleButton(_applyButton, accent, accentText);
             StyleButton(_applyRuleButton, dark ? Color.FromArgb(53, 87, 119) : Color.FromArgb(37, 77, 117), Color.White);
-            StyleButton(_appearanceButton, raised, text);
             StyleButton(_analyzeSelectionButton, raised, text);
             StyleButton(_paragraphCheckButton, raised, text);
             StyleButton(_paragraphFixButton, raised, text);
             StyleButton(_addToDictionaryButton, raised, text);
             StyleButton(_terminologyButton, raised, text);
             if (classic) SetClassicButtonBorders(_layout);
+            else SetModernButtonStyles(_layout);
             _issues.Invalidate();
+        }
+
+        private static void SetModernButtonStyles(Control parent)
+        {
+            foreach (Control control in parent.Controls)
+            {
+                Button button = control as Button;
+                if (button != null)
+                {
+                    button.FlatStyle = FlatStyle.Flat;
+                    button.FlatAppearance.BorderSize = 0;
+                    button.FlatAppearance.MouseOverBackColor = Color.FromArgb(221, 239, 246);
+                    button.FlatAppearance.MouseDownBackColor = Color.FromArgb(195, 222, 234);
+                    button.Padding = new Padding(6, 2, 6, 2);
+                    button.Font = new Font("Tahoma", 8.5F, FontStyle.Bold);
+                }
+                if (control.HasChildren) SetModernButtonStyles(control);
+            }
         }
 
         private static void SetClassicButtonBorders(Control parent)
