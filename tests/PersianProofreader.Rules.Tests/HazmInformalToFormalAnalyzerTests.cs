@@ -50,6 +50,29 @@ namespace PersianProofreader.Rules.Tests
             }
         }
         [TestMethod]
+        public void AmbiguousHazmMappingsAreSuppressedInsteadOfChoosingAnArbitraryTarget()
+        {
+            string path = Path.Combine(Path.GetTempPath(), "hazm-iwords-ambiguous-" +
+                System.Guid.NewGuid().ToString("N") + ".dat");
+            File.WriteAllText(path, "تو در\nتو داخل\nصب صبر\nصب صبح\nیه یک\n",
+                new UTF8Encoding(false));
+            try
+            {
+                const string source = "تو صب یه";
+                var issues = new HazmInformalToFormalAnalyzer(path).Analyze(source).ToArray();
+
+                Assert.AreEqual(1, issues.Length);
+                Assert.AreEqual("یه", issues[0].OriginalText);
+                Assert.AreEqual("یک", issues[0].Suggestions.Single().Replacement);
+                Assert.IsTrue(issues.All(x => x.IsValidFor(source) && !x.CanAutoReplace));
+            }
+            finally
+            {
+                if (File.Exists(path)) File.Delete(path);
+            }
+        }
+
+        [TestMethod]
         public void BundledHazmMappingsAreAvailableToTheOfflineRulesAssembly()
         {
             string path = System.IO.Path.Combine(System.AppContext.BaseDirectory,
