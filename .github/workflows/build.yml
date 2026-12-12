@@ -303,17 +303,17 @@ jobs:
               !(Test-Path (Join-Path $hunspellRoot 'hunspell-origin/README.md'))) {
             throw 'The offline source bundle is missing the managed Hunspell library source or its upstream origin.'
           }
-          Get-ChildItem -LiteralPath $hunspellRoot -Force -Recurse |
-            Where-Object { $_.Name -eq '.git' } |
-            Sort-Object { $_.FullName.Length } -Descending |
-            ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force }
-
           $sourceRevision = (git rev-parse HEAD).Trim()
           $hunspellOriginRevision = '96466a695cd1aabc2eb038e349a02b9970592d8c'
           $actualHunspellOriginRevision = (git -C (Join-Path $hunspellRoot 'hunspell-origin') rev-parse HEAD).Trim()
           if ($actualHunspellOriginRevision -ne $hunspellOriginRevision) {
             throw "Hunspell origin source revision mismatch: $actualHunspellOriginRevision"
           }
+
+          Get-ChildItem -LiteralPath $hunspellRoot -Force -Recurse |
+            Where-Object { $_.Name -eq '.git' } |
+            Sort-Object { $_.FullName.Length } -Descending |
+            ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force }
           @("WeCantSpell.Hunspell commit: $hunspellRevision","Hunspell origin commit: $hunspellOriginRevision") |
             Set-Content -LiteralPath (Join-Path $hunspellRoot 'SOURCE-REVISION.txt') -Encoding UTF8
           @("Project commit: $sourceRevision","WeCantSpell.Hunspell commit: $hunspellRevision","Hunspell origin commit: $hunspellOriginRevision") |
