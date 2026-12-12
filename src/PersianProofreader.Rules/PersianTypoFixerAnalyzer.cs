@@ -13,6 +13,7 @@ namespace PersianProofreader.Rules
     /// </summary>
     public sealed class PersianTypoFixerAnalyzer : TextAnalyzerBase
     {
+        private static readonly char[] DiffSeparators = " \t\r\n،؛؟,.!?:;()[]{}«»\"'".ToCharArray();
         private readonly PersianTypoFixerRuntime _runtime;
 
         public PersianTypoFixerAnalyzer() : this(new PersianTypoFixerRuntime()) { }
@@ -35,7 +36,7 @@ namespace PersianProofreader.Rules
             if (string.Equals(text, corrected, StringComparison.Ordinal))
                 return Enumerable.Empty<TextIssue>();
 
-            DiffResult diff = new Differ().CreateWordDiffs(text, corrected, false, new[] { ' ', '\\t', '\\r', '\\n', '،', '؛', '؟', ',', '.', '!', '?', ':', ';', '(', ')', '[', ']', '{', '}', '«', '»', '\\"', '\\'' });
+            DiffResult diff = new Differ().CreateWordDiffs(text, corrected, false, DiffSeparators);
             var issues = new List<TextIssue>();
             foreach (DiffBlock block in diff.DiffBlocks.OrderBy(x => x.DeleteStartA))
             {
