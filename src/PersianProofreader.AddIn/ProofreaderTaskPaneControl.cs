@@ -2069,7 +2069,7 @@ namespace PersianProofreader.AddIn
                     {
                         paragraph = paragraphs[i];
                         range = paragraph.Range;
-                        string paragraphText = (range.Text ?? string.Empty).Trim('\\r', '\\n', '\\a', ' ', '\\t');
+                        string paragraphText = (range.Text ?? string.Empty).Trim('\r', '\n', '\a', ' ', '\t');
                         if (paragraphText.Length == 0) continue;
                         scanned++;
                         format = range.ParagraphFormat;
