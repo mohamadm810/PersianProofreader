@@ -30,10 +30,17 @@ namespace PersianProofreader.Rules
                 if (c == '\u200B')
                 {
                     // Preserve the established analyzer contract: a zero-width space is an
-                    // invisible control, not a generic alternative half-space.
+                    // invisible control, but Virastyar's mapping gives a safer ZWNJ suggestion.
                     id = "CHAR-INVISIBLE";
                     replacement = "\u200C";
                     message = "نویسه نامرئی جایگزین نیم‌فاصله استاندارد است";
+                }
+                else if (c == '\u200E' || c == '\u200F')
+                {
+                    // Directional marks are controls, not word separators; do not turn them into ZWNJ.
+                    id = "CHAR-INVISIBLE";
+                    replacement = string.Empty;
+                    message = "نویسه کنترلی جهت متن";
                 }
                 else if (!string.Equals(replacement, c.ToString(), StringComparison.Ordinal))
                 {
