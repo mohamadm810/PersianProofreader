@@ -870,6 +870,8 @@ namespace PersianProofreader.AddIn
             bool undoStarted = false;
             bool mutationStarted = false;
             bool applied = false;
+            bool refreshAfterUncertainMutation = false;
+            string pairFailureStatus = null;
             try
             {
                 document = _word.ActiveDocument;
@@ -962,10 +964,12 @@ namespace PersianProofreader.AddIn
                     rollbackErrors.Add("محدودهٔ علامت پایانی برای بررسی بازگردانی در دسترس نیست.");
                 }
 
-                _status.Text = "اصلاح جفت گیومه انجام نشد: " + ex.Message +
+                refreshAfterUncertainMutation = rollbackErrors.Count > 0;
+                pairFailureStatus = "اصلاح جفت گیومه انجام نشد: " + ex.Message +
                     (rollbackErrors.Count == 0
                         ? " هر دو علامت به وضعیت اولیه بازگردانی و تأیید شدند."
                         : " بازگردانی کامل تأیید نشد؛ از Undo در Word استفاده کنید. " + string.Join(" | ", rollbackErrors));
+                _status.Text = pairFailureStatus;
                 }
             }
             finally
@@ -973,7 +977,12 @@ namespace PersianProofreader.AddIn
                 if (undoStarted && undoRecord != null)
                 {
                     try { undoRecord.EndCustomRecord(); }
-                    catch (Exception ex) { _status.Text += " ثبت Undo کامل نشد؛ وضعیت Undo را بررسی کنید: " + ex.Message; }
+                    catch (Exception ex)
+                    {
+                        pairFailureStatus = (pairFailureStatus ?? string.Empty) + " ثبت Undo کامل نشد؛ وضعیت Undo را بررسی کنید: " + ex.Message;
+                        _status.Text = pairFailureStatus;
+                        refreshAfterUncertainMutation = refreshAfterUncertainMutation || mutationStarted;
+                    }
                 }
                 SafeReleaseComObject(undoRecord);
                 SafeReleaseComObject(closingRange);
@@ -987,6 +996,11 @@ namespace PersianProofreader.AddIn
                 catch { /* The document correction must not be undone by optional feedback storage. */ }
                 _status.Text = "هر دو گیومه با هم اصلاح شدند.";
                 await RefreshAfterMutationAsync();
+            }
+            else if (refreshAfterUncertainMutation)
+            {
+                await RefreshAfterMutationAsync();
+                if (!string.IsNullOrEmpty(pairFailureStatus)) _status.Text = pairFailureStatus + " فهرست بر اساس متن فعلی سند بازسازی شد.";
             }
             return true;
         }
@@ -1851,6 +1865,7 @@ namespace PersianProofreader.AddIn
             int applied = 0;
             bool batchFailed = false;
             bool undoFinalizationFailed = false;
+            bool refreshAfterUncertainMutation = false;
             string batchFailureStatus = null;
             var appliedTargets = new List<Tuple<BatchCandidate, Word.Range>>();
             var appliedFeedback = new List<Tuple<string, string, UserDecision>>();
@@ -1964,7 +1979,8 @@ namespace PersianProofreader.AddIn
                             UserDecision.Accepted));
                     }
 
-                    int rollbackCompletedCount = initiallyAppliedCount - applied;
+                    refreshAfterUncertainMutation = rollbackErrors.Count > 0;
+                    int rollbackCompletedCount = Math.Max(0, initiallyAppliedCount - applied);
                     if (applied == 0 && rollbackErrors.Count == 0)
                         batchFailureStatus = "اعمال گروهی با خطا متوقف شد؛ هر " +
                             rollbackCompletedCount + " تغییر اعمال‌شده بازگردانی شد. " + ex.Message;
@@ -1987,6 +2003,7 @@ namespace PersianProofreader.AddIn
                     catch (Exception ex)
                     {
                         undoFinalizationFailed = true;
+                        refreshAfterUncertainMutation = refreshAfterUncertainMutation || batchFailed || applied > 0;
                         batchFailureStatus = (batchFailureStatus == null ? string.Empty : batchFailureStatus + " ") +
                             "پایان ثبت Undo با خطا روبه‌رو شد؛ وضعیت Undo را در Word بررسی کنید: " + ex.Message;
                     }
@@ -2014,11 +2031,14 @@ namespace PersianProofreader.AddIn
             else if (applied > 0 && undoFinalizationFailed)
                 _status.Text = "تغییرها اعمال شدند، اما ثبت گروه Undo کامل نشد؛ وضعیت Undo را در Word بررسی کنید.";
 
-            if (applied > 0)
+            if (applied > 0 || refreshAfterUncertainMutation)
             {
-                if (applied == safe.Count && !batchFailed && !undoFinalizationFailed)
-                    _status.Text = "اصلاح گروهی کامل شد: " + applied + " مورد؛ فهرست ایرادها در حال بازسازی است. تمام تغییرها با یک Undo بازگردانی می‌شوند.";
+                string finalStatus = batchFailureStatus;
+                if (finalStatus == null && applied == safe.Count && !batchFailed && !undoFinalizationFailed)
+                    finalStatus = "اصلاح گروهی کامل شد: " + applied + " مورد؛ تمام تغییرها با یک Undo بازگردانی می‌شوند.";
                 await RefreshAfterMutationAsync();
+                if (!string.IsNullOrEmpty(finalStatus))
+                    _status.Text = finalStatus + " فهرست ایرادها بر اساس متن فعلی سند بازسازی شد.";
             }
         }
 
