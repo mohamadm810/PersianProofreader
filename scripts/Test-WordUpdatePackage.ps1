@@ -73,7 +73,54 @@ try {
         throw 'گواهی نسخه در manifest ثبت نشده است.'
     }
 
-    Write-Host ('بسته به‌روزرسانی معتبر است: ' + $actualFiles.Count + ' فایل، تمام هش‌ها و مسیرها تأیید شدند.')
+    # The update archive itself must carry the exact corresponding source. Verify
+    # both the manifest hash and critical upstream source/license entries.
+    if ([string]$manifest.sourceArchive.path -ne 'corresponding-source.zip' -or
+        [string]$manifest.sourceArchive.sha256 -notmatch '^[A-Fa-f0-9]{64}}
+finally {
+    if (Test-Path -LiteralPath $temporaryRoot) {
+        Remove-Item -LiteralPath $temporaryRoot -Recurse -Force
+    }
+}
+) {
+        throw 'اطلاعات سورس متناظر در manifest معتبر نیست.'
+    }
+    $sourceArchivePath = Join-Path $packageRoot 'corresponding-source.zip'
+    if (!(Test-Path -LiteralPath $sourceArchivePath -PathType Leaf)) {
+        throw 'فایل سورس متناظر در بسته به‌روزرسانی وجود ندارد.'
+    }
+    $sourceHash = (Get-FileHash -LiteralPath $sourceArchivePath -Algorithm SHA256).Hash
+    if ($sourceHash -ne ([string]$manifest.sourceArchive.sha256).ToUpperInvariant()) {
+        throw 'هش سورس متناظر با manifest مطابقت ندارد.'
+    }
+
+    $sourceZip = [System.IO.Compression.ZipFile]::OpenRead($sourceArchivePath)
+    try {
+        $sourceEntries = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+        foreach ($entry in $sourceZip.Entries) {
+            $entryPath = $entry.FullName.Replace('\\', '/')
+            if ([System.IO.Path]::IsPathRooted($entryPath) -or
+                $entryPath.Split('/') -contains '..' -or $entryPath.Contains(':')) {
+                throw "مسیر ناامن در آرشیو سورس: $entryPath"
+            }
+            $null = $sourceEntries.Add($entryPath)
+        }
+        foreach ($requiredSource in @(
+            'SOURCE-REVISION.txt',
+            'docs/SOURCE-CODE.md',
+            'vendor/virastyar/VirastyarLibs.sln',
+            'vendor/wecantspell-hunspell/WeCantSpell.Hunspell/WeCantSpell.Hunspell.csproj',
+            'vendor/wecantspell-hunspell/license.txt',
+            'vendor/wecantspell-hunspell/hunspell-origin/README.md'
+        )) {
+            if (!$sourceEntries.Contains($requiredSource)) {
+                throw "سورس متناظر ناقص است؛ فایل ضروری وجود ندارد: $requiredSource"
+            }
+        }
+    }
+    finally { $sourceZip.Dispose() }
+
+    Write-Host ('بسته به‌روزرسانی معتبر است: ' + $actualFiles.Count + ' فایل برنامه، سورس متناظر و تمام هش‌ها تأیید شدند.')
 }
 finally {
     if (Test-Path -LiteralPath $temporaryRoot) {
