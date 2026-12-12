@@ -72,7 +72,7 @@ namespace PersianProofreader.Rules
                     Severity = IssueSeverity.Information, Confidence = IssueConfidence.Suspicious,
                     StartOffset = token.StartOffset, Length = token.Length, OriginalText = token.Value,
                     Message = "این واژه در واژه‌نامه پیدا نشد؛ لزوماً غلط نیست",
-                    Explanation = "تشخیص بر پایه واژه‌نامه است، نه حکم قطعی درباره درست‌بودن واژه. پیشنهادها با فاصله املایی، شکل واژه و تکرار واژه‌های معتبر در همین سند رتبه‌بندی شده‌اند؛ پیش از پذیرش، معنی جمله را بررسی کنید.",
+                    Explanation = "تشخیص بر پایه واژه‌نامه است، نه حکم قطعی درباره درست‌بودن واژه. پیشنهادها با موتور Hunspell، فاصله املایی، بسامد واژه در Hazm و تکرار واژه‌های معتبر در همین سند رتبه‌بندی شده‌اند؛ پیش از پذیرش، معنی جمله را بررسی کنید.",
                     Suggestions = suggestions,
                     CanAutoReplace = false
                 };
