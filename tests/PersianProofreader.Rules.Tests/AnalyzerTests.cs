@@ -272,6 +272,53 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void ReversedPersianGuillemetsOfferTwoExactSafeCorrections()
+        {
+            const string source = "متن »نمونه« پایان";
+            var issues = new PunctuationAnalyzer().Analyze(source)
+                .Where(x => x.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS")
+                .OrderBy(x => x.StartOffset).ToArray();
+
+            Assert.AreEqual(2, issues.Length);
+            Assert.AreEqual("»", issues[0].OriginalText);
+            Assert.AreEqual("«", issues[0].Suggestions.Single().Replacement);
+            Assert.AreEqual("«", issues[1].OriginalText);
+            Assert.AreEqual("»", issues[1].Suggestions.Single().Replacement);
+            Assert.IsTrue(issues.All(x => x.CanAutoReplace &&
+                x.Confidence >= IssueConfidence.ProbableError && x.IsValidFor(source)));
+        }
+
+        [TestMethod]
+        public void CorrectPersianGuillemetsAreNotFlaggedAsReversed()
+        {
+            var issues = new PunctuationAnalyzer().Analyze("متن «نمونه» پایان").ToArray();
+            Assert.IsFalse(issues.Any(x => x.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS"));
+            Assert.IsFalse(issues.Any(x => x.RuleId == "PUNC-UNBALANCED-QUOTES"));
+        }
+
+        [TestMethod]
+        public void RemainingGuillemetCorrectionStaysActionableAfterOpeningSideIsFixed()
+        {
+            const string intermediate = "متن «نمونه« پایان";
+            var issue = new PunctuationAnalyzer().Analyze(intermediate)
+                .Single(x => x.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS");
+            Assert.AreEqual("«", issue.OriginalText);
+            Assert.AreEqual("»", issue.Suggestions.Single().Replacement);
+            Assert.IsTrue(issue.CanAutoReplace);
+        }
+
+        [TestMethod]
+        public void RemainingGuillemetCorrectionStaysActionableAfterClosingSideIsFixed()
+        {
+            const string intermediate = "متن »نمونه» پایان";
+            var issue = new PunctuationAnalyzer().Analyze(intermediate)
+                .Single(x => x.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS");
+            Assert.AreEqual("»", issue.OriginalText);
+            Assert.AreEqual("«", issue.Suggestions.Single().Replacement);
+            Assert.IsTrue(issue.CanAutoReplace);
+        }
+
+        [TestMethod]
         public void UnbalancedOpeningBracketDoesNotOfferNoOpAutoReplacement()
         {
             var issue = new PunctuationAnalyzer().Analyze("این (متن").Single(x =>

@@ -23,11 +23,14 @@ namespace PersianProofreader.AddIn
     <tabs>
       <tab id=""tabPersianProofreader"" label=""ویراستار فارسی"">
         <group id=""grpProofreader"" label=""بازبینی متن"">
-          <button id=""btnToggleProofreader"" label=""نمایش ویراستار"" size=""large"" onAction=""TogglePane""/>
+          <button id=""btnToggleProofreader"" label=""نمایش ویراستار"" imageMso=""Spelling"" size=""large"" onAction=""TogglePane""/>
         </group>
         <group id=""grpParagraphFormat"" label=""قالب‌بندی پاراگراف"">
-          <button id=""btnIndentJustify"" label=""تورفتگی و تراز دوطرفه"" size=""large"" onAction=""FormatParagraphs""/>
-          <button id=""btnCheckIndent"" label=""بررسی قالب‌بندی"" onAction=""CheckParagraphIndent""/>
+          <button id=""btnIndentJustify"" label=""تورفتگی و تراز دوطرفه"" imageMso=""IndentIncrease"" size=""large"" onAction=""FormatParagraphs""/>
+          <button id=""btnCheckIndent"" label=""بررسی تورفتگی"" imageMso=""ParagraphDialog"" onAction=""CheckParagraphIndent""/>
+        </group>
+        <group id=""grpAppearance"" label=""ظاهر و پوسته"">
+          <button id=""btnAppearance"" label=""تنظیمات ظاهر"" imageMso=""ThemeColors"" size=""large"" onAction=""AppearanceSettings""/>
         </group>
       </tab>
     </tabs>
@@ -47,6 +50,12 @@ namespace PersianProofreader.AddIn
             ProofreaderAddInController controller = _controllerProvider();
             if (controller == null) throw new InvalidOperationException("The add-in is not initialized yet.");
             controller.ApplyParagraphFormatting();
+        }
+        public void AppearanceSettings(Office.IRibbonControl control)
+        {
+            ProofreaderAddInController controller = _controllerProvider();
+            if (controller == null) throw new InvalidOperationException("The add-in is not initialized yet.");
+            controller.ShowAppearanceSettings();
         }
         public void CheckParagraphIndent(Office.IRibbonControl control)
         {

@@ -109,8 +109,49 @@ namespace PersianProofreader.Rules
                 {
                     if (opens.Count > 0 && opens.Peek().Item1 == '"') opens.Pop();
                     else opens.Push(Tuple.Create(c, i));
+                    continue;
                 }
-                else if (c == '“' || c == '‘' || c == '«') opens.Push(Tuple.Create(c, i));
+
+                if (c == '«' || c == '»')
+                {
+                    if (opens.Count > 0 && opens.Peek().Item1 == '«' && c == '»')
+                    {
+                        opens.Pop(); // Correct Persian guillemet pair.
+                    }
+                    else if (opens.Count > 0 && opens.Peek().Item1 == '»' && c == '«')
+                    {
+                        // A reversed Persian pair (»text«) is a deterministic,
+                        // character-level correction: swap the two guillemets.
+                        int openingIndex = opens.Pop().Item2;
+                        yield return Create("PUNC-REVERSED-PERSIAN-GUILLEMETS", text,
+                            openingIndex, 1, "«", "جهت گیومهٔ باز و بسته برعکس است؛ گیومهٔ باز باید « باشد.");
+                        yield return Create("PUNC-REVERSED-PERSIAN-GUILLEMETS", text,
+                            i, 1, "»", "جهت گیومهٔ باز و بسته برعکس است؛ گیومهٔ بسته باید » باشد.");
+                    }
+                    else if (opens.Count > 0 && opens.Peek().Item1 == '«' && c == '«')
+                    {
+                        // If the user applies only the opening-side correction of a
+                        // reversed pair, the remaining state becomes «text«. Detect
+                        // that intermediate state so the second correction remains actionable.
+                        opens.Pop();
+                        yield return Create("PUNC-REVERSED-PERSIAN-GUILLEMETS", text,
+                            i, 1, "»", "این گیومه باید بسته باشد؛ نویسهٔ « را به » تبدیل کنید.");
+                    }
+                    else if (opens.Count > 0 && opens.Peek().Item1 == '»' && c == '»')
+                    {
+                        // Symmetric intermediate state after correcting only the closing side.
+                        int openingIndex = opens.Pop().Item2;
+                        yield return Create("PUNC-REVERSED-PERSIAN-GUILLEMETS", text,
+                            openingIndex, 1, "«", "این گیومه باید باز باشد؛ نویسهٔ » را به « تبدیل کنید.");
+                    }
+                    else
+                    {
+                        opens.Push(Tuple.Create(c, i));
+                    }
+                    continue;
+                }
+
+                if (c == '“' || c == '‘') opens.Push(Tuple.Create(c, i));
                 else if (c == '’' && i > 0 && i + 1 < text.Length &&
                     char.IsLetterOrDigit(text[i - 1]) && char.IsLetterOrDigit(text[i + 1]))
                 {
@@ -119,9 +160,9 @@ namespace PersianProofreader.Rules
                     // when embedded inside a word.
                     continue;
                 }
-                else if (c == '”' || c == '’' || c == '»')
+                else if (c == '”' || c == '’')
                 {
-                    char expected = c == '”' ? '“' : c == '’' ? '‘' : '«';
+                    char expected = c == '”' ? '“' : '‘';
                     if (opens.Count > 0 && opens.Peek().Item1 == expected) opens.Pop();
                     else yield return Create("PUNC-UNBALANCED-QUOTES", text, i, 1, c.ToString(), "نقل‌قول باز و بسته با هم تطبیق ندارند.");
                 }
