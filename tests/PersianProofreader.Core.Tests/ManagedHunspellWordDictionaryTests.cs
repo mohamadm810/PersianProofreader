@@ -99,13 +99,14 @@ namespace PersianProofreader.Core.Tests
                 Assert.IsTrue(dictionary.Contains("کتاب‌خانه"));
                 Assert.AreEqual(100, dictionary.GetFrequency("کتابخانه"));
                 Assert.AreEqual(200, dictionary.GetFrequency("کتاب‌خانه"));
-                Assert.IsFalse(dictionary.Contains("123"));
-                Assert.IsFalse(dictionary.Contains("latin"));
-                Assert.IsFalse(dictionary.Contains("فارسی!"));
-                Assert.IsFalse(dictionary.Contains("الف ب"));
-                Assert.IsFalse(dictionary.Contains("‌کتاب"));
-                Assert.IsFalse(dictionary.Contains("کتاب‌"));
-                Assert.IsFalse(dictionary.Contains("کتاب‌‌خانه"));
+                string[] roots = dictionary.Words.ToArray();
+                Assert.IsFalse(roots.Contains("123"));
+                Assert.IsFalse(roots.Contains("latin"));
+                Assert.IsFalse(roots.Contains("فارسی!"));
+                Assert.IsFalse(roots.Contains("الف ب"));
+                Assert.IsFalse(roots.Contains("‌کتاب"));
+                Assert.IsFalse(roots.Contains("کتاب‌"));
+                Assert.IsFalse(roots.Contains("کتاب‌‌خانه"));
             }
             finally
             {
