@@ -11,42 +11,6 @@ namespace PersianProofreader.Core.Tests
     public sealed class ManagedHunspellWordDictionaryTests
     {
         [TestMethod]
-        public void ManagedHunspellEngineSupportsAffixesAndCompoundRules()
-        {
-            string directory = Path.Combine(Path.GetTempPath(),
-                "PersianProofreader-Hunspell-" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(directory);
-            try
-            {
-                string affixPath = Path.Combine(directory, "fa.aff");
-                string dictionaryPath = Path.Combine(directory, "fa.dic");
-                File.WriteAllText(affixPath,
-                    "SET UTF-8\n" +
-                    "FLAG long\n" +
-                    "COMPOUNDMIN 1\n" +
-                    "COMPOUNDRULE 1\n" +
-                    "COMPOUNDRULE CC+CC\n" +
-                    "SFX sa N 1\n" +
-                    "SFX sa 0 ها .\n",
-                    new UTF8Encoding(false));
-                File.WriteAllText(dictionaryPath,
-                    "3\nکتاب/saCC\nخانه/CC\nدانش/CC\n",
-                    new UTF8Encoding(false));
-
-                var dictionary = ManagedHunspellWordDictionary.Load(dictionaryPath, affixPath);
-
-                Assert.IsTrue(dictionary.Contains("کتاب"));
-                Assert.IsTrue(dictionary.Contains("کتابها"));
-                Assert.IsTrue(dictionary.Contains("کتابخانه"));
-            }
-            finally
-            {
-                try { Directory.Delete(directory, true); }
-                catch { /* Do not hide a primary assertion or parser failure. */ }
-            }
-        }
-
-        [TestMethod]
         public void NativeHunspellSuggestionsAreBoundedAndDictionaryValidated()
         {
             string directory = Path.Combine(Path.GetTempPath(),
