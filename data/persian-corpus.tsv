@@ -132,3 +132,370 @@ NONE	کبوتر
 NONE	بستر
 NONE	اختر
 NONE	دکتر
+CHAR-ARABIC-YEH	این متن متن ي فارسی
+CHAR-ARABIC-YEH	در این متن متن ي فارسی
+CHAR-ARABIC-YEH	این واژه متن ي فارسی
+CHAR-ARABIC-YEH	این متن علي در متن
+CHAR-ARABIC-YEH	در این متن علي در متن
+CHAR-ARABIC-YEH	این واژه علي در متن
+CHAR-ARABIC-YEH	این متن يک واژه
+CHAR-ARABIC-YEH	در این متن يک واژه
+CHAR-ARABIC-YEH	این واژه يک واژه
+CHAR-ARABIC-KAF	این متن كتاب فارسی
+CHAR-ARABIC-KAF	در این متن كتاب فارسی
+CHAR-ARABIC-KAF	این واژه كتاب فارسی
+CHAR-ARABIC-KAF	این متن كلمه درست
+CHAR-ARABIC-KAF	در این متن كلمه درست
+CHAR-ARABIC-KAF	این واژه كلمه درست
+CHAR-ARABIC-KAF	این متن متن ك
+CHAR-ARABIC-KAF	در این متن متن ك
+CHAR-ARABIC-KAF	این واژه متن ك
+CHAR-ALEF-MAKSURA	این متن على
+CHAR-ALEF-MAKSURA	در این متن على
+CHAR-ALEF-MAKSURA	این واژه على
+CHAR-ALEF-MAKSURA	این متن مصطفى
+CHAR-ALEF-MAKSURA	در این متن مصطفى
+CHAR-ALEF-MAKSURA	این واژه مصطفى
+CHAR-ALEF-MAKSURA	این متن فتى
+CHAR-ALEF-MAKSURA	در این متن فتى
+CHAR-ALEF-MAKSURA	این واژه فتى
+CHAR-TATWEEL	این متن سـلام
+CHAR-TATWEEL	در این متن سـلام
+CHAR-TATWEEL	این واژه سـلام
+CHAR-TATWEEL	این متن متن ـ
+CHAR-TATWEEL	در این متن متن ـ
+CHAR-TATWEEL	این واژه متن ـ
+CHAR-TATWEEL	این متن كـتاب
+CHAR-TATWEEL	در این متن كـتاب
+CHAR-TATWEEL	این واژه كـتاب
+CHAR-DIACRITIC	این متن سَلام
+CHAR-DIACRITIC	در این متن سَلام
+CHAR-DIACRITIC	این واژه سَلام
+CHAR-DIACRITIC	این متن مُتن فارسی
+CHAR-DIACRITIC	در این متن مُتن فارسی
+CHAR-DIACRITIC	این واژه مُتن فارسی
+CHAR-DIACRITIC	این متن عَلَم
+CHAR-DIACRITIC	در این متن عَلَم
+CHAR-DIACRITIC	این واژه عَلَم
+CHAR-INVISIBLE	این متن متن​ فارسی
+CHAR-INVISIBLE	در این متن متن​ فارسی
+CHAR-INVISIBLE	این واژه متن​ فارسی
+CHAR-INVISIBLE	این متن واژه‎ فارسی
+CHAR-INVISIBLE	در این متن واژه‎ فارسی
+CHAR-INVISIBLE	این واژه واژه‎ فارسی
+CHAR-INVISIBLE	این متن متن﻿
+CHAR-INVISIBLE	در این متن متن﻿
+CHAR-INVISIBLE	این واژه متن﻿
+SPACE-MULTIPLE	این متن این  متن
+SPACE-MULTIPLE	در این متن این  متن
+SPACE-MULTIPLE	این واژه این  متن
+SPACE-MULTIPLE	این متن کلمه   دیگر
+SPACE-MULTIPLE	در این متن کلمه   دیگر
+SPACE-MULTIPLE	این واژه کلمه   دیگر
+SPACE-MULTIPLE	این متن یک   آزمون
+SPACE-MULTIPLE	در این متن یک   آزمون
+SPACE-MULTIPLE	این واژه یک   آزمون
+SPACE-BEFORE-PUNCTUATION	این متن سلام ،
+SPACE-BEFORE-PUNCTUATION	در این متن سلام ،
+SPACE-BEFORE-PUNCTUATION	این واژه سلام ،
+SPACE-BEFORE-PUNCTUATION	این متن متن  ؛
+SPACE-BEFORE-PUNCTUATION	در این متن متن  ؛
+SPACE-BEFORE-PUNCTUATION	این واژه متن  ؛
+SPACE-BEFORE-PUNCTUATION	این متن پاسخ !
+SPACE-BEFORE-PUNCTUATION	در این متن پاسخ !
+SPACE-BEFORE-PUNCTUATION	این واژه پاسخ !
+SPACE-AFTER-PUNCTUATION	این متن سلام،دنیا
+SPACE-AFTER-PUNCTUATION	در این متن سلام،دنیا
+SPACE-AFTER-PUNCTUATION	این واژه سلام،دنیا
+SPACE-AFTER-PUNCTUATION	این متن خوب؛بد
+SPACE-AFTER-PUNCTUATION	در این متن خوب؛بد
+SPACE-AFTER-PUNCTUATION	این واژه خوب؛بد
+SPACE-AFTER-PUNCTUATION	این متن متن!ادامه
+SPACE-AFTER-PUNCTUATION	در این متن متن!ادامه
+SPACE-AFTER-PUNCTUATION	این واژه متن!ادامه
+SPACE-AFTER-OPENING-BRACKET	این متن ( متن
+SPACE-AFTER-OPENING-BRACKET	در این متن ( متن
+SPACE-AFTER-OPENING-BRACKET	این واژه ( متن
+SPACE-AFTER-OPENING-BRACKET	این متن [ واژه
+SPACE-AFTER-OPENING-BRACKET	در این متن [ واژه
+SPACE-AFTER-OPENING-BRACKET	این واژه [ واژه
+SPACE-AFTER-OPENING-BRACKET	این متن { آزمون
+SPACE-AFTER-OPENING-BRACKET	در این متن { آزمون
+SPACE-AFTER-OPENING-BRACKET	این واژه { آزمون
+SPACE-BEFORE-CLOSING-BRACKET	این متن متن )
+SPACE-BEFORE-CLOSING-BRACKET	در این متن متن )
+SPACE-BEFORE-CLOSING-BRACKET	این واژه متن )
+SPACE-BEFORE-CLOSING-BRACKET	این متن واژه ]
+SPACE-BEFORE-CLOSING-BRACKET	در این متن واژه ]
+SPACE-BEFORE-CLOSING-BRACKET	این واژه واژه ]
+SPACE-BEFORE-CLOSING-BRACKET	این متن پایان }
+SPACE-BEFORE-CLOSING-BRACKET	در این متن پایان }
+SPACE-BEFORE-CLOSING-BRACKET	این واژه پایان }
+SPACE-TRAILING-LINE	این متن متن  \n
+SPACE-TRAILING-LINE	در این متن متن  \n
+SPACE-TRAILING-LINE	این واژه متن  \n
+SPACE-TRAILING-LINE	این متن پایان \n
+SPACE-TRAILING-LINE	در این متن پایان \n
+SPACE-TRAILING-LINE	این واژه پایان \n
+SPACE-TRAILING-LINE	این متن سطر   \n
+SPACE-TRAILING-LINE	در این متن سطر   \n
+SPACE-TRAILING-LINE	این واژه سطر   \n
+ZWNJ-MISSING-PLURAL-HA	این متن کتابها.
+ZWNJ-MISSING-PLURAL-HA	در این متن کتابها.
+ZWNJ-MISSING-PLURAL-HA	این واژه کتابها.
+ZWNJ-MISSING-PLURAL-HA	این متن خانهها
+ZWNJ-MISSING-PLURAL-HA	در این متن خانهها
+ZWNJ-MISSING-PLURAL-HA	این واژه خانهها
+ZWNJ-MISSING-PLURAL-HA	این متن گزارشها
+ZWNJ-MISSING-PLURAL-HA	در این متن گزارشها
+ZWNJ-MISSING-PLURAL-HA	این واژه گزارشها
+ZWNJ-MISSING-PLURAL-HAYE	این متن کتابهای.
+ZWNJ-MISSING-PLURAL-HAYE	در این متن کتابهای.
+ZWNJ-MISSING-PLURAL-HAYE	این واژه کتابهای.
+ZWNJ-MISSING-PLURAL-HAYE	این متن خانههای
+ZWNJ-MISSING-PLURAL-HAYE	در این متن خانههای
+ZWNJ-MISSING-PLURAL-HAYE	این واژه خانههای
+ZWNJ-MISSING-PLURAL-HAYE	این متن گزارشهای
+ZWNJ-MISSING-PLURAL-HAYE	در این متن گزارشهای
+ZWNJ-MISSING-PLURAL-HAYE	این واژه گزارشهای
+ZWNJ-EXTRA	این متن کتاب‌!
+ZWNJ-EXTRA	در این متن کتاب‌!
+ZWNJ-EXTRA	این واژه کتاب‌!
+ZWNJ-EXTRA	این متن خانه‌.
+ZWNJ-EXTRA	در این متن خانه‌.
+ZWNJ-EXTRA	این واژه خانه‌.
+ZWNJ-EXTRA	این متن واژه‌،
+ZWNJ-EXTRA	در این متن واژه‌،
+ZWNJ-EXTRA	این واژه واژه‌،
+ZWNJ-DUPLICATE	این متن کتاب‌‌ها
+ZWNJ-DUPLICATE	در این متن کتاب‌‌ها
+ZWNJ-DUPLICATE	این واژه کتاب‌‌ها
+ZWNJ-DUPLICATE	این متن خانه‌‌ها
+ZWNJ-DUPLICATE	در این متن خانه‌‌ها
+ZWNJ-DUPLICATE	این واژه خانه‌‌ها
+ZWNJ-DUPLICATE	این متن گزارش‌‌ها
+ZWNJ-DUPLICATE	در این متن گزارش‌‌ها
+ZWNJ-DUPLICATE	این واژه گزارش‌‌ها
+SPACE-AROUND-ZWNJ	این متن کتاب ‌ها
+SPACE-AROUND-ZWNJ	در این متن کتاب ‌ها
+SPACE-AROUND-ZWNJ	این واژه کتاب ‌ها
+SPACE-AROUND-ZWNJ	این متن خانه‌ ها
+SPACE-AROUND-ZWNJ	در این متن خانه‌ ها
+SPACE-AROUND-ZWNJ	این واژه خانه‌ ها
+SPACE-AROUND-ZWNJ	این متن واژه ‌دیگر
+SPACE-AROUND-ZWNJ	در این متن واژه ‌دیگر
+SPACE-AROUND-ZWNJ	این واژه واژه ‌دیگر
+PUNC-ENGLISH-QUESTION	این متن سلام?
+PUNC-ENGLISH-QUESTION	در این متن سلام?
+PUNC-ENGLISH-QUESTION	این واژه سلام?
+PUNC-ENGLISH-QUESTION	این متن خوبی?
+PUNC-ENGLISH-QUESTION	در این متن خوبی?
+PUNC-ENGLISH-QUESTION	این واژه خوبی?
+PUNC-ENGLISH-QUESTION	این متن آماده‌اید?
+PUNC-ENGLISH-QUESTION	در این متن آماده‌اید?
+PUNC-ENGLISH-QUESTION	این واژه آماده‌اید?
+PUNC-PERSIAN-COMMA	این متن سلام, دنیا
+PUNC-PERSIAN-COMMA	در این متن سلام, دنیا
+PUNC-PERSIAN-COMMA	این واژه سلام, دنیا
+PUNC-PERSIAN-COMMA	این متن کتاب, دفتر
+PUNC-PERSIAN-COMMA	در این متن کتاب, دفتر
+PUNC-PERSIAN-COMMA	این واژه کتاب, دفتر
+PUNC-PERSIAN-COMMA	این متن متن, ادامه
+PUNC-PERSIAN-COMMA	در این متن متن, ادامه
+PUNC-PERSIAN-COMMA	این واژه متن, ادامه
+PUNC-PERSIAN-SEMICOLON	این متن سلام; دنیا
+PUNC-PERSIAN-SEMICOLON	در این متن سلام; دنیا
+PUNC-PERSIAN-SEMICOLON	این واژه سلام; دنیا
+PUNC-PERSIAN-SEMICOLON	این متن کتاب; دفتر
+PUNC-PERSIAN-SEMICOLON	در این متن کتاب; دفتر
+PUNC-PERSIAN-SEMICOLON	این واژه کتاب; دفتر
+PUNC-PERSIAN-SEMICOLON	این متن متن; ادامه
+PUNC-PERSIAN-SEMICOLON	در این متن متن; ادامه
+PUNC-PERSIAN-SEMICOLON	این واژه متن; ادامه
+PUNC-DUPLICATE	این متن سلام،،دنیا
+PUNC-DUPLICATE	در این متن سلام،،دنیا
+PUNC-DUPLICATE	این واژه سلام،،دنیا
+PUNC-DUPLICATE	این متن خوب!!
+PUNC-DUPLICATE	در این متن خوب!!
+PUNC-DUPLICATE	این واژه خوب!!
+PUNC-DUPLICATE	این متن چی؟؟
+PUNC-DUPLICATE	در این متن چی؟؟
+PUNC-DUPLICATE	این واژه چی؟؟
+PUNC-INVALID-SEQUENCE	این متن سلام،.دنیا
+PUNC-INVALID-SEQUENCE	در این متن سلام،.دنیا
+PUNC-INVALID-SEQUENCE	این واژه سلام،.دنیا
+PUNC-INVALID-SEQUENCE	این متن متن;،ادامه
+PUNC-INVALID-SEQUENCE	در این متن متن;،ادامه
+PUNC-INVALID-SEQUENCE	این واژه متن;،ادامه
+PUNC-INVALID-SEQUENCE	این متن پایان.!بعد
+PUNC-INVALID-SEQUENCE	در این متن پایان.!بعد
+PUNC-INVALID-SEQUENCE	این واژه پایان.!بعد
+PUNC-UNBALANCED-PARENTHESES	این متن (سلام
+PUNC-UNBALANCED-PARENTHESES	در این متن (سلام
+PUNC-UNBALANCED-PARENTHESES	این واژه (سلام
+PUNC-UNBALANCED-PARENTHESES	این متن متن [باز
+PUNC-UNBALANCED-PARENTHESES	در این متن متن [باز
+PUNC-UNBALANCED-PARENTHESES	این واژه متن [باز
+PUNC-UNBALANCED-PARENTHESES	این متن {متن
+PUNC-UNBALANCED-PARENTHESES	در این متن {متن
+PUNC-UNBALANCED-PARENTHESES	این واژه {متن
+PUNC-UNBALANCED-QUOTES	این متن “سلام
+PUNC-UNBALANCED-QUOTES	در این متن “سلام
+PUNC-UNBALANCED-QUOTES	این واژه “سلام
+PUNC-UNBALANCED-QUOTES	این متن ‘متن
+PUNC-UNBALANCED-QUOTES	در این متن ‘متن
+PUNC-UNBALANCED-QUOTES	این واژه ‘متن
+PUNC-UNBALANCED-QUOTES	این متن "گفتار
+PUNC-UNBALANCED-QUOTES	در این متن "گفتار
+PUNC-UNBALANCED-QUOTES	این واژه "گفتار
+WORD-ACCIDENTAL-REPETITION	این متن این متن متن است
+WORD-ACCIDENTAL-REPETITION	در این متن این متن متن است
+WORD-ACCIDENTAL-REPETITION	این واژه این متن متن است
+WORD-ACCIDENTAL-REPETITION	این متن کتاب کتاب روی میز
+WORD-ACCIDENTAL-REPETITION	در این متن کتاب کتاب روی میز
+WORD-ACCIDENTAL-REPETITION	این واژه کتاب کتاب روی میز
+WORD-ACCIDENTAL-REPETITION	این متن این این جمله
+WORD-ACCIDENTAL-REPETITION	در این متن این این جمله
+WORD-ACCIDENTAL-REPETITION	این واژه این این جمله
+NUM-MIXED-DIGITS	این متن عدد ۱۲3
+NUM-MIXED-DIGITS	در این متن عدد ۱۲3
+NUM-MIXED-DIGITS	این واژه عدد ۱۲3
+NUM-MIXED-DIGITS	این متن سال ۲۰۲6
+NUM-MIXED-DIGITS	در این متن سال ۲۰۲6
+NUM-MIXED-DIGITS	این واژه سال ۲۰۲6
+NUM-MIXED-DIGITS	این متن شماره 1۲
+NUM-MIXED-DIGITS	در این متن شماره 1۲
+NUM-MIXED-DIGITS	این واژه شماره 1۲
+NUM-LATIN-DIGITS-IN-PERSIAN	این متن سال 2026
+NUM-LATIN-DIGITS-IN-PERSIAN	در این متن سال 2026
+NUM-LATIN-DIGITS-IN-PERSIAN	این واژه سال 2026
+NUM-LATIN-DIGITS-IN-PERSIAN	این متن شماره 123
+NUM-LATIN-DIGITS-IN-PERSIAN	در این متن شماره 123
+NUM-LATIN-DIGITS-IN-PERSIAN	این واژه شماره 123
+NUM-LATIN-DIGITS-IN-PERSIAN	این متن عدد 45
+NUM-LATIN-DIGITS-IN-PERSIAN	در این متن عدد 45
+NUM-LATIN-DIGITS-IN-PERSIAN	این واژه عدد 45
+NUM-DECIMAL-SEPARATOR	این متن عدد 1.5
+NUM-DECIMAL-SEPARATOR	در این متن عدد 1.5
+NUM-DECIMAL-SEPARATOR	این واژه عدد 1.5
+NUM-DECIMAL-SEPARATOR	این متن مقدار 12.75
+NUM-DECIMAL-SEPARATOR	در این متن مقدار 12.75
+NUM-DECIMAL-SEPARATOR	این واژه مقدار 12.75
+NUM-DECIMAL-SEPARATOR	این متن دمای 0.5
+NUM-DECIMAL-SEPARATOR	در این متن دمای 0.5
+NUM-DECIMAL-SEPARATOR	این واژه دمای 0.5
+SPELL-UNKNOWN-WORD	این متن غلطواژه
+SPELL-UNKNOWN-WORD	در این متن غلطواژه
+SPELL-UNKNOWN-WORD	این واژه غلطواژه
+SPELL-UNKNOWN-WORD	این متن کتبا
+SPELL-UNKNOWN-WORD	در این متن کتبا
+SPELL-UNKNOWN-WORD	این واژه کتبا
+SPELL-UNKNOWN-WORD	این متن املای‌نادرست
+SPELL-UNKNOWN-WORD	در این متن املای‌نادرست
+SPELL-UNKNOWN-WORD	این واژه املای‌نادرست
+WRITE-COMMON-MISTAKE	این متن بمن
+WRITE-COMMON-MISTAKE	در این متن بمن
+WRITE-COMMON-MISTAKE	این واژه بمن
+WRITE-COMMON-MISTAKE	این متن بشما
+WRITE-COMMON-MISTAKE	در این متن بشما
+WRITE-COMMON-MISTAKE	این واژه بشما
+WRITE-COMMON-MISTAKE	این متن باو
+WRITE-COMMON-MISTAKE	در این متن باو
+WRITE-COMMON-MISTAKE	این واژه باو
+WRITE-WORDY-PHRASE	این متن به منظور بررسی
+WRITE-WORDY-PHRASE	در این متن به منظور بررسی
+WRITE-WORDY-PHRASE	این واژه به منظور بررسی
+STRUCT-LONG-SENTENCE	این متن واژه51 واژه52 واژه53 واژه54 واژه55 واژه56 واژه57 واژه58 واژه59 واژه60 واژه61 واژه62 واژه63 واژه64 واژه65 واژه66 واژه67 واژه68 واژه69 واژه70 واژه71 واژه72 واژه73 واژه74 واژه75 واژه76 واژه77 واژه78 واژه79 واژه80 واژه81 واژه82 واژه83 واژه84 واژه85 واژه86 واژه87 واژه88 واژه89 واژه90 واژه91.
+STRUCT-LONG-SENTENCE	در این متن واژه51 واژه52 واژه53 واژه54 واژه55 واژه56 واژه57 واژه58 واژه59 واژه60 واژه61 واژه62 واژه63 واژه64 واژه65 واژه66 واژه67 واژه68 واژه69 واژه70 واژه71 واژه72 واژه73 واژه74 واژه75 واژه76 واژه77 واژه78 واژه79 واژه80 واژه81 واژه82 واژه83 واژه84 واژه85 واژه86 واژه87 واژه88 واژه89 واژه90 واژه91.
+STRUCT-LONG-SENTENCE	این واژه واژه51 واژه52 واژه53 واژه54 واژه55 واژه56 واژه57 واژه58 واژه59 واژه60 واژه61 واژه62 واژه63 واژه64 واژه65 واژه66 واژه67 واژه68 واژه69 واژه70 واژه71 واژه72 واژه73 واژه74 واژه75 واژه76 واژه77 واژه78 واژه79 واژه80 واژه81 واژه82 واژه83 واژه84 واژه85 واژه86 واژه87 واژه88 واژه89 واژه90 واژه91.
+STRUCT-LONG-SENTENCE	این متن واژه101 واژه102 واژه103 واژه104 واژه105 واژه106 واژه107 واژه108 واژه109 واژه110 واژه111 واژه112 واژه113 واژه114 واژه115 واژه116 واژه117 واژه118 واژه119 واژه120 واژه121 واژه122 واژه123 واژه124 واژه125 واژه126 واژه127 واژه128 واژه129 واژه130 واژه131 واژه132 واژه133 واژه134 واژه135 واژه136 واژه137 واژه138 واژه139 واژه140 واژه141.
+STRUCT-LONG-SENTENCE	در این متن واژه101 واژه102 واژه103 واژه104 واژه105 واژه106 واژه107 واژه108 واژه109 واژه110 واژه111 واژه112 واژه113 واژه114 واژه115 واژه116 واژه117 واژه118 واژه119 واژه120 واژه121 واژه122 واژه123 واژه124 واژه125 واژه126 واژه127 واژه128 واژه129 واژه130 واژه131 واژه132 واژه133 واژه134 واژه135 واژه136 واژه137 واژه138 واژه139 واژه140 واژه141.
+STRUCT-LONG-SENTENCE	این واژه واژه101 واژه102 واژه103 واژه104 واژه105 واژه106 واژه107 واژه108 واژه109 واژه110 واژه111 واژه112 واژه113 واژه114 واژه115 واژه116 واژه117 واژه118 واژه119 واژه120 واژه121 واژه122 واژه123 واژه124 واژه125 واژه126 واژه127 واژه128 واژه129 واژه130 واژه131 واژه132 واژه133 واژه134 واژه135 واژه136 واژه137 واژه138 واژه139 واژه140 واژه141.
+STRUCT-LONG-SENTENCE	این متن واژه151 واژه152 واژه153 واژه154 واژه155 واژه156 واژه157 واژه158 واژه159 واژه160 واژه161 واژه162 واژه163 واژه164 واژه165 واژه166 واژه167 واژه168 واژه169 واژه170 واژه171 واژه172 واژه173 واژه174 واژه175 واژه176 واژه177 واژه178 واژه179 واژه180 واژه181 واژه182 واژه183 واژه184 واژه185 واژه186 واژه187 واژه188 واژه189 واژه190 واژه191.
+STRUCT-LONG-SENTENCE	در این متن واژه151 واژه152 واژه153 واژه154 واژه155 واژه156 واژه157 واژه158 واژه159 واژه160 واژه161 واژه162 واژه163 واژه164 واژه165 واژه166 واژه167 واژه168 واژه169 واژه170 واژه171 واژه172 واژه173 واژه174 واژه175 واژه176 واژه177 واژه178 واژه179 واژه180 واژه181 واژه182 واژه183 واژه184 واژه185 واژه186 واژه187 واژه188 واژه189 واژه190 واژه191.
+STRUCT-LONG-SENTENCE	این واژه واژه151 واژه152 واژه153 واژه154 واژه155 واژه156 واژه157 واژه158 واژه159 واژه160 واژه161 واژه162 واژه163 واژه164 واژه165 واژه166 واژه167 واژه168 واژه169 واژه170 واژه171 واژه172 واژه173 واژه174 واژه175 واژه176 واژه177 واژه178 واژه179 واژه180 واژه181 واژه182 واژه183 واژه184 واژه185 واژه186 واژه187 واژه188 واژه189 واژه190 واژه191.
+STRUCT-MISSING-SENTENCE-END	این متن این یک جمله است
+STRUCT-MISSING-SENTENCE-END	در این متن این یک جمله است
+STRUCT-MISSING-SENTENCE-END	این واژه این یک جمله است
+STRUCT-MISSING-SENTENCE-END	این متن متن بدون پایان
+STRUCT-MISSING-SENTENCE-END	در این متن متن بدون پایان
+STRUCT-MISSING-SENTENCE-END	این واژه متن بدون پایان
+STRUCT-MISSING-SENTENCE-END	این متن این متن هنوز ادامه دارد
+STRUCT-MISSING-SENTENCE-END	در این متن این متن هنوز ادامه دارد
+STRUCT-MISSING-SENTENCE-END	این واژه این متن هنوز ادامه دارد
+STRUCT-REPEATED-CONJUNCTION	این متن این و و آن
+STRUCT-REPEATED-CONJUNCTION	در این متن این و و آن
+STRUCT-REPEATED-CONJUNCTION	این واژه این و و آن
+STRUCT-REPEATED-CONJUNCTION	این متن متن و و نتیجه
+STRUCT-REPEATED-CONJUNCTION	در این متن متن و و نتیجه
+STRUCT-REPEATED-CONJUNCTION	این واژه متن و و نتیجه
+STRUCT-REPEATED-CONJUNCTION	این متن کتاب و و دفتر
+STRUCT-REPEATED-CONJUNCTION	در این متن کتاب و و دفتر
+STRUCT-REPEATED-CONJUNCTION	این واژه کتاب و و دفتر
+WRITE-COMMON-MISTAKE	این متن علی‌رغم
+WRITE-COMMON-MISTAKE	در این متن علی‌رغم
+WRITE-COMMON-MISTAKE	این واژه علی‌رغم
+WRITE-WORDY-PHRASE	این متن مورد بررسی قرار گرفت
+WRITE-WORDY-PHRASE	در این متن مورد بررسی قرار گرفت
+WRITE-WORDY-PHRASE	این واژه مورد بررسی قرار گرفت
+CHAR-ARABIC-YEH	در این جمله متن ي فارسی
+CHAR-ARABIC-YEH	در این جمله علي در متن
+CHAR-ARABIC-YEH	در این جمله يک واژه
+CHAR-ARABIC-KAF	در این جمله كتاب فارسی
+CHAR-ARABIC-KAF	در این جمله كلمه درست
+CHAR-ARABIC-KAF	در این جمله متن ك
+CHAR-ALEF-MAKSURA	در این جمله على
+CHAR-ALEF-MAKSURA	در این جمله مصطفى
+CHAR-ALEF-MAKSURA	در این جمله فتى
+CHAR-TATWEEL	در این جمله سـلام
+CHAR-TATWEEL	در این جمله متن ـ
+CHAR-TATWEEL	در این جمله كـتاب
+CHAR-DIACRITIC	در این جمله سَلام
+CHAR-DIACRITIC	در این جمله مُتن فارسی
+CHAR-DIACRITIC	در این جمله عَلَم
+CHAR-INVISIBLE	در این جمله متن​ فارسی
+CHAR-INVISIBLE	در این جمله واژه‎ فارسی
+CHAR-INVISIBLE	در این جمله متن﻿
+SPACE-MULTIPLE	در این جمله این  متن
+SPACE-MULTIPLE	در این جمله کلمه   دیگر
+SPACE-MULTIPLE	در این جمله یک   آزمون
+SPACE-BEFORE-PUNCTUATION	در این جمله سلام ،
+SPACE-BEFORE-PUNCTUATION	در این جمله متن  ؛
+SPACE-BEFORE-PUNCTUATION	در این جمله پاسخ !
+SPACE-AFTER-PUNCTUATION	در این جمله سلام،دنیا
+SPACE-AFTER-PUNCTUATION	در این جمله خوب؛بد
+SPACE-AFTER-PUNCTUATION	در این جمله متن!ادامه
+SPACE-AFTER-OPENING-BRACKET	در این جمله ( متن
+SPACE-AFTER-OPENING-BRACKET	در این جمله [ واژه
+SPACE-AFTER-OPENING-BRACKET	در این جمله { آزمون
+SPACE-BEFORE-CLOSING-BRACKET	در این جمله متن )
+SPACE-BEFORE-CLOSING-BRACKET	در این جمله واژه ]
+SPACE-BEFORE-CLOSING-BRACKET	در این جمله پایان }
+SPACE-TRAILING-LINE	در این جمله متن  \n
+SPACE-TRAILING-LINE	در این جمله پایان \n
+SPACE-TRAILING-LINE	در این جمله سطر   \n
+ZWNJ-MISSING-PLURAL-HA	در این جمله کتابها.
+ZWNJ-MISSING-PLURAL-HA	در این جمله خانهها
+ZWNJ-MISSING-PLURAL-HA	در این جمله گزارشها
+ZWNJ-MISSING-PLURAL-HAYE	در این جمله کتابهای.
+ZWNJ-MISSING-PLURAL-HAYE	در این جمله خانههای
+ZWNJ-MISSING-PLURAL-HAYE	در این جمله گزارشهای
+ZWNJ-EXTRA	در این جمله کتاب‌!
+ZWNJ-EXTRA	در این جمله خانه‌.
+ZWNJ-EXTRA	در این جمله واژه‌،
+ZWNJ-DUPLICATE	در این جمله کتاب‌‌ها
+ZWNJ-DUPLICATE	در این جمله خانه‌‌ها
+ZWNJ-DUPLICATE	در این جمله گزارش‌‌ها
+SPACE-AROUND-ZWNJ	در این جمله کتاب ‌ها
+SPACE-AROUND-ZWNJ	در این جمله خانه‌ ها
+SPACE-AROUND-ZWNJ	در این جمله واژه ‌دیگر
+PUNC-ENGLISH-QUESTION	در این جمله سلام?
+PUNC-ENGLISH-QUESTION	در این جمله خوبی?
+PUNC-ENGLISH-QUESTION	در این جمله آماده‌اید?
+PUNC-PERSIAN-COMMA	در این جمله سلام, دنیا
+PUNC-PERSIAN-COMMA	در این جمله کتاب, دفتر
+PUNC-PERSIAN-COMMA	در این جمله متن, ادامه
+PUNC-PERSIAN-SEMICOLON	در این جمله سلام; دنیا
+PUNC-PERSIAN-SEMICOLON	در این جمله کتاب; دفتر
+PUNC-PERSIAN-SEMICOLON	در این جمله متن; ادامه
+PUNC-DUPLICATE	در این جمله سلام،،دنیا
