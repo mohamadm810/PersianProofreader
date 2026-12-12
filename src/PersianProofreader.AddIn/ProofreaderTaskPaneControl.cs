@@ -760,7 +760,7 @@ namespace PersianProofreader.AddIn
                     }
                     else
                     {
-                        SelectAndRevealRange(document, range);
+                        SelectAndRevealRange(range);
                         _status.Text = "محل مورد انتخاب‌شده در متن Word مشخص شد و در پنجره Word نمایش داده شد.";
                     }
                 }
