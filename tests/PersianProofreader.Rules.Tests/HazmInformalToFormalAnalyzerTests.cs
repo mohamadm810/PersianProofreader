@@ -73,6 +73,31 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void PersianMappingDoesNotMatchInsideMixedScriptOrNumericTokens()
+        {
+            string path = Path.Combine(Path.GetTempPath(), "hazm-iwords-boundary-" +
+                System.Guid.NewGuid().ToString("N") + ".dat");
+            File.WriteAllText(path, "واسه برای\n", new UTF8Encoding(false));
+            try
+            {
+                var analyzer = new HazmInformalToFormalAnalyzer(path);
+                const string embedded = "WordواسهWord 123واسه ۴واسه نسخهWordواسه";
+                Assert.AreEqual(0, analyzer.Analyze(embedded).Count(),
+                    "A Persian substring inside a Latin or alphanumeric token is not an independent word.");
+
+                const string separated = "Word، واسه، Word";
+                var issue = analyzer.Analyze(separated).Single();
+                Assert.AreEqual("واسه", issue.OriginalText);
+                Assert.AreEqual(separated.IndexOf("واسه", System.StringComparison.Ordinal), issue.StartOffset);
+                Assert.IsTrue(issue.IsValidFor(separated));
+            }
+            finally
+            {
+                if (File.Exists(path)) File.Delete(path);
+            }
+        }
+
+        [TestMethod]
         public void BundledHazmMappingsAreAvailableToTheOfflineRulesAssembly()
         {
             string path = System.IO.Path.Combine(System.AppContext.BaseDirectory,
