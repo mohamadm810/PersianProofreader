@@ -748,13 +748,13 @@ namespace PersianProofreader.AddIn
                             object visibleStart = anchorStart;
                             object visibleEnd = anchorEnd;
                             Word.Range visibleAnchor = document.Range(ref visibleStart, ref visibleEnd);
-                            try { SelectAndRevealRange(document, visibleAnchor); }
+                            try { SelectAndRevealRange(visibleAnchor); }
                             finally { System.Runtime.InteropServices.Marshal.ReleaseComObject(visibleAnchor); }
                             _status.Text = "محل نشانه‌گذاری در سند مشخص شد؛ نویسهٔ مجاور انتخاب شده است.";
                         }
                         else
                         {
-                            SelectAndRevealRange(document, range);
+                            SelectAndRevealRange(range);
                             _status.Text = "محل درج نشانه‌گذاری در سند انتخاب شد.";
                         }
                     }
@@ -1020,19 +1020,12 @@ namespace PersianProofreader.AddIn
             }
         }
 
-        private void SelectAndRevealRange(Word.Document document, Word.Range range)
+        private static void SelectAndRevealRange(Word.Range range)
         {
-            dynamic window = null;
-            try
-            {
-                window = _word.ActiveWindow;
-                if (window != null) window.ScrollIntoView(range, true);
-                range.Select();
-            }
-            finally
-            {
-                if (window != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(window);
-            }
+            // Word automatically scrolls the active window to a selected Range.
+            // Avoid late-bound window calls so the add-in remains compatible with
+            // the installed Office PIA and does not require Microsoft.CSharp.
+            range.Select();
         }
 
         private static string FriendlyCategoryName(IssueCategory category)
