@@ -657,7 +657,7 @@ namespace PersianProofreader.Rules.Tests
             var analyzer = new SpellAnalyzer(dictionary, null,
                 new StaticSuggestionService("کتاب"));
             var issue = analyzer.Analyze("پتروشیمی").Single();
-            Assert.AreEqual(0, issue.Suggestions.Count,
+            Assert.IsFalse(issue.Suggestions.Any(),
                 "A distant dictionary neighbour must not be presented as a plausible spelling correction.");
         }
 
