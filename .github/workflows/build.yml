@@ -165,7 +165,7 @@ jobs:
           if (!(Test-Path "$assemblyOutput/WeCantSpell.Hunspell.dll")) {
             throw "The managed Hunspell engine assembly is missing from the offline Add-in output."
           }
-          foreach ($runtime in @('Jint.dll','Acornima.dll','DiffPlex.dll')) {
+          foreach ($runtime in @('DiffPlex.dll')) {
             if (!(Test-Path (Join-Path $assemblyOutput $runtime))) {
               throw "A required upstream-engine runtime dependency is missing from the offline Add-in output: $runtime"
             }
@@ -182,7 +182,7 @@ jobs:
           if (!(Test-Path $hazmInformal) -or (Get-Item $hazmInformal).Length -lt 1000) {
             throw "The Hazm informal-to-formal mapping data is missing from the Add-in output directory."
           }
-          foreach ($notice in @('upstream/hazm/LICENSE','upstream/persian-typo-fixer/LICENSE','upstream/wecantspell-hunspell/LICENSE.txt','upstream/jint/LICENSE.txt','upstream/acornima/LICENSE','upstream/diffplex/LICENSE.txt','upstream/dotnet-runtime/LICENSE.TXT')) {
+          foreach ($notice in @('upstream/hazm/LICENSE','upstream/persian-typo-fixer/LICENSE','upstream/persian-typo-desktop/LICENSE','upstream/wecantspell-hunspell/LICENSE.txt','upstream/diffplex/LICENSE.txt','upstream/dotnet-runtime/LICENSE.TXT')) {
             if (!(Test-Path (Join-Path $output $notice))) {
               throw "A required third-party license notice is missing: $notice"
             }
@@ -223,12 +223,12 @@ jobs:
           if (!(Test-Path (Join-Path $destination 'upstream/hazm/README.md'))) {
             throw 'The real VSTO output is missing Hazm source attribution.'
           }
-          foreach ($runtime in @('Jint.dll','Acornima.dll','DiffPlex.dll')) {
+          foreach ($runtime in @('DiffPlex.dll')) {
             if (!(Test-Path (Join-Path $hostOutput $runtime))) {
               throw "The real VSTO output is missing an upstream-engine dependency: $runtime"
             }
           }
-          foreach ($notice in @('upstream/hazm/LICENSE','upstream/wecantspell-hunspell/LICENSE.txt','upstream/persian-typo-fixer/LICENSE','upstream/jint/LICENSE.txt','upstream/acornima/LICENSE','upstream/diffplex/LICENSE.txt','upstream/dotnet-runtime/LICENSE.TXT')) {
+          foreach ($notice in @('upstream/hazm/LICENSE','upstream/wecantspell-hunspell/LICENSE.txt','upstream/persian-typo-fixer/LICENSE','upstream/diffplex/LICENSE.txt','upstream/dotnet-runtime/LICENSE.TXT')) {
             if (!(Test-Path (Join-Path $destination $notice))) {
               throw "The real VSTO output is missing a third-party license notice: $notice"
             }
@@ -244,6 +244,9 @@ jobs:
           }
           if (!(Test-Path "$destination/upstream/virastyar/COPYING") -or !(Test-Path "$destination/upstream/virastyar/README.md")) {
             throw "The real VSTO output is missing the original Virastyar GPLv3 license or attribution."
+          }
+          if (!(Test-Path "$destination/upstream/persian-typo-desktop/LICENSE") -or !(Test-Path "$destination/upstream/persian-typo-desktop/README.md")) {
+            throw "The real VSTO output is missing the original Persian Typo Desktop MIT license or attribution."
           }
       - name: Upload real Word VSTO build output
         uses: actions/upload-artifact@v4
