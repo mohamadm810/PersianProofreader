@@ -195,6 +195,7 @@ jobs:
             throw "The Hazm informal-to-formal mapping data is missing from the Add-in output directory."
           }
           foreach ($notice in @(
+            'THIRD-PARTY-NOTICES.md',
             'fa_IR/LICENSE',
             'fa_IR/APACHE-2.0.txt',
             'upstream/hazm/LICENSE',
