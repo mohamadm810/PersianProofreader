@@ -884,9 +884,16 @@ namespace PersianProofreader.AddIn
                     return;
                 }
                 range.Text = suggestionItem.Suggestion.Replacement ?? string.Empty;
-                RecordLearningFeedback(issueItem.Issue.RuleId,
-                    suggestionItem.Suggestion.Replacement, UserDecision.Accepted);
-                applied = true;
+                applied = true; // The document has changed even if optional feedback persistence fails.
+                try
+                {
+                    RecordLearningFeedback(issueItem.Issue.RuleId,
+                        suggestionItem.Suggestion.Replacement, UserDecision.Accepted);
+                }
+                catch (Exception feedbackException)
+                {
+                    _status.Text = "اصلاح انجام شد؛ ذخیره بازخورد انجام نشد: " + feedbackException.Message;
+                }
             }
             catch (Exception ex) { _status.Text = "اعمال اصلاح انجام نشد: " + ex.Message; }
             finally
@@ -1715,7 +1722,14 @@ namespace PersianProofreader.AddIn
                     }
                 }
                 if (appliedFeedback.Count > 0)
-                    RecordLearningFeedbackBatch(appliedFeedback);
+                {
+                    try { RecordLearningFeedbackBatch(appliedFeedback); }
+                    catch (Exception feedbackException)
+                    {
+                        batchFailureStatus = (batchFailureStatus == null ? string.Empty : batchFailureStatus + " ") +
+                            "تغییرهای سند اعمال شدند، اما ذخیره بازخورد انجام نشد: " + feedbackException.Message;
+                    }
+                }
                 foreach (var target in validatedRanges)
                     if (target.Item2 != null)
                         System.Runtime.InteropServices.Marshal.ReleaseComObject(target.Item2);
