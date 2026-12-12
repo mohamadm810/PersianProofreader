@@ -1557,8 +1557,8 @@ namespace PersianProofreader.AddIn
                 if (document == null) { _status.Text = "سند فعالی وجود ندارد."; return; }
                 int scanned;
                 int needsFix = ProcessParagraphIndentation(document, false, out scanned);
-                _status.Text = "تورفتگی سطر اول: " + needsFix + " پاراگراف از " + scanned +
-                    " پاراگراف غیرخالی با مقدار ۱ سانتی‌متر فاصله دارد.";
+                _status.Text = "قالب‌بندی نیازمند اصلاح: " + needsFix + " پاراگراف از " + scanned +
+                    " پاراگراف غیرخالی (تورفتگی سطر اول ۱ سانتی‌متر و تراز دوطرفه).";
             }
             catch (Exception ex) { _status.Text = "بررسی تورفتگی انجام نشد: " + ex.Message; }
             finally
@@ -1583,7 +1583,7 @@ namespace PersianProofreader.AddIn
                 }
 
                 string prompt = "برای " + needsFix + " پاراگراف از " + scanned +
-                    " پاراگراف غیرخالی، تورفتگی سطر اول روی ۱ سانتی‌متر تنظیم شود؟" +
+                    " پاراگراف غیرخالی، تورفتگی سطر اول روی ۱ سانتی‌متر و تراز متن روی Justify تنظیم شود؟" +
                     Environment.NewLine + Environment.NewLine +
                     "این کار قالب‌بندی پاراگراف‌ها را تغییر می‌دهد، نه متن آن‌ها.";
                 if (MessageBox.Show(prompt, "تأیید اصلاح تورفتگی",
@@ -1621,8 +1621,6 @@ namespace PersianProofreader.AddIn
                         if (paragraphText.Length == 0) continue;
                         scanned++;
                         format = range.ParagraphFormat;
-                        if (Math.Abs(format.FirstLineIndent - StandardFirstLineIndentPoints) <= 0.75f)
-                            continue;
                         bool needsIndent = Math.Abs(format.FirstLineIndent - StandardFirstLineIndentPoints) > 0.75f;
                         bool needsJustification = format.Alignment != Word.WdParagraphAlignment.wdAlignParagraphJustify;
                         if (!needsIndent && !needsJustification) continue;
