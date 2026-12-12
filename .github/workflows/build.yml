@@ -163,6 +163,10 @@ jobs:
           if (!(Test-Path "$output/fa-IR.dic") -or !(Test-Path "$output/fa-IR.aff")) {
             throw "Bundled Hunspell dictionary and affix files are missing from the Add-in output directory."
           }
+          $hazm = Join-Path $output 'upstream/hazm/words-frequency.txt'
+          if (!(Test-Path $hazm) -or (Get-Item $hazm).Length -lt 100000) {
+            throw "The frequency-backed Hazm supplemental Persian lexicon is missing or unexpectedly small."
+          }
       - name: Stage offline dictionary for real VSTO host
         shell: pwsh
         run: |
