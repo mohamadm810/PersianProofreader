@@ -1,3 +1,7 @@
+using System.Text;
+using System.Text.Json;
+using PersianProofreader.Rules.Upstream.PersianTypoDesktop;
+
 // Adapted from TheGreatAzizi/Persian-Typo-Desktop, MIT, pinned commit b3d744efab21a58ae37b544d43584df0712b352c.
 var fixtures = Path.Combine(AppContext.BaseDirectory, "Fixtures");
 var jsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
