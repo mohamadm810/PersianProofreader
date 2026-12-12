@@ -723,6 +723,7 @@ namespace PersianProofreader.AddIn
             _addToDictionaryButton.Enabled = issue.Category == IssueCategory.Spelling;
 
             Word.Document document = null;
+            Word.Window activeWindow = null;
             try
             {
                 document = _word.ActiveDocument;
@@ -737,7 +738,14 @@ namespace PersianProofreader.AddIn
                     _status.Text = "متن سند پس از بررسی تغییر کرده؛ دوباره بررسی کنید.";
                     return;
                 }
-                try { range.Select(); }
+                try
+                {
+                    range.Select();
+                    activeWindow = _word.ActiveWindow;
+                    if (activeWindow != null) activeWindow.ScrollIntoView(range, true);
+                    if (issue.Length == 0)
+                        _status.Text = "محل درج نشانه‌گذاری در سند انتخاب شد.";
+                }
                 finally { System.Runtime.InteropServices.Marshal.ReleaseComObject(range); }
             }
             catch (Exception ex)
@@ -746,6 +754,7 @@ namespace PersianProofreader.AddIn
             }
             finally
             {
+                if (activeWindow != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(activeWindow);
                 if (document != null)
                     System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
             }
