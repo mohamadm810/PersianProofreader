@@ -12,7 +12,9 @@
     <None Include="..\..\data\upstream\hazm\iwords.dat" Link="data\upstream\hazm\iwords.dat" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\hazm\LICENSE" Link="data\upstream\hazm\LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\persian-typo-fixer\LICENSE" Link="data\upstream\persian-typo-fixer\LICENSE" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\upstream\persian-typo-fixer\SOURCE.md" Link="data\upstream\persian-typo-fixer\SOURCE.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\persian-typo-desktop\LICENSE" Link="data\upstream\persian-typo-desktop\LICENSE" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\upstream\persian-typo-desktop\SOURCE.md" Link="data\upstream\persian-typo-desktop\SOURCE.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\wecantspell-hunspell\LICENSE.txt" Link="data\upstream\wecantspell-hunspell\LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
