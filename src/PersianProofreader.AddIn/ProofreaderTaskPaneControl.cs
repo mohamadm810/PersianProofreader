@@ -377,8 +377,10 @@ namespace PersianProofreader.AddIn
             return output.OrderBy(x => x.StartOffset).ThenBy(x => x.RuleId == "TERMINOLOGY" ? 1 : 0).ToArray();
         }
 
-        private void TerminologyButton_Click(object sender, EventArgs e)
+        private async void TerminologyButton_Click(object sender, EventArgs e)
         {
+            bool hadSnapshot = _snapshot != null;
+            bool changed = false;
             using (var dialog = new Form
             {
                 Text = "مدیریت واژه‌نامه تخصصی",
@@ -388,25 +390,56 @@ namespace PersianProofreader.AddIn
                 MaximizeBox = false,
                 RightToLeft = RightToLeft.Yes,
                 RightToLeftLayout = true,
-                ClientSize = new Size(430, 310),
+                ClientSize = new Size(430, 490),
                 Font = new Font("Tahoma", 9F)
             })
             {
-                var sourceLabel = new Label { Text = "صورت موجود در متن", Left = 15, Top = 15, Width = 390, Height = 22 };
-                var sourceBox = new TextBox { Left = 15, Top = 38, Width = 390, RightToLeft = RightToLeft.Yes };
-                var preferredLabel = new Label { Text = "صورت ترجیحی", Left = 15, Top = 70, Width = 390, Height = 22 };
-                var preferredBox = new TextBox { Left = 15, Top = 93, Width = 390, RightToLeft = RightToLeft.Yes };
-                var domainLabel = new Label { Text = "حوزه (اختیاری)", Left = 15, Top = 125, Width = 390, Height = 22 };
-                var domainBox = new TextBox { Left = 15, Top = 148, Width = 390, RightToLeft = RightToLeft.Yes };
-                var kindBox = new ComboBox { Left = 15, Top = 180, Width = 390, DropDownStyle = ComboBoxStyle.DropDownList };
+                var entriesLabel = new Label { Text = "مدخل‌های ثبت‌شده", Left = 15, Top = 10, Width = 390, Height = 22, TextAlign = ContentAlignment.MiddleRight };
+                var entries = new ListBox { Left = 15, Top = 34, Width = 390, Height = 100, RightToLeft = RightToLeft.Yes, HorizontalScrollbar = true };
+                var sourceLabel = new Label { Text = "صورت موجود در متن", Left = 15, Top = 140, Width = 390, Height = 22 };
+                var sourceBox = new TextBox { Left = 15, Top = 162, Width = 390, RightToLeft = RightToLeft.Yes };
+                var preferredLabel = new Label { Text = "صورت ترجیحی", Left = 15, Top = 194, Width = 390, Height = 22 };
+                var preferredBox = new TextBox { Left = 15, Top = 216, Width = 390, RightToLeft = RightToLeft.Yes };
+                var domainLabel = new Label { Text = "حوزه (اختیاری)", Left = 15, Top = 248, Width = 390, Height = 22 };
+                var domainBox = new TextBox { Left = 15, Top = 270, Width = 390, RightToLeft = RightToLeft.Yes };
+                var kindBox = new ComboBox { Left = 15, Top = 302, Width = 390, DropDownStyle = ComboBoxStyle.DropDownList };
                 kindBox.Items.Add("معادل فارسی");
                 kindBox.Items.Add("اصطلاح تخصصی");
                 kindBox.Items.Add("صورت ممنوع");
                 kindBox.SelectedIndex = 0;
-                var save = new Button { Text = "ثبت / به‌روزرسانی", Left = 15, Top = 220, Width = 190, Height = 32 };
-                var close = new Button { Text = "بستن", Left = 215, Top = 220, Width = 190, Height = 32, DialogResult = DialogResult.Cancel };
-                var count = new Label { Left = 15, Top = 263, Width = 390, Height = 30, TextAlign = ContentAlignment.MiddleRight };
-                Action refreshCount = () => count.Text = "تعداد مدخل‌های ذخیره‌شده: " + GetTerminologyDictionary().Entries.Count;
+                var caseSensitive = new CheckBox { Text = "تطبیق حساس به بزرگی/کوچکی حروف لاتین", Left = 15, Top = 334, Width = 390, Height = 24, TextAlign = ContentAlignment.MiddleRight };
+                var save = new Button { Text = "ثبت / به‌روزرسانی", Left = 215, Top = 366, Width = 190, Height = 30 };
+                var remove = new Button { Text = "حذف مدخل انتخاب‌شده", Left = 15, Top = 366, Width = 190, Height = 30 };
+                var close = new Button { Text = "بستن", Left = 15, Top = 402, Width = 390, Height = 30, DialogResult = DialogResult.OK };
+                var count = new Label { Left = 15, Top = 438, Width = 390, Height = 30, TextAlign = ContentAlignment.MiddleRight };
+                List<TerminologyEntry> visibleEntries = new List<TerminologyEntry>();
+
+                Action refreshEntries = () =>
+                {
+                    visibleEntries = GetTerminologyDictionary().Entries
+                        .OrderBy(x => x.Source, StringComparer.Ordinal)
+                        .ThenBy(x => x.Domain, StringComparer.OrdinalIgnoreCase).ToList();
+                    entries.BeginUpdate();
+                    entries.Items.Clear();
+                    foreach (TerminologyEntry entry in visibleEntries)
+                        entries.Items.Add(entry.Source + "  ←  " + entry.Preferred +
+                            (string.IsNullOrWhiteSpace(entry.Domain) ? "" : "  [" + entry.Domain + "]"));
+                    entries.EndUpdate();
+                    count.Text = "تعداد مدخل‌های ذخیره‌شده: " + ToPersianDigits(visibleEntries.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    remove.Enabled = entries.SelectedIndex >= 0;
+                };
+                entries.SelectedIndexChanged += (s, args) =>
+                {
+                    int index = entries.SelectedIndex;
+                    if (index < 0 || index >= visibleEntries.Count) { remove.Enabled = false; return; }
+                    TerminologyEntry selected = visibleEntries[index];
+                    sourceBox.Text = selected.Source;
+                    preferredBox.Text = selected.Preferred;
+                    domainBox.Text = selected.Domain;
+                    kindBox.SelectedIndex = (int)selected.Kind;
+                    caseSensitive.Checked = selected.CaseSensitive;
+                    remove.Enabled = true;
+                };
                 save.Click += (s, args) =>
                 {
                     try
@@ -416,20 +449,53 @@ namespace PersianProofreader.AddIn
                             Source = sourceBox.Text,
                             Preferred = preferredBox.Text,
                             Domain = domainBox.Text,
-                            Kind = (TerminologyKind)kindBox.SelectedIndex
+                            Kind = (TerminologyKind)kindBox.SelectedIndex,
+                            CaseSensitive = caseSensitive.Checked
                         });
-                        sourceBox.Clear(); preferredBox.Clear();
-                        refreshCount();
-                        _status.Text = "مدخل واژه‌نامه تخصصی ذخیره شد؛ برای به‌روزرسانی موارد، سند را دوباره بررسی کنید.";
+                        changed = true;
+                        refreshEntries();
+                        _status.Text = "مدخل واژه‌نامه تخصصی ذخیره شد.";
                     }
                     catch (Exception ex) { MessageBox.Show(dialog, ex.Message, "خطا", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
                 };
-                refreshCount();
-                dialog.Controls.AddRange(new Control[] { sourceLabel, sourceBox, preferredLabel, preferredBox,
-                    domainLabel, domainBox, kindBox, save, close, count });
+                remove.Click += (s, args) =>
+                {
+                    int index = entries.SelectedIndex;
+                    if (index < 0 || index >= visibleEntries.Count) return;
+                    TerminologyEntry selected = visibleEntries[index];
+                    if (MessageBox.Show(dialog, "مدخل «" + selected.Source + "» از واژه‌نامه تخصصی حذف شود؟",
+                        "تأیید حذف", MessageBoxButtons.YesNo, MessageBoxIcon.Question,
+                        MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                    try
+                    {
+                        if (GetTerminologyDictionary().Remove(selected.Source, selected.Domain))
+                        {
+                            changed = true;
+                            sourceBox.Clear(); preferredBox.Clear(); domainBox.Clear();
+                            kindBox.SelectedIndex = 0; caseSensitive.Checked = false;
+                            refreshEntries();
+                            _status.Text = "مدخل واژه‌نامه تخصصی حذف شد.";
+                        }
+                    }
+                    catch (Exception ex) { MessageBox.Show(dialog, ex.Message, "خطا", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                };
+                dialog.Controls.AddRange(new Control[] { entriesLabel, entries, sourceLabel, sourceBox,
+                    preferredLabel, preferredBox, domainLabel, domainBox, kindBox, caseSensitive,
+                    save, remove, close, count });
                 dialog.AcceptButton = save;
                 dialog.CancelButton = close;
+                ApplyDialogPalette(dialog);
+                entries.BackColor = _colorTheme == "Dark" ? Color.FromArgb(43, 56, 72) : Color.White;
+                entries.ForeColor = dialog.ForeColor;
+                caseSensitive.ForeColor = dialog.ForeColor;
+                refreshEntries();
                 dialog.ShowDialog(this);
+            }
+
+            if (changed && hadSnapshot)
+            {
+                _status.Text = "واژه‌نامه تخصصی تغییر کرد؛ نتایج سند در حال به‌روزرسانی است…";
+                await AnalyzeAsync(false);
             }
         }
 
