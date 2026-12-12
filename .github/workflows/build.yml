@@ -44,7 +44,14 @@ jobs:
           if (!(Test-Path 'vendor/virastyar/VirastyarLibs.sln')) {
             throw 'The pinned Virastyar source submodule was not checked out.'
           }
-          msbuild vendor/virastyar/VirastyarLibs.sln /m /p:Configuration=Release '/p:Platform=Any CPU' /verbosity:minimal
+          $programFilesX86 = [Environment]::GetFolderPath('ProgramFilesX86')
+          $vswhere = Join-Path $programFilesX86 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $installPath = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.ManagedDesktop.Core -property installationPath
+          if (!$installPath) { throw 'Visual Studio MSBuild was not found for the Virastyar source build.' }
+          $msbuild = Join-Path $installPath 'MSBuild\Current\Bin\MSBuild.exe'
+          if (!(Test-Path $msbuild)) { throw "MSBuild.exe was not found: $msbuild" }
+          & $msbuild vendor/virastyar/VirastyarLibs.sln /m /p:Configuration=Release '/p:Platform=Any CPU' /verbosity:minimal
+          if ($LASTEXITCODE -ne 0) { throw "Original Virastyar solution build failed with exit code $LASTEXITCODE." }
           if (!(Test-Path 'vendor/virastyar/Lib/SCICT.NLP.TextProofing.SpellChecker.dll')) {
             throw 'The original Virastyar spell-checking library was not built.'
           }
