@@ -25,6 +25,8 @@ namespace PersianProofreader.AddIn
         private LocalLearningStore _learningStore;
         private TerminologyDictionary _terminologyDictionary;
         private readonly Button _terminologyButton;
+        private readonly Button _settingsButton;
+        private ProofreaderPreferences _preferences;
         private string _colorTheme = "Light";
         private readonly Button _analyzeButton;
         private readonly Button _analyzeSelectionButton;
@@ -57,6 +59,7 @@ namespace PersianProofreader.AddIn
         {
             _word = word ?? throw new ArgumentNullException(nameof(word));
             _bridgeFactory = bridgeFactory ?? throw new ArgumentNullException(nameof(bridgeFactory));
+            _preferences = ProofreaderPreferences.Load();
             _wordEvents = (Word.ApplicationEvents4_Event)_word;
             _wordEvents.WindowSelectionChange += Word_WindowSelectionChange;
             _wordEvents.DocumentChange += Word_DocumentChange;
@@ -109,6 +112,7 @@ namespace PersianProofreader.AddIn
             _paragraphFixButton = new Button { Text = "تنظیم تورفتگی پاراگراف‌ها" };
             _addToDictionaryButton = new Button { Text = "افزودن واژه به واژه‌نامه شخصی", Visible = false };
             _terminologyButton = new Button { Text = "مدیریت واژه‌نامه تخصصی" };
+            _settingsButton = new Button { Text = "تنظیمات ویراستاری" };
             _categoryFilter = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 132, Font = new Font("Tahoma", 8F) };
             _categoryFilter.Items.Add(new CategoryFilterItem(null, "همه دسته‌ها"));
             foreach (IssueCategory category in Enum.GetValues(typeof(IssueCategory)))
@@ -139,6 +143,7 @@ namespace PersianProofreader.AddIn
             StyleButton(_applyRuleButton, Color.FromArgb(37, 77, 117), Color.White);
             StyleButton(_addToDictionaryButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             StyleButton(_terminologyButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
+            StyleButton(_settingsButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             _issues.DrawItem += Issues_DrawItem;
             LoadAppearancePreferences();
             BuildProfessionalLayout();
@@ -154,6 +159,7 @@ namespace PersianProofreader.AddIn
             _paragraphFixButton.Click += FixParagraphIndent_Click;
             _addToDictionaryButton.Click += AddToPersonalDictionary_Click;
             _terminologyButton.Click += TerminologyButton_Click;
+            _settingsButton.Click += SettingsButton_Click;
             Disposed += (s, e) =>
             {
                 _incrementalTimer.Stop();
@@ -255,13 +261,7 @@ namespace PersianProofreader.AddIn
                 if (IsDisposed || token.IsCancellationRequested) return;
                 _status.Text = selectionOnly ? "در حال بررسی متن انتخاب‌شده…" : "در حال بررسی متن سند…";
 
-                AnalysisResult result = await _bridge.AnalyzeAsync(_snapshot, new AnalysisOptions
-                {
-                    MaximumIssues = 5000,
-                    ContextLength = 55,
-                    MaxSuggestionsPerIssue = 5,
-                    ContinueOnAnalyzerError = true
-                }, token);
+                AnalysisResult result = await _bridge.AnalyzeAsync(_snapshot, CreateAnalysisOptions(), token);
 
                 if (IsDisposed) return;
                 if (token.IsCancellationRequested || result.IsCancelled)
@@ -272,7 +272,7 @@ namespace PersianProofreader.AddIn
                 ApplyLearningPreferences(result.Issues);
                 _currentIssues = AddTerminologyIssues(_snapshot.Text, result.Issues);
                 RefreshIssueList(true);
-                if (!selectionOnly)
+                if (!selectionOnly && _preferences.AutomaticRecheck)
                 {
                     _autoAnalysisEnabled = true;
                     // Re-capture after the manual scan: the document may have changed
@@ -662,13 +662,7 @@ namespace PersianProofreader.AddIn
                 if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision) return;
 
                 AnalysisResult result = await _bridge.AnalyzeChangedParagraphsAsync(
-                    baseSnapshot, currentSnapshot, new AnalysisOptions
-                    {
-                        MaximumIssues = 5000,
-                        ContextLength = 55,
-                        MaxSuggestionsPerIssue = 5,
-                        ContinueOnAnalyzerError = true
-                    }, token);
+                    baseSnapshot, currentSnapshot, CreateAnalysisOptions(), token);
 
                 if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision ||
                     result.IsCancelled) return;
@@ -1162,13 +1156,7 @@ namespace PersianProofreader.AddIn
                         if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
                     }
 
-                    AnalysisResult result = await _bridge.AnalyzeAsync(freshSnapshot, new AnalysisOptions
-                    {
-                        MaximumIssues = 5000,
-                        ContextLength = 55,
-                        MaxSuggestionsPerIssue = 5,
-                        ContinueOnAnalyzerError = true
-                    }, CancellationToken.None);
+                    AnalysisResult result = await _bridge.AnalyzeAsync(freshSnapshot, CreateAnalysisOptions(), CancellationToken.None);
                     if (IsDisposed || result.IsCancelled) return;
 
                     // Do not publish offsets if the user edited or switched documents during analysis.
@@ -1221,7 +1209,7 @@ namespace PersianProofreader.AddIn
                 {
                     _issues.Enabled = true;
                     _suggestions.Enabled = true;
-                    if (_snapshot != null)
+                    if (_snapshot != null && _preferences.AutomaticRecheck)
                     {
                         _autoAnalysisEnabled = true;
                         _incrementalTimer.Stop();
@@ -1441,14 +1429,18 @@ namespace PersianProofreader.AddIn
             _addToDictionaryButton.Width = 240;
             _terminologyButton.Height = 27;
             _terminologyButton.Width = 320;
+            _settingsButton.Height = 27;
+            _settingsButton.Width = 320;
             _applyButton.Margin = new Padding(0, 1, 0, 1);
             _applyRuleButton.Margin = new Padding(0, 1, 0, 1);
             _addToDictionaryButton.Margin = new Padding(0, 1, 0, 1);
             _terminologyButton.Margin = new Padding(0, 1, 0, 1);
+            _settingsButton.Margin = new Padding(0, 1, 0, 1);
             footer.Controls.Add(_applyButton);
             footer.Controls.Add(_applyRuleButton);
             footer.Controls.Add(_addToDictionaryButton);
             footer.Controls.Add(_terminologyButton);
+            footer.Controls.Add(_settingsButton);
             Action resizeFooter = () =>
             {
                 int availableWidth = Math.Max(170, footer.ClientSize.Width -
@@ -1466,8 +1458,88 @@ namespace PersianProofreader.AddIn
             AddLayoutRow(_details, 23F, SizeType.Percent);
             AddLayoutRow(suggestionHeader, 24F, SizeType.Absolute);
             AddLayoutRow(_suggestions, 19F, SizeType.Percent);
-            AddLayoutRow(footer, 122F, SizeType.Absolute);
+            AddLayoutRow(footer, 154F, SizeType.Absolute);
             Controls.Add(_layout);
+        }
+
+        private AnalysisOptions CreateAnalysisOptions()
+        {
+            return _preferences.CreateAnalysisOptions();
+        }
+
+        private async void SettingsButton_Click(object sender, EventArgs e)
+        {
+            using (var dialog = new Form
+            {
+                Text = "تنظیمات ویراستاری فارسی",
+                StartPosition = FormStartPosition.CenterParent,
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                MinimizeBox = false,
+                MaximizeBox = false,
+                RightToLeft = RightToLeft.Yes,
+                RightToLeftLayout = true,
+                ClientSize = new Size(470, 520),
+                Font = new Font("Tahoma", 9F)
+            })
+            {
+                var categoryLabel = new Label { Text = "دسته‌های فعال برای بررسی", Left = 18, Top = 14, Width = 430, Height = 22, TextAlign = ContentAlignment.MiddleRight };
+                var categories = new CheckedListBox
+                {
+                    Left = 18, Top = 40, Width = 430, Height = 245,
+                    CheckOnClick = true, RightToLeft = RightToLeft.Yes,
+                    BorderStyle = BorderStyle.FixedSingle,
+                    Font = new Font("Tahoma", 8.5F)
+                };
+                var categoryOrder = Enum.GetValues(typeof(IssueCategory)).Cast<IssueCategory>().ToList();
+                foreach (IssueCategory category in categoryOrder)
+                    categories.Items.Add(FriendlyCategoryName(category), _preferences.IsCategoryEnabled(category));
+
+                var confidenceLabel = new Label { Text = "حداقل سطح اطمینان", Left = 18, Top = 294, Width = 205, Height = 22, TextAlign = ContentAlignment.MiddleRight };
+                var confidence = new ComboBox { Left = 238, Top = 292, Width = 210, DropDownStyle = ComboBoxStyle.DropDownList };
+                confidence.Items.AddRange(new object[] { "همه موارد و پیشنهادهای مشکوک", "پیشنهادهای سبکی به بعد", "خطاهای محتمل به بعد", "فقط خطاهای قطعی" });
+                confidence.SelectedIndex = (int)_preferences.MinimumConfidence;
+
+                var maxIssuesLabel = new Label { Text = "حداکثر تعداد ایرادها", Left = 18, Top = 328, Width = 205, Height = 22, TextAlign = ContentAlignment.MiddleRight };
+                var maxIssues = new NumericUpDown { Left = 238, Top = 326, Width = 210, Minimum = 100, Maximum = 100000, Increment = 500, Value = _preferences.MaximumIssues };
+                var maxSuggestionsLabel = new Label { Text = "تعداد پیشنهاد برای هر ایراد", Left = 18, Top = 362, Width = 205, Height = 22, TextAlign = ContentAlignment.MiddleRight };
+                var maxSuggestions = new NumericUpDown { Left = 238, Top = 360, Width = 210, Minimum = 0, Maximum = 20, Value = _preferences.MaximumSuggestions };
+                var informational = new CheckBox { Text = "نمایش هشدارها و پیشنهادهای اطلاعاتی", Left = 18, Top = 398, Width = 430, Height = 25, Checked = _preferences.IncludeInformational, TextAlign = ContentAlignment.MiddleRight };
+                var automatic = new CheckBox { Text = "بازبینی خودکار پس از ویرایش متن", Left = 18, Top = 428, Width = 430, Height = 25, Checked = _preferences.AutomaticRecheck, TextAlign = ContentAlignment.MiddleRight };
+                var save = new Button { Text = "ذخیره تنظیمات", Left = 238, Top = 474, Width = 210, Height = 30, DialogResult = DialogResult.OK };
+                var cancel = new Button { Text = "انصراف", Left = 18, Top = 474, Width = 210, Height = 30, DialogResult = DialogResult.Cancel };
+                dialog.Controls.AddRange(new Control[] { categoryLabel, categories, confidenceLabel, confidence,
+                    maxIssuesLabel, maxIssues, maxSuggestionsLabel, maxSuggestions, informational, automatic, save, cancel });
+                dialog.AcceptButton = save;
+                dialog.CancelButton = cancel;
+                ApplyDialogPalette(dialog);
+                categories.BackColor = _colorTheme == "Dark" ? Color.FromArgb(43, 56, 72) : Color.White;
+                categories.ForeColor = dialog.ForeColor;
+                informational.ForeColor = dialog.ForeColor;
+                automatic.ForeColor = dialog.ForeColor;
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+                var updated = new ProofreaderPreferences
+                {
+                    MinimumConfidence = (IssueConfidence)confidence.SelectedIndex,
+                    IncludeInformational = informational.Checked,
+                    AutomaticRecheck = automatic.Checked,
+                    MaximumIssues = Decimal.ToInt32(maxIssues.Value),
+                    MaximumSuggestions = Decimal.ToInt32(maxSuggestions.Value)
+                };
+                for (int i = 0; i < categoryOrder.Count; i++)
+                    updated.SetCategoryEnabled(categoryOrder[i], categories.GetItemChecked(i));
+                try
+                {
+                    updated.Save();
+                    _preferences = updated;
+                    _status.Text = "تنظیمات ویراستاری ذخیره شد؛ نتایج سند در حال به‌روزرسانی است…";
+                    if (_snapshot != null) await AnalyzeAsync(false);
+                }
+                catch (Exception ex)
+                {
+                    _status.Text = "ذخیره تنظیمات انجام نشد: " + ex.Message;
+                }
+            }
         }
 
         private string AppearanceSettingsPath
@@ -1587,6 +1659,7 @@ namespace PersianProofreader.AddIn
             StyleButton(_paragraphFixButton, raised, text);
             StyleButton(_addToDictionaryButton, raised, text);
             StyleButton(_terminologyButton, raised, text);
+            StyleButton(_settingsButton, raised, text);
             if (classic) SetClassicButtonBorders(_layout);
             else SetModernButtonStyles(_layout, dark);
             _issues.Invalidate();
