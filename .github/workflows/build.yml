@@ -190,6 +190,12 @@ jobs:
           if (!(Test-Path "$assemblyOutput/THIRD-PARTY-NOTICES.md")) {
             throw "The consolidated third-party notices are missing from the offline Add-in output."
           }
+          if (!(Test-Path "$assemblyOutput/LICENSE")) {
+            throw "The GPL-3.0 project license is missing from the offline Add-in output."
+          }
+          if (!(Test-Path "$output/upstream/virastyar/COPYING") -or !(Test-Path "$output/upstream/virastyar/README.md")) {
+            throw "The original Virastyar GPLv3 license or attribution notice is missing from the offline Add-in output."
+          }
       - name: Stage offline dictionary for real VSTO host
         shell: pwsh
         run: |
@@ -219,6 +225,9 @@ jobs:
           }
           if (!(Test-Path "$hostOutput/LICENSE")) {
             throw "The GPL-3.0 license is missing from the real VSTO output."
+          }
+          if (!(Test-Path "$destination/upstream/virastyar/COPYING") -or !(Test-Path "$destination/upstream/virastyar/README.md")) {
+            throw "The real VSTO output is missing the original Virastyar GPLv3 license or attribution."
           }
       - name: Upload real Word VSTO build output
         uses: actions/upload-artifact@v4
