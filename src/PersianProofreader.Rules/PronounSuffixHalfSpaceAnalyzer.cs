@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using System.Text;
 using PersianProofreader.Core.Analysis;
 using PersianProofreader.Core.Spelling;
 using PersianProofreader.Core.Text;
@@ -70,16 +71,20 @@ namespace PersianProofreader.Rules
         private static TextIssue CreateIssue(string id, string source, OriginalTextRange range,
             string replacement, string message)
         {
+            string original = source.Substring(range.Start, range.Length);
+            string ruleId = id + "-" +
+                Convert.ToBase64String(Encoding.UTF8.GetBytes(original))
+                    .TrimEnd('=').Replace('+', '-').Replace('/', '_');
             return new TextIssue
             {
-                Id = id,
-                RuleId = id,
+                Id = ruleId,
+                RuleId = ruleId,
                 Category = IssueCategory.HalfSpace,
                 Severity = IssueSeverity.Information,
                 Confidence = IssueConfidence.StyleSuggestion,
                 StartOffset = range.Start,
                 Length = range.Length,
-                OriginalText = source.Substring(range.Start, range.Length),
+                OriginalText = original,
                 Message = message,
                 Explanation = "برای پسوندهای ضمیری پس از واژه پایان‌یافته به «ه»، نیم‌فاصله پیشنهاد می‌شود. تشخیص فقط وقتی انجام می‌شود که پایه واژه در واژه‌نامه وجود داشته باشد؛ بافت جمله و شیوه‌نامه را بررسی کنید.",
                 Suggestions = new[] { new CorrectionSuggestion
