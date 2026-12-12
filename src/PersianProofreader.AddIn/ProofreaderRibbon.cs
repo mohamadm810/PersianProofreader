@@ -56,7 +56,7 @@ namespace PersianProofreader.AddIn
             ProofreaderAddInController controller = _controllerProvider();
             if (controller == null) throw new InvalidOperationException("The add-in is not initialized yet.");
             controller.ToggleTheme();
-            _ribbon?.InvalidateControl("btnToggleTheme");
+            _ribbon?.Invalidate();
         }
         public string GetThemeLabel(Office.IRibbonControl control)
         {
