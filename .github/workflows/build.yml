@@ -128,7 +128,9 @@ jobs:
               $handler -notmatch 'liveText = closingRange\.Text' -or
               $handler -notmatch 'بازگردانی کامل تأیید نشد' -or
               $handler -notmatch 'وضعیت علامت آغازین پس از بازگردانی قابل تأیید نیست' -or
-              $handler -notmatch 'وضعیت علامت پایانی پس از بازگردانی قابل تأیید نیست') {
+              $handler -notmatch 'وضعیت علامت پایانی پس از بازگردانی قابل تأیید نیست' -or
+              $handler -notmatch 'string\.IsNullOrEmpty\(pairFailureStatus\)' -or
+              $handler -notmatch 'هر دو گیومه اصلاح شدند، اما') {
             throw "Paired-guillemet rollback must re-read and verify both original glyphs."
           }
       - name: Guard issue refresh after uncertain Word rollback
