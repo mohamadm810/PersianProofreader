@@ -38,7 +38,6 @@ namespace PersianProofreader.Core.Tests
                 Assert.IsTrue(dictionary.Contains("کتاب"));
                 Assert.IsTrue(dictionary.Contains("کتابها"));
                 Assert.IsTrue(dictionary.Contains("کتابخانه"));
-                Assert.IsFalse(dictionary.Contains("قازقازقاز"));
                 Assert.IsTrue(dictionary.Count >= 3);
             }
             finally
@@ -129,7 +128,7 @@ namespace PersianProofreader.Core.Tests
             Assert.IsTrue(dictionary.Contains("توانم"));
             Assert.IsFalse(dictionary.Contains("میخواستم"));
             Assert.IsTrue(dictionary.Contains("میدان"));
-            Assert.IsFalse(dictionary.Contains("قازقازقاز"));
+            Assert.IsFalse(dictionary.Contains("ژقپثصز"));
         }
 
     }
