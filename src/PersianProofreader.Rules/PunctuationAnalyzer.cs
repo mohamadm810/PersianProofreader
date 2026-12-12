@@ -12,6 +12,10 @@ namespace PersianProofreader.Rules
         private static readonly Regex Protected = new Regex(
             @"(?:https?://|ftp://|www\.)[^\s]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex Ellipsis = new Regex(@"\.{3,}", RegexOptions.Compiled);
+        private static readonly Regex PersianPercent = new Regex(
+            @"(?<=[\u0600-\u06FF\u200C0-9\u06F0-\u06F9])%|%(?=[\u0600-\u06FF\u200C])",
+            RegexOptions.Compiled);
 
         public override string AnalyzerId { get { return "PUNC"; } }
         public override IssueCategory Category { get { return IssueCategory.Punctuation; } }
@@ -21,6 +25,22 @@ namespace PersianProofreader.Rules
             if (text == null) throw new ArgumentNullException(nameof(text));
             var protectedRanges = Protected.Matches(text).Cast<Match>()
                 .Select(m => Tuple.Create(m.Index, m.Index + m.Length)).ToArray();
+
+            foreach (Match match in Ellipsis.Matches(text))
+            {
+                if (Overlaps(protectedRanges, match.Index, match.Index + match.Length) ||
+                    !PersianCharacterUtility.IsPersianContext(text, match.Index)) continue;
+                yield return Create("PUNC-ELLIPSIS", text, match.Index, match.Length, "…",
+                    "برای سه‌نقطه در متن فارسی از نویسهٔ واحد … استفاده کنید.");
+            }
+
+            foreach (Match match in PersianPercent.Matches(text))
+            {
+                if (Overlaps(protectedRanges, match.Index, match.Index + match.Length) ||
+                    !PersianCharacterUtility.IsPersianContext(text, match.Index)) continue;
+                yield return Create("PUNC-PERSIAN-PERCENT", text, match.Index, match.Length, "٪",
+                    "در متن فارسی، نشانهٔ درصد فارسی ٪ پیشنهاد می‌شود.");
+            }
 
             for (int i = 0; i < text.Length; i++)
             {
