@@ -351,6 +351,15 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void PersianDigitsInPersianProseAreNeverConvertedToLatin()
+        {
+            const string source = "این نرم‌افزار نسخهٔ ۶۴ بیت را پشتیبانی می‌کند.";
+            var issues = new NumberStyleAnalyzer().Analyze(source).ToArray();
+            Assert.IsFalse(issues.Any(x => x.OriginalText == "۶۴"),
+                "Persian digits in Persian prose are already correct and must never be converted to Latin.");
+        }
+
+        [TestMethod]
         public void NumberStyleAnalyzerUsesImmediateLanguageContext()
         {
             const string source = "متن Word 2021 در نسخه 2021 Word و اتصال 64-bit و سال 2026 میلادی و شماره ١٢٣ قرارداد";
