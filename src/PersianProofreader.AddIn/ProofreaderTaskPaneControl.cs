@@ -744,10 +744,10 @@ namespace PersianProofreader.AddIn
                     {
                         // A zero-length insertion point is invisible in Word's selection.
                         // Select the adjacent punctuation/character as a visible anchor.
-                        int absoluteStart = snapshot.GetAbsoluteStart(issue);
-                        int anchorStart = absoluteStart > snapshot.WordStart
+                        int absoluteStart = _snapshot.GetAbsoluteStart(issue);
+                        int anchorStart = absoluteStart > _snapshot.WordStart
                             ? absoluteStart - 1 : absoluteStart;
-                        int anchorEnd = Math.Min(anchorStart + 1, snapshot.WordEnd);
+                        int anchorEnd = Math.Min(anchorStart + 1, _snapshot.WordEnd);
                         if (anchorEnd > anchorStart)
                         {
                             object visibleStart = anchorStart;
