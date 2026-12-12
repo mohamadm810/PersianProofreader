@@ -17,7 +17,7 @@ namespace PersianProofreader.Rules
                 string dictionaryPath = ApplicationPaths.DictionaryPath;
                 if (string.Equals(Path.GetExtension(dictionaryPath), ".dic", StringComparison.OrdinalIgnoreCase))
                 {
-                    var hunspell = ManagedHunspellWordDictionary.Load(dictionaryPath, ApplicationPaths.AffixPath);
+                    var hunspell = ManagedHunspellWordDictionary.Load(dictionaryPath, ApplicationPaths.AffixPath, ApplicationPaths.SupplementalDictionaryPath);
                     dictionary = hunspell;
                     suggestions = new ManagedHunspellSuggestionService(hunspell);
                 }
