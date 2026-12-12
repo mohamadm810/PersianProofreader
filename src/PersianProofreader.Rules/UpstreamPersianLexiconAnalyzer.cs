@@ -102,7 +102,7 @@ namespace PersianProofreader.Rules
             new Rule("PTF_SUB_FIXES", "مایوس", "مأیوس"),
             new Rule("PTF_SUB_FIXES", "متاسف", "متأسف"),
             new Rule("PTF_SUB_FIXES", "تاسف", "تأسف"),
-            new Rule("PTF_SUB_FIXES", "قرمه", "قورمه"),
+
             new Rule("PTF_SUB_FIXES", "رویا", "رؤیا"),
             new Rule("PTF_SUB_FIXES", "رویت", "رؤیت"),
             new Rule("PTF_SUB_FIXES", "سوال", "سؤال"),
