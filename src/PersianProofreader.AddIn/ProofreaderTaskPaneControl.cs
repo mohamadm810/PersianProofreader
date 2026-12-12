@@ -844,8 +844,8 @@ namespace PersianProofreader.AddIn
         private bool HasSafeBatchCandidates()
         {
             return _snapshot != null && _currentIssues != null &&
-                _currentIssues.Any(issue => issue.CanAutoReplace &&
-                    issue.Confidence >= IssueConfidence.ProbableError &&
+                _currentIssues.Any(issue => issue.RuleId != "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
+                    issue.CanAutoReplace && issue.Confidence >= IssueConfidence.ProbableError &&
                     issue.HasSuggestions && issue.IsValidFor(_snapshot.Text));
         }
 
