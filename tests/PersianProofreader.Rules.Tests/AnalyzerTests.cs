@@ -648,5 +648,18 @@ namespace PersianProofreader.Rules.Tests
             Assert.AreEqual(source, "علي");
             Assert.AreEqual("\u06CC", issue.Suggestions[0].Replacement);
         }
+
+        [TestMethod]
+        public void SpellAnalyzerDoesNotOfferRemoteNearestNeighbourForUnknownDomainWord()
+        {
+            var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(
+                new[] { "کتاب" });
+            var analyzer = new SpellAnalyzer(dictionary, null,
+                new StaticSuggestionService("کتاب"));
+            var issue = analyzer.Analyze("پتروشیمی").Single();
+            Assert.AreEqual(0, issue.Suggestions.Count,
+                "A distant dictionary neighbour must not be presented as a plausible spelling correction.");
+        }
+
     }
 }
