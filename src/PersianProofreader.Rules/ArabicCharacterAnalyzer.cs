@@ -38,7 +38,7 @@ namespace PersianProofreader.Rules
                     id = "CHAR-TATWEEL"; replacement = string.Empty;
                     message = "کشیده در متن";
                 }
-                else if (PersianCharacterUtility.IsArabicDiacritic(c))
+                else if (PersianCharacterUtility.IsArabicDiacritic(c) && !IsTanwinOnPersianAlef(text, i))
                 {
                     id = "CHAR-DIACRITIC"; replacement = string.Empty;
                     message = "اعراب‌گذاری عربی در متن فارسی";
@@ -66,6 +66,14 @@ namespace PersianProofreader.Rules
                     CanAutoReplace = false
                 };
             }
+        }
+
+        private static bool IsTanwinOnPersianAlef(string text, int index)
+        {
+            // The common Persian tanwin spelling pattern (اً) is lexical orthography,
+            // not decorative Arabic tashkeel. Preserve it as the MIT-licensed upstream
+            // Persian Typo Fixer does; other diacritics remain review-only findings.
+            return index > 0 && text[index] == '\\u064B' && text[index - 1] == '\\u0627';
         }
     }
 }
