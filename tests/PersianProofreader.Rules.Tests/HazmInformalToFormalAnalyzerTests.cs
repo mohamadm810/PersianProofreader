@@ -54,6 +54,22 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void MultiwordFormalTargetsArePreservedInBundledHazmMappings()
+        {
+            string path = Path.Combine(System.AppContext.BaseDirectory,
+                "data", "upstream", "hazm", "iwords.dat");
+            const string source = "اونم همینجا بازم اینکار انرا آنرا";
+            var issues = new HazmInformalToFormalAnalyzer(path).Analyze(source).ToArray();
+
+            Assert.AreEqual(6, issues.Length);
+            CollectionAssert.AreEqual(
+                new[] { "آن هم", "همین جا", "باز هم", "این کار", "آن را", "آن را" },
+                issues.Select(issue => issue.Suggestions.Single().Replacement).ToArray());
+            Assert.IsTrue(issues.All(issue => issue.IsValidFor(source) &&
+                issue.Confidence == IssueConfidence.StyleSuggestion && !issue.CanAutoReplace));
+        }
+
+        [TestMethod]
         public void FormalWordsAreNotReportedAsInformal()
         {
             string path = Path.Combine(Path.GetTempPath(), "hazm-iwords-test.dat");
