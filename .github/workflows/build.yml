@@ -131,6 +131,29 @@ jobs:
               $handler -notmatch 'وضعیت علامت پایانی پس از بازگردانی قابل تأیید نیست') {
             throw "Paired-guillemet rollback must re-read and verify both original glyphs."
           }
+      - name: Guard issue refresh after uncertain Word rollback
+        shell: pwsh
+        run: |
+          $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
+          $pairStart = $pane.IndexOf("private async Task<bool> ApplyReversedGuillemetPairAsync")
+          $pairEnd = $pane.IndexOf("private static void SafeReleaseComObject", $pairStart)
+          $batchStart = $pane.IndexOf("private async void ApplyRuleSuggestions_Click")
+          $batchEnd = $pane.IndexOf("public void ApplyParagraphFormattingFromRibbon", $batchStart)
+          if ($pairStart -lt 0 -or $pairEnd -le $pairStart -or $batchStart -lt 0 -or $batchEnd -le $batchStart) {
+            throw "Could not locate paired and batch correction handlers."
+          }
+          $pair = $pane.Substring($pairStart, $pairEnd - $pairStart)
+          $batch = $pane.Substring($batchStart, $batchEnd - $batchStart)
+          if ($pair -notmatch 'refreshAfterUncertainMutation = rollbackErrors\.Count > 0' -or
+              $pair -notmatch 'else if \(refreshAfterUncertainMutation\)' -or
+              $pair -notmatch 'فهرست بر اساس متن فعلی سند بازسازی شد') {
+            throw "Paired-guillemet handler must rebuild issue offsets after an unverified rollback."
+          }
+          if ($batch -notmatch 'refreshAfterUncertainMutation = rollbackErrors\.Count > 0' -or
+              $batch -notmatch 'if \(applied > 0 \|\| refreshAfterUncertainMutation\)' -or
+              $batch -notmatch 'فهرست ایرادها بر اساس متن فعلی سند بازسازی شد') {
+            throw "Batch handler must rebuild issue offsets after uncertain rollback or surviving edits."
+          }
       - name: Build Add-in UI compile surface
         run: dotnet build src/PersianProofreader.AddIn/PersianProofreader.AddIn.UI.csproj -c Release --no-restore
       - name: Verify bundled spelling data in Add-in output
