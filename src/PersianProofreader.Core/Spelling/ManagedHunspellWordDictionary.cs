@@ -16,18 +16,21 @@ namespace PersianProofreader.Core.Spelling
     {
         private static readonly IPersianTextNormalizer Normalizer = new DefaultPersianTextNormalizer();
         private readonly WordList _wordList;
+        private readonly HashSet<string> _rootWords;
         private readonly Dictionary<string, int> _frequencies;
 
-        private ManagedHunspellWordDictionary(WordList wordList, Dictionary<string, int> frequencies)
+        private ManagedHunspellWordDictionary(WordList wordList, HashSet<string> rootWords,
+            Dictionary<string, int> frequencies)
         {
             _wordList = wordList ?? throw new ArgumentNullException(nameof(wordList));
+            _rootWords = rootWords ?? throw new ArgumentNullException(nameof(rootWords));
             _frequencies = frequencies ?? new Dictionary<string, int>(StringComparer.Ordinal);
-            if (_wordList.IsEmpty)
+            if (_wordList.IsEmpty || _rootWords.Count == 0)
                 throw new InvalidDataException("Hunspell dictionary loaded but contains no root entries.");
         }
 
-        public int Count { get { return _wordList.RootCount; } }
-        public IEnumerable<string> Words { get { return _wordList.RootWords; } }
+        public int Count { get { return _rootWords.Count; } }
+        public IEnumerable<string> Words { get { return _rootWords.ToArray(); } }
 
         public int GetFrequency(string word)
         {
@@ -63,6 +66,7 @@ namespace PersianProofreader.Core.Spelling
                 throw new FileNotFoundException("Hunspell affix file was not found.", affixPath);
 
             WordList wordList = WordList.CreateFromFiles(dictionaryPath, affixPath);
+            HashSet<string> rootWords = LoadRootWords(dictionaryPath);
             var frequencies = new Dictionary<string, int>(StringComparer.Ordinal);
             if (!string.IsNullOrWhiteSpace(supplementalLexiconPath) && File.Exists(supplementalLexiconPath))
             {
@@ -80,11 +84,40 @@ namespace PersianProofreader.Core.Spelling
                     // Add frequency-backed Hazm words as independent roots so Hunspell's
                     // own suggestion engine can also propose them.
                     wordList.Add(word);
+                    rootWords.Add(word);
                     frequencies[word] = Math.Max(frequency,
                         frequencies.TryGetValue(word, out int previous) ? previous : 0);
                 }
             }
-            return new ManagedHunspellWordDictionary(wordList, frequencies);
+            return new ManagedHunspellWordDictionary(wordList, rootWords, frequencies);
+        }
+
+        private static HashSet<string> LoadRootWords(string dictionaryPath)
+        {
+            var words = new HashSet<string>(StringComparer.Ordinal);
+            bool firstEntry = true;
+            foreach (string rawLine in File.ReadLines(dictionaryPath))
+            {
+                if (string.IsNullOrWhiteSpace(rawLine)) continue;
+                string line = rawLine.Trim();
+                if (firstEntry)
+                {
+                    firstEntry = false;
+                    if (int.TryParse(line, NumberStyles.None, CultureInfo.InvariantCulture, out _))
+                        continue;
+                }
+                if (line.StartsWith("#", StringComparison.Ordinal)) continue;
+
+                // Hunspell dictionary entries store flags after the final slash.
+                // Keep the lexical root independently of flag encoding so this
+                // enumerable remains reliable even when the library's RootWords
+                // iterator is unavailable for a loaded WordList.
+                int flagSeparator = line.LastIndexOf('/');
+                string word = flagSeparator < 0 ? line : line.Substring(0, flagSeparator);
+                word = Normalize(word);
+                if (word.Length > 0) words.Add(word);
+            }
+            return words;
         }
 
         private static string Normalize(string word)
