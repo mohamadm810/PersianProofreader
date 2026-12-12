@@ -21,16 +21,16 @@ namespace PersianProofreader.AddIn
             return @"<customUI xmlns=""http://schemas.microsoft.com/office/2009/07/customui"" onLoad=""Ribbon_Load"">
   <ribbon>
     <tabs>
-      <tab id=""tabPersianProofreader"" label=""ویراستار فارسی"">
-        <group id=""grpProofreader"" label=""بازبینی متن"">
-          <button id=""btnToggleProofreader"" label=""نمایش ویراستار"" imageMso=""Spelling"" size=""large"" onAction=""TogglePane""/>
+      <tab id=""tabPersianProofreader"" label=""ویراستار فارسی"" insertAfterMso=""TabReview"">
+        <group id=""grpProofreader"" label=""بازبینی نگارش"">
+          <button id=""btnToggleProofreader"" label=""بازبینی متن"" imageMso=""SpellingAndGrammar"" size=""large"" onAction=""TogglePane"" screentip=""نمایش ابزار بازبینی فارسی""/>
         </group>
         <group id=""grpParagraphFormat"" label=""قالب‌بندی پاراگراف"">
-          <button id=""btnIndentJustify"" label=""تورفتگی و تراز دوطرفه"" imageMso=""IndentIncrease"" size=""large"" onAction=""FormatParagraphs""/>
-          <button id=""btnCheckIndent"" label=""بررسی تورفتگی"" imageMso=""ParagraphDialog"" onAction=""CheckParagraphIndent""/>
+          <button id=""btnIndentJustify"" label=""تورفتگی و تراز"" imageMso=""AlignJustify"" size=""large"" onAction=""FormatParagraphs""/>
+          <button id=""btnCheckIndent"" label=""بررسی قالب‌بندی"" imageMso=""ParagraphDialog"" onAction=""CheckParagraphIndent""/>
         </group>
-        <group id=""grpAppearance"" label=""ظاهر و پوسته"">
-          <button id=""btnAppearance"" label=""تنظیمات ظاهر"" imageMso=""ThemeColors"" size=""large"" onAction=""AppearanceSettings""/>
+        <group id=""grpPreferences"" label=""تنظیمات سریع"">
+          <button id=""btnToggleTheme"" getLabel=""GetThemeLabel"" getImageMso=""GetThemeImage"" size=""large"" onAction=""ToggleTheme"" screentip=""تغییر فوری پوسته روز و شب""/>
         </group>
       </tab>
     </tabs>
@@ -51,11 +51,22 @@ namespace PersianProofreader.AddIn
             if (controller == null) throw new InvalidOperationException("The add-in is not initialized yet.");
             controller.ApplyParagraphFormatting();
         }
-        public void AppearanceSettings(Office.IRibbonControl control)
+        public void ToggleTheme(Office.IRibbonControl control)
         {
             ProofreaderAddInController controller = _controllerProvider();
             if (controller == null) throw new InvalidOperationException("The add-in is not initialized yet.");
-            controller.ShowAppearanceSettings();
+            controller.ToggleTheme();
+            _ribbon?.InvalidateControl("btnToggleTheme");
+        }
+        public string GetThemeLabel(Office.IRibbonControl control)
+        {
+            ProofreaderAddInController controller = _controllerProvider();
+            return controller == null ? "حالت شب و روز" : controller.GetThemeRibbonLabel();
+        }
+        public string GetThemeImage(Office.IRibbonControl control)
+        {
+            ProofreaderAddInController controller = _controllerProvider();
+            return controller == null ? "Moon" : controller.GetThemeRibbonImage();
         }
         public void CheckParagraphIndent(Office.IRibbonControl control)
         {
