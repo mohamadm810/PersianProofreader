@@ -1003,8 +1003,10 @@ namespace PersianProofreader.AddIn
             {
                 try { RecordLearningFeedback(selectedIssue.RuleId, selectedIssue.Suggestions[0].Replacement, UserDecision.Accepted); }
                 catch { /* The document correction must not be undone by optional feedback storage. */ }
-                _status.Text = "هر دو گیومه با هم اصلاح شدند.";
                 await RefreshAfterMutationAsync();
+                _status.Text = string.IsNullOrEmpty(pairFailureStatus)
+                    ? "هر دو گیومه با هم اصلاح شدند."
+                    : "هر دو گیومه اصلاح شدند، اما " + pairFailureStatus;
             }
             else if (refreshAfterUncertainMutation)
             {
