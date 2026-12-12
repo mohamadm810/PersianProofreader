@@ -13,8 +13,9 @@
 - MSTest.TestAdapter 3.6.4
 - MSTest.TestFramework 3.6.4
 
-- Jint 4.18.2 — مفسر JavaScript برای اجرای مستقیم موتور upstream در .NET؛ مجوز MIT.
-- DiffPlex 1.9.0 — محاسبه اختلاف نویسه‌ای برای نگاشت پیشنهادهای موتور به offsetهای متن اصلی Word؛ مجوز Apache-2.0.
+- Jint 4.18.2 — مفسر JavaScript برای اجرای مستقیم موتور upstream در .NET؛ پدیدآورنده Sebastien Ros؛ مجوز BSD 2-Clause. متن مجوز در `data/upstream/jint/LICENSE.txt` همراه خروجی است.
+- Acornima 1.9.1 — وابستگی parser موردنیاز Jint؛ پدیدآورنده Adam Simon؛ مجوز BSD 3-Clause. متن مجوز در `data/upstream/acornima/LICENSE` همراه خروجی است.
+- DiffPlex 1.9.0 — محاسبه اختلاف نویسه‌ای برای نگاشت پیشنهادهای موتور به offsetهای متن اصلی Word؛ مخزن [mmanela/diffplex](https://github.com/mmanela/diffplex)؛ مجوز Apache-2.0. متن مجوز در `data/upstream/diffplex/LICENSE.txt` همراه خروجی است.
 
 پیش از انتشار باید مجوز هر نسخه دقیق از بسته‌ها و وابستگی‌های انتقالی از metadata رسمی NuGet و فایل‌های مجوز آن‌ها بازبینی و در SBOM/NOTICE ثبت شود.
 
