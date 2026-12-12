@@ -82,6 +82,19 @@ if (!(Test-Path -LiteralPath $certificatePath)) {
 
 # Keep the new certificate ready; do not modify trusted stores until payload verification passes.
 $activeCertificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certificatePath)
+if ($activeCertificate.Subject -ne 'CN=PersianProofreader CI Build' -or
+    $activeCertificate.NotAfter -le (Get-Date) -or $activeCertificate.NotBefore -gt (Get-Date)) {
+    throw 'گواهی موقت امضای نسخه جدید معتبر یا مورد انتظار نیست.'
+}
+Write-Host ''
+Write-Host 'هشدار امنیتی: بسته به‌روزرسانی با گواهی موقت CI امضا شده است، نه گواهی عمومی ناشر.'
+Write-Host ('ناشر: ' + $activeCertificate.Subject)
+Write-Host ('اثر انگشت SHA-1 گواهی: ' + $activeCertificate.Thumbprint)
+Write-Host 'با تأیید، گواهی جدید در مخازن اعتماد کاربر فعلی Windows ثبت می‌شود.'
+$trustConfirmation = Read-Host 'برای اعتماد به این بسته، عبارت TRUST را دقیقاً وارد کنید'
+if ($trustConfirmation -cne 'TRUST') {
+    throw 'کاربر اعتماد به گواهی موقت را تأیید نکرد؛ به‌روزرسانی متوقف شد.'
+}
 
 $backupRoot = Join-Path $userDataRoot ('backups\word-update-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
