@@ -104,12 +104,23 @@ namespace PersianProofreader.Rules
                         Score = score
                     };
                 })
+                .Where(item => item.Score > 0 && IsPlausibleSpellingDistance(word.Length,
+                    DamerauLevenshtein.Distance(word, Normalize(item.Replacement))))
                 .OrderByDescending(item => item.Score)
                 .ThenBy(item => item.Replacement, StringComparer.Ordinal)
                 .Take(5)
                 .ToArray();
 
             return candidates;
+        }
+
+        private static bool IsPlausibleSpellingDistance(int wordLength, int distance)
+        {
+            // A dictionary can be incomplete. Never turn a remote nearest neighbour
+            // into a seemingly useful correction for a domain term or proper name.
+            int maximumDistance = wordLength <= 3 ? 1 :
+                wordLength <= 7 ? 2 : 3;
+            return distance <= maximumDistance;
         }
 
         private static bool HasMatchingPersianEnding(string source, string candidate)
