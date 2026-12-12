@@ -15,6 +15,6 @@
 | StringDistance/StringDistance.Lib/KeyboardConfig.cs | src/PersianProofreader.Core/Upstream/Virastyar/KeyboardConfig.cs |
 | StringDistance/StringDistance.Lib/KeyboardKey.cs | src/PersianProofreader.Core/Upstream/Virastyar/KeyboardKey.cs |
 
-The classes are used only to calculate normalized geometric proximity between Persian keyboard keys. The spelling ranker applies a small tie-break bonus to equal-length, equal-edit-distance candidates. This does not classify a word as incorrect, change the maximum accepted edit distance, or authorize automatic document replacement.
+The classes are used only to calculate normalized geometric proximity between Persian keyboard keys. The spelling ranker consults that proximity only after the existing score and edit distance are tied, as a final deterministic ranking tie-breaker. This does not classify a word as incorrect, change the maximum accepted edit distance, or authorize automatic document replacement.
 
 No Virastyar spell-checker engine, UI, Word interop layer, or binary was copied. The upstream files listed above are included unchanged; the project-specific adapter/ranking call remains in SpellAnalyzer.
