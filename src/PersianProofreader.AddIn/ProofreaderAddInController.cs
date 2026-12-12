@@ -43,6 +43,7 @@ namespace PersianProofreader.AddIn
         public void Toggle() { _pane.Visible = !_pane.Visible; }
         public void Show() { _pane.Visible = true; }
         public void ApplyParagraphFormatting() { _view.ApplyParagraphFormattingFromRibbon(); }
+        public void ApplyParagraphJustification() { _view.ApplyParagraphJustificationFromRibbon(); }
         public void CheckParagraphIndent() { _view.CheckParagraphIndentFromRibbon(); }
         public void ToggleTheme() { _view.ToggleThemeFromRibbon(); }
 
