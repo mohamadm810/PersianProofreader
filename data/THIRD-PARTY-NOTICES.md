@@ -3,7 +3,8 @@
 This offline application uses or incorporates the following third-party software and data. Their authors retain their respective copyrights.
 
 ## Lilak Persian Hunspell dictionary
-- Source: https://github.com/b00f/lilak
+- Original source: https://github.com/b00f/lilak
+- Included snapshot: https://github.com/LibreOffice/dictionaries/tree/79195b017e6d70151337856c59e7d13d311d6630/fa_IR
 - Copyright 2015 Mostafa Sedaghat Joo.
 - License: Apache License 2.0.
 - Files: `fa-IR.dic`, `fa-IR.aff`.
