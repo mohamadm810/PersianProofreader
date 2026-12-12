@@ -72,7 +72,7 @@ namespace PersianProofreader.Rules
                     Severity = IssueSeverity.Information, Confidence = IssueConfidence.Suspicious,
                     StartOffset = token.StartOffset, Length = token.Length, OriginalText = token.Value,
                     Message = "این واژه در واژه‌نامه پیدا نشد؛ لزوماً غلط نیست",
-                    Explanation = "تشخیص بر پایه واژه‌نامه است، نه حکم قطعی درباره درست‌بودن واژه. پیشنهادها با فاصله املایی، شکل واژه و تکرار واژه‌های معتبر در همین سند رتبه‌بندی شده‌اند؛ پیش از پذیرش، معنی جمله را بررسی کنید.",
+                    Explanation = "تشخیص بر پایه واژه‌نامه است، نه حکم قطعی درباره درست‌بودن واژه. پیشنهادها با موتور Hunspell، فاصله املایی، بسامد واژه در Hazm و تکرار واژه‌های معتبر در همین سند رتبه‌بندی شده‌اند؛ پیش از پذیرش، معنی جمله را بررسی کنید.",
                     Suggestions = suggestions,
                     CanAutoReplace = false
                 };
@@ -95,6 +95,12 @@ namespace PersianProofreader.Rules
                     double score = 1.0 / (1.0 + distance);
                     if (documentWordCounts.TryGetValue(Normalize(candidate), out int occurrences))
                         score += Math.Min(0.18, occurrences * 0.06);
+                    if (_dictionary is ManagedHunspellWordDictionary frequencyDictionary)
+                    {
+                        int frequency = frequencyDictionary.GetFrequency(candidate);
+                        if (frequency > 0)
+                            score += Math.Min(0.10, Math.Log10(frequency + 1) * 0.02);
+                    }
                     if (HasMatchingPersianEnding(word, Normalize(candidate))) score += 0.04;
                     if (candidate.Length > 0 && word.Length > 0 && candidate[0] == word[0]) score += 0.02;
                     return new CorrectionSuggestion
@@ -146,7 +152,7 @@ namespace PersianProofreader.Rules
             string[] acceptedLexicalForms = { "بعضا", "بعضاً" };
             if (acceptedLexicalForms.Contains(word, StringComparer.Ordinal)) return true;
 
-            if (_dictionary is HunspellWordDictionary)
+            if (_dictionary is HunspellWordDictionary || _dictionary is ManagedHunspellWordDictionary)
             {
                 string[] unmodeledPrefixes = { "نمی\u200C", "می\u200C", "هم\u200C" };
                 foreach (string prefix in unmodeledPrefixes)
