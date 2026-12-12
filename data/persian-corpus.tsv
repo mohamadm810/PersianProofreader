@@ -91,7 +91,7 @@ NUM-DECIMAL-SEPARATOR	عدد 1.5
 NUM-DECIMAL-SEPARATOR	مقدار 12.75
 NUM-DECIMAL-SEPARATOR	دمای 0.5
 SPELL-UNKNOWN-WORD	غلطواژه
-SPELL-UNKNOWN-WORD	ناشناخته
+SPELL-UNKNOWN-WORD	کتبا
 SPELL-UNKNOWN-WORD	املای‌نادرست
 WRITE-COMMON-MISTAKE	بمن
 WRITE-COMMON-MISTAKE	بشما
@@ -122,6 +122,7 @@ NONE	نمی‌بایست
 NONE	https://example.com/a,b
 NONE	test@example.com
 NONE	سلام؟!
+NONE	ناشناخته
 NONE	میترا
 NONE	تنها
 NONE	تنهای
