@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
+using System.Text;
 using PersianProofreader.Core.Analysis;
 using PersianProofreader.Core.Text;
 
@@ -46,10 +47,13 @@ namespace PersianProofreader.Rules
                 OriginalTextRange range = normalized.MapToOriginal(match.Index, match.Length);
                 string original = text.Substring(range.Start, range.Length);
                 if (string.Equals(original, replacement, StringComparison.Ordinal)) continue;
+                string ruleId = "HAZM-ITF-" +
+                    Convert.ToBase64String(Encoding.UTF8.GetBytes(match.Value))
+                        .TrimEnd('=').Replace('+', '-').Replace('/', '_');
                 yield return new TextIssue
                 {
-                    Id = "HAZM-ITF",
-                    RuleId = "HAZM-ITF",
+                    Id = ruleId,
+                    RuleId = ruleId,
                     Category = IssueCategory.WritingStyle,
                     Severity = IssueSeverity.Information,
                     Confidence = IssueConfidence.StyleSuggestion,
