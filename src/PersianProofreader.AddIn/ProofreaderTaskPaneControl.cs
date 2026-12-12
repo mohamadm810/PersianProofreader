@@ -849,8 +849,9 @@ namespace PersianProofreader.AddIn
                     issue.HasSuggestions && issue.IsValidFor(_snapshot.Text));
         }
 
-        private void ApplySuggestion_Click(object sender, EventArgs e)
+        private async void ApplySuggestion_Click(object sender, EventArgs e)
         {
+            if (_refreshingAfterEdit) return;
             var issueItem = _issues.SelectedItem as IssueListItem;
             var suggestionItem = _suggestions.SelectedItem as SuggestionListItem;
             if (issueItem == null || suggestionItem == null || _snapshot == null) return;
@@ -862,6 +863,7 @@ namespace PersianProofreader.AddIn
             }
             Word.Document document = null;
             Word.Range range = null;
+            bool applied = false;
             try
             {
                 document = _word.ActiveDocument;
@@ -875,12 +877,16 @@ namespace PersianProofreader.AddIn
                     _status.Text = "متن این ایراد دیگر با نسخه بررسی‌شده یکسان نیست؛ دوباره بررسی کنید.";
                     return;
                 }
-                // Replacement is performed only after an explicit click and live-range validation.
+                // Revalidate the exact live range immediately before the explicit edit.
+                if (!string.Equals(range.Text ?? string.Empty, issueItem.Issue.OriginalText, StringComparison.Ordinal))
+                {
+                    _status.Text = "متن محل اصلاح تغییر کرده است؛ هیچ تغییری اعمال نشد.";
+                    return;
+                }
                 range.Text = suggestionItem.Suggestion.Replacement ?? string.Empty;
                 RecordLearningFeedback(issueItem.Issue.RuleId,
                     suggestionItem.Suggestion.Replacement, UserDecision.Accepted);
-                QueueIncrementalRefresh();
-                _status.Text = "اصلاح اعمال شد؛ فهرست موارد در حال به‌روزرسانی است.";
+                applied = true;
             }
             catch (Exception ex) { _status.Text = "اعمال اصلاح انجام نشد: " + ex.Message; }
             finally
@@ -888,8 +894,139 @@ namespace PersianProofreader.AddIn
                 if (range != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(range);
                 if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
             }
+
+            // Keep the existing findings visible while a fresh whole-document analysis
+            // rebuilds offsets and suggestions. This makes the next correction immediately actionable.
+            if (applied) await RefreshAfterMutationAsync();
         }
 
+
+        private async Task RefreshAfterMutationAsync()
+        {
+            if (IsDisposed || _refreshingAfterEdit) return;
+            _refreshingAfterEdit = true;
+            _incrementalTimer.Stop();
+            _autoAnalysisEnabled = false;
+            _incrementalRevision++;
+            if (_incrementalCancellation != null) _incrementalCancellation.Cancel();
+            _issues.Enabled = false;
+            _suggestions.Enabled = false;
+            _applyButton.Enabled = false;
+            _applyRuleButton.Enabled = false;
+            _status.Text = "اصلاح انجام شد؛ فهرست ایرادها بدون بستن پنل در حال بازسازی است…";
+
+            bool committed = false;
+            try
+            {
+                await EnsureBridgeAsync();
+                for (int attempt = 0; attempt < 3 && !IsDisposed; attempt++)
+                {
+                    Word.Document document = null;
+                    Word.Range content = null;
+                    WordTextSnapshot freshSnapshot = null;
+                    string documentName = null;
+                    try
+                    {
+                        document = _word.ActiveDocument;
+                        if (document == null)
+                        {
+                            ClearDocumentFindings();
+                            _status.Text = "سند فعالی وجود ندارد.";
+                            return;
+                        }
+                        documentName = document.FullName;
+                        content = document.Content;
+                        freshSnapshot = new WordTextSnapshot(content.Text ?? string.Empty, content.Start);
+                    }
+                    finally
+                    {
+                        if (content != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(content);
+                        if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+                    }
+
+                    AnalysisResult result = await _bridge.AnalyzeAsync(freshSnapshot, new AnalysisOptions
+                    {
+                        MaximumIssues = 5000,
+                        ContextLength = 55,
+                        MaxSuggestionsPerIssue = 5,
+                        ContinueOnAnalyzerError = true
+                    }, CancellationToken.None);
+                    if (IsDisposed || result.IsCancelled) return;
+
+                    // Do not publish offsets if the user edited or switched documents during analysis.
+                    Word.Document verifyDocument = null;
+                    Word.Range verifyContent = null;
+                    bool stillCurrent = false;
+                    try
+                    {
+                        verifyDocument = _word.ActiveDocument;
+                        if (verifyDocument != null &&
+                            string.Equals(verifyDocument.FullName, documentName, StringComparison.Ordinal))
+                        {
+                            verifyContent = verifyDocument.Content;
+                            stillCurrent = string.Equals(verifyContent.Text ?? string.Empty,
+                                freshSnapshot.Text, StringComparison.Ordinal);
+                        }
+                    }
+                    finally
+                    {
+                        if (verifyContent != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(verifyContent);
+                        if (verifyDocument != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(verifyDocument);
+                    }
+                    if (!stillCurrent) continue;
+
+                    ApplyLearningPreferences(result.Issues);
+                    _snapshot = freshSnapshot;
+                    _snapshotDocumentFullName = documentName;
+                    _currentIssues = AddTerminologyIssues(freshSnapshot.Text, result.Issues);
+                    _refreshingAfterEdit = false;
+                    _issues.Enabled = true;
+                    _suggestions.Enabled = true;
+                    RefreshIssueList(true);
+                    _status.Text = string.Format("اصلاح ثبت شد • بررسی تازه کامل شد • {0} مورد",
+                        _currentIssues.Count);
+                    committed = true;
+                    break;
+                }
+
+                if (!committed && !IsDisposed)
+                    _status.Text = "متن سند هنگام بررسی تغییر می‌کند؛ فهرست قبلی حفظ شد. چند لحظه بعد به‌روزرسانی خودکار دوباره تلاش می‌کند.";
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed) _status.Text = "به‌روزرسانی پس از اصلاح انجام نشد: " + ex.Message;
+            }
+            finally
+            {
+                _refreshingAfterEdit = false;
+                if (!IsDisposed)
+                {
+                    _issues.Enabled = true;
+                    _suggestions.Enabled = true;
+                    if (_snapshot != null)
+                    {
+                        _autoAnalysisEnabled = true;
+                        _incrementalTimer.Stop();
+                        _incrementalTimer.Start();
+                    }
+                }
+            }
+        }
+
+        private static void SelectAndRevealRange(Word.Document document, Word.Range range)
+        {
+            Word.Window window = null;
+            try
+            {
+                window = document.ActiveWindow;
+                if (window != null) window.ScrollIntoView(range, true);
+                range.Select();
+            }
+            finally
+            {
+                if (window != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(window);
+            }
+        }
 
         private static string FriendlyCategoryName(IssueCategory category)
         {
