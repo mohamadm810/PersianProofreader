@@ -1496,6 +1496,7 @@ namespace PersianProofreader.AddIn
                 case "NUM-MIXED-DIGITS": return "ترکیب چند نوع رقم در یک عدد";
                 case "SPELL-UNKNOWN-WORD": return "واژه در واژه‌نامه نیست؛ نیازمند بررسی بافت";
                 case "NUM-DECIMAL-SEPARATOR": return "نشانه اعشار ناهماهنگ";
+                case "PUNC-REVERSED-PERSIAN-GUILLEMETS": return "جهت گیومه‌های فارسی برعکس است";
                 default: return string.IsNullOrWhiteSpace(fallback) ? "ایراد نگارشی" : fallback;
             }
         }
