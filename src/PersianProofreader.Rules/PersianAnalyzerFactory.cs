@@ -11,15 +11,29 @@ namespace PersianProofreader.Rules
         public static IReadOnlyList<ITextAnalyzer> Create(
             IWordDictionary dictionary = null, IPersonalVocabulary personalVocabulary = null)
         {
+            ISpellingSuggestionService suggestions;
             if (dictionary == null)
             {
                 string dictionaryPath = ApplicationPaths.DictionaryPath;
-                dictionary = string.Equals(Path.GetExtension(dictionaryPath), ".dic", StringComparison.OrdinalIgnoreCase)
-                    ? (IWordDictionary)HunspellWordDictionary.Load(dictionaryPath, ApplicationPaths.AffixPath)
-                    : DictionaryWordIndex.Load(dictionaryPath);
+                if (string.Equals(Path.GetExtension(dictionaryPath), ".dic", StringComparison.OrdinalIgnoreCase))
+                {
+                    var hunspell = ManagedHunspellWordDictionary.Load(dictionaryPath, ApplicationPaths.AffixPath);
+                    dictionary = hunspell;
+                    suggestions = new ManagedHunspellSuggestionService(hunspell);
+                }
+                else
+                {
+                    dictionary = DictionaryWordIndex.Load(dictionaryPath);
+                    suggestions = new DictionarySpellingSuggestionService(dictionary);
+                }
+            }
+            else
+            {
+                suggestions = dictionary is ManagedHunspellWordDictionary managed
+                    ? (ISpellingSuggestionService)new ManagedHunspellSuggestionService(managed)
+                    : new DictionarySpellingSuggestionService(dictionary);
             }
             personalVocabulary = personalVocabulary ?? PersonalVocabulary.Load(ApplicationPaths.PersonalVocabularyPath);
-            var suggestions = new DictionarySpellingSuggestionService(dictionary);
 
             return new ITextAnalyzer[]
             {
