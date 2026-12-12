@@ -384,7 +384,7 @@ jobs:
           }
           $zip = Join-Path $PWD 'dist/PersianProofreader-Word-Update.zip'
           Compress-Archive -Path (Join-Path $packageRoot '*') -DestinationPath $zip -CompressionLevel Optimal -Force
-          if ((Get-Item $zip).Length -gt 20000000) {
+          if ((Get-Item $zip).Length -gt 50000000) {
             throw 'The update package is larger than 50 MB; check that the VSTO Runtime was not included.'
           }
           ./scripts/Test-WordUpdatePackage.ps1 -PackagePath $zip
