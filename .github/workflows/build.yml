@@ -310,6 +310,10 @@ jobs:
 
           $sourceRevision = (git rev-parse HEAD).Trim()
           $hunspellOriginRevision = '96466a695cd1aabc2eb038e349a02b9970592d8c'
+          $actualHunspellOriginRevision = (git -C (Join-Path $hunspellRoot 'hunspell-origin') rev-parse HEAD).Trim()
+          if ($actualHunspellOriginRevision -ne $hunspellOriginRevision) {
+            throw "Hunspell origin source revision mismatch: $actualHunspellOriginRevision"
+          }
           @("WeCantSpell.Hunspell commit: $hunspellRevision","Hunspell origin commit: $hunspellOriginRevision") |
             Set-Content -LiteralPath (Join-Path $hunspellRoot 'SOURCE-REVISION.txt') -Encoding UTF8
           @("Project commit: $sourceRevision","WeCantSpell.Hunspell commit: $hunspellRevision","Hunspell origin commit: $hunspellOriginRevision") |
