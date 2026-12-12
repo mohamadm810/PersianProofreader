@@ -1015,7 +1015,7 @@ namespace PersianProofreader.AddIn
 
         private void SelectAndRevealRange(Word.Document document, Word.Range range)
         {
-            Word.Window window = null;
+            dynamic window = null;
             try
             {
                 window = _word.ActiveWindow;
