@@ -51,6 +51,34 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void DesktopUpstreamCommonTypoPairsAreAvailableAsReviewOnlySuggestions()
+        {
+            const string source = "حول شدم، حول شد، حول شده، هول محور، حل دادن، حل داد، غریب الوقوع";
+            var issues = _analyzer.Analyze(source).ToArray();
+
+            Assert.AreEqual(7, issues.Length);
+            CollectionAssert.AreEqual(
+                new[] { "هول شدم", "هول شد", "هول شده", "حول محور", "هل دادن", "هل داد", "قریب‌الوقوع" },
+                issues.Select(x => x.Suggestions.Single().Replacement).ToArray());
+            Assert.IsTrue(issues.All(x => !x.CanAutoReplace));
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
+        }
+
+        [TestMethod]
+        public void DesktopUpstreamGozarStemPairsAreAvailableAsReviewOnlySuggestions()
+        {
+            const string source = "نمازگذار خدمتگذار خوابگذار سپاسگذار شکرگذار";
+            var issues = _analyzer.Analyze(source).ToArray();
+
+            Assert.AreEqual(5, issues.Length);
+            CollectionAssert.AreEqual(
+                new[] { "نمازگزار", "خدمتگزار", "خوابگزار", "سپاسگزار", "شکرگزار" },
+                issues.Select(x => x.Suggestions.Single().Replacement).ToArray());
+            Assert.IsTrue(issues.All(x => !x.CanAutoReplace));
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
+        }
+
+        [TestMethod]
         public void CommonTypoRulesDoNotMatchInsideMixedOrIdentifierTokens()
         {
             const string embedded = "WordهولهWord 123هوله ۴هوله _هوله_ هوله_ _هوله";
