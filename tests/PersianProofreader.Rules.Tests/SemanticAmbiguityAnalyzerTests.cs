@@ -54,6 +54,20 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void SemanticRulesRespectMixedTokenBoundariesAndPersianPunctuation()
+        {
+            const string embedded = "WordبزارWord 123بزار ۴بزار _بزار_ بزار_ _بزار";
+            Assert.AreEqual(0, new SemanticAmbiguityAnalyzer().Analyze(embedded).Count(),
+                "Semantic warnings must not match inside identifiers or numeric tokens.");
+
+            const string separated = "Word، بزار، Word";
+            var issue = new SemanticAmbiguityAnalyzer().Analyze(separated).Single();
+            Assert.AreEqual("بزار", issue.OriginalText);
+            Assert.AreEqual(separated.IndexOf("بزار", System.StringComparison.Ordinal), issue.StartOffset);
+            Assert.IsTrue(issue.IsValidFor(separated));
+        }
+
+        [TestMethod]
         public void StandaloneHayatIsOnlyAWarning()
         {
             const string source = "حیات ارزشمند است.";
