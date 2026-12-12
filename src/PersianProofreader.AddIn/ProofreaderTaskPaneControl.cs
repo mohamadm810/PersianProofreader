@@ -1371,11 +1371,11 @@ namespace PersianProofreader.AddIn
             StyleButton(_addToDictionaryButton, raised, text);
             StyleButton(_terminologyButton, raised, text);
             if (classic) SetClassicButtonBorders(_layout);
-            else SetModernButtonStyles(_layout);
+            else SetModernButtonStyles(_layout, dark);
             _issues.Invalidate();
         }
 
-        private static void SetModernButtonStyles(Control parent)
+        private static void SetModernButtonStyles(Control parent, bool dark)
         {
             foreach (Control control in parent.Controls)
             {
@@ -1384,12 +1384,12 @@ namespace PersianProofreader.AddIn
                 {
                     button.FlatStyle = FlatStyle.Flat;
                     button.FlatAppearance.BorderSize = 0;
-                    button.FlatAppearance.MouseOverBackColor = Color.FromArgb(221, 239, 246);
-                    button.FlatAppearance.MouseDownBackColor = Color.FromArgb(195, 222, 234);
+                    button.FlatAppearance.MouseOverBackColor = dark ? Color.FromArgb(54, 78, 96) : Color.FromArgb(221, 239, 246);
+                    button.FlatAppearance.MouseDownBackColor = dark ? Color.FromArgb(68, 96, 116) : Color.FromArgb(195, 222, 234);
                     button.Padding = new Padding(6, 2, 6, 2);
                     button.Font = new Font("Tahoma", 8.5F, FontStyle.Bold);
                 }
-                if (control.HasChildren) SetModernButtonStyles(control);
+                if (control.HasChildren) SetModernButtonStyles(control, dark);
             }
         }
 
