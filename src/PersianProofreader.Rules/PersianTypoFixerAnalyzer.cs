@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DiffPlex;
+using DiffPlex.Model;
 using PersianProofreader.Core.Analysis;
 
 namespace PersianProofreader.Rules
@@ -27,7 +28,7 @@ namespace PersianProofreader.Rules
         public override IEnumerable<TextIssue> Analyze(string text)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
-            if (text.Length == 0 || !text.Any(c => c >= '\\u0600' && c <= '\\u06FF'))
+            if (text.Length == 0 || !text.Any(c => c >= '\u0600' && c <= '\u06FF'))
                 return Enumerable.Empty<TextIssue>();
 
             string corrected = _runtime.FixText(text);
