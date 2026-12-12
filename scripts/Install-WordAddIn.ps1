@@ -2,6 +2,7 @@
 param()
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'WordArchitecture.ps1')
 $packageRoot = Split-Path -Parent $PSScriptRoot
 $appSource = Join-Path $packageRoot 'app'
 $runtimeInstaller = Join-Path $packageRoot 'prerequisites\vstor_redist.exe'
@@ -50,14 +51,19 @@ if ($officeConfig.InstallationPath) {
 }
 $appPath = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe' -ErrorAction SilentlyContinue).'(default)'
 if ($appPath) { $wordCandidates += $appPath }
-$wordFound = $false
+$wordExecutablePath = $null
 foreach ($candidate in ($wordCandidates | Select-Object -Unique)) {
-    if ($candidate -and (Test-Path $candidate)) {
-        $wordFound = $true
+    if ($candidate -and (Test-Path -LiteralPath $candidate -PathType Leaf)) {
+        $wordExecutablePath = $candidate
         break
     }
 }
-if (!$wordFound) { throw 'Microsoft Word 2021/2019/2016 یا Microsoft 365 نسخه ۶۴بیتی در مسیرهای استاندارد پیدا نشد.' }
+if (!$wordExecutablePath) { throw 'Microsoft Word 2021/2019/2016 یا Microsoft 365 نسخه ۶۴بیتی در مسیرهای استاندارد پیدا نشد.' }
+
+$wordArchitecture = Get-PeArchitecture -Path $wordExecutablePath
+if ($wordArchitecture -ne 'x64') {
+    throw "این بسته فقط با فایل اجرایی Word شصت‌وچهاربیتی سازگار است؛ معماری WINWORD.EXE: $wordArchitecture"
+}
 
 $netRelease = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full' -Name Release -ErrorAction SilentlyContinue).Release
 if ($netRelease -lt 528040) { throw '.NET Framework 4.8 یا بالاتر لازم است.' }
