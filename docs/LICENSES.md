@@ -19,6 +19,11 @@
 - **Katip 4** — [berkesas/Katip4](https://github.com/berkesas/Katip4)، سازنده: Nazar Mammedov؛ مجوز GPL-3.0. سورس و ساختار آن بررسی شد. هسته پیاده‌سازی Word آن VBA و وابسته به DLL بومی Hunspell از مسیر Declareهای Win32 است؛ افزونه حاضر VSTO/C# است و از موتور مدیریت‌شده Hunspell و موتور اصلی Virastyar استفاده می‌کند. انتقال مستقیم ماژول‌های VBA به VSTO قابل انجام نیست و بازنویسی آن‌ها صرفاً موازی‌کاری ایجاد می‌کرد؛ بنابراین کد Katip در باینری یا سورس تولیدی کپی نشده است. منطق سفارشی‌سازی واژه‌نامه، تنظیم جداکننده‌ها، نادیده‌گرفتن خطاها و گردش کار اصلاح آن به‌عنوان معیار مقایسه بررسی شد. محدودیت‌های اعلام‌شده خود پروژه (بدنه متن ساده، پنجره جداگانه، ناوبری خطاپذیر) دلیل حفظ مسیر امن‌تر Word Integration فعلی است.
 - کدهای VBA و فایل‌های اجرایی Katip در خروجی این افزونه توزیع نمی‌شوند؛ در نتیجه مجوز Katip به‌عنوان وابستگی اجرایی این محصول اعلام نمی‌شود. مخزن مرجع در مسیر vendor/katip4 برای ممیزی و مقایسه نگهداری شده است.
 
+## منابع داده و واژه‌نامه‌های ادغام‌شده
+
+- **Hazm** — [roshan-research/hazm](https://github.com/roshan-research/hazm)، مجوز MIT، copyright © 2013 Alireza Nourian؛ مشارکت‌کنندگان معرفی‌شده در README: Mojtaba Khallash و Mohsen Imany. مبنای provenance: commit a399c8293c5165544aaef76ead78bda9f4275888. فایل iwords.dat عیناً از hazm/data/iwords.dat برداشته شده و words-frequency.txt زیرمجموعهٔ ۲۷٬۱۴۳ ردیفی از hazm/data/words.dat است؛ تمام ردیف‌ها عیناً در upstream وجود دارند و فقط واژه‌های دارای frequency مثبت نگه داشته شده‌اند. این داده‌ها برای پوشش واژگانی و پیشنهادهای سبکی استفاده می‌شوند، نه برای صدور حکم قطعی دربارهٔ دستور زبان. متن MIT و منشأ/تغییرات محلی در data/upstream/hazm/ همراه خروجی است.
+- **WeCantSpell.Hunspell 7.0.1** — [aarondandy/WeCantSpell.Hunspell](https://github.com/aarondandy/WeCantSpell.Hunspell)، پدیدآورندهٔ پورت .NET: Aaron Dandy؛ مشتق از Hunspell با مجوز سه‌گانهٔ MPL-1.1 / GPL-2.0-or-later / LGPL-2.1-or-later. این پروژه از گزینهٔ GPL-2.0-or-later استفاده می‌کند که با GPLv3 پروژه سازگار است؛ متن اصلی و فهرست پدیدآورندگان Hunspell در data/upstream/wecantspell-hunspell/LICENSE.txt حفظ شده است. این کتابخانه موتور اصلی پردازش فایل‌های .dic و .aff است و کد آن بازنویسی نشده است.
+
 ## وابستگی‌های فعلی
 - Microsoft.NETFramework.ReferenceAssemblies 1.0.3 — بسته مرجع برای Build پروژه‌های net48 خارج از ماشین دارای .NET Framework Developer Pack.
 - Microsoft.NET.Test.Sdk 17.14.1
