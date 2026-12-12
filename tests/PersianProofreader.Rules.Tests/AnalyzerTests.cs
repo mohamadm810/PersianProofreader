@@ -380,6 +380,25 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void NumberStyleAnalyzerPreservesLatinTechnicalSuffixAndFlagsStandaloneLatinNumbersInPersian()
+        {
+            var analyzer = new NumberStyleAnalyzer();
+
+            Assert.IsFalse(analyzer.Analyze("نسخه 64-bit").Any(),
+                "A Latin technical suffix keeps its digits Latin.");
+            Assert.IsFalse(analyzer.Analyze("Word 2021").Any(),
+                "A number directly associated with a Latin product name remains Latin.");
+            Assert.IsTrue(analyzer.Analyze("در نسخه 64 ارائه شد")
+                .Any(issue => issue.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN"),
+                "A standalone Latin number in Persian prose should be flagged.");
+            Assert.IsTrue(analyzer.Analyze("سال 2026 ثبت شد")
+                .Any(issue => issue.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN"),
+                "A distant or missing Latin neighbour is not proof of a technical identifier.");
+            Assert.IsFalse(analyzer.Analyze("نسخهٔ ۶۴ بیت").Any(),
+                "Persian digits in Persian prose are already correct.");
+        }
+
+        [TestMethod]
         public void NumberStyleAnalyzerSeparatesMixedDigitsAndStyleSuggestions()
         {
             var issues = new NumberStyleAnalyzer().Analyze("سال 2026 و عدد ۱۲3 و مقدار 1.5").ToArray();
