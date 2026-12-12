@@ -40,6 +40,21 @@ jobs:
           name: vsto-template-snapshot
           path: vsto-template-snapshot
           if-no-files-found: error
+      - name: Validate updater under Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $path = (Resolve-Path 'scripts/Apply-WordAddInUpdate.ps1').Path
+          $bytes = [System.IO.File]::ReadAllBytes($path)
+          if ($bytes.Length -lt 3 -or $bytes[0] -ne 0xEF -or $bytes[1] -ne 0xBB -or $bytes[2] -ne 0xBF) {
+            throw 'The updater must be encoded as UTF-8 with BOM for Windows PowerShell 5.1.'
+          }
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_.ToString() }
+            throw 'Windows PowerShell 5.1 could not parse the update script.'
+          }
       - name: Validate PowerShell script syntax
         shell: pwsh
         run: |
