@@ -12,8 +12,6 @@
     <Reference Include="SCICT.Utility"><HintPath>..\..\vendor\virastyar\Examples\Virastyar_SpellCheck_Sample1\Virastyar_SpellCheck_Sample1\Lib\SCICT.Utility.dll</HintPath><Private>true</Private></Reference>
   </ItemGroup>
   <ItemGroup><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
-    <PackageReference Include="Jint" Version="4.18.2" />
-    <PackageReference Include="Acornima" Version="1.9.1" />
     <PackageReference Include="DiffPlex" Version="1.9.0" /></ItemGroup>
   <ItemGroup>
     <None Include="..\..\data\upstream\fa_IR\fa-IR.dic" Link="data\fa-IR.dic" CopyToOutputDirectory="PreserveNewest" />
@@ -25,13 +23,10 @@
     <None Include="..\..\data\upstream\hazm\iwords.dat" Link="data\upstream\hazm\iwords.dat" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\hazm\LICENSE" Link="data\upstream\hazm\LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\hazm\README.md" Link="data\upstream\hazm\README.md" CopyToOutputDirectory="PreserveNewest" />
-    <EmbeddedResource Include="..\..\data\upstream\persian-typo-fixer\fixes.js" LogicalName="PersianProofreader.Rules.Upstream.PersianTypoFixer.fixes.js" />
     <None Include="..\..\LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\docs\LICENSES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\persian-typo-fixer\LICENSE" Link="data\upstream\persian-typo-fixer\LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\dotnet-runtime\LICENSE.TXT" Link="data\upstream\dotnet-runtime\LICENSE.TXT" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\data\upstream\jint\LICENSE.txt" Link="data\upstream\jint\LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\data\upstream\acornima\LICENSE" Link="data\upstream\acornima\LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\diffplex\LICENSE.txt" Link="data\upstream\diffplex\LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\vendor\virastyar\Examples\Virastyar_SpellCheck_Sample1\Virastyar_SpellCheck_Sample1\Data\Dic.dat" Link="data\upstream\virastyar\Dic.dat" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\vendor\virastyar\Examples\Virastyar_SpellCheck_Sample1\Virastyar_SpellCheck_Sample1\Data\Stem.dat" Link="data\upstream\virastyar\Stem.dat" CopyToOutputDirectory="PreserveNewest" />

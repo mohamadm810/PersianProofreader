@@ -49,6 +49,13 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void LeavesArabicLettersAndDigitsToDedicatedAnalyzers()
+        {
+            const string source = "متن ك ي و عدد ۱۲۳ و ١٢٣";
+            Assert.AreEqual(0, _analyzer.Analyze(source).Count());
+        }
+
+        [TestMethod]
         public void DoesNotModifyUrlsOrEmailAddresses()
         {
             const string source = "نشانی example.com و mail@example.com";

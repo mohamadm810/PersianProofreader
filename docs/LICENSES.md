@@ -5,7 +5,8 @@
 
 ## کد و موتورهای متن‌باز ادغام‌شده
 
-- **Persian Typo Fixer** — سازنده: TheAzizi؛ مخزن: [TheGreatAzizi/Persian-Typo-Fixer](https://github.com/TheGreatAzizi/Persian-Typo-Fixer)؛ نسخه منبع: `v1.11.0`؛ tag commit: `614f1c9c7eec2bad0af7b67a018c88254fba1acc`؛ نویسنده انتشار: Mohammad Mehdi Azizi؛ مجوز MIT. فایل اصلی `fixes.js` بدون بازنویسی در `data/upstream/persian-typo-fixer/` نگهداری و به‌صورت Embedded Resource اجرا می‌شود. در Word فقط موتور پیشنهاددهنده فراخوانی می‌شود؛ دستکاری خودکار سند و کدهای وابسته به DOM مرورگر استفاده نمی‌شوند. فایل LICENSE upstream همراه خروجی نگهداری می‌شود.
+- **Persian Typo Desktop** — سازنده و دارنده حق نشر: Mohammad Mehdi Azizi (TheAzizi)؛ مخزن: [TheGreatAzizi/Persian-Typo-Desktop](https://github.com/TheGreatAzizi/Persian-Typo-Desktop)؛ commit پین‌شده: `b3d744efab21a58ae37b544d43584df0712b352c`؛ مجوز MIT. دو فایل `Fixer.cs` و `Dictionaries.cs` مستقیماً از نسخه C# پروژه وارد شده‌اند؛ مسیر و سازگارسازی محدود .NET Framework 4.8 در `data/upstream/persian-typo-desktop/README.md` ثبت شده است. این ادغام جایگزین اجرای JS با Jint شده و وابستگی‌های Jint/Acornima را حذف می‌کند. موتور فقط قواعد ترکیب واژه و غلط‌های رایج را اجرا می‌کند تا قواعد نویسه، نیم‌فاصله، عدد و نشانه‌گذاری در تحلیل‌گرهای تخصصی خود پروژه باقی بمانند.
+- **Persian Typo Fixer browser extension** — [TheGreatAzizi/Persian-Typo-Fixer](https://github.com/TheGreatAzizi/Persian-Typo-Fixer)، سازنده: TheAzizi؛ مجوز MIT. داده‌های واژگانی که در مخزن C# upstream به‌عنوان پورت‌شده از این افزونه معرفی شده‌اند، با حفظ مجوز و انتساب آن در `data/upstream/persian-typo-fixer/` نگهداری می‌شوند؛ کد JS افزونه دیگر در زمان اجرا استفاده نمی‌شود.
 
 ## کد ادغام‌شده: Virastyar
 - پروژه: [alishakiba/virastyar](https://github.com/alishakiba/virastyar)، سازندگان اصلی: Omid Kashefi، Sina Iravanian و Mehrdad Senobari؛ مجوز مخزن: GPL-3.0.
@@ -30,8 +31,6 @@
 - MSTest.TestAdapter 3.6.4
 - MSTest.TestFramework 3.6.4
 
-- Jint 4.18.2 — مفسر JavaScript برای اجرای مستقیم موتور upstream در .NET؛ پدیدآورنده Sebastien Ros؛ مجوز BSD 2-Clause. متن مجوز در `data/upstream/jint/LICENSE.txt` همراه خروجی است.
-- Acornima 1.9.1 — وابستگی parser موردنیاز Jint؛ پدیدآورنده Adam Simon؛ مجوز BSD 3-Clause. متن مجوز در `data/upstream/acornima/LICENSE` همراه خروجی است.
 - وابستگی‌های انتقالی .NET برای هدف net48 شامل `System.Memory`، `System.Buffers`، `System.Numerics.Vectors` و `System.Runtime.CompilerServices.Unsafe` هستند؛ مجوز MIT آن‌ها از .NET Foundation و مشارکت‌کنندگان در `data/upstream/dotnet-runtime/LICENSE.TXT` همراه خروجی نگهداری می‌شود. نسخه‌های دقیق resolveشده باید در SBOM هر Release ثبت شوند.
 - DiffPlex 1.9.0 — محاسبه اختلاف نویسه‌ای برای نگاشت پیشنهادهای موتور به offsetهای متن اصلی Word؛ مخزن [mmanela/diffplex](https://github.com/mmanela/diffplex)؛ مجوز Apache-2.0. متن مجوز در `data/upstream/diffplex/LICENSE.txt` همراه خروجی است.
 
