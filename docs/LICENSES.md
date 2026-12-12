@@ -3,13 +3,20 @@
 ## کد پروژه
 مجوز نهایی کد پروژه هنوز انتخاب و تثبیت نشده است. تا پیش از انتشار عمومی، فایل LICENSE نهایی اضافه نخواهد شد.
 
+## کد و موتورهای متن‌باز ادغام‌شده
+
+- **Persian Typo Fixer** — سازنده: TheAzizi؛ مخزن: [TheGreatAzizi/Persian-Typo-Fixer](https://github.com/TheGreatAzizi/Persian-Typo-Fixer)؛ نسخه منبع: `v1.11.0`؛ مجوز MIT. فایل اصلی `fixes.js` بدون بازنویسی در `data/upstream/persian-typo-fixer/` نگهداری و به‌صورت Embedded Resource اجرا می‌شود. در Word فقط موتور پیشنهاددهنده فراخوانی می‌شود؛ دستکاری خودکار سند و کدهای وابسته به DOM مرورگر استفاده نمی‌شوند. فایل LICENSE upstream همراه خروجی نگهداری می‌شود.
+
 ## وابستگی‌های فعلی
 - Microsoft.NETFramework.ReferenceAssemblies 1.0.3 — بسته مرجع برای Build پروژه‌های net48 خارج از ماشین دارای .NET Framework Developer Pack.
 - Microsoft.NET.Test.Sdk 17.14.1
 - MSTest.TestAdapter 3.6.4
 - MSTest.TestFramework 3.6.4
 
-پیش از انتشار باید مجوز هر نسخه دقیق از بسته‌ها از metadata رسمی NuGet و فایل‌های مجوز آن‌ها بازبینی و در SBOM/NOTICE ثبت شود.
+- Jint 4.18.2 — مفسر JavaScript برای اجرای مستقیم موتور upstream در .NET؛ مجوز MIT.
+- DiffPlex 1.9.0 — محاسبه اختلاف نویسه‌ای برای نگاشت پیشنهادهای موتور به offsetهای متن اصلی Word؛ مجوز Apache-2.0.
+
+پیش از انتشار باید مجوز هر نسخه دقیق از بسته‌ها و وابستگی‌های انتقالی از metadata رسمی NuGet و فایل‌های مجوز آن‌ها بازبینی و در SBOM/NOTICE ثبت شود.
 
 ## واژه‌نامه فارسی Lilak
 - منبع: [LibreOffice/dictionaries — fa_IR](https://github.com/LibreOffice/dictionaries/tree/79195b017e6d70151337856c59e7d13d311d6630/fa_IR)
