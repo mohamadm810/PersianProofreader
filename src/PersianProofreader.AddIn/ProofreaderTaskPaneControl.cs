@@ -746,13 +746,21 @@ namespace PersianProofreader.AddIn
                         int absoluteStart = snapshot.GetAbsoluteStart(issue);
                         int anchorStart = absoluteStart > snapshot.WordStart
                             ? absoluteStart - 1 : absoluteStart;
-                        int anchorEnd = anchorStart + 1;
-                        object visibleStart = anchorStart;
-                        object visibleEnd = anchorEnd;
-                        Word.Range visibleAnchor = document.Range(ref visibleStart, ref visibleEnd);
-                        try { visibleAnchor.Select(); }
-                        finally { System.Runtime.InteropServices.Marshal.ReleaseComObject(visibleAnchor); }
-                        _status.Text = "محل نشانه‌گذاری در سند مشخص شد؛ نویسهٔ مجاور انتخاب شده است.";
+                        int anchorEnd = Math.Min(anchorStart + 1, snapshot.WordEnd);
+                        if (anchorEnd > anchorStart)
+                        {
+                            object visibleStart = anchorStart;
+                            object visibleEnd = anchorEnd;
+                            Word.Range visibleAnchor = document.Range(ref visibleStart, ref visibleEnd);
+                            try { visibleAnchor.Select(); }
+                            finally { System.Runtime.InteropServices.Marshal.ReleaseComObject(visibleAnchor); }
+                            _status.Text = "محل نشانه‌گذاری در سند مشخص شد؛ نویسهٔ مجاور انتخاب شده است.";
+                        }
+                        else
+                        {
+                            range.Select();
+                            _status.Text = "محل درج نشانه‌گذاری در سند انتخاب شد.";
+                        }
                     }
                     else
                     {
