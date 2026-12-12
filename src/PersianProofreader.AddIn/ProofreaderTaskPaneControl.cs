@@ -957,22 +957,31 @@ namespace PersianProofreader.AddIn
             {
                 if (text[i] == '»')
                 {
-                    unmatchedOpeners.Push(i);
-                }
-                else if (text[i] == '«' && unmatchedOpeners.Count > 0)
-                {
-                    int candidate = unmatchedOpeners.Pop();
-                    if (candidate == selectedOffset || i == selectedOffset)
-                    {
-                        openingIndex = candidate;
-                        closingIndex = i;
-                        return true;
-                    }
+                    if (unmatchedOpeners.Count > 0 && text[unmatchedOpeners.Peek()] == '«')
+                        unmatchedOpeners.Pop(); // A normal «…» pair.
+                    else
+                        unmatchedOpeners.Push(i);
                 }
                 else if (text[i] == '«')
                 {
-                    // A normal opening guillemet is not part of a reversed pair.
-                    unmatchedOpeners.Clear();
+                    if (unmatchedOpeners.Count > 0 && text[unmatchedOpeners.Peek()] == '»')
+                    {
+                        int candidate = unmatchedOpeners.Pop();
+                        if (candidate == selectedOffset || i == selectedOffset)
+                        {
+                            openingIndex = candidate;
+                            closingIndex = i;
+                            return true;
+                        }
+                    }
+                    else if (unmatchedOpeners.Count > 0 && text[unmatchedOpeners.Peek()] == '«')
+                    {
+                        unmatchedOpeners.Pop(); // Mirror the analyzer's intermediate-state handling.
+                    }
+                    else
+                    {
+                        unmatchedOpeners.Push(i);
+                    }
                 }
             }
             return false;
