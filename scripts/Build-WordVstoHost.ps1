@@ -110,5 +110,9 @@ $licenseSource = Join-Path (Split-Path -Parent $PSScriptRoot) 'LICENSE'
 $licenseTarget = Join-Path $output 'LICENSE'
 Copy-Item $licenseSource $licenseTarget -Force
 if (!(Test-Path $licenseTarget)) { throw 'The GPL-3.0 license was not copied into the real VSTO output.' }
+$sourceNoticeSource = Join-Path (Split-Path -Parent $PSScriptRoot) 'docs\SOURCE-CODE.md'
+$sourceNoticeTarget = Join-Path $output 'SOURCE-CODE.md'
+Copy-Item $sourceNoticeSource $sourceNoticeTarget -Force
+if (!(Test-Path $sourceNoticeTarget)) { throw 'The corresponding-source notice was not copied into the real VSTO output.' }
 Export-Certificate -Cert $certificate -FilePath (Join-Path $output 'PersianProofreader-CI.cer') -Force | Out-Null
 Write-Host "REAL_VSTO_BUILD_OK: $assembly"
