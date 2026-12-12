@@ -25,6 +25,9 @@ namespace PersianProofreader.Rules.Tests
             Assert.AreEqual(1, issues.Length);
             Assert.AreEqual("ژقپثصز", issues[0].OriginalText);
             Assert.IsTrue(issues[0].IsValidFor("آبخوان میترا میدان کتاب‌ها ژقپثصز"));
+
+            var typo = analyzer.Analyze("آبخوانن").Single();
+            Assert.IsTrue(typo.Suggestions.Any(x => x.Replacement == "آبخوان"));
         }
     }
 }
