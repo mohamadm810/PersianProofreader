@@ -71,9 +71,10 @@ namespace PersianProofreader.Rules
 
             int previousScript = FindAdjacentScript(text, start - 1, -1);
             int nextScript = FindAdjacentScript(text, after, 1);
-            // Only a directly adjacent Latin token exempts a number. A distant English
-            // word elsewhere in a Persian sentence must not suppress a Persian-number warning.
-            return previousScript < 0 || nextScript < 0;
+            // A technical number is exempt only when an adjacent token is explicitly Latin.
+            // Missing context (sentence boundary, punctuation, or a Persian-only neighbour)
+            // must never be treated as evidence that the number belongs to an identifier.
+            return previousScript == -1 || nextScript == -1;
         }
 
         // Inspect only the adjacent word across ordinary whitespace.
