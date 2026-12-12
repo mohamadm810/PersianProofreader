@@ -297,6 +297,24 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void ReversedPersianGuillemetPairProducesTwoDistinctSafeCharacterCorrections()
+        {
+            const string source = "متن »نمونه« پایان";
+            var issues = new PunctuationAnalyzer().Analyze(source)
+                .Where(x => x.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS")
+                .OrderBy(x => x.StartOffset).ToArray();
+
+            Assert.AreEqual(2, issues.Length);
+            Assert.AreEqual("»", issues[0].OriginalText);
+            Assert.AreEqual("«", issues[0].Suggestions.Single().Replacement);
+            Assert.AreEqual("«", issues[1].OriginalText);
+            Assert.AreEqual("»", issues[1].Suggestions.Single().Replacement);
+            Assert.IsTrue(issues.All(x => x.CanAutoReplace && x.Length == 1));
+            Assert.AreEqual(source.IndexOf('»'), issues[0].StartOffset);
+            Assert.AreEqual(source.LastIndexOf('«'), issues[1].StartOffset);
+        }
+
+        [TestMethod]
         public void RemainingGuillemetCorrectionStaysActionableAfterOpeningSideIsFixed()
         {
             const string intermediate = "متن «نمونه« پایان";

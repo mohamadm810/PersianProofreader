@@ -849,12 +849,155 @@ namespace PersianProofreader.AddIn
                     issue.HasSuggestions && issue.IsValidFor(_snapshot.Text));
         }
 
+        private async Task<bool> ApplyReversedGuillemetPairAsync(TextIssue selectedIssue)
+        {
+            if (_snapshot == null || selectedIssue == null ||
+                selectedIssue.RuleId != "PUNC-REVERSED-PERSIAN-GUILLEMETS")
+                return false;
+
+            int openingIndex;
+            int closingIndex;
+            if (!TryFindReversedGuillemetPair(_snapshot.Text, selectedIssue.StartOffset,
+                out openingIndex, out closingIndex))
+            {
+                _status.Text = "جفت گیومه در متن فعلی پیدا نشد؛ ابتدا سند را دوباره بررسی کنید.";
+                return true;
+            }
+
+            Word.Document document = null;
+            Word.Range openingRange = null;
+            Word.Range closingRange = null;
+            Word.UndoRecord undoRecord = null;
+            bool undoStarted = false;
+            bool openingChanged = false;
+            bool closingChanged = false;
+            bool applied = false;
+            try
+            {
+                document = _word.ActiveDocument;
+                if (document == null || !IsSnapshotCurrent(document))
+                {
+                    _status.Text = "متن سند پس از بررسی تغییر کرده است؛ ابتدا دوباره بررسی کنید.";
+                    return true;
+                }
+
+                object openingStart = _snapshot.WordStart + openingIndex;
+                object openingEnd = _snapshot.WordStart + openingIndex + 1;
+                object closingStart = _snapshot.WordStart + closingIndex;
+                object closingEnd = _snapshot.WordStart + closingIndex + 1;
+                openingRange = document.Range(ref openingStart, ref openingEnd);
+                closingRange = document.Range(ref closingStart, ref closingEnd);
+
+                if (!string.Equals(openingRange.Text, "»", StringComparison.Ordinal) ||
+                    !string.Equals(closingRange.Text, "«", StringComparison.Ordinal))
+                {
+                    _status.Text = "علامت‌های گیومه تغییر کرده‌اند؛ هیچ اصلاحی انجام نشد.";
+                    return true;
+                }
+
+                undoRecord = _word.UndoRecord;
+                undoRecord.StartCustomRecord("ویراستار فارسی - اصلاح جفت گیومه");
+                undoStarted = true;
+
+                // Both edits are one-character substitutions. Apply the later range first
+                // so the earlier Word position remains stable, then the opening side.
+                closingRange.Text = "»";
+                closingChanged = true;
+                openingRange.Text = "«";
+                openingChanged = true;
+                applied = true;
+            }
+            catch (Exception ex)
+            {
+                if (openingChanged && openingRange != null)
+                {
+                    try { openingRange.Text = "»"; }
+                    catch { _status.Text = "اصلاح گیومه ناقص ماند؛ از Undo در Word برای بازگردانی استفاده کنید."; }
+                }
+                if (closingChanged && closingRange != null)
+                {
+                    try { closingRange.Text = "«"; }
+                    catch { _status.Text = "بازگردانی کامل نشد؛ وضعیت سند را با Undo بررسی کنید."; }
+                }
+                _status.Text = "اصلاح جفت گیومه انجام نشد: " + ex.Message;
+            }
+            finally
+            {
+                if (undoStarted && undoRecord != null)
+                {
+                    try { undoRecord.EndCustomRecord(); }
+                    catch (Exception ex) { _status.Text = "ثبت Undo برای اصلاح گیومه کامل نشد: " + ex.Message; }
+                }
+                if (undoRecord != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(undoRecord);
+                if (closingRange != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(closingRange);
+                if (openingRange != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(openingRange);
+                if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+            }
+
+            if (applied)
+            {
+                try { RecordLearningFeedback(selectedIssue.RuleId, selectedIssue.Suggestions[0].Replacement, UserDecision.Accepted); }
+                catch { /* The document correction must not be undone by optional feedback storage. */ }
+                _status.Text = "هر دو گیومه با هم اصلاح شدند.";
+                await RefreshAfterMutationAsync();
+            }
+            return true;
+        }
+
+        private static bool TryFindReversedGuillemetPair(string text, int selectedOffset,
+            out int openingIndex, out int closingIndex)
+        {
+            openingIndex = -1;
+            closingIndex = -1;
+            if (string.IsNullOrEmpty(text) || selectedOffset < 0 || selectedOffset >= text.Length)
+                return false;
+
+            var unmatchedOpeners = new Stack<int>();
+            for (int i = 0; i < text.Length; i++)
+            {
+                if (text[i] == '»')
+                {
+                    if (unmatchedOpeners.Count > 0 && text[unmatchedOpeners.Peek()] == '«')
+                        unmatchedOpeners.Pop(); // A normal «…» pair.
+                    else
+                        unmatchedOpeners.Push(i);
+                }
+                else if (text[i] == '«')
+                {
+                    if (unmatchedOpeners.Count > 0 && text[unmatchedOpeners.Peek()] == '»')
+                    {
+                        int candidate = unmatchedOpeners.Pop();
+                        if (candidate == selectedOffset || i == selectedOffset)
+                        {
+                            openingIndex = candidate;
+                            closingIndex = i;
+                            return true;
+                        }
+                    }
+                    else if (unmatchedOpeners.Count > 0 && text[unmatchedOpeners.Peek()] == '«')
+                    {
+                        unmatchedOpeners.Pop(); // Mirror the analyzer's intermediate-state handling.
+                    }
+                    else
+                    {
+                        unmatchedOpeners.Push(i);
+                    }
+                }
+            }
+            return false;
+        }
+
         private async void ApplySuggestion_Click(object sender, EventArgs e)
         {
             if (_refreshingAfterEdit) return;
             var issueItem = _issues.SelectedItem as IssueListItem;
             var suggestionItem = _suggestions.SelectedItem as SuggestionListItem;
             if (issueItem == null || suggestionItem == null || _snapshot == null) return;
+            if (issueItem.Issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS")
+            {
+                await ApplyReversedGuillemetPairAsync(issueItem.Issue);
+                return;
+            }
             if (string.Equals(issueItem.Issue.OriginalText,
                 suggestionItem.Suggestion.Replacement ?? string.Empty, StringComparison.Ordinal))
             {
