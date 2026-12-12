@@ -73,12 +73,11 @@ namespace PersianProofreader.Rules
                             return true;
                         }
                     }
-                    else if (unmatchedOpeners.Count > 0 && text[unmatchedOpeners.Peek()] == '«')
-                    {
-                        unmatchedOpeners.Pop();
-                    }
                     else
                     {
+                        // A second « is a nested opening quote, not a reason to
+                        // discard the outer opening quote. Keeping both positions
+                        // on the stack lets a later » close the nearest « correctly.
                         unmatchedOpeners.Push(i);
                     }
                 }

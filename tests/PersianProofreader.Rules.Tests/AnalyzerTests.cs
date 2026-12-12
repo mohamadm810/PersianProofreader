@@ -822,6 +822,18 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void ReversedGuillemetPlannerIgnoresNestedCorrectQuotesBeforeReversedPair()
+        {
+            const string source = "«بیرونی «درونی» پایان» و »وارونه«";
+            var issues = new PunctuationAnalyzer().Analyze(source).ToArray();
+            var pairs = ReversedGuillemetPairPlanner.FindCompletePairs(source, issues);
+
+            Assert.AreEqual(1, pairs.Count);
+            Assert.AreEqual(source.LastIndexOf('»'), pairs[0].Item1);
+            Assert.AreEqual(source.LastIndexOf('«'), pairs[0].Item2);
+        }
+
+        [TestMethod]
         public void ReversedGuillemetPlannerRejectsAnIncompleteIntermediatePair()
         {
             const string source = "الف «یک« ب";
