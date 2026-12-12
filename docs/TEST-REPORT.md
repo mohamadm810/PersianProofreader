@@ -182,3 +182,14 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - هر دو اجرا Build میزبان واقعی Word VSTO، Release، UI، بستهٔ آفلاین، Word test bundle و updater را با موفقیت تولید/اعتبارسنجی کردند.
 - #875 شامل revision کد و چک‌لیست پذیرش دستی بود؛ #876 شامل اصلاح مستندات گزارش و انتخاب مجوز WeCantSpell.Hunspell بود. در سند upstream اکنون انتخاب GPL-2.0-or-later از مجوز سه‌گانه Hunspell با متن LICENSE upstream هماهنگ شده است.
 - همچنان هیچ‌یک از این اجراها، اجرای تعاملی افزونه در Word 2021 نصب‌شده روی Windows 10 یا آزمون واقعی نصب/حذف/به‌روزرسانی روی رایانه مقصد را اثبات نمی‌کند.
+
+
+## اعتبارسنجی سورس متناظر و بستهٔ به‌روزرسانی آفلاین — ۱۲ دسامبر ۲۰۲۶
+
+- [GitHub Actions — run #884](https://github.com/mohamadm810/PersianProofreader/actions/runs/48993782190) — PR head `57be0996e1af84ac735d30ccf8c7efe65fc8a0cf` — موفق، ۳۵/۳۵ مرحلهٔ workflow.
+- TRXهای همان اجرا مستقیماً بررسی شدند: Core برابر 109/109، Rules برابر 98/98، Corpus برابر 1/1 و Word Integration برابر 16/16؛ مجموع **224/224**، بدون شکست، خطا، timeout، abort، inconclusive یا تست اجرا‌نشده.
+- لاگ parity همان اجرا `TOTAL=17450 FAILS=0` را ثبت می‌کند.
+- بستهٔ واقعی به‌روزرسانی `word-update-package` از artifact دانلود و بازبینی شد: ZIP نهایی 12,275,665 بایت است و `corresponding-source.zip` را همراه دارد. SHA-256 سورس با مقدار ثبت‌شده در `manifest.json` مطابقت داشت.
+- آرشیو سورس 1,465 ورودی دارد و فایل‌های ضروری متناظر با پروژه، Virastyar، WeCantSpell.Hunspell و Hunspell origin داخل آن تأیید شدند. `SOURCE-REVISION.txt`، commit دقیق پروژهٔ checkout‌شده در CI و commitهای پین‌شدهٔ Virastyar و Hunspell را ثبت می‌کند.
+- بستهٔ کامل Word نیز همین پوشهٔ سورس متناظر را دارد. آزمون بستهٔ updater و بررسی syntax در Windows PowerShell 5.1 در همین اجرا موفق شدند.
+- این اعتبارسنجی، همراهی سورس متناظر و صحت بستهٔ آفلاین را تأیید می‌کند؛ آزمون تعاملی روی Word 2021 نصب‌شده در Windows 10 و نصب/حذف/به‌روزرسانی روی رایانهٔ مقصد همچنان جداگانه باقی است.
