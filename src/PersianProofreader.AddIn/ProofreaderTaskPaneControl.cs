@@ -868,8 +868,7 @@ namespace PersianProofreader.AddIn
             Word.Range closingRange = null;
             Word.UndoRecord undoRecord = null;
             bool undoStarted = false;
-            bool openingChanged = false;
-            bool closingChanged = false;
+            bool mutationStarted = false;
             bool applied = false;
             try
             {
@@ -900,38 +899,74 @@ namespace PersianProofreader.AddIn
 
                 // Both edits are one-character substitutions. Apply the later range first
                 // so the earlier Word position remains stable, then the opening side.
+                mutationStarted = true;
                 closingRange.Text = "»";
-                closingChanged = true;
                 openingRange.Text = "«";
-                openingChanged = true;
                 applied = true;
             }
             catch (Exception ex)
             {
                 var rollbackErrors = new List<string>();
-                // Inspect live ranges: Word can mutate a range and then throw.
+                // A failed COM setter may have mutated its range before throwing. Inspect
+                // both live ranges, restore only known replacement glyphs, and verify
+                // every result. Unknown text must never be reported as a successful rollback.
+                if (!mutationStarted)
+                {
+                    _status.Text = "اصلاح جفت گیومه پیش از هرگونه تغییر متوقف شد: " + ex.Message;
+                }
+                else
+                {
                 if (openingRange != null)
                 {
                     try
                     {
-                        if (string.Equals(openingRange.Text ?? string.Empty, "«", StringComparison.Ordinal))
+                        string liveText = openingRange.Text ?? string.Empty;
+                        if (string.Equals(liveText, "«", StringComparison.Ordinal))
+                        {
                             openingRange.Text = "»";
+                            liveText = openingRange.Text ?? string.Empty;
+                        }
+                        if (!string.Equals(liveText, "»", StringComparison.Ordinal))
+                            rollbackErrors.Add("وضعیت علامت آغازین پس از بازگردانی قابل تأیید نیست: " + liveText);
                     }
-                    catch (Exception rollbackException) { rollbackErrors.Add(rollbackException.Message); }
+                    catch (Exception rollbackException)
+                    {
+                        rollbackErrors.Add("بازگردانی علامت آغازین: " + rollbackException.Message);
+                    }
                 }
+                else
+                {
+                    rollbackErrors.Add("محدودهٔ علامت آغازین برای بررسی بازگردانی در دسترس نیست.");
+                }
+
                 if (closingRange != null)
                 {
                     try
                     {
-                        if (string.Equals(closingRange.Text ?? string.Empty, "»", StringComparison.Ordinal))
+                        string liveText = closingRange.Text ?? string.Empty;
+                        if (string.Equals(liveText, "»", StringComparison.Ordinal))
+                        {
                             closingRange.Text = "«";
+                            liveText = closingRange.Text ?? string.Empty;
+                        }
+                        if (!string.Equals(liveText, "«", StringComparison.Ordinal))
+                            rollbackErrors.Add("وضعیت علامت پایانی پس از بازگردانی قابل تأیید نیست: " + liveText);
                     }
-                    catch (Exception rollbackException) { rollbackErrors.Add(rollbackException.Message); }
+                    catch (Exception rollbackException)
+                    {
+                        rollbackErrors.Add("بازگردانی علامت پایانی: " + rollbackException.Message);
+                    }
                 }
+                else
+                {
+                    rollbackErrors.Add("محدودهٔ علامت پایانی برای بررسی بازگردانی در دسترس نیست.");
+                }
+
                 _status.Text = "اصلاح جفت گیومه انجام نشد: " + ex.Message +
                     (rollbackErrors.Count == 0
-                        ? (openingChanged || closingChanged ? " تغییرهای انجام‌شده بازگردانی شدند." : string.Empty)
-                        : " بازگردانی کامل نشد؛ از Undo در Word استفاده کنید. " + string.Join(" | ", rollbackErrors));
+                        ? " هر دو علامت به وضعیت اولیه بازگردانی و تأیید شدند."
+                        : " بازگردانی کامل تأیید نشد؛ از Undo در Word استفاده کنید. " + string.Join(" | ", rollbackErrors));
+                }
             }
             finally
             {
