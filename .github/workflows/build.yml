@@ -110,6 +110,8 @@ jobs:
           $handler = $pane.Substring($start, $end - $start)
           if ($handler -notmatch 'liveText = range\.Text' -or
               $handler -notmatch 'applied = true' -or
+              $handler -notmatch 'postApplyWarning' -or
+              $handler -notmatch 'string\.IsNullOrEmpty\(postApplyWarning\)' -or
               $handler -notmatch 'SafeReleaseComObject\(range\)' -or
               $handler -notmatch 'SafeReleaseComObject\(document\)') {
             throw "Single correction must inspect live Word text after COM exceptions and refresh when a mutation occurred."
