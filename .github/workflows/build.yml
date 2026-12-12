@@ -168,6 +168,31 @@ jobs:
             throw 'The update package is larger than 20 MB; check that the VSTO Runtime was not included.'
           }
           ./scripts/Test-WordUpdatePackage.ps1 -PackagePath $zip
+      - name: Validate packaged updater under Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $archive = Join-Path $PWD 'dist/PersianProofreader-Word-Update.zip'
+          $temporaryRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('PersianProofreader-PackagedUpdater-' + [Guid]::NewGuid().ToString('N'))
+          try {
+            Expand-Archive -LiteralPath $archive -DestinationPath $temporaryRoot
+            $path = Join-Path $temporaryRoot 'scripts/Apply-WordAddInUpdate.ps1'
+            $bytes = [System.IO.File]::ReadAllBytes($path)
+            if ($bytes.Length -lt 3 -or $bytes[0] -ne 0xEF -or $bytes[1] -ne 0xBB -or $bytes[2] -ne 0xBF) {
+              throw 'The packaged updater is not UTF-8 with BOM.'
+            }
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error $_.ToString() }
+              throw 'The packaged updater cannot be parsed by Windows PowerShell 5.1.'
+            }
+          }
+          finally {
+            if (Test-Path -LiteralPath $temporaryRoot) {
+              Remove-Item -LiteralPath $temporaryRoot -Recurse -Force
+            }
+          }
       - name: Upload lightweight update package
         uses: actions/upload-artifact@v4
         with:
