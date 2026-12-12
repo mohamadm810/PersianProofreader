@@ -65,7 +65,7 @@ namespace PersianProofreader.Rules
                         message = "صورت غیراستاندارد ی به ی فارسی";
                     }
                     else if (c == '\u200B' || c == '\u00AC' || c == '\u001F' ||
-                             c == '\u200D' || c == '\u200E' || c == '\u200F')
+                             c == '\u200D')
                     {
                         id = "CHAR-NONSTANDARD-HALFSPACE";
                         message = "نویسه جایگزین نیم‌فاصله استاندارد است";
