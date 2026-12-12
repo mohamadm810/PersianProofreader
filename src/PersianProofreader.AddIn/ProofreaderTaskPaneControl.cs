@@ -767,7 +767,15 @@ namespace PersianProofreader.AddIn
         private void Issues_SelectedIndexChanged(object sender, EventArgs e)
         {
             var item = _issues.SelectedItem as IssueListItem;
-            if (item == null || _snapshot == null || _bridge == null) return;
+            if (item == null || _snapshot == null || _bridge == null)
+            {
+                _details.Clear();
+                _suggestions.Items.Clear();
+                _applyButton.Enabled = false;
+                _applyRuleButton.Enabled = false;
+                _addToDictionaryButton.Visible = false;
+                return;
+            }
             TextIssue issue = item.Issue;
             _details.Text = string.Format(
                 "نوع مورد: {0}\r\nعبارت در متن: «{1}»\r\nتوضیح: {2}",
@@ -1345,7 +1353,11 @@ namespace PersianProofreader.AddIn
                     }
                 }
             }
-            if (selectFirst && _issues.Items.Count > 0) _issues.SelectedIndex = 0;
+            // If the previously selected issue disappeared after a correction or
+            // incremental scan, select the first remaining item instead of leaving
+            // stale suggestions/actions attached to an issue that is no longer listed.
+            if (_issues.SelectedIndex < 0 && _issues.Items.Count > 0)
+                _issues.SelectedIndex = 0;
             _issues.EndUpdate();
             if (_issues.Items.Count == 0)
             {
