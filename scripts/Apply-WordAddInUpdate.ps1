@@ -24,8 +24,23 @@ if ($manifest.schemaVersion -ne 1 -or !$manifest.files -or $manifest.files.Count
 }
 
 # Verify the offline corresponding-source archive before touching the installation.
-if ([string]$manifest.sourceArchive.path -ne 'corresponding-source.zip' -or
-    [string]$manifest.sourceArchive.sha256 -notmatch '^[A-Fa-f0-9]{64} [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+if ([string]$manifest.sourceArchive.path -ne 'corresponding-source.zip') {
+    throw 'مسیر سورس متناظر در manifest معتبر نیست؛ هیچ تغییری اعمال نشد.'
+}
+if ([string]$manifest.sourceArchive.sha256 -notmatch '^[A-Fa-f0-9]+$' -or
+    ([string]$manifest.sourceArchive.sha256).Length -ne 64) {
+    throw 'هش سورس متناظر در manifest معتبر نیست؛ هیچ تغییری اعمال نشد.'
+}
+$sourceArchivePath = Join-Path $packageRoot 'corresponding-source.zip'
+if (!(Test-Path -LiteralPath $sourceArchivePath -PathType Leaf)) {
+    throw 'سورس متناظر در بسته وجود ندارد؛ هیچ تغییری اعمال نشد.'
+}
+$sourceArchiveHash = (Get-FileHash -LiteralPath $sourceArchivePath -Algorithm SHA256).Hash
+if ($sourceArchiveHash -ne ([string]$manifest.sourceArchive.sha256).ToUpperInvariant()) {
+    throw 'صحت سورس متناظر تأیید نشد؛ هیچ تغییری اعمال نشد.'
+}
+
+$expectedFiles = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 $appRoot = [System.IO.Path]::GetFullPath($appSource).TrimEnd([System.IO.Path]::DirectorySeparatorChar) +
     [System.IO.Path]::DirectorySeparatorChar
 
