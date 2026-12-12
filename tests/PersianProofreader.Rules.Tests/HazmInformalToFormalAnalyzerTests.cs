@@ -13,7 +13,7 @@ namespace PersianProofreader.Rules.Tests
         [TestMethod]
         public void ColloquialWordsOfferFormalAlternativesWithoutBeingTreatedAsErrors()
         {
-            string path = Path.Combine(Path.GetTempPath(), "hazm-iwords-test.dat");
+            string path = Path.Combine(Path.GetTempPath(), "hazm-iwords-test-" + System.Guid.NewGuid().ToString("N") + ".dat");
             File.WriteAllText(path, "یه یک\nواسه برای\nاونا آن‌ها\n", new UTF8Encoding(false));
             try
             {
