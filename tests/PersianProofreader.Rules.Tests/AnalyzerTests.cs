@@ -310,6 +310,23 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void NestedReversedPersianGuillemetPairsAreFoundIndependently()
+        {
+            const string source = "»بیرونی »درونی« ادامه«";
+            var issues = new PunctuationAnalyzer().Analyze(source)
+                .Where(issue => issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS")
+                .ToArray();
+
+            Assert.AreEqual(4, issues.Length);
+            var pairs = ReversedGuillemetPairPlanner.FindCompletePairs(source, issues);
+            Assert.AreEqual(2, pairs.Count);
+            Assert.AreEqual(source.IndexOf('»'), pairs[0].Item1);
+            Assert.AreEqual(source.LastIndexOf('«'), pairs[0].Item2);
+            Assert.AreEqual(source.IndexOf('»', source.IndexOf('»') + 1), pairs[1].Item1);
+            Assert.AreEqual(source.IndexOf('«'), pairs[1].Item2);
+        }
+
+        [TestMethod]
         public void CorrectPersianGuillemetsAreNotFlaggedAsReversed()
         {
             var issues = new PunctuationAnalyzer().Analyze("متن «نمونه» پایان").ToArray();
