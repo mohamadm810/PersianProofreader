@@ -217,3 +217,10 @@
 - Rules.Tests: 27 passed, 0 failed, 0 skipped.
 - Corpus.Tests: 1 passed, 0 failed, 0 skipped; the test validates all 126 corpus rows.
 - Total automated tests: 105 passed, 0 failed, 0 skipped.
+
+
+## 2026-12-12 — Virastyar Persian keyboard-distance reuse
+- Reused the upstream Virastyar keyboard geometry classes unchanged (Keyboard.cs, KeyboardConfig.cs, KeyboardKey.cs) and retained the complete GPL COPYING, author attribution, source URL, and pinned commit.
+- Applied a deliberately small keyboard-proximity tie-breaker only when spelling candidates have equal length; the existing edit-distance threshold, dictionary checks, contextual ranking, and manual-only correction rule remain authoritative.
+- Added a regression test for the adjacent Persian keys ش/س and verified that the candidate remains review-only.
+- Added the upstream license/provenance files to the offline package validation list. GitHub Actions validation is pending for this change.
