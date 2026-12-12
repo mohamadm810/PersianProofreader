@@ -264,6 +264,27 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void PunctuationAnalyzerRecommendsPersianPercentAndSingleEllipsis()
+        {
+            const string source = "درصد ۵۰% ... تمام شد";
+            var issues = new PunctuationAnalyzer().Analyze(source).ToArray();
+
+            var percent = issues.Single(x => x.RuleId == "PUNC-PERSIAN-PERCENT");
+            Assert.AreEqual("%", percent.OriginalText);
+            Assert.AreEqual("٪", percent.Suggestions.Single().Replacement);
+
+            var ellipsis = issues.Single(x => x.RuleId == "PUNC-ELLIPSIS");
+            Assert.AreEqual("...", ellipsis.OriginalText);
+            Assert.AreEqual("…", ellipsis.Suggestions.Single().Replacement);
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
+
+            Assert.AreEqual(0, new PunctuationAnalyzer().Analyze("Rate 50% ... done").Count(),
+                "Persian-specific punctuation suggestions must not be emitted for English-only text.");
+            Assert.AreEqual(0, new PunctuationAnalyzer().Analyze("در متن https://example.com/...").Count(),
+                "URLs remain protected from punctuation normalization.");
+        }
+
+        [TestMethod]
         public void PersianGuillemetsAreValidatedAsQuotationMarks()
         {
             var issues = new PunctuationAnalyzer().Analyze("«سلام").ToArray();
