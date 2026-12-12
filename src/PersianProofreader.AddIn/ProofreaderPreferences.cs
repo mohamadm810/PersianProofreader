@@ -110,11 +110,19 @@ namespace PersianProofreader.AddIn
                                 preferences.MaximumSuggestions = suggestions;
                             break;
                         case "enabledCategories":
-                            preferences._enabledCategories.Clear();
+                            var parsedCategories = new HashSet<IssueCategory>();
                             foreach (string name in value.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
                                 if (Enum.TryParse(name.Trim(), true, out IssueCategory category) &&
                                     Enum.IsDefined(typeof(IssueCategory), category))
+                                    parsedCategories.Add(category);
+                            // An explicitly empty list means the user disabled every category.
+                            // An unknown non-empty value is treated as corruption, not as that choice.
+                            if (value.Length == 0 || parsedCategories.Count > 0)
+                            {
+                                preferences._enabledCategories.Clear();
+                                foreach (IssueCategory category in parsedCategories)
                                     preferences._enabledCategories.Add(category);
+                            }
                             break;
                     }
                 }
