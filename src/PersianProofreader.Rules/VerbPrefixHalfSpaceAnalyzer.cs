@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using System.Text;
 using PersianProofreader.Core.Analysis;
 using PersianProofreader.Core.Spelling;
 using PersianProofreader.Core.Text;
@@ -98,16 +99,20 @@ namespace PersianProofreader.Rules
         private static TextIssue CreateIssue(string id, string source, OriginalTextRange range,
             string replacement, string message)
         {
+            string original = source.Substring(range.Start, range.Length);
+            string ruleId = id + "-" +
+                Convert.ToBase64String(Encoding.UTF8.GetBytes(original))
+                    .TrimEnd('=').Replace('+', '-').Replace('/', '_');
             return new TextIssue
             {
-                Id = id,
-                RuleId = id,
+                Id = ruleId,
+                RuleId = ruleId,
                 Category = IssueCategory.HalfSpace,
                 Severity = IssueSeverity.Information,
                 Confidence = IssueConfidence.Suspicious,
                 StartOffset = range.Start,
                 Length = range.Length,
-                OriginalText = source.Substring(range.Start, range.Length),
+                OriginalText = original,
                 Message = message,
                 Explanation = "این پیشنهاد فقط وقتی ساخته می‌شود که صورت پایه در واژه‌نامه فعال وجود داشته باشد و صورت چسبیده به‌عنوان واژه مستقل شناخته نشود. نام‌ها و واژه‌های مستقل شناخته‌شده محافظت می‌شوند؛ به‌دلیل امکان ابهام معنایی، پیشنهاد را با جمله بررسی کنید.",
                 Suggestions = new[] { new CorrectionSuggestion
