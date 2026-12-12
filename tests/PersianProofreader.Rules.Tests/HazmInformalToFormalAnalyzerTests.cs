@@ -168,6 +168,7 @@ namespace PersianProofreader.Rules.Tests
             Assert.AreEqual(4, issues.Length);
             Assert.AreEqual("یک", issues.Single(x => x.OriginalText == "یه").Suggestions.Single().Replacement);
             Assert.AreEqual("ان‌شاءالله", issues.Single(x => x.OriginalText == "ایشالا").Suggestions.Single().Replacement);
+            Assert.AreEqual(0, new UpstreamPersianLexiconAnalyzer().Analyze("ایشالا").Count());
         }
 
     }
