@@ -25,12 +25,12 @@ namespace PersianProofreader.Rules.Tests
         [TestMethod]
         public void SemanticPairsUseExactPhraseContextAndPreserveOffsets()
         {
-            const string source = "حیات خلوت و حول محور و حل دادن و غریب‌الوقوع";
+            const string source = "حیات خلوت و هول محور و حل دادن و غریب‌الوقوع";
             var issues = new SemanticAmbiguityAnalyzer().Analyze(source).ToArray();
 
             Assert.AreEqual(4, issues.Length);
             Assert.IsTrue(issues.Any(x => x.OriginalText == "حیات خلوت" && x.Suggestions[0].Replacement == "حیاط خلوت"));
-            Assert.IsTrue(issues.Any(x => x.OriginalText == "حول محور" && x.Suggestions[0].Replacement == "حول محور"));
+            Assert.IsTrue(issues.Any(x => x.OriginalText == "هول محور" && x.Suggestions[0].Replacement == "حول محور"));
             Assert.IsTrue(issues.Any(x => x.OriginalText == "حل دادن" && x.Suggestions[0].Replacement == "هل دادن"));
             Assert.IsTrue(issues.Any(x => x.OriginalText == "غریب‌الوقوع" && x.Suggestions[0].Replacement == "قریب‌الوقوع"));
             Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
