@@ -9,11 +9,11 @@ namespace PersianProofreader.Rules
 {
     /// <summary>
     /// Adapts the original Persian Typo Fixer engine to Word's review-only issue model.
-    /// The upstream engine proposes text; it never mutates the Word document.
+    /// DiffPlex maps the upstream output back to complete source words/phrases; Word is never
+    /// changed by this analyzer.
     /// </summary>
     public sealed class PersianTypoFixerAnalyzer : TextAnalyzerBase
     {
-        private static readonly char[] DiffSeparators = " \t\r\n،؛؟,.!?:;()[]{}«»\"'".ToCharArray();
         private readonly PersianTypoFixerRuntime _runtime;
 
         public PersianTypoFixerAnalyzer() : this(new PersianTypoFixerRuntime()) { }
@@ -36,24 +36,46 @@ namespace PersianProofreader.Rules
             if (string.Equals(text, corrected, StringComparison.Ordinal))
                 return Enumerable.Empty<TextIssue>();
 
-            DiffResult diff = new Differ().CreateWordDiffs(text, corrected, false, DiffSeparators);
-            var issues = new List<TextIssue>();
-            foreach (DiffBlock block in diff.DiffBlocks.OrderBy(x => x.DeleteStartA))
+            DiffResult diff = new Differ().CreateCharacterDiffs(text, corrected, false);
+            var spans = new List<ChangedSpan>();
+            foreach (DiffBlock block in diff.DiffBlocks)
             {
-                if (block.DeleteStartA < 0 || block.DeleteCountA < 0 ||
-                    block.DeleteStartA > diff.PiecesOld.Count - block.DeleteCountA ||
-                    block.InsertStartB < 0 || block.InsertCountB < 0 ||
-                    block.InsertStartB > diff.PiecesNew.Count - block.InsertCountB)
+                int sourceStart = block.DeleteStartA;
+                int sourceEnd = sourceStart + block.DeleteCountA;
+                int targetStart = block.InsertStartB;
+                int targetEnd = targetStart + block.InsertCountB;
+
+                if (sourceStart < 0 || sourceEnd > text.Length ||
+                    targetStart < 0 || targetEnd > corrected.Length)
                     continue;
 
-                int sourceOffset = diff.PiecesOld.Take(block.DeleteStartA).Sum(piece => piece.Length);
-                string original = string.Concat(diff.PiecesOld.Skip(block.DeleteStartA).Take(block.DeleteCountA));
-                string replacement = string.Concat(diff.PiecesNew.Skip(block.InsertStartB).Take(block.InsertCountB));
+                ExpandToPersianWord(text, ref sourceStart, ref sourceEnd);
+                ExpandToPersianWord(corrected, ref targetStart, ref targetEnd);
+
+                if (spans.Count > 0)
+                {
+                    ChangedSpan previous = spans[spans.Count - 1];
+                    if (sourceStart <= previous.SourceEnd || targetStart <= previous.TargetEnd)
+                    {
+                        previous.SourceStart = Math.Min(previous.SourceStart, sourceStart);
+                        previous.SourceEnd = Math.Max(previous.SourceEnd, sourceEnd);
+                        previous.TargetStart = Math.Min(previous.TargetStart, targetStart);
+                        previous.TargetEnd = Math.Max(previous.TargetEnd, targetEnd);
+                        continue;
+                    }
+                }
+
+                spans.Add(new ChangedSpan(sourceStart, sourceEnd, targetStart, targetEnd));
+            }
+
+            var issues = new List<TextIssue>();
+            foreach (ChangedSpan span in spans)
+            {
+                string original = text.Substring(span.SourceStart, span.SourceEnd - span.SourceStart);
+                string replacement = corrected.Substring(span.TargetStart, span.TargetEnd - span.TargetStart);
                 if (string.Equals(original, replacement, StringComparison.Ordinal))
                     continue;
 
-                // ZWNJ/space-only edits are already covered by the dedicated half-space
-                // and whitespace analyzers; do not create a duplicate low-level finding.
                 if (IsOnlySpacingControl(original) && IsOnlySpacingControl(replacement))
                     continue;
 
@@ -63,7 +85,7 @@ namespace PersianProofreader.Rules
                     IssueCategory.Orthography,
                     IssueSeverity.Warning,
                     IssueConfidence.ProbableError,
-                    sourceOffset,
+                    span.SourceStart,
                     original.Length,
                     "پیشنهاد بر پایه موتور Persian Typo Fixer",
                     "این پیشنهاد از موتور متن‌باز Persian Typo Fixer گرفته شده است. پیش از اعمال، معنی و بافت جمله را بررسی کنید.",
@@ -81,6 +103,19 @@ namespace PersianProofreader.Rules
             return issues;
         }
 
+        private static void ExpandToPersianWord(string value, ref int start, ref int end)
+        {
+            while (start > 0 && IsPersianWordCharacter(value[start - 1]))
+                start--;
+            while (end < value.Length && IsPersianWordCharacter(value[end]))
+                end++;
+        }
+
+        private static bool IsPersianWordCharacter(char value)
+        {
+            return (value >= '\u0600' && value <= '\u06FF') || value == '\u200C';
+        }
+
         private static bool IsOnlySpacingControl(string value)
         {
             if (string.IsNullOrEmpty(value)) return true;
@@ -88,6 +123,22 @@ namespace PersianProofreader.Rules
                 if (!char.IsWhiteSpace(c) && c != '\u200C' && c != '\u200B')
                     return false;
             return true;
+        }
+
+        private sealed class ChangedSpan
+        {
+            public ChangedSpan(int sourceStart, int sourceEnd, int targetStart, int targetEnd)
+            {
+                SourceStart = sourceStart;
+                SourceEnd = sourceEnd;
+                TargetStart = targetStart;
+                TargetEnd = targetEnd;
+            }
+
+            public int SourceStart;
+            public int SourceEnd;
+            public int TargetStart;
+            public int TargetEnd;
         }
     }
 }
