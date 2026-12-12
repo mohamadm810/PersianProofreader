@@ -4,6 +4,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'WordArchitecture.ps1')
 $checks = New-Object System.Collections.Generic.List[object]
 
 function Add-Check {
@@ -81,16 +82,26 @@ else {
     Add-Check 'Microsoft Word' 'FAIL' 'Word 2016/2019/2021 or Microsoft 365 installation was not found in the standard registry locations.' $true
 }
 
-if ($officePlatform) {
-    if ($officePlatform -match '^x64$') {
-        Add-Check 'Office bitness' 'PASS' 'Click-to-Run reports x64 Office.' $true
+if ($wordExe) {
+    $wordArchitecture = $null
+    try {
+        $wordArchitecture = Get-PeArchitecture -Path $wordExe
     }
-    else {
-        Add-Check 'Office bitness' 'FAIL' "Click-to-Run reports '$officePlatform'; this project targets 64-bit Word." $true
+    catch {
+        Add-Check 'Office bitness' 'FAIL' ("Could not validate WINWORD.EXE architecture: " + $_.Exception.Message) $true
     }
-}
-elseif ($wordExe) {
-    Add-Check 'Office bitness' 'WARN' 'Click-to-Run platform value was not found. Confirm Word is 64-bit in File > Account > About Word.' $true
+
+    if ($null -ne $wordArchitecture) {
+        if ($officePlatform -and $officePlatform -ne 'x64') {
+            Add-Check 'Office bitness' 'FAIL' "Click-to-Run reports '$officePlatform'; this project targets 64-bit Word." $true
+        }
+        elseif ($wordArchitecture -eq 'x64') {
+            Add-Check 'Office bitness' 'PASS' 'WINWORD.EXE PE header confirms x64 architecture.' $true
+        }
+        else {
+            Add-Check 'Office bitness' 'FAIL' "WINWORD.EXE is '$wordArchitecture'; this project targets 64-bit Word." $true
+        }
+    }
 }
 else {
     Add-Check 'Office bitness' 'WARN' 'Could not determine Office bitness because Word was not detected.' $true
