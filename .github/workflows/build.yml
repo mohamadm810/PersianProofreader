@@ -58,6 +58,8 @@ jobs:
       - name: Validate PowerShell script syntax
         shell: pwsh
         run: |
+          $null = [scriptblock]::Create((Get-Content 'scripts/WordArchitecture.ps1' -Raw))
+          $null = [scriptblock]::Create((Get-Content 'scripts/Test-WordArchitecture.ps1' -Raw))
           $null = [scriptblock]::Create((Get-Content 'scripts/Test-WordVstoEnvironment.ps1' -Raw))
           $null = [scriptblock]::Create((Get-Content 'scripts/Build-WordVstoHost.ps1' -Raw))
           $null = [scriptblock]::Create((Get-Content 'scripts/Install-WordAddIn.ps1' -Raw))
@@ -76,6 +78,9 @@ jobs:
               $updateScript.IndexOf('Read-Host') -gt $updateScript.IndexOf('Import-Certificate')) {
             throw "Publisher certificates must not be trusted before explicit user confirmation."
           }
+      - name: Test Word executable architecture guard under Windows PowerShell 5.1
+        shell: powershell
+        run: ./scripts/Test-WordArchitecture.ps1
       - name: Validate Najafi knowledge base and regression cases
         shell: pwsh
         run: ./scripts/Validate-NajafiKnowledgeBase.ps1
@@ -259,7 +264,7 @@ jobs:
           }
           $scripts = Join-Path $bundleRoot 'scripts'
           New-Item -ItemType Directory -Path $scripts -Force | Out-Null
-          Copy-Item 'scripts/Install-WordAddIn.ps1','scripts/Uninstall-WordAddIn.ps1' $scripts
+          Copy-Item 'scripts/Install-WordAddIn.ps1','scripts/Uninstall-WordAddIn.ps1','scripts/WordArchitecture.ps1','scripts/Test-WordVstoEnvironment.ps1' $scripts
           Copy-Item 'Install.bat','Uninstall.bat' $bundleRoot
           Copy-Item 'docs/WORD-TEST-BUNDLE-FA.md' (Join-Path $bundleRoot 'README.md')
           $zip = Join-Path $PWD 'dist/PersianProofreader-Word-Test-Bundle.zip'
