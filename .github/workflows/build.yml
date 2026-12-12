@@ -64,6 +64,18 @@ jobs:
           $null = [scriptblock]::Create((Get-Content 'scripts/Uninstall-WordAddIn.ps1' -Raw))
           $null = [scriptblock]::Create((Get-Content 'scripts/Apply-WordAddInUpdate.ps1' -Raw))
           $null = [scriptblock]::Create((Get-Content 'scripts/Test-WordUpdatePackage.ps1' -Raw))
+          $installScript = Get-Content 'scripts/Install-WordAddIn.ps1' -Raw
+          $updateScript = Get-Content 'scripts/Apply-WordAddInUpdate.ps1' -Raw
+          if ($installScript -notmatch 'Read-Host .TRUST' -or
+              $updateScript -notmatch 'Read-Host .TRUST' -or
+              $installScript -notmatch '1\.3\.6\.1\.5\.5\.7\.3\.3' -or
+              $updateScript -notmatch '1\.3\.6\.1\.5\.5\.7\.3\.3') {
+            throw "Install/update must require explicit trust and validate the Code Signing EKU."
+          }
+          if ($installScript.IndexOf('Read-Host') -gt $installScript.IndexOf('Import-Certificate') -or
+              $updateScript.IndexOf('Read-Host') -gt $updateScript.IndexOf('Import-Certificate')) {
+            throw "Publisher certificates must not be trusted before explicit user confirmation."
+          }
       - name: Validate Najafi knowledge base and regression cases
         shell: pwsh
         run: ./scripts/Validate-NajafiKnowledgeBase.ps1
