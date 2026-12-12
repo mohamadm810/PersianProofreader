@@ -304,7 +304,7 @@ jobs:
             throw 'The offline source bundle is missing the managed Hunspell library source or its upstream origin.'
           }
           $sourceRevision = (git rev-parse HEAD).Trim()
-          $hunspellOriginRevision = '96466a695cd1aabc2eb038e349a02b9970592d8c'
+          $hunspellOriginRevision = '4800766e1ce7aab254cded6e110bccc0a11f3f65'
           $actualHunspellOriginRevision = (git -C (Join-Path $hunspellRoot 'hunspell-origin') rev-parse HEAD).Trim()
           if ($actualHunspellOriginRevision -ne $hunspellOriginRevision) {
             throw "Hunspell origin source revision mismatch: $actualHunspellOriginRevision"
