@@ -909,29 +909,43 @@ namespace PersianProofreader.AddIn
             }
             catch (Exception ex)
             {
-                if (openingChanged && openingRange != null)
+                var rollbackErrors = new List<string>();
+                // Inspect the live COM ranges instead of relying only on flags set after
+                // the setter returns: Word may mutate a range and then throw.
+                if (openingRange != null)
                 {
-                    try { openingRange.Text = "»"; }
-                    catch { _status.Text = "اصلاح گیومه ناقص ماند؛ از Undo در Word برای بازگردانی استفاده کنید."; }
+                    try
+                    {
+                        if (string.Equals(openingRange.Text ?? string.Empty, "«", StringComparison.Ordinal))
+                            openingRange.Text = "»";
+                    }
+                    catch (Exception rollbackException) { rollbackErrors.Add(rollbackException.Message); }
                 }
-                if (closingChanged && closingRange != null)
+                if (closingRange != null)
                 {
-                    try { closingRange.Text = "«"; }
-                    catch { _status.Text = "بازگردانی کامل نشد؛ وضعیت سند را با Undo بررسی کنید."; }
+                    try
+                    {
+                        if (string.Equals(closingRange.Text ?? string.Empty, "»", StringComparison.Ordinal))
+                            closingRange.Text = "«";
+                    }
+                    catch (Exception rollbackException) { rollbackErrors.Add(rollbackException.Message); }
                 }
-                _status.Text = "اصلاح جفت گیومه انجام نشد: " + ex.Message;
+                _status.Text = "اصلاح جفت گیومه انجام نشد: " + ex.Message +
+                    (rollbackErrors.Count == 0
+                        ? (openingChanged || closingChanged ? " تغییرهای انجام‌شده بازگردانی شدند." : string.Empty)
+                        : " بازگردانی کامل نشد؛ از Undo در Word استفاده کنید. " + string.Join(" | ", rollbackErrors));
             }
             finally
             {
                 if (undoStarted && undoRecord != null)
                 {
                     try { undoRecord.EndCustomRecord(); }
-                    catch (Exception ex) { _status.Text = "ثبت Undo برای اصلاح گیومه کامل نشد: " + ex.Message; }
+                    catch (Exception ex) { _status.Text += " ثبت Undo کامل نشد؛ وضعیت Undo را بررسی کنید: " + ex.Message; }
                 }
-                if (undoRecord != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(undoRecord);
-                if (closingRange != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(closingRange);
-                if (openingRange != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(openingRange);
-                if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+                SafeReleaseComObject(undoRecord);
+                SafeReleaseComObject(closingRange);
+                SafeReleaseComObject(openingRange);
+                SafeReleaseComObject(document);
             }
 
             if (applied)
@@ -942,6 +956,13 @@ namespace PersianProofreader.AddIn
                 await RefreshAfterMutationAsync();
             }
             return true;
+        }
+
+        private static void SafeReleaseComObject(object value)
+        {
+            if (value == null || !System.Runtime.InteropServices.Marshal.IsComObject(value)) return;
+            try { System.Runtime.InteropServices.Marshal.ReleaseComObject(value); }
+            catch { /* Never mask the primary Word operation or rollback result. */ }
         }
 
         private static bool TryFindReversedGuillemetPair(string text, int selectedOffset,
