@@ -21,6 +21,7 @@ namespace PersianProofreader.Rules.Tests
                 var issues = new HazmInformalToFormalAnalyzer(path).Analyze(source).ToArray();
 
                 Assert.AreEqual(3, issues.Length);
+                Assert.AreEqual(issues.Length, issues.Select(x => x.RuleId).Distinct().Count());
                 Assert.AreEqual("یک", issues.Single(x => x.OriginalText == "یه").Suggestions.Single().Replacement);
                 Assert.AreEqual("برای", issues.Single(x => x.OriginalText == "واسه").Suggestions.Single().Replacement);
                 Assert.AreEqual("آن‌ها", issues.Single(x => x.OriginalText == "اونا").Suggestions.Single().Replacement);
