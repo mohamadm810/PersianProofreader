@@ -13,7 +13,7 @@ namespace PersianProofreader.Rules
     /// The original engine is built from the pinned vendor submodule; no spell
     /// checking code is reimplemented here.
     /// </summary>
-    internal sealed class VirastyarSpellCheckerAdapter : IWordDictionary, ISpellingSuggestionService
+    public sealed class VirastyarSpellCheckerAdapter : IWordDictionary, ISpellingSuggestionService
     {
         private readonly object _sync = new object();
         private readonly PersianSpellChecker _checker;
