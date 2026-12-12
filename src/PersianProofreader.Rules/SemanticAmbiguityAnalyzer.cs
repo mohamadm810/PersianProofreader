@@ -20,7 +20,7 @@ namespace PersianProofreader.Rules
             public string Explanation;
         }
 
-        private const string PersianLetter = @"\u0621-\u064A\u067E\u0686\u0698\u06A9\u06AF\u06CC\u06BE\u06C0";
+        private const string PersianLetter = @"\u0621-\u064A\u067E\u0686\u0698\u06A9\u06AF\u06CC\u06BE\u06C0\u200C";
         private static readonly string LeftBoundary = @"(?<![" + PersianLetter + @"])";
         private static readonly string RightBoundary = @"(?![" + PersianLetter + @"])";
         private readonly Rule[] _rules;
