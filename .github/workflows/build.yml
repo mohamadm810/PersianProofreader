@@ -291,8 +291,11 @@ jobs:
           tar -xf $sourceArchive -C $sourceRoot
           if ($LASTEXITCODE -ne 0) { throw 'Could not extract the project source archive.' }
           New-Item -ItemType Directory -Path (Join-Path $sourceRoot 'vendor') -Force | Out-Null
-          Copy-Item 'vendor/virastyar' (Join-Path $sourceRoot 'vendor/virastyar') -Recurse -Force
-          if (!(Test-Path (Join-Path $sourceRoot 'vendor/virastyar/VirastyarLibs.sln'))) {
+          $vendoredVirastyar = Join-Path $sourceRoot 'vendor/virastyar'
+          if (Test-Path $vendoredVirastyar) { Remove-Item $vendoredVirastyar -Recurse -Force }
+          Copy-Item 'vendor/virastyar' $vendoredVirastyar -Recurse -Force
+          if (Test-Path (Join-Path $vendoredVirastyar '.git')) { Remove-Item (Join-Path $vendoredVirastyar '.git') -Force }
+          if (!(Test-Path (Join-Path $vendoredVirastyar 'VirastyarLibs.sln'))) {
             throw 'The offline corresponding-source bundle is missing the pinned Virastyar source.'
           }
           if (!(Test-Path (Join-Path $sourceRoot 'LICENSE')) -or !(Test-Path (Join-Path $sourceRoot 'docs/LICENSES.md'))) {
