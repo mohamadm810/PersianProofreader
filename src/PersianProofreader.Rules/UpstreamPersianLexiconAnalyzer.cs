@@ -26,8 +26,8 @@ namespace PersianProofreader.Rules
                 Group = group;
                 Wrong = wrong;
                 Correct = correct;
-                string boundary = @"(?<![\u0621-\u064A\u067E\u0686\u0698\u06A9\u06AF\u06CC\u06BE\u06C0\u200C])";
-                string end = @"(?![\u0621-\u064A\u067E\u0686\u0698\u06A9\u06AF\u06CC\u06BE\u06C0\u200C])";
+                string boundary = @"(?<![\p{L}\p{M}\p{N}\p{Pc}\u200C])";
+                string end = @"(?![\p{L}\p{M}\p{N}\p{Pc}\u200C])";
                 bool substringRule = group == "PTF_STEM_FIXES" || group == "PTF_SUB_FIXES";
                 string pattern = substringRule ? Regex.Escape(wrong) : boundary + Regex.Escape(wrong) + end;
                 Pattern = new Regex(pattern, RegexOptions.Compiled | RegexOptions.CultureInvariant);
