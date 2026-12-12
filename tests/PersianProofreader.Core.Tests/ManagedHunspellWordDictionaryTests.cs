@@ -102,6 +102,9 @@ namespace PersianProofreader.Core.Tests
                 // One original root plus exactly the two well-formed supplemental words.
                 // Invalid TSV records must not inflate Hunspell's root count.
                 Assert.AreEqual(3, dictionary.Count);
+                CollectionAssert.AreEquivalent(
+                    new[] { "کتاب", "کتابخانه", "کتاب‌خانه" },
+                    dictionary.Words.ToArray());
             }
             finally
             {
