@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.IO;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -103,7 +104,7 @@ namespace PersianProofreader.AddIn
                 ItemHeight = 31
             };
             _applyButton = new Button { Text = "اعمال پیشنهاد انتخاب‌شده", Enabled = false };
-            _applyRuleButton = new Button { Text = "اصلاح گروهیِ موارد امن همین قاعده", Enabled = false };
+            _applyRuleButton = new Button { Text = "اصلاح گروهی موارد قطعی و امن", Enabled = false };
             _paragraphCheckButton = new Button { Text = "بررسی تورفتگی ۱ سانتی‌متر" };
             _paragraphFixButton = new Button { Text = "تنظیم تورفتگی پاراگراف‌ها" };
             _addToDictionaryButton = new Button { Text = "افزودن واژه به واژه‌نامه شخصی", Visible = false };
@@ -519,6 +520,13 @@ namespace PersianProofreader.AddIn
             _incrementalTimer.Start();
         }
 
+        private void QueueIncrementalRefresh()
+        {
+            if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null) return;
+            _incrementalTimer.Stop();
+            _incrementalTimer.Start();
+        }
+
         private bool HasNoOpenDocuments()
         {
             Word.Documents documents = null;
@@ -709,9 +717,7 @@ namespace PersianProofreader.AddIn
                 _suggestions.Items.Add(new SuggestionListItem(suggestion));
             if (_suggestions.Items.Count > 0) _suggestions.SelectedIndex = 0;
             _applyButton.Enabled = CanApplySelectedSuggestion();
-            _applyRuleButton.Enabled = issue.CanAutoReplace && _currentIssues.Any(x =>
-                x.RuleId == issue.RuleId && x.CanAutoReplace && x.HasSuggestions &&
-                x.Confidence >= IssueConfidence.ProbableError);
+            _applyRuleButton.Enabled = HasSafeBatchCandidates();
             _addToDictionaryButton.Visible = issue.Category == IssueCategory.Spelling;
             _addToDictionaryButton.Enabled = issue.Category == IssueCategory.Spelling;
 
@@ -730,7 +736,37 @@ namespace PersianProofreader.AddIn
                     _status.Text = "متن سند پس از بررسی تغییر کرده؛ دوباره بررسی کنید.";
                     return;
                 }
-                try { range.Select(); }
+                try
+                {
+                    if (issue.Length == 0)
+                    {
+                        // A zero-length insertion point is invisible in Word's selection.
+                        // Select the adjacent punctuation/character as a visible anchor.
+                        int absoluteStart = _snapshot.GetAbsoluteStart(issue);
+                        int anchorStart = absoluteStart > _snapshot.WordStart
+                            ? absoluteStart - 1 : absoluteStart;
+                        int anchorEnd = Math.Min(anchorStart + 1, _snapshot.WordEnd);
+                        if (anchorEnd > anchorStart)
+                        {
+                            object visibleStart = anchorStart;
+                            object visibleEnd = anchorEnd;
+                            Word.Range visibleAnchor = document.Range(ref visibleStart, ref visibleEnd);
+                            try { visibleAnchor.Select(); }
+                            finally { System.Runtime.InteropServices.Marshal.ReleaseComObject(visibleAnchor); }
+                            _status.Text = "محل نشانه‌گذاری در سند مشخص شد؛ نویسهٔ مجاور انتخاب شده است.";
+                        }
+                        else
+                        {
+                            range.Select();
+                            _status.Text = "محل درج نشانه‌گذاری در سند انتخاب شد.";
+                        }
+                    }
+                    else
+                    {
+                        range.Select();
+                        _status.Text = "محل مورد انتخاب‌شده در متن Word مشخص شد.";
+                    }
+                }
                 finally { System.Runtime.InteropServices.Marshal.ReleaseComObject(range); }
             }
             catch (Exception ex)
@@ -808,6 +844,14 @@ namespace PersianProofreader.AddIn
             return !string.Equals(issueItem.Issue.OriginalText, replacement, StringComparison.Ordinal);
         }
 
+        private bool HasSafeBatchCandidates()
+        {
+            return _snapshot != null && _currentIssues != null &&
+                _currentIssues.Any(issue => issue.CanAutoReplace &&
+                    issue.Confidence >= IssueConfidence.ProbableError &&
+                    issue.HasSuggestions && issue.IsValidFor(_snapshot.Text));
+        }
+
         private void ApplySuggestion_Click(object sender, EventArgs e)
         {
             var issueItem = _issues.SelectedItem as IssueListItem;
@@ -838,15 +882,8 @@ namespace PersianProofreader.AddIn
                 range.Text = suggestionItem.Suggestion.Replacement ?? string.Empty;
                 RecordLearningFeedback(issueItem.Issue.RuleId,
                     suggestionItem.Suggestion.Replacement, UserDecision.Accepted);
-                _snapshot = null;
-                _currentIssues = new TextIssue[0];
-                _issues.Items.Clear();
-                _suggestions.Items.Clear();
-                _details.Text = string.Empty;
-                _applyButton.Enabled = false;
-                _applyRuleButton.Enabled = false;
-                _addToDictionaryButton.Visible = false;
-                _status.Text = "اصلاح اعمال شد. برای به‌روزرسانی فهرست، دوباره سند را بررسی کنید.";
+                QueueIncrementalRefresh();
+                _status.Text = "اصلاح اعمال شد؛ فهرست موارد در حال به‌روزرسانی است.";
             }
             catch (Exception ex) { _status.Text = "اعمال اصلاح انجام نشد: " + ex.Message; }
             finally
@@ -1014,7 +1051,6 @@ namespace PersianProofreader.AddIn
             header.Controls.Add(title);
 
             var actions = CreateTwoColumnPanel(_analyzeButton, _analyzeSelectionButton);
-            var paragraphActions = CreateTwoColumnPanel(_paragraphCheckButton, _paragraphFixButton);
             var issueHeader = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -1055,9 +1091,9 @@ namespace PersianProofreader.AddIn
             _applyButton.Height = 27;
             _applyRuleButton.Height = 27;
             _addToDictionaryButton.Height = 27;
-            _applyButton.Width = 320;
-            _applyRuleButton.Width = 320;
-            _addToDictionaryButton.Width = 320;
+            _applyButton.Width = 240;
+            _applyRuleButton.Width = 240;
+            _addToDictionaryButton.Width = 240;
             _terminologyButton.Height = 27;
             _terminologyButton.Width = 320;
             _applyButton.Margin = new Padding(0, 1, 0, 1);
@@ -1068,11 +1104,18 @@ namespace PersianProofreader.AddIn
             footer.Controls.Add(_applyRuleButton);
             footer.Controls.Add(_addToDictionaryButton);
             footer.Controls.Add(_terminologyButton);
+            Action resizeFooter = () =>
+            {
+                int availableWidth = Math.Max(170, footer.ClientSize.Width -
+                    footer.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth - 4);
+                foreach (Control child in footer.Controls) child.Width = availableWidth;
+            };
+            footer.Resize += (sender, args) => resizeFooter();
+            Resize += (sender, args) => resizeFooter();
 
             AddLayoutRow(header, 54F, SizeType.Absolute);
             AddLayoutRow(_appearanceButton, 36F, SizeType.Absolute);
             AddLayoutRow(actions, 56F, SizeType.Absolute);
-            AddLayoutRow(paragraphActions, 34F, SizeType.Absolute);
             AddLayoutRow(_status, 30F, SizeType.Absolute);
             AddLayoutRow(issueHeader, 28F, SizeType.Absolute);
             AddLayoutRow(_issues, 42F, SizeType.Percent);
@@ -1355,12 +1398,10 @@ namespace PersianProofreader.AddIn
 
         private void ApplyRuleSuggestions_Click(object sender, EventArgs e)
         {
-            var selected = _issues.SelectedItem as IssueListItem;
-            if (selected == null || _snapshot == null || _currentIssues == null) return;
+            if (_snapshot == null || _currentIssues == null) return;
 
             var candidates = _currentIssues
-                .Where(issue => issue.RuleId == selected.Issue.RuleId &&
-                    issue.CanAutoReplace && issue.Confidence >= IssueConfidence.ProbableError &&
+                .Where(issue => issue.CanAutoReplace && issue.Confidence >= IssueConfidence.ProbableError &&
                     issue.HasSuggestions && issue.IsValidFor(_snapshot.Text))
                 .Select(issue => new BatchCandidate(issue,
                     issue.Suggestions.OrderByDescending(item => item.Score).First()))
@@ -1385,12 +1426,12 @@ namespace PersianProofreader.AddIn
 
             if (safe.Count == 0)
             {
-                _status.Text = "برای این قاعده مورد امنی جهت اصلاح گروهی وجود ندارد.";
+                _status.Text = "در حال حاضر هیچ پیشنهاد قطعی و امنی برای اصلاح گروهی وجود ندارد.";
                 return;
             }
 
             var preview = new System.Text.StringBuilder();
-            preview.AppendLine("فقط موارد همین قاعده و فقط پیشنهادهای امن اعمال می‌شوند.");
+            preview.AppendLine("فقط پیشنهادهای قطعی و امن از همهٔ دسته‌ها اعمال می‌شوند.");
             preview.AppendLine("تعداد تغییرها: " + safe.Count);
             preview.AppendLine();
             foreach (BatchCandidate candidate in safe.Take(12))
@@ -1534,17 +1575,20 @@ namespace PersianProofreader.AddIn
 
             if (applied > 0)
             {
-                _snapshot = null;
-                _currentIssues = new TextIssue[0];
-                _issues.Items.Clear();
-                _suggestions.Items.Clear();
-                _details.Clear();
-                _applyButton.Enabled = false;
-                _applyRuleButton.Enabled = false;
-                _addToDictionaryButton.Visible = false;
+                QueueIncrementalRefresh();
                 if (applied == safe.Count && !batchFailed && !undoFinalizationFailed)
-                    _status.Text = "اصلاح گروهی کامل شد: " + applied + " مورد. تمام تغییرها با یک Undo بازگردانی می‌شوند.";
+                    _status.Text = "اصلاح گروهی کامل شد: " + applied + " مورد؛ فهرست خطاها در حال به‌روزرسانی است. تمام تغییرها با یک Undo بازگردانی می‌شوند.";
             }
+        }
+
+        public void ApplyParagraphFormattingFromRibbon()
+        {
+            FixParagraphIndent_Click(this, EventArgs.Empty);
+        }
+
+        public void CheckParagraphIndentFromRibbon()
+        {
+            CheckParagraphIndent_Click(this, EventArgs.Empty);
         }
 
         private void CheckParagraphIndent_Click(object sender, EventArgs e)
@@ -1556,8 +1600,8 @@ namespace PersianProofreader.AddIn
                 if (document == null) { _status.Text = "سند فعالی وجود ندارد."; return; }
                 int scanned;
                 int needsFix = ProcessParagraphIndentation(document, false, out scanned);
-                _status.Text = "تورفتگی سطر اول: " + needsFix + " پاراگراف از " + scanned +
-                    " پاراگراف غیرخالی با مقدار ۱ سانتی‌متر فاصله دارد.";
+                _status.Text = "قالب‌بندی نیازمند اصلاح: " + needsFix + " پاراگراف از " + scanned +
+                    " پاراگراف غیرخالی (تورفتگی سطر اول ۱ سانتی‌متر و تراز دوطرفه).";
             }
             catch (Exception ex) { _status.Text = "بررسی تورفتگی انجام نشد: " + ex.Message; }
             finally
@@ -1577,12 +1621,12 @@ namespace PersianProofreader.AddIn
                 int needsFix = ProcessParagraphIndentation(document, false, out scanned);
                 if (needsFix == 0)
                 {
-                    _status.Text = "تمام پاراگراف‌های غیرخالی تورفتگی سطر اول یک سانتی‌متری دارند.";
+                    _status.Text = "تمام پاراگراف‌های غیرخالی تورفتگی سطر اول یک سانتی‌متری و تراز دوطرفه دارند.";
                     return;
                 }
 
                 string prompt = "برای " + needsFix + " پاراگراف از " + scanned +
-                    " پاراگراف غیرخالی، تورفتگی سطر اول روی ۱ سانتی‌متر تنظیم شود؟" +
+                    " پاراگراف غیرخالی، تورفتگی سطر اول روی ۱ سانتی‌متر و تراز متن روی Justify تنظیم شود؟" +
                     Environment.NewLine + Environment.NewLine +
                     "این کار قالب‌بندی پاراگراف‌ها را تغییر می‌دهد، نه متن آن‌ها.";
                 if (MessageBox.Show(prompt, "تأیید اصلاح تورفتگی",
@@ -1590,7 +1634,7 @@ namespace PersianProofreader.AddIn
                     return;
 
                 int changed = ProcessParagraphIndentation(document, true, out scanned);
-                _status.Text = "تورفتگی سطر اول " + changed + " پاراگراف روی ۱ سانتی‌متر تنظیم شد.";
+                _status.Text = "تورفتگی سطر اول و تراز دوطرفه " + changed + " پاراگراف تنظیم شد.";
             }
             catch (Exception ex) { _status.Text = "اصلاح تورفتگی انجام نشد: " + ex.Message; }
             finally
@@ -1620,10 +1664,20 @@ namespace PersianProofreader.AddIn
                         if (paragraphText.Length == 0) continue;
                         scanned++;
                         format = range.ParagraphFormat;
-                        if (Math.Abs(format.FirstLineIndent - StandardFirstLineIndentPoints) <= 0.75f)
-                            continue;
+                        bool needsIndent = Math.Abs(format.FirstLineIndent - StandardFirstLineIndentPoints) > 0.75f;
+                        object alignmentValue = format.GetType().InvokeMember("Alignment",
+                            BindingFlags.GetProperty | BindingFlags.Public | BindingFlags.Instance,
+                            null, format, null);
+                        bool needsJustification = Convert.ToInt32(alignmentValue) != 3;
+                        if (!needsIndent && !needsJustification) continue;
                         changed++;
-                        if (apply) format.FirstLineIndent = StandardFirstLineIndentPoints;
+                        if (apply)
+                        {
+                            format.FirstLineIndent = StandardFirstLineIndentPoints;
+                            format.GetType().InvokeMember("Alignment",
+                                BindingFlags.SetProperty | BindingFlags.Public | BindingFlags.Instance,
+                                null, format, new object[] { 3 });
+                        }
                     }
                     finally
                     {

@@ -22,6 +22,7 @@ namespace PersianProofreader.AddIn
     public sealed class ProofreaderAddInController : IDisposable
     {
         private readonly IProofreaderPaneHandle _pane;
+        private readonly ProofreaderTaskPaneControl _view;
 
         public ProofreaderAddInController(Word.Application application, IProofreaderPaneHost panes)
         {
@@ -32,8 +33,8 @@ namespace PersianProofreader.AddIn
             // user-requested analysis and is performed on a worker thread by the task pane.
             Func<WordDocumentBridge> bridgeFactory = () =>
                 new WordDocumentBridge(new AnalysisEngine(PersianAnalyzerFactory.Create()));
-            var view = new ProofreaderTaskPaneControl(application, bridgeFactory);
-            _pane = panes.Add(view, "ویراستار فارسی");
+            _view = new ProofreaderTaskPaneControl(application, bridgeFactory);
+            _pane = panes.Add(_view, "ویراستار فارسی");
             _pane.Width = 370;
             _pane.Visible = false;
         }
@@ -41,6 +42,8 @@ namespace PersianProofreader.AddIn
         public bool IsVisible { get { return _pane.Visible; } }
         public void Toggle() { _pane.Visible = !_pane.Visible; }
         public void Show() { _pane.Visible = true; }
+        public void ApplyParagraphFormatting() { _view.ApplyParagraphFormattingFromRibbon(); }
+        public void CheckParagraphIndent() { _view.CheckParagraphIndentFromRibbon(); }
 
         public void Dispose()
         {

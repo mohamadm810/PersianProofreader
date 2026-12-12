@@ -25,6 +25,10 @@ namespace PersianProofreader.AddIn
         <group id=""grpProofreader"" label=""بازبینی متن"">
           <button id=""btnToggleProofreader"" label=""نمایش ویراستار"" size=""large"" onAction=""TogglePane""/>
         </group>
+        <group id=""grpParagraphFormat"" label=""قالب‌بندی پاراگراف"">
+          <button id=""btnIndentJustify"" label=""تورفتگی و تراز دوطرفه"" size=""large"" onAction=""FormatParagraphs""/>
+          <button id=""btnCheckIndent"" label=""بررسی قالب‌بندی"" onAction=""CheckParagraphIndent""/>
+        </group>
       </tab>
     </tabs>
   </ribbon>
@@ -37,6 +41,18 @@ namespace PersianProofreader.AddIn
             ProofreaderAddInController controller = _controllerProvider();
             if (controller == null) throw new InvalidOperationException("The add-in is not initialized yet.");
             controller.Toggle();
+        }
+        public void FormatParagraphs(Office.IRibbonControl control)
+        {
+            ProofreaderAddInController controller = _controllerProvider();
+            if (controller == null) throw new InvalidOperationException("The add-in is not initialized yet.");
+            controller.ApplyParagraphFormatting();
+        }
+        public void CheckParagraphIndent(Office.IRibbonControl control)
+        {
+            ProofreaderAddInController controller = _controllerProvider();
+            if (controller == null) throw new InvalidOperationException("The add-in is not initialized yet.");
+            controller.CheckParagraphIndent();
         }
         public void RefreshRibbon() { _ribbon?.Invalidate(); }
     }

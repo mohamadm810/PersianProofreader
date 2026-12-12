@@ -351,6 +351,15 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void PersianDigitsInPersianProseAreNeverConvertedToLatin()
+        {
+            const string source = "این نرم‌افزار نسخهٔ ۶۴ بیت را پشتیبانی می‌کند.";
+            var issues = new NumberStyleAnalyzer().Analyze(source).ToArray();
+            Assert.IsFalse(issues.Any(x => x.OriginalText == "۶۴"),
+                "Persian digits in Persian prose are already correct and must never be converted to Latin.");
+        }
+
+        [TestMethod]
         public void NumberStyleAnalyzerUsesImmediateLanguageContext()
         {
             const string source = "متن Word 2021 در نسخه 2021 Word و اتصال 64-bit و سال 2026 میلادی و شماره ١٢٣ قرارداد";
@@ -556,12 +565,13 @@ namespace PersianProofreader.Rules.Tests
             var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(new[] { "کتاب" });
             var suggestionService = new CountingSuggestionService();
             var analyzer = new SpellAnalyzer(dictionary, null, suggestionService);
-            var issues = analyzer.Analyze("غلطواژه غلطواژه غلطواژه").ToArray();
+            var issues = analyzer.Analyze("کتبا کتبا کتبا").ToArray();
 
             Assert.AreEqual(3, issues.Length);
             Assert.AreEqual(1, suggestionService.CallCount,
                 "Repeated occurrences of the same unknown word should reuse the ranked dictionary suggestions.");
-            Assert.IsTrue(issues.All(issue => issue.Suggestions.Any(item => item.Replacement == "کتاب")));
+            Assert.IsTrue(issues.All(issue => issue.OriginalText == "کتبا" &&
+                issue.Suggestions.Any(item => item.Replacement == "کتاب")));
         }
 
         [TestMethod]
@@ -648,5 +658,18 @@ namespace PersianProofreader.Rules.Tests
             Assert.AreEqual(source, "علي");
             Assert.AreEqual("\u06CC", issue.Suggestions[0].Replacement);
         }
+
+        [TestMethod]
+        public void SpellAnalyzerDoesNotOfferRemoteNearestNeighbourForUnknownDomainWord()
+        {
+            var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(
+                new[] { "کتاب" });
+            var analyzer = new SpellAnalyzer(dictionary, null,
+                new StaticSuggestionService("کتاب"));
+            var issue = analyzer.Analyze("پتروشیمی").Single();
+            Assert.IsFalse(issue.Suggestions.Any(),
+                "A distant dictionary neighbour must not be presented as a plausible spelling correction.");
+        }
+
     }
 }
