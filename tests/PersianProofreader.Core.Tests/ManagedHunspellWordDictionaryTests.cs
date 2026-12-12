@@ -77,5 +77,34 @@ namespace PersianProofreader.Core.Tests
                 catch { /* Do not hide a primary assertion or parser failure. */ }
             }
         }
+        [TestMethod]
+        public void SupplementalFrequencyLexiconAddsValidWordsAndRetainsFrequencyEvidence()
+        {
+            string directory = Path.Combine(Path.GetTempPath(),
+                "PersianProofreader-Hunspell-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(directory);
+            try
+            {
+                string affixPath = Path.Combine(directory, "fa.aff");
+                string dictionaryPath = Path.Combine(directory, "fa.dic");
+                string supplementalPath = Path.Combine(directory, "hazm.tsv");
+                File.WriteAllText(affixPath, "SET UTF-8\nFLAG long\n", new UTF8Encoding(false));
+                File.WriteAllText(dictionaryPath, "1\nکتاب\n", new UTF8Encoding(false));
+                File.WriteAllText(supplementalPath, "آبخوان\t9242\tN\n", new UTF8Encoding(false));
+
+                var dictionary = ManagedHunspellWordDictionary.Load(
+                    dictionaryPath, affixPath, supplementalPath);
+
+                Assert.IsTrue(dictionary.Contains("آبخوان"));
+                Assert.AreEqual(9242, dictionary.GetFrequency("آبخوان"));
+                Assert.IsTrue(dictionary.Count >= 2);
+            }
+            finally
+            {
+                try { Directory.Delete(directory, true); }
+                catch { /* Do not hide a primary assertion or parser failure. */ }
+            }
+        }
+
     }
 }
