@@ -31,10 +31,18 @@ namespace PersianProofreader.Rules.Upstream.PersianTypoDesktop
         public List<CustomWord> CustomWords { get; set; } = new List<CustomWord>();
     }
 
-    // Original upstream result model required by Fixer.FixTypingValue.
+    // The upstream Fixer.cs exposes this result for its typing/cursor API.
+    // The Word analyzer uses FixText, but keeps the complete upstream source buildable.
     public sealed class TypingResult
     {
         public string Text { get; set; } = string.Empty;
         public int Cursor { get; set; }
     }
+    }
+
+    // Original upstream result model required by Fixer.FixTypingValue.
+    public sealed class TypingResult
+    {
+        public string Text { get; set; } = string.Empty;
+        public int Cursor { get; set; }
 }
