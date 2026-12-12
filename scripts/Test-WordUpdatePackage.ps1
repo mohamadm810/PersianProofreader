@@ -73,24 +73,20 @@ try {
         throw 'گواهی نسخه در manifest ثبت نشده است.'
     }
 
-    # The update archive itself must carry the exact corresponding source. Verify
-    # both the manifest hash and critical upstream source/license entries.
-    if ([string]$manifest.sourceArchive.path -ne 'corresponding-source.zip' -or
-        [string]$manifest.sourceArchive.sha256 -notmatch '^[A-Fa-f0-9]{64}}
-finally {
-    if (Test-Path -LiteralPath $temporaryRoot) {
-        Remove-Item -LiteralPath $temporaryRoot -Recurse -Force
+    # The update archive itself must carry the exact corresponding source.
+    if ([string]$manifest.sourceArchive.path -ne 'corresponding-source.zip') {
+        throw 'مسیر سورس متناظر در manifest معتبر نیست.'
     }
-}
-) {
-        throw 'اطلاعات سورس متناظر در manifest معتبر نیست.'
+    $sourceHashValue = [string]$manifest.sourceArchive.sha256
+    if ($sourceHashValue -notmatch '^[A-Fa-f0-9]+$' -or $sourceHashValue.Length -ne 64) {
+        throw 'هش سورس متناظر در manifest معتبر نیست.'
     }
     $sourceArchivePath = Join-Path $packageRoot 'corresponding-source.zip'
     if (!(Test-Path -LiteralPath $sourceArchivePath -PathType Leaf)) {
         throw 'فایل سورس متناظر در بسته به‌روزرسانی وجود ندارد.'
     }
     $sourceHash = (Get-FileHash -LiteralPath $sourceArchivePath -Algorithm SHA256).Hash
-    if ($sourceHash -ne ([string]$manifest.sourceArchive.sha256).ToUpperInvariant()) {
+    if ($sourceHash -ne $sourceHashValue.ToUpperInvariant()) {
         throw 'هش سورس متناظر با manifest مطابقت ندارد.'
     }
 
@@ -98,10 +94,10 @@ finally {
     try {
         $sourceEntries = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
         foreach ($entry in $sourceZip.Entries) {
-            $entryPath = $entry.FullName.Replace('\\', '/')
+            $entryPath = $entry.FullName.Replace('\', '/')
             if ([System.IO.Path]::IsPathRooted($entryPath) -or
-                $entryPath.Split('/') -contains '..' -or $entryPath.Contains(':')) {
-                throw "مسیر ناامن در آرشیو سورس: $entryPath"
+                ($entryPath.Split('/') -contains '..') -or $entryPath.Contains(':')) {
+                throw 'آرشیو سورس دارای مسیر ناامن است.'
             }
             $null = $sourceEntries.Add($entryPath)
         }
@@ -114,7 +110,7 @@ finally {
             'vendor/wecantspell-hunspell/hunspell-origin/README.md'
         )) {
             if (!$sourceEntries.Contains($requiredSource)) {
-                throw "سورس متناظر ناقص است؛ فایل ضروری وجود ندارد: $requiredSource"
+                throw ('سورس متناظر ناقص است: ' + $requiredSource)
             }
         }
     }
