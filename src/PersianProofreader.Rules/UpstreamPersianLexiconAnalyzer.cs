@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Text;
 using PersianProofreader.Core.Analysis;
 using PersianProofreader.Core.Text;
 
@@ -415,10 +416,13 @@ namespace PersianProofreader.Rules
                         continue;
                     bool stylistic = rule.Group == "PTF_COMPOUNDS" ||
                         rule.Group == "PTF_ATTACHED_FIXES" || rule.Group == "PTF_SUB_FIXES";
+                    string ruleId = "UPSTREAM-PTF-" + rule.Group + "-" +
+                        Convert.ToBase64String(Encoding.UTF8.GetBytes(rule.Wrong))
+                            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
                     yield return new TextIssue
                     {
-                        Id = "UPSTREAM-PTF-" + rule.Group,
-                        RuleId = "UPSTREAM-PTF-" + rule.Group,
+                        Id = ruleId,
+                        RuleId = ruleId,
                         Category = IssueCategory.WritingStyle,
                         Severity = IssueSeverity.Information,
                         Confidence = stylistic ? IssueConfidence.StyleSuggestion : IssueConfidence.Suspicious,
