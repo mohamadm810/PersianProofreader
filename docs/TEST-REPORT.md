@@ -160,3 +160,14 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - Test results were read from the workflow log: Core **109/109**, Rules **85/85**, Corpus **1/1**, Word Integration **16/16**; total **211/211**, with zero failures and zero skipped tests.
 - Artifacts were produced for the VSTO host build, offline Word test bundle, update package, and test results. The Word test bundle is 42,737,753 bytes; its existence does not prove installation or interactive execution on the user's PC.
 - This run validates the PR branch in CI only. It does **not** replace the required manual test in Microsoft Word 2021 x64 on Windows 10, nor does it validate production code signing or two tagged release builds.
+
+
+## دو اجرای متوالی پس از اصلاح وضعیت انتخاب ایراد — ۱۲ دسامبر ۲۰۲۶
+
+- [GitHub Actions — run #873](https://github.com/mohamadm810/PersianProofreader/actions/runs/48990727985) — commit `7351f2db3bcf47490c6a1f4e3bd7685651e172c1` — موفق.
+- [GitHub Actions — run #874](https://github.com/mohamadm810/PersianProofreader/actions/runs/48990928641) — commit `35cf26f523259ed9dd0fed55cdfc1e3a20ecb675` — موفق.
+- فایل‌های TRX اجرای #874 مستقیماً استخراج و شمارش شدند: Core 109/109، Rules 96/96، Corpus 1/1 و Word Integration 16/16؛ مجموع **222/222**، با صفر شکست، خطا، timeout، abort، تست inconclusive یا اجرا‌نشده. اجرای #873 نیز قبلاً با همین شمارش کامل تأیید شده بود.
+- هر دو اجرا میزبان واقعی Word VSTO را در runner ویندوزی Build کردند و artifactهای Release، بستهٔ به‌روزرسانی و Word test bundle را تولید کردند.
+- اصلاح کد در #873 مانع باقی‌ماندن دکمه‌ها/پیشنهادهای فعال روی ایراد انتخاب‌شده‌ای می‌شود که پس از اصلاح از فهرست حذف شده است؛ در این حالت جزئیات پاک و کنترل‌های اعمال غیرفعال می‌شوند و پس از حذف انتخاب قبلی، اولین ایراد باقی‌مانده انتخاب می‌شود.
+- چک‌لیست دستی نیز سناریوی چند اصلاح تکی پیاپی، چند occurrence از یک ایراد، اصلاح گروهی چنددسته‌ای و Undo را صریح‌تر می‌کند.
+- این آزمون‌ها شبیه‌سازی/آزمون یکپارچگی و Build هستند؛ اجرای تعاملی روی Word 2021 x64 نصب‌شده در Windows 10، آزمون نصب/حذف/به‌روزرسانی روی رایانه مقصد و امضای تولیدی همچنان انجام نشده‌اند. تا آن زمان تحویل نهایی تأیید نمی‌شود.
