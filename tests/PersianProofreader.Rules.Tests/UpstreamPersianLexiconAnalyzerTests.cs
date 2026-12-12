@@ -18,6 +18,7 @@ namespace PersianProofreader.Rules.Tests
             var issues = _analyzer.Analyze(source).ToArray();
 
             Assert.AreEqual(3, issues.Length);
+            Assert.AreEqual(issues.Length, issues.Select(x => x.RuleId).Distinct().Count());
             Assert.AreEqual("حوله", issues.Single(x => x.OriginalText == "هوله").Suggestions.Single().Replacement);
             Assert.AreEqual("املت", issues.Single(x => x.OriginalText == "عملت").Suggestions.Single().Replacement);
             Assert.AreEqual("قیمه", issues.Single(x => x.OriginalText == "غیمه").Suggestions.Single().Replacement);
