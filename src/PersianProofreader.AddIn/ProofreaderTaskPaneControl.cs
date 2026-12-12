@@ -1286,14 +1286,27 @@ namespace PersianProofreader.AddIn
             string path = AppearanceSettingsPath;
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             string temp = path + ".tmp";
-            File.WriteAllLines(temp, new[] { "style=" + _visualStyle, "theme=" + _colorTheme });
+            File.WriteAllLines(temp, new[] { "theme=" + _colorTheme });
             if (File.Exists(path)) File.Replace(temp, path, null);
             else File.Move(temp, path);
         }
 
-        public void ShowAppearanceSettingsFromRibbon()
+        public void ToggleThemeFromRibbon()
         {
-            AppearanceButton_Click(this, EventArgs.Empty);
+            _colorTheme = _colorTheme == "Dark" ? "Light" : "Dark";
+            try { SaveAppearancePreferences(); }
+            catch (Exception ex) { _status.Text = "ذخیره پوسته انجام نشد: " + ex.Message; }
+            ApplyVisualTheme();
+        }
+
+        public string GetThemeRibbonLabel()
+        {
+            return _colorTheme == "Dark" ? "تغییر به حالت روز" : "تغییر به حالت شب";
+        }
+
+        public string GetThemeRibbonImage()
+        {
+            return _colorTheme == "Dark" ? "Sun" : "Moon";
         }
 
         private void AppearanceButton_Click(object sender, EventArgs e)
@@ -1352,7 +1365,7 @@ namespace PersianProofreader.AddIn
         {
             if (_layout == null) return;
             bool dark = _colorTheme == "Dark";
-            bool classic = _visualStyle == "Classic";
+            bool classic = false;
             Color page = dark ? Color.FromArgb(22, 30, 41) : Color.FromArgb(244, 247, 250);
             Color surface = dark ? Color.FromArgb(31, 43, 57) : Color.White;
             Color raised = dark ? Color.FromArgb(40, 54, 70) : Color.FromArgb(248, 250, 252);
