@@ -68,6 +68,53 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void SupplementalFrequencyLexiconRejectsNonWordsAndMalformedJoiners()
+        {
+            string directory = Path.Combine(Path.GetTempPath(),
+                "PersianProofreader-Hunspell-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(directory);
+            try
+            {
+                string affixPath = Path.Combine(directory, "fa.aff");
+                string dictionaryPath = Path.Combine(directory, "fa.dic");
+                string supplementalPath = Path.Combine(directory, "hazm.tsv");
+                File.WriteAllText(affixPath, "SET UTF-8\nFLAG long\n", new UTF8Encoding(false));
+                File.WriteAllText(dictionaryPath, "1\nکتاب\n", new UTF8Encoding(false));
+                File.WriteAllText(supplementalPath,
+                    "کتابخانه\t100\tN\n" +
+                    "کتاب‌خانه\t200\tN\n" +
+                    "123\t300\tNUM\n" +
+                    "latin\t400\tX\n" +
+                    "فارسی!\t500\tX\n" +
+                    "الف ب\t600\tX\n" +
+                    "‌کتاب\t700\tX\n" +
+                    "کتاب‌\t800\tX\n" +
+                    "کتاب‌‌خانه\t900\tX\n",
+                    new UTF8Encoding(false));
+
+                var dictionary = ManagedHunspellWordDictionary.Load(
+                    dictionaryPath, affixPath, supplementalPath);
+
+                Assert.IsTrue(dictionary.Contains("کتابخانه"));
+                Assert.IsTrue(dictionary.Contains("کتاب‌خانه"));
+                Assert.AreEqual(100, dictionary.GetFrequency("کتابخانه"));
+                Assert.AreEqual(200, dictionary.GetFrequency("کتاب‌خانه"));
+                Assert.IsFalse(dictionary.Contains("123"));
+                Assert.IsFalse(dictionary.Contains("latin"));
+                Assert.IsFalse(dictionary.Contains("فارسی!"));
+                Assert.IsFalse(dictionary.Contains("الف ب"));
+                Assert.IsFalse(dictionary.Contains("‌کتاب"));
+                Assert.IsFalse(dictionary.Contains("کتاب‌"));
+                Assert.IsFalse(dictionary.Contains("کتاب‌‌خانه"));
+            }
+            finally
+            {
+                try { Directory.Delete(directory, true); }
+                catch { /* Do not hide a primary assertion or parser failure. */ }
+            }
+        }
+
+        [TestMethod]
         public void RealLilakAndHazmDictionariesLoadTogetherAndRecognizeCommonForms()
         {
             string data = Path.Combine(AppContext.BaseDirectory, "data");
