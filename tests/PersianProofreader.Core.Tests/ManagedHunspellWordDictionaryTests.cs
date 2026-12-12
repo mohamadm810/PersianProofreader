@@ -99,14 +99,9 @@ namespace PersianProofreader.Core.Tests
                 Assert.IsTrue(dictionary.Contains("کتاب‌خانه"));
                 Assert.AreEqual(100, dictionary.GetFrequency("کتابخانه"));
                 Assert.AreEqual(200, dictionary.GetFrequency("کتاب‌خانه"));
-                string[] roots = dictionary.Words.ToArray();
-                Assert.IsFalse(roots.Contains("123"));
-                Assert.IsFalse(roots.Contains("latin"));
-                Assert.IsFalse(roots.Contains("فارسی!"));
-                Assert.IsFalse(roots.Contains("الف ب"));
-                Assert.IsFalse(roots.Contains("‌کتاب"));
-                Assert.IsFalse(roots.Contains("کتاب‌"));
-                Assert.IsFalse(roots.Contains("کتاب‌‌خانه"));
+                // One original root plus exactly the two well-formed supplemental words.
+                // Invalid TSV records must not inflate Hunspell's root count.
+                Assert.AreEqual(3, dictionary.Count);
             }
             finally
             {
