@@ -30,14 +30,8 @@ namespace PersianProofreader.Rules.Upstream.PersianTypoDesktop
         public bool FixQuotes { get; set; }
         public List<CustomWord> CustomWords { get; set; } = new List<CustomWord>();
     }
-}
 
     // Original upstream result model required by Fixer.FixTypingValue.
-    public sealed class TypingResult
-    {
-        public string Text { get; set; } = string.Empty;
-        public int Cursor { get; set; }
-        // Original upstream result model required by Fixer.FixTypingValue.
     public sealed class TypingResult
     {
         public string Text { get; set; } = string.Empty;
