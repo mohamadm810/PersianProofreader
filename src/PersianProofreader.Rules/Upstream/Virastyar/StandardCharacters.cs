@@ -1,7 +1,7 @@
 // Based on Virastyar PersianTools/PersianTools.Lib/PersianConstants.cs.
 // Original authors: Omid Kashefi, Sina Iravanian, Mehrdad Senobari.
 // This extracted subset is used by the GPL-3.0 Virastyar PersianCharFilter integration.
-namespace SCICT.NLP.Persian.Constants
+namespace PersianProofreader.Rules.Upstream.Virastyar
 {
     internal static class StandardCharacters
     {
