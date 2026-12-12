@@ -479,8 +479,8 @@ public static class Fixer
             return new TypingResult { Text = value, Cursor = cursor ?? 0 };
         var mapped = FixChars(value, opts);
         var c = Math.Max(0, Math.Min(cursor ?? mapped.Length, mapped.Length));
-        var before = mapped[..c];
-        var after = mapped[c..];
+        var before = mapped.Substring(0, c);
+        var after = mapped.Substring(c);
         var (closed, open) = SplitStable(before);
         var fixedClosed = FixWords(closed, opts);
         var fixedOpen = FixOpenWord(open, opts);
