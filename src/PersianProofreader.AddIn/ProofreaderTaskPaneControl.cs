@@ -1804,7 +1804,7 @@ namespace PersianProofreader.AddIn
                     if (!string.Equals(range.Text ?? string.Empty,
                         candidate.Issue.OriginalText, StringComparison.Ordinal))
                     {
-                        System.Runtime.InteropServices.Marshal.ReleaseComObject(range);
+                        SafeReleaseComObject(range);
                         throw new InvalidOperationException("یکی از بخش‌های متن تغییر کرده است؛ هیچ تغییری اعمال نشد.");
                     }
                     validatedRanges.Add(Tuple.Create(candidate, range));
@@ -1933,11 +1933,11 @@ namespace PersianProofreader.AddIn
                 }
                 foreach (var target in validatedRanges)
                     if (target.Item2 != null)
-                        System.Runtime.InteropServices.Marshal.ReleaseComObject(target.Item2);
+                        SafeReleaseComObject(target.Item2);
                 if (undoRecord != null)
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(undoRecord);
+                    SafeReleaseComObject(undoRecord);
                 if (document != null)
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+                    SafeReleaseComObject(document);
             }
 
             if (batchFailureStatus != null)
