@@ -129,6 +129,7 @@ namespace PersianProofreader.Core.Tests
             Assert.IsTrue(dictionary.Contains("توانم"));
             Assert.IsFalse(dictionary.Contains("میخواستم"));
             Assert.IsTrue(dictionary.Contains("میدان"));
+            Assert.IsFalse(dictionary.Contains("قازقازقاز"));
         }
 
     }
