@@ -64,8 +64,11 @@ namespace PersianProofreader.Rules
                     continue;
 
                 OriginalTextRange range = normalized.MapToOriginal(match.Index, match.Length);
+                string replacement = prefix + "\u200C" + stem;
+                if (string.Equals(text.Substring(range.Start, range.Length), replacement, StringComparison.Ordinal))
+                    continue;
                 yield return CreateIssue("ZWNJ-VERBAL-PREFIX-ATTACHED", text, range,
-                    prefix + "\u200C" + stem, "پیشوند فعلی به واژه چسبیده است");
+                    replacement, "پیشوند فعلی به واژه چسبیده است");
             }
 
             foreach (Match match in Separated.Matches(normalized.Value))
@@ -75,8 +78,11 @@ namespace PersianProofreader.Rules
                 if (!_dictionary.Contains(stem)) continue;
 
                 OriginalTextRange range = normalized.MapToOriginal(match.Index, match.Length);
+                string replacement = prefix + "\u200C" + stem;
+                if (string.Equals(text.Substring(range.Start, range.Length), replacement, StringComparison.Ordinal))
+                    continue;
                 yield return CreateIssue("ZWNJ-VERBAL-PREFIX-SEPARATED", text, range,
-                    prefix + "\u200C" + stem, "پیشوند فعلی با فاصله معمولی جدا شده است");
+                    replacement, "پیشوند فعلی با فاصله معمولی جدا شده است");
             }
         }
 
