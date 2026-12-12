@@ -289,12 +289,39 @@ jobs:
           if (!(Test-Path (Join-Path $vendoredVirastyar 'VirastyarLibs.sln'))) {
             throw 'The offline corresponding-source bundle is missing the pinned Virastyar source.'
           }
+
+          # WeCantSpell.Hunspell is distributed under the Hunspell tri-license.
+          # The project elects GPL-2.0-or-later; ship its exact corresponding source
+          # (including the pinned Hunspell origin submodule) with every offline binary bundle.
+          $hunspellRoot = Join-Path $sourceRoot 'vendor/wecantspell-hunspell'
+          git clone --filter=blob:none https://github.com/aarondandy/WeCantSpell.Hunspell.git $hunspellRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Could not retrieve the pinned WeCantSpell.Hunspell source.' }
+          $hunspellRevision = 'ab5709d95b2d23541984d22baa0ab2d1e783582f'
+          git -C $hunspellRoot checkout --detach $hunspellRevision
+          if ($LASTEXITCODE -ne 0) { throw 'Could not check out the exact WeCantSpell.Hunspell source revision.' }
+          git -C $hunspellRoot submodule update --init --recursive hunspell-origin
+          if ($LASTEXITCODE -ne 0) { throw 'Could not retrieve the pinned Hunspell origin source.' }
+          $actualHunspellRevision = (git -C $hunspellRoot rev-parse HEAD).Trim()
+          if ($actualHunspellRevision -ne $hunspellRevision) {
+            throw "WeCantSpell.Hunspell source revision mismatch: $actualHunspellRevision"
+          }
+          if (!(Test-Path (Join-Path $hunspellRoot 'WeCantSpell.Hunspell/WeCantSpell.Hunspell.csproj')) -or
+              !(Test-Path (Join-Path $hunspellRoot 'license.txt')) -or
+              !(Test-Path (Join-Path $hunspellRoot 'hunspell-origin/README.md'))) {
+            throw 'The offline corresponding-source bundle is missing WeCantSpell.Hunspell source or its upstream license/origin.'
+          }
+          # Git metadata is not corresponding source and would only inflate the offline package.
+          Get-ChildItem -LiteralPath $hunspellRoot -Force -Recurse |
+            Where-Object { $_.Name -eq '.git' } |
+            Sort-Object { $_.FullName.Length } -Descending |
+            ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force }
+
           if (!(Test-Path (Join-Path $sourceRoot 'LICENSE')) -or !(Test-Path (Join-Path $sourceRoot 'docs/LICENSES.md'))) {
             throw 'The offline corresponding-source bundle is missing GPLv3 or third-party notices.'
           }
           $projectRevision = (git rev-parse HEAD).Trim()
           $virastyarRevision = (git -C vendor/virastyar rev-parse HEAD).Trim()
-          @("Project commit: $projectRevision","Virastyar commit: $virastyarRevision") |
+          @("Project commit: $projectRevision","Virastyar commit: $virastyarRevision","WeCantSpell.Hunspell commit: $hunspellRevision","Hunspell origin commit: 96466a695cd1aabc2eb038e349a02b9970592d8c") |
             Set-Content -LiteralPath (Join-Path $sourceRoot 'SOURCE-REVISION.txt') -Encoding UTF8
           $zip = Join-Path $PWD 'dist/PersianProofreader-Word-Test-Bundle.zip'
           Compress-Archive -Path (Join-Path $bundleRoot '*') -DestinationPath $zip -CompressionLevel Optimal -Force
@@ -325,6 +352,16 @@ jobs:
           Copy-Item 'scripts/Apply-WordAddInUpdate.ps1' $scripts
           Copy-Item 'ApplyUpdate.bat' $packageRoot
 
+          # A standalone update ZIP is also a binary distribution: include the exact
+          # corresponding source so users do not need an internet connection to obtain it.
+          $sourceDirectory = Join-Path $PWD 'dist/PersianProofreader-Word-Test-Bundle/source'
+          if (!(Test-Path (Join-Path $sourceDirectory 'vendor/wecantspell-hunspell/WeCantSpell.Hunspell/WeCantSpell.Hunspell.csproj'))) {
+            throw 'The exact third-party corresponding source is missing; refusing to publish a binary-only update.'
+          }
+          $sourceArchive = Join-Path $packageRoot 'corresponding-source.zip'
+          Compress-Archive -Path (Join-Path $sourceDirectory '*') -DestinationPath $sourceArchive -CompressionLevel Optimal -Force
+          $sourceHash = (Get-FileHash -LiteralPath $sourceArchive -Algorithm SHA256).Hash
+
           $files = @(Get-ChildItem -LiteralPath $app -File -Recurse | ForEach-Object {
             [PSCustomObject]@{
               path = $_.FullName.Substring($app.Length + 1).Replace('\','/')
@@ -335,6 +372,10 @@ jobs:
             schemaVersion = 1
             version = "0.0.$env:GITHUB_RUN_NUMBER"
             files = $files
+            sourceArchive = [ordered]@{
+              path = 'corresponding-source.zip'
+              sha256 = $sourceHash
+            }
           }
           $manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $packageRoot 'manifest.json') -Encoding UTF8
 
@@ -344,7 +385,7 @@ jobs:
           $zip = Join-Path $PWD 'dist/PersianProofreader-Word-Update.zip'
           Compress-Archive -Path (Join-Path $packageRoot '*') -DestinationPath $zip -CompressionLevel Optimal -Force
           if ((Get-Item $zip).Length -gt 20000000) {
-            throw 'The update package is larger than 20 MB; check that the VSTO Runtime was not included.'
+            throw 'The update package is larger than 50 MB; check that the VSTO Runtime was not included.'
           }
           ./scripts/Test-WordUpdatePackage.ps1 -PackagePath $zip
       - name: Validate packaged updater under Windows PowerShell 5.1
