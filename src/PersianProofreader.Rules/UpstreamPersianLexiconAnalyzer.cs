@@ -419,6 +419,11 @@ namespace PersianProofreader.Rules
             {
                 foreach (Match match in rule.Pattern.Matches(normalized.Value))
                 {
+                    bool substringRule = rule.Group == "PTF_STEM_FIXES" || rule.Group == "PTF_SUB_FIXES";
+                    if (substringRule && IsEmbeddedInNonPersianIdentifier(normalized.Value,
+                        match.Index, match.Length))
+                        continue;
+
                     OriginalTextRange range = normalized.MapToOriginal(match.Index, match.Length);
                     string original = text.Substring(range.Start, range.Length);
                     string replacement = rule.Group == "PTF_STEM_FIXES" || rule.Group == "PTF_SUB_FIXES"
@@ -455,6 +460,28 @@ namespace PersianProofreader.Rules
                     };
                 }
             }
+        }
+
+        private static bool IsEmbeddedInNonPersianIdentifier(string text, int start, int length)
+        {
+            int end = start + length;
+            return (start > 0 && IsNonPersianIdentifierContinuation(text[start - 1])) ||
+                (end < text.Length && IsNonPersianIdentifierContinuation(text[end]));
+        }
+
+        private static bool IsNonPersianIdentifierContinuation(char value)
+        {
+            if (value == PersianCharacterUtility.Zwnj ||
+                PersianCharacterUtility.IsPersianLetter(value))
+                return false;
+
+            System.Globalization.UnicodeCategory category =
+                System.Globalization.CharUnicodeInfo.GetUnicodeCategory(value);
+            return char.IsLetterOrDigit(value) ||
+                category == System.Globalization.UnicodeCategory.NonSpacingMark ||
+                category == System.Globalization.UnicodeCategory.SpacingCombiningMark ||
+                category == System.Globalization.UnicodeCategory.EnclosingMark ||
+                category == System.Globalization.UnicodeCategory.ConnectorPunctuation;
         }
     }
 }
