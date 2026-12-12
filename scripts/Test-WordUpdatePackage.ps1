@@ -101,7 +101,11 @@ finally {
         'src/PersianProofreader.Core/Upstream/Virastyar/KeyboardConfig.cs',
         'src/PersianProofreader.Core/Upstream/Virastyar/KeyboardKey.cs',
         'src/PersianProofreader.Rules/SpellAnalyzer.cs',
-        'data/upstream/virastyar/COPYING'
+        'data/upstream/virastyar/COPYING',
+        'vendor/wecantspell-hunspell/WeCantSpell.Hunspell/WeCantSpell.Hunspell.csproj',
+        'vendor/wecantspell-hunspell/license.txt',
+        'vendor/wecantspell-hunspell/hunspell-origin/README.md',
+        'vendor/wecantspell-hunspell/SOURCE-REVISION.txt'
     )) {
         if (!(Test-Path -LiteralPath (Join-Path $sourceCheckRoot $requiredSource) -PathType Leaf)) {
             throw "فایل متناظر سورس وجود ندارد: $requiredSource"
