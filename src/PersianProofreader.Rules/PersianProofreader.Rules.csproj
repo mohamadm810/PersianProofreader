@@ -9,6 +9,7 @@
     <None Include="..\..\data\upstream\fa_IR\APACHE-2.0.txt" Link="data\fa_IR\APACHE-2.0.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\fa_IR\README_fa_IR.txt" Link="data\fa_IR\README_fa_IR.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\hazm\words-frequency.txt" Link="data\upstream\hazm\words-frequency.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\upstream\hazm\iwords.dat" Link="data\upstream\hazm\iwords.dat" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\hazm\LICENSE" Link="data\upstream\hazm\LICENSE" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
