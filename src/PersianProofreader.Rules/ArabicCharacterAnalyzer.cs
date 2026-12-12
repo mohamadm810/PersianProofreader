@@ -27,7 +27,15 @@ namespace PersianProofreader.Rules
                 string id = null;
                 string message = null;
 
-                if (!string.Equals(replacement, c.ToString(), StringComparison.Ordinal))
+                if (c == '\u200B')
+                {
+                    // Preserve the established analyzer contract: a zero-width space is an
+                    // invisible control, not a generic alternative half-space.
+                    id = "CHAR-INVISIBLE";
+                    replacement = string.Empty;
+                    message = "نویسه نامرئی یا کنترلی";
+                }
+                else if (!string.Equals(replacement, c.ToString(), StringComparison.Ordinal))
                 {
                     if (c == PersianCharacterUtility.AlefMaksura)
                     {
