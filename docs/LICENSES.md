@@ -15,9 +15,10 @@
 
 - Jint 4.18.2 — مفسر JavaScript برای اجرای مستقیم موتور upstream در .NET؛ پدیدآورنده Sebastien Ros؛ مجوز BSD 2-Clause. متن مجوز در `data/upstream/jint/LICENSE.txt` همراه خروجی است.
 - Acornima 1.9.1 — وابستگی parser موردنیاز Jint؛ پدیدآورنده Adam Simon؛ مجوز BSD 3-Clause. متن مجوز در `data/upstream/acornima/LICENSE` همراه خروجی است.
+- وابستگی‌های انتقالی .NET برای هدف net48 شامل `System.Memory`، `System.Buffers`، `System.Numerics.Vectors` و `System.Runtime.CompilerServices.Unsafe` هستند؛ مجوز MIT آن‌ها از .NET Foundation و مشارکت‌کنندگان در `data/upstream/dotnet-runtime/LICENSE.TXT` همراه خروجی نگهداری می‌شود. نسخه‌های دقیق resolveشده باید در SBOM هر Release ثبت شوند.
 - DiffPlex 1.9.0 — محاسبه اختلاف نویسه‌ای برای نگاشت پیشنهادهای موتور به offsetهای متن اصلی Word؛ مخزن [mmanela/diffplex](https://github.com/mmanela/diffplex)؛ مجوز Apache-2.0. متن مجوز در `data/upstream/diffplex/LICENSE.txt` همراه خروجی است.
 
-پیش از انتشار باید مجوز هر نسخه دقیق از بسته‌ها و وابستگی‌های انتقالی از metadata رسمی NuGet و فایل‌های مجوز آن‌ها بازبینی و در SBOM/NOTICE ثبت شود.
+پیش از انتشار باید نسخه‌های دقیق resolveشده از metadata رسمی NuGet بازبینی و در SBOM/NOTICE ثبت شوند؛ فایل‌های مجوز upstream و وابستگی‌های مستقیم/انتقالی همراه خروجی آفلاین نگهداری می‌شوند.
 
 ## واژه‌نامه فارسی Lilak
 - منبع: [LibreOffice/dictionaries — fa_IR](https://github.com/LibreOffice/dictionaries/tree/79195b017e6d70151337856c59e7d13d311d6630/fa_IR)
