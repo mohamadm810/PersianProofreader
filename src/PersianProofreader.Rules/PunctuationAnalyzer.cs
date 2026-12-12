@@ -30,16 +30,16 @@ namespace PersianProofreader.Rules
             {
                 if (Overlaps(protectedRanges, match.Index, match.Index + match.Length) ||
                     !PersianCharacterUtility.IsPersianContext(text, match.Index)) continue;
-                yield return Create("PUNC-ELLIPSIS", text, match.Index, match.Length, "…",
-                    "برای سه‌نقطه در متن فارسی از نویسهٔ واحد … استفاده کنید.");
+                yield return CreateStyleSuggestion("PUNC-ELLIPSIS", text, match.Index, match.Length, "…",
+                    "برای سه‌نقطه در متن فارسی، نویسهٔ واحد … یکدست‌تر است؛ این پیشنهاد صرفاً تایپی است.");
             }
 
             foreach (Match match in PersianPercent.Matches(text))
             {
                 if (Overlaps(protectedRanges, match.Index, match.Index + match.Length) ||
                     !PersianCharacterUtility.IsPersianContext(text, match.Index)) continue;
-                yield return Create("PUNC-PERSIAN-PERCENT", text, match.Index, match.Length, "٪",
-                    "در متن فارسی، نشانهٔ درصد فارسی ٪ پیشنهاد می‌شود.");
+                yield return CreateStyleSuggestion("PUNC-PERSIAN-PERCENT", text, match.Index, match.Length, "٪",
+                    "در برخی شیوه‌نامه‌های فارسی، نشانهٔ ٪ به‌جای % به‌کار می‌رود؛ در متن‌های فنی، قرارداد سند را ملاک قرار دهید.");
             }
 
             for (int i = 0; i < text.Length; i++)
@@ -193,6 +193,26 @@ namespace PersianProofreader.Rules
                 yield return Create("PUNC-UNBALANCED-QUOTES", text, index, 1, text[index].ToString(),
                     "نقل‌قول باز و بسته با هم تطبیق ندارند.");
             }
+        }
+
+        private static TextIssue CreateStyleSuggestion(string id, string source, int start,
+            int length, string replacement, string explanation)
+        {
+            string original = source.Substring(start, length);
+            return new TextIssue
+            {
+                Id = id, RuleId = id, Category = IssueCategory.Punctuation,
+                Severity = IssueSeverity.Information, Confidence = IssueConfidence.StyleSuggestion,
+                StartOffset = start, Length = length, OriginalText = original,
+                Message = "پیشنهاد یکدست‌سازی نشانه‌گذاری",
+                Explanation = explanation,
+                Suggestions = new[] { new CorrectionSuggestion
+                {
+                    Replacement = replacement, Description = "پیشنهاد شیوه‌نامه‌ای؛ نیازمند تأیید کاربر",
+                    Score = 0.72
+                }},
+                CanAutoReplace = false
+            };
         }
 
         private static TextIssue Create(string id, string source, int start, int length,
