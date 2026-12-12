@@ -35,6 +35,25 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void HazmOwnsSharedTanvinMappingsWithoutDuplicatePtfIssues()
+        {
+            string path = System.IO.Path.Combine(System.AppContext.BaseDirectory,
+                "data", "upstream", "hazm", "iwords.dat");
+            const string source = "واقعا کاملا حتما اتفاقا ضمنا تقریبا شخصا مثلا دقیقا لطفا " +
+                "فعلا مخصوصا قاعدتا خصوصا نسبتا معمولا اصلا صریحا";
+
+            var hazmIssues = new HazmInformalToFormalAnalyzer(path).Analyze(source).ToArray();
+            var upstreamIssues = new UpstreamPersianLexiconAnalyzer().Analyze(source).ToArray();
+
+            Assert.AreEqual(18, hazmIssues.Length);
+            Assert.AreEqual(0, upstreamIssues.Length);
+            Assert.IsTrue(hazmIssues.All(issue =>
+                issue.Confidence == IssueConfidence.StyleSuggestion &&
+                issue.Severity == IssueSeverity.Information &&
+                !issue.CanAutoReplace && issue.IsValidFor(source)));
+        }
+
+        [TestMethod]
         public void FormalWordsAreNotReportedAsInformal()
         {
             string path = Path.Combine(Path.GetTempPath(), "hazm-iwords-test.dat");
@@ -128,10 +147,11 @@ namespace PersianProofreader.Rules.Tests
                 "data", "upstream", "hazm", "iwords.dat");
             Assert.IsTrue(File.Exists(path));
 
-            const string source = "یه کتاب واسه اونا";
+            const string source = "یه کتاب واسه اونا؛ ایشالا";
             var issues = new HazmInformalToFormalAnalyzer(path).Analyze(source).ToArray();
-            Assert.AreEqual(3, issues.Length);
+            Assert.AreEqual(4, issues.Length);
             Assert.AreEqual("یک", issues.Single(x => x.OriginalText == "یه").Suggestions.Single().Replacement);
+            Assert.AreEqual("ان‌شاءالله", issues.Single(x => x.OriginalText == "ایشالا").Suggestions.Single().Replacement);
         }
 
     }
