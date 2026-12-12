@@ -385,6 +385,16 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void NumberStyleAnalyzerDoesNotMatchNumbersInsideUnicodeIdentifiers()
+        {
+            var analyzer = new NumberStyleAnalyzer();
+            Assert.AreEqual(0, analyzer.Analyze("نسخه_2021_ و نسخه\\u200C2022").Count(),
+                "Underscores and ZWNJ keep numeric segments inside identifiers.");
+            Assert.IsTrue(analyzer.Analyze("نسخه 2024")
+                .Any(issue => issue.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN"));
+        }
+
+        [TestMethod]
         public void NumberStyleAnalyzerDoesNotMistakeThousandsGroupsForDecimals()
         {
             const string source = "مقدار 1,234,567 و 1,234.56 و 1,5 و 2٫5 و 1٬234";
