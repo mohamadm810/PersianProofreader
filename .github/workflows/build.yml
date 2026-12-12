@@ -207,7 +207,7 @@ jobs:
               throw "The real VSTO output is missing an upstream-engine dependency: $runtime"
             }
           }
-          foreach ($notice in @('upstream/persian-typo-fixer/LICENSE','upstream/jint/LICENSE.txt','upstream/acornima/LICENSE','upstream/diffplex/LICENSE.txt')) {
+          foreach ($notice in @('upstream/persian-typo-fixer/LICENSE','upstream/jint/LICENSE.txt','upstream/acornima/LICENSE','upstream/diffplex/LICENSE.txt','upstream/dotnet-runtime/LICENSE.TXT')) {
             if (!(Test-Path (Join-Path $destination $notice))) {
               throw "The real VSTO output is missing a third-party license notice: $notice"
             }
