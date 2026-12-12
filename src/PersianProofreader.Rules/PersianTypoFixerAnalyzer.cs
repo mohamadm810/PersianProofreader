@@ -35,18 +35,19 @@ namespace PersianProofreader.Rules
             if (string.Equals(text, corrected, StringComparison.Ordinal))
                 return Enumerable.Empty<TextIssue>();
 
-            DiffResult diff = new Differ().CreateCharacterDiffs(text, corrected, false);
+            DiffResult diff = new Differ().CreateWordDiffs(text, corrected, false, new[] { ' ', '\\t', '\\r', '\\n', '،', '؛', '؟', ',', '.', '!', '?', ':', ';', '(', ')', '[', ']', '{', '}', '«', '»', '\\"', '\\'' });
             var issues = new List<TextIssue>();
             foreach (DiffBlock block in diff.DiffBlocks.OrderBy(x => x.DeleteStartA))
             {
                 if (block.DeleteStartA < 0 || block.DeleteCountA < 0 ||
-                    block.DeleteStartA > text.Length - block.DeleteCountA ||
+                    block.DeleteStartA > diff.PiecesOld.Count - block.DeleteCountA ||
                     block.InsertStartB < 0 || block.InsertCountB < 0 ||
-                    block.InsertStartB > corrected.Length - block.InsertCountB)
+                    block.InsertStartB > diff.PiecesNew.Count - block.InsertCountB)
                     continue;
 
-                string original = text.Substring(block.DeleteStartA, block.DeleteCountA);
-                string replacement = corrected.Substring(block.InsertStartB, block.InsertCountB);
+                int sourceOffset = diff.PiecesOld.Take(block.DeleteStartA).Sum(piece => piece.Length);
+                string original = string.Concat(diff.PiecesOld.Skip(block.DeleteStartA).Take(block.DeleteCountA));
+                string replacement = string.Concat(diff.PiecesNew.Skip(block.InsertStartB).Take(block.InsertCountB));
                 if (string.Equals(original, replacement, StringComparison.Ordinal))
                     continue;
 
@@ -61,8 +62,8 @@ namespace PersianProofreader.Rules
                     IssueCategory.Orthography,
                     IssueSeverity.Warning,
                     IssueConfidence.ProbableError,
-                    block.DeleteStartA,
-                    block.DeleteCountA,
+                    sourceOffset,
+                    original.Length,
                     "پیشنهاد بر پایه موتور Persian Typo Fixer",
                     "این پیشنهاد از موتور متن‌باز Persian Typo Fixer گرفته شده است. پیش از اعمال، معنی و بافت جمله را بررسی کنید.",
                     new[]
