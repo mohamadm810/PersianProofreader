@@ -49,6 +49,7 @@ powershell -ExecutionPolicy Bypass -File scripts/Test-WordVstoEnvironment.ps1 -R
 
 ## آخرین اجراهای تأییدشده
 
+| [#888](https://github.com/mohamadm810/PersianProofreader/actions/runs/48994351447) | `22c3dc53c8b9cf6c25741f77c2c9b5136f59c1f7` | 108/108 | 85/85 | 1/1 | 13/13 | **207/207** |
 | اجرا | Commit | Core | Rules | Corpus | Word Integration | مجموع |
 |---|---|---:|---:|---:|---:|---:|
 | [#665](https://github.com/mohamadm810/PersianProofreader/actions/runs/48961934529) | `109720626270e217e24110059d65ea880d6d64f6` | 105/105 | 61/61 | 1/1 | 13/13 | **180/180** |
