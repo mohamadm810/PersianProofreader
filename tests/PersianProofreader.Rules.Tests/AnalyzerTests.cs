@@ -407,6 +407,10 @@ namespace PersianProofreader.Rules.Tests
 
             Assert.IsFalse(new PunctuationAnalyzer().Analyze("Value is 10% and done.")
                 .Any(issue => issue.RuleId == "PUNC-PERSIAN-PERCENT"));
+            Assert.IsFalse(new PunctuationAnalyzer().Analyze("در متن example.com/50%...")
+                .Any(issue => issue.RuleId == "PUNC-PERSIAN-PERCENT" ||
+                    issue.RuleId == "PUNC-ELLIPSIS"),
+                "Bare domains and their paths are protected from punctuation suggestions.");
         }
 
         [TestMethod]
