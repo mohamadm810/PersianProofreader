@@ -86,7 +86,7 @@ $vstoToolsPath = Join-Path $installPath 'MSBuild\Microsoft\VisualStudio\v17.0'
 if (!(Test-Path $msbuild)) { throw "MSBuild.exe was not found: $msbuild" }
 
 # VSTO requires signed ClickOnce manifests. Use a short-lived CI-only code-signing certificate.
-$certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=PersianProofreader CI Build' -CertStoreLocation 'Cert:\CurrentUser\My' -KeyExportPolicy Exportable -KeyLength 2048 -HashAlgorithm SHA256 -NotAfter (Get-Date).AddDays(365)
+$certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=PersianProofreader CI Build' -CertStoreLocation 'Cert:\CurrentUser\My' -KeyExportPolicy Exportable -KeyLength 2048 -HashAlgorithm SHA256 -NotAfter (Get-Date).AddYears(5)
 if (!$certificate) { throw 'Could not create the temporary CI manifest-signing certificate.' }
 
 # Restore the headless solution first so PackageReference dependencies (including
