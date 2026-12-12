@@ -297,6 +297,28 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void RemainingGuillemetCorrectionStaysActionableAfterOpeningSideIsFixed()
+        {
+            const string intermediate = "متن «نمونه« پایان";
+            var issue = new PunctuationAnalyzer().Analyze(intermediate)
+                .Single(x => x.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS");
+            Assert.AreEqual("«", issue.OriginalText);
+            Assert.AreEqual("»", issue.Suggestions.Single().Replacement);
+            Assert.IsTrue(issue.CanAutoReplace);
+        }
+
+        [TestMethod]
+        public void RemainingGuillemetCorrectionStaysActionableAfterClosingSideIsFixed()
+        {
+            const string intermediate = "متن »نمونه» پایان";
+            var issue = new PunctuationAnalyzer().Analyze(intermediate)
+                .Single(x => x.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS");
+            Assert.AreEqual("»", issue.OriginalText);
+            Assert.AreEqual("«", issue.Suggestions.Single().Replacement);
+            Assert.IsTrue(issue.CanAutoReplace);
+        }
+
+        [TestMethod]
         public void UnbalancedOpeningBracketDoesNotOfferNoOpAutoReplacement()
         {
             var issue = new PunctuationAnalyzer().Analyze("این (متن").Single(x =>
