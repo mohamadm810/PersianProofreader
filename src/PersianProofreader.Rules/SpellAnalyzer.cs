@@ -14,14 +14,19 @@ namespace PersianProofreader.Rules
         private readonly IWordDictionary _dictionary;
         private readonly IPersonalVocabulary _personalVocabulary;
         private readonly ISpellingSuggestionService _suggestions;
+        private readonly IWordDictionary _fallbackDictionary;
+        private readonly ISpellingSuggestionService _fallbackSuggestions;
         private readonly IPersianTokenizer _tokenizer;
 
         public SpellAnalyzer(IWordDictionary dictionary, IPersonalVocabulary personalVocabulary,
-            ISpellingSuggestionService suggestions, IPersianTokenizer tokenizer = null)
+            ISpellingSuggestionService suggestions, IPersianTokenizer tokenizer = null,
+            IWordDictionary fallbackDictionary = null, ISpellingSuggestionService fallbackSuggestions = null)
         {
             _dictionary = dictionary ?? throw new ArgumentNullException(nameof(dictionary));
             _personalVocabulary = personalVocabulary;
             _suggestions = suggestions ?? throw new ArgumentNullException(nameof(suggestions));
+            _fallbackDictionary = fallbackDictionary;
+            _fallbackSuggestions = fallbackSuggestions;
             _tokenizer = tokenizer ?? new DefaultPersianTokenizer();
         }
 
@@ -43,7 +48,7 @@ namespace PersianProofreader.Rules
         private IEnumerable<TextIssue> AnalyzeTokens(string text, IEnumerable<PersianToken> sourceTokens,
             CancellationToken cancellationToken)
         {
-            if (_dictionary.Count == 0) yield break;
+            if (_dictionary.Count == 0 && (_fallbackDictionary == null || _fallbackDictionary.Count == 0)) yield break;
 
             var tokens = sourceTokens
                 .Where(x => x.Type == PersianTokenType.Word && ContainsPersianLetter(x.Value))
@@ -57,7 +62,8 @@ namespace PersianProofreader.Rules
                 if (cancellationToken.IsCancellationRequested) yield break;
                 PersianToken token = tokens[tokenIndex];
                 string word = Normalize(token.Value);
-                if (word.Length < 2 || _dictionary.Contains(word)) continue;
+                if (word.Length < 2 || _dictionary.Contains(word) ||
+                    (_fallbackDictionary != null && _fallbackDictionary.Contains(word))) continue;
                 if (_personalVocabulary != null && _personalVocabulary.Contains(word)) continue;
                 if (IsKnownAffixedWord(word)) continue;
 
@@ -72,7 +78,7 @@ namespace PersianProofreader.Rules
                     Severity = IssueSeverity.Information, Confidence = IssueConfidence.Suspicious,
                     StartOffset = token.StartOffset, Length = token.Length, OriginalText = token.Value,
                     Message = "این واژه در واژه‌نامه پیدا نشد؛ لزوماً غلط نیست",
-                    Explanation = "تشخیص بر پایه واژه‌نامه است، نه حکم قطعی درباره درست‌بودن واژه. پیشنهادها با موتور Hunspell، فاصله املایی، بسامد واژه در Hazm و تکرار واژه‌های معتبر در همین سند رتبه‌بندی شده‌اند؛ پیش از پذیرش، معنی جمله را بررسی کنید.",
+                    Explanation = "تشخیص بر پایه واژه‌نامه است، نه حکم قطعی درباره درست‌بودن واژه. پوشش واژگانی و پیشنهادها از Hunspell و موتور اصلی Virastyar ترکیب شده و با فاصله املایی، بسامد Hazm و تکرار واژه‌های معتبر در همین سند رتبه‌بندی می‌شوند؛ پیش از پذیرش، معنی جمله را بررسی کنید.",
                     Suggestions = suggestions,
                     CanAutoReplace = false
                 };
@@ -85,9 +91,14 @@ namespace PersianProofreader.Rules
         {
             // Suggestions must be real dictionary entries. The document context is a
             // conservative ranking signal, not a claim of full semantic understanding.
-            var candidates = _suggestions.Suggest(word, 20)
+            IEnumerable<string> sourceCandidates = _suggestions.Suggest(word, 20);
+            if (_fallbackSuggestions != null)
+                sourceCandidates = sourceCandidates.Concat(_fallbackSuggestions.Suggest(word, 20));
+
+            var candidates = sourceCandidates
                 .Where(candidate => !string.IsNullOrWhiteSpace(candidate) &&
-                    _dictionary.Contains(candidate) && ContainsPersianLetter(candidate))
+                    (_dictionary.Contains(candidate) || (_fallbackDictionary != null && _fallbackDictionary.Contains(candidate))) &&
+                    ContainsPersianLetter(candidate))
                 .Distinct(StringComparer.Ordinal)
                 .Select(candidate =>
                 {
