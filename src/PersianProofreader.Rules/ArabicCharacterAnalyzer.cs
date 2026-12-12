@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using SCICT.NLP.Persian;
+using PersianProofreader.Rules.Upstream.Virastyar;
 using PersianProofreader.Core.Analysis;
 using PersianProofreader.Core.Text;
 
