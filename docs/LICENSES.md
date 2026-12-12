@@ -5,7 +5,7 @@
 
 ## کد و موتورهای متن‌باز ادغام‌شده
 
-- **Persian Typo Fixer** — سازنده: TheAzizi؛ مخزن: [TheGreatAzizi/Persian-Typo-Fixer](https://github.com/TheGreatAzizi/Persian-Typo-Fixer)؛ نسخه منبع: `v1.11.0`؛ مجوز MIT. فایل اصلی `fixes.js` بدون بازنویسی در `data/upstream/persian-typo-fixer/` نگهداری و به‌صورت Embedded Resource اجرا می‌شود. در Word فقط موتور پیشنهاددهنده فراخوانی می‌شود؛ دستکاری خودکار سند و کدهای وابسته به DOM مرورگر استفاده نمی‌شوند. فایل LICENSE upstream همراه خروجی نگهداری می‌شود.
+- **Persian Typo Fixer** — سازنده: TheAzizi؛ مخزن: [TheGreatAzizi/Persian-Typo-Fixer](https://github.com/TheGreatAzizi/Persian-Typo-Fixer)؛ نسخه منبع: `v1.11.0`؛ tag commit: `614f1c9c7eec2bad0af7b67a018c88254fba1acc`؛ نویسنده انتشار: Mohammad Mehdi Azizi؛ مجوز MIT. فایل اصلی `fixes.js` بدون بازنویسی در `data/upstream/persian-typo-fixer/` نگهداری و به‌صورت Embedded Resource اجرا می‌شود. در Word فقط موتور پیشنهاددهنده فراخوانی می‌شود؛ دستکاری خودکار سند و کدهای وابسته به DOM مرورگر استفاده نمی‌شوند. فایل LICENSE upstream همراه خروجی نگهداری می‌شود.
 
 ## وابستگی‌های فعلی
 - Microsoft.NETFramework.ReferenceAssemblies 1.0.3 — بسته مرجع برای Build پروژه‌های net48 خارج از ماشین دارای .NET Framework Developer Pack.
