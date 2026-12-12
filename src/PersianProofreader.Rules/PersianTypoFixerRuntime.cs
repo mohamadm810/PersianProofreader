@@ -17,7 +17,7 @@ namespace PersianProofreader.Rules
         private const string OptionsScript =
             "var __ppOptions = Object.assign({}, module.exports.PTF_DEFAULTS, {" +
             "fixArabicYK:false,fixArabicAlef:false,fixTashkeel:false,fixKashida:false," +
-            "fixZWNJ:true,fixAttachedHa:true,fixCompounds:true,fixCommonTypos:true," +
+            "fixZWNJ:false,fixAttachedHa:false,fixCompounds:true,fixCommonTypos:true," +
             "fixPunctuation:false,fixPersianPunct:false,fixDoubleSpace:false," +
             "fixArabicDigits:false,fixLatinDigits:false,fixSeparators:false," +
             "fixRepeat:false,fixQuotes:false,customWords:[]});";
