@@ -791,6 +791,9 @@ namespace PersianProofreader.Rules.Tests
             Assert.AreEqual(source.IndexOf('«'), pairs[0].Item2);
             Assert.AreEqual(source.LastIndexOf('»'), pairs[1].Item1);
             Assert.AreEqual(source.LastIndexOf('«'), pairs[1].Item2);
+            Assert.AreEqual(0, ReversedGuillemetPairPlanner.FindCompletePairs(
+                source, new[] { issues[0] }).Count,
+                "A single character issue must never be treated as a complete pair.");
         }
 
         [TestMethod]
