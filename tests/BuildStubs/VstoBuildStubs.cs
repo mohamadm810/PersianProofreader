@@ -22,6 +22,12 @@ namespace Microsoft.Office.Interop.Word
         Documents Documents { get; }
         Selection Selection { get; }
         UndoRecord UndoRecord { get; }
+        Window ActiveWindow { get; }
+    }
+
+    public interface Window
+    {
+        void ScrollIntoView(Range range, bool start);
     }
 
     public interface Documents
