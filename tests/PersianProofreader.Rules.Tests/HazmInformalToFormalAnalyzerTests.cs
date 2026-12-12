@@ -102,7 +102,7 @@ namespace PersianProofreader.Rules.Tests
         {
             string path = Path.Combine(Path.GetTempPath(), "hazm-iwords-unicode-" +
                 System.Guid.NewGuid().ToString("N") + ".dat");
-            File.WriteAllText(path, "واسه برای\\n", new UTF8Encoding(false));
+            File.WriteAllText(path, "واسه برای\n", new UTF8Encoding(false));
             try
             {
                 const string source = "وَاسه واسه\u200C";
