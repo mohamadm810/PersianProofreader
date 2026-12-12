@@ -845,14 +845,17 @@ namespace PersianProofreader.AddIn
         {
             if (_snapshot == null || _currentIssues == null) return false;
 
-            // A lone reversed-guillemet pair is corrected atomically by the single-item
-            // action. Do not make the group command appear to be a quote-only feature;
-            // when other safe candidates exist, complete quote pairs are still included
-            // in the same validated batch below.
-            return _currentIssues.Any(issue =>
+            // A group command is useful only when at least two actual edits can be
+            // applied. Quote pairs contribute two edits but cannot enable the command
+            // by themselves; one ordinary issue remains available through single apply.
+            int ordinaryCandidateCount = _currentIssues.Count(issue =>
                 issue.RuleId != "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
                 issue.CanAutoReplace && issue.Confidence >= IssueConfidence.ProbableError &&
                 issue.HasSuggestions && issue.IsValidFor(_snapshot.Text));
+            int completePairCount =
+                ReversedGuillemetPairPlanner.FindCompletePairs(_snapshot.Text, _currentIssues).Count;
+            return ordinaryCandidateCount > 0 &&
+                ordinaryCandidateCount + (completePairCount * 2) >= 2;
         }
 
         private async Task<bool> ApplyReversedGuillemetPairAsync(TextIssue selectedIssue)
