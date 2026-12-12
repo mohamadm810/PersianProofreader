@@ -1838,12 +1838,21 @@ namespace PersianProofreader.AddIn
             catch (Exception ex)
             {
                 batchFailed = true;
-                if (appliedTargets.Count > 0)
+                if (validatedRanges.Count > 0)
                 {
-                    // Roll back successful writes in reverse application order. The
-                    // ranges were applied from highest to lowest document offset, so
-                    // reversing that order keeps earlier offsets stable while restoring.
-                    int initiallyAppliedCount = appliedTargets.Count;
+                    // Roll back all validated ranges, including a setter that mutated
+                    // Word and then threw before it could be added to appliedTargets.
+                    int initiallyAppliedCount = 0;
+                    foreach (var target in validatedRanges)
+                    {
+                        try
+                        {
+                            if (string.Equals(target.Item2.Text ?? string.Empty,
+                                target.Item1.Suggestion.Replacement ?? string.Empty, StringComparison.Ordinal))
+                                initiallyAppliedCount++;
+                        }
+                        catch { /* The detailed inspection below records the failure. */ }
+                    }
                     var rollbackErrors = new List<string>();
                     // Include every validated target, not only setters that returned
                     // successfully: Word COM may mutate a range and then throw.
