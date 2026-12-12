@@ -67,7 +67,10 @@ powershell -ExecutionPolicy Bypass -File scripts/Test-WordVstoEnvironment.ps1 -R
 
 | اجرا | Commit | Core | Rules | Corpus | Word Integration | مجموع |
 |---|---|---:|---:|---:|---:|---:|
-| [#766](https://github.com/mohamadm810/PersianProofreader/actions/runs/48973254333) | `123a56bc67dd4964d53ca3cb58d4a4259e3af27c` | 109/109 | 85/85 | 1/1 | 16/16 | **211/211** |
+| [#874](https://github.com/mohamadm810/PersianProofreader/actions/runs/48990928641) | `35cf26f523259ed9dd0fed55cdfc1e3a20ecb675` | 109/109 | 96/96 | 1/1 | 16/16 | **222/222** |
+| [#873](https://github.com/mohamadm810/PersianProofreader/actions/runs/48990727985) | `7351f2db3bcf47490c6a1f4e3bd7685651e172c1` | 109/109 | 96/96 | 1/1 | 16/16 | **222/222** |
+| [#869](https://github.com/mohamadm810/PersianProofreader/actions/runs/48989703288) | `6e77e1b4cab80dc4e33bc4ff5b2abe1fbc77d8e1` | 109/109 | 96/96 | 1/1 | 16/16 | **222/222** |
+| [#868](https://github.com/mohamadm810/PersianProofreader/actions/runs/48989322654) | `297a272752d6021995554003c0cfb4964d55f149` | 109/109 | 96/96 | 1/1 | 16/16 | **222/222** |
 | [#665](https://github.com/mohamadm810/PersianProofreader/actions/runs/48961934529) | `109720626270e217e24110059d65ea880d6d64f6` | 105/105 | 61/61 | 1/1 | 13/13 | **180/180** |
 | [#664](https://github.com/mohamadm810/PersianProofreader/actions/runs/48961571260) | `b8d5b36272253b00f0daa001b8fa8b31537116f4` | 105/105 | 61/61 | 1/1 | 13/13 | **180/180** |
 | [#612](https://github.com/mohamadm810/PersianProofreader/actions/runs/48943412037) | `6503675614132116fb09b684bdcda3dc53f1aae5` | 105/105 | 55/55 | 1/1 | 13/13 | **174/174** |
@@ -85,7 +88,7 @@ powershell -ExecutionPolicy Bypass -File scripts/Test-WordVstoEnvironment.ps1 -R
 | [#560](https://github.com/mohamadm810/PersianProofreader/actions/runs/48785614874) | `557eff86631cc0e1e892f0afcdba4546706ec544` | 102/102 | 45/45 | 1/1 | 12/12 | **160/160** |
 | [#559](https://github.com/mohamadm810/PersianProofreader/actions/runs/48784370896) | `13f1e77a5115951f729894ba641a63cca37e28c6` | 102/102 | 45/45 | 1/1 | 12/12 | **160/160** |
 
-نتایج تعداد تست‌ها از خروجی آزمون‌ها و گزارش‌های CI بررسی شده‌اند. اجرای تازهٔ PR #21 در [#852](https://github.com/mohamadm810/PersianProofreader/actions/runs/48986616267) روی commit `22b470391606d3f002d1258e8af19d5c47976090` با ساخت میزبان واقعی VSTO، Release، UI، بسته‌بندی آفلاین و updater موفق شد؛ ۲۲۲/۲۲۲ آزمون موفق بودند: Core (109)، Rules (96)، Corpus (1)، Word Integration (16)، بدون شکست یا تست ردشده. اجرای PR شمارهٔ #766 روی شاخهٔ تنظیمات شخصی‌سازی، ساخت میزبان واقعی VSTO، Build Release، کامپایل UI، بسته‌بندی و اعتبارسنجی به‌روزرسان را با موفقیت گذراند و ۲۱۱ آزمون از ۲۱۱ آزمون موفق داشت: Core (109)، Rules (85)، Corpus (1) و Word Integration (16)، بدون شکست یا تست ردشده. دو اجرای کامل متوالی #664 و #665 نیز هر دو ۱۸۰/۱۸۰ آزمون موفق داشتند: Core (105)، Rules (61)، Corpus (1) و Word Integration (13). این اجرا صورت‌های مثبت و منفی «می‌باشد/می‌بایست» را در شکل‌های پیوسته و نیم‌فاصله‌دار در برابر گزارش غلط املایی محافظت می‌کند؛ همچنین «بعضا/بعضاً» را به‌عنوان صورت‌های واژگانی معتبر می‌پذیرد تا کمبود پوشش واژه‌نامه به پیشنهاد املایی گمراه‌کننده تبدیل نشود.
+نتایج جدول از فایل‌های TRX اجراهای CI خوانده شده‌اند. دو اجرای تازهٔ #873 و #874 روی commitهای اجرایی جدید، هر دو Build/Release را با موفقیت گذراندند و هر کدام ۲۲۲/۲۲۲ آزمون داخلی داشتند: Core (109)، Rules (96)، Corpus (1) و Word Integration (16)، بدون شکست، خطا یا تست اجرا‌نشده. جزئیات و محدودیت‌های آزمون دستی Word در [گزارش آزمون](docs/TEST-REPORT.md) آمده است.
 
 موتور پیشنهاد املایی اکنون از BK-tree برای جست‌وجوی محدود فاصلهٔ ویرایشی استفاده می‌کند؛ به‌جای اسکن ده‌ها هزار واژهٔ هم‌طول برای هر واژهٔ ناشناخته، ابتدا نامزدهای نزدیک بازیابی و سپس با فاصلهٔ Damerau–Levenshtein دقیق پالایش می‌شوند. آزمون واژه‌نامهٔ کامل نیز بازیابی جابه‌جایی حروف و نامزدهای دوویرایشی را تأیید می‌کند.
 
