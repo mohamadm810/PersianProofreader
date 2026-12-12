@@ -272,10 +272,12 @@ namespace PersianProofreader.Rules.Tests
             var percent = issues.Single(x => x.RuleId == "PUNC-PERSIAN-PERCENT");
             Assert.AreEqual("%", percent.OriginalText);
             Assert.AreEqual("٪", percent.Suggestions.Single().Replacement);
+            Assert.IsFalse(percent.CanAutoReplace);
 
             var ellipsis = issues.Single(x => x.RuleId == "PUNC-ELLIPSIS");
             Assert.AreEqual("...", ellipsis.OriginalText);
             Assert.AreEqual("…", ellipsis.Suggestions.Single().Replacement);
+            Assert.IsFalse(ellipsis.CanAutoReplace);
             Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
 
             Assert.AreEqual(0, new PunctuationAnalyzer().Analyze("Rate 50% ... done").Count(),
