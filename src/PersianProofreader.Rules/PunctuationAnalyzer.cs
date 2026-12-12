@@ -128,6 +128,22 @@ namespace PersianProofreader.Rules
                         yield return Create("PUNC-REVERSED-PERSIAN-GUILLEMETS", text,
                             i, 1, "»", "جهت گیومهٔ باز و بسته برعکس است؛ گیومهٔ بسته باید » باشد.");
                     }
+                    else if (opens.Count > 0 && opens.Peek().Item1 == '«' && c == '«')
+                    {
+                        // If the user applies only the opening-side correction of a
+                        // reversed pair, the remaining state becomes «text«. Detect
+                        // that intermediate state so the second correction remains actionable.
+                        opens.Pop();
+                        yield return Create("PUNC-REVERSED-PERSIAN-GUILLEMETS", text,
+                            i, 1, "»", "این گیومه باید بسته باشد؛ نویسهٔ « را به » تبدیل کنید.");
+                    }
+                    else if (opens.Count > 0 && opens.Peek().Item1 == '»' && c == '»')
+                    {
+                        // Symmetric intermediate state after correcting only the closing side.
+                        int openingIndex = opens.Pop().Item2;
+                        yield return Create("PUNC-REVERSED-PERSIAN-GUILLEMETS", text,
+                            openingIndex, 1, "«", "این گیومه باید باز باشد؛ نویسهٔ » را به « تبدیل کنید.");
+                    }
                     else
                     {
                         opens.Push(Tuple.Create(c, i));
