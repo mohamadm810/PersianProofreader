@@ -1043,6 +1043,7 @@ namespace PersianProofreader.AddIn
             Word.Document document = null;
             Word.Range range = null;
             bool applied = false;
+            string postApplyWarning = null;
             try
             {
                 document = _word.ActiveDocument;
@@ -1071,7 +1072,8 @@ namespace PersianProofreader.AddIn
                 }
                 catch (Exception feedbackException)
                 {
-                    _status.Text = "اصلاح انجام شد؛ ذخیره بازخورد انجام نشد: " + feedbackException.Message;
+                    postApplyWarning = "اصلاح انجام شد؛ ذخیره بازخورد انجام نشد: " + feedbackException.Message;
+                    _status.Text = postApplyWarning;
                 }
             }
             catch (Exception ex)
@@ -1093,10 +1095,11 @@ namespace PersianProofreader.AddIn
                 if (inspected && !string.Equals(liveText, issueItem.Issue.OriginalText, StringComparison.Ordinal))
                 {
                     applied = true;
-                    _status.Text = string.Equals(liveText,
+                    postApplyWarning = string.Equals(liveText,
                         suggestionItem.Suggestion.Replacement ?? string.Empty, StringComparison.Ordinal)
-                        ? "Word پس از اعمال اصلاح خطا گزارش کرد؛ تغییر در سند ثبت شده و فهرست در حال بازسازی است."
-                        : "وضعیت متن پس از خطای Word تغییر کرده است؛ فهرست ایرادها برای جلوگیری از اصلاح بر اساس موقعیت قدیمی بازسازی می‌شود.";
+                        ? "Word پس از اعمال اصلاح خطا گزارش کرد؛ تغییر در سند ثبت شده است."
+                        : "وضعیت متن پس از خطای Word تغییر کرده است.";
+                    _status.Text = postApplyWarning;
                 }
                 else if (inspected)
                 {
@@ -1117,7 +1120,12 @@ namespace PersianProofreader.AddIn
 
             // Keep the existing findings visible while a fresh whole-document analysis
             // rebuilds offsets and suggestions. This makes the next correction immediately actionable.
-            if (applied) await RefreshAfterMutationAsync();
+            if (applied)
+            {
+                await RefreshAfterMutationAsync();
+                if (!string.IsNullOrEmpty(postApplyWarning) && !IsDisposed)
+                    _status.Text = postApplyWarning + " " + _status.Text;
+            }
         }
 
 
