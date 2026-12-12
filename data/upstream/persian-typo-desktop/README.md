@@ -8,7 +8,7 @@
   - `dotnet/src/PersianTypoFixer.Core/Fixer.cs`
   - `dotnet/src/PersianTypoFixer.Core/Dictionaries.cs`
 - Integration path: `src/PersianProofreader.Rules/Upstream/PersianTypoDesktop/`.
-- Local compatibility changes: project-specific namespace, explicit framework usings, nullable annotation adjustment, and a culture-invariant ordinal replacement helper for .NET Framework 4.8. The correction algorithms and dictionary tables are otherwise retained from upstream.
+- Local compatibility changes: project-specific namespace, explicit framework usings, nullable annotation adjustment, and a culture-invariant ordinal replacement helper for .NET Framework 4.8. The correction algorithms and dictionary tables are otherwise retained from upstream. The two upstream calls using the newer three-argument `String.Replace` overload use the .NET Framework 4.8 two-argument overload, whose comparison is ordinal; this avoids regex compilation in the large stem/substitution loops.
 - `FixOptions.cs` is a small local compatibility surface matching only the option properties used by the copied upstream fixer. The Word integration enables only compound and common-typo rules to avoid duplicating dedicated character, half-space, punctuation, digit and quote analyzers.
 - The upstream `Dictionaries.cs` states that its dictionary data was ported from the Persian Typo Fixer browser extension. Its MIT attribution and license remain in `data/upstream/persian-typo-fixer/`.
 - The upstream project's CI runs a 17,450-check browser/C# parity suite. This is upstream evidence, not a claim that those checks have been rerun in this repository.

@@ -219,7 +219,7 @@ public static class Fixer
     {
         var output = t;
         foreach (var (from, to) in Dictionaries.StemFixes)
-            output = ReplaceOrdinal(output, from, to);
+            output = output.Replace(from, to);
         return output;
     }
 
@@ -227,7 +227,7 @@ public static class Fixer
     {
         var output = t;
         foreach (var (from, to) in Dictionaries.SubFixes)
-            output = ReplaceOrdinal(output, from, to);
+            output = output.Replace(from, to);
         return output;
     }
 
@@ -446,14 +446,6 @@ public static class Fixer
         foreach (var ch in s)
             index = index * 26 + (ch - 64);
         return index - 1;
-    }
-
-    // .NET Framework 4.8 compatibility for the upstream .NET 8 String.Replace overload.
-    private static string ReplaceOrdinal(string input, string oldValue, string newValue)
-    {
-        if (string.IsNullOrEmpty(oldValue)) return input;
-        return Regex.Replace(input, Regex.Escape(oldValue), _ => newValue,
-            RegexOptions.CultureInvariant);
     }
 
     public static string FixText(string text, FixOptions opts = null)
