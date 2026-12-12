@@ -39,11 +39,6 @@ namespace PersianProofreader.Rules
                         id = "CHAR-ARABIC-YEH";
                         message = "صورت غیراستاندارد ی به ی فارسی";
                     }
-                    else if (c >= '\u0660' && c <= '\u0669')
-                    {
-                        id = "CHAR-ARABIC-DIGIT";
-                        message = "رقم عربی؛ رقم فارسی معادل پیشنهاد می‌شود";
-                    }
                     else if (c == '\u200B' || c == '\u00AC' || c == '\u001F' ||
                              c == '\u200D' || c == '\u200E' || c == '\u200F')
                     {
