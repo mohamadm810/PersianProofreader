@@ -29,7 +29,17 @@ namespace PersianProofreader.Rules
 
                 if (!string.Equals(replacement, c.ToString(), StringComparison.Ordinal))
                 {
-                    if (c == '\u0643' || c == '\u06AA' || c == '\uFEDA' || c == '\uFED9')
+                    if (c == PersianCharacterUtility.AlefMaksura)
+                    {
+                        id = "CHAR-ALEF-MAKSURA";
+                        message = "الف مقصوره در متن فارسی";
+                    }
+                    else if (c >= '\u0660' && c <= '\u0669')
+                    {
+                        // NumberStyleAnalyzer owns Arabic-digit consistency and offers a whole-number correction.
+                        continue;
+                    }
+                    else if (c == '\u0643' || c == '\u06AA' || c == '\uFEDA' || c == '\uFED9')
                     {
                         id = "CHAR-ARABIC-KAF";
                         message = "صورت غیراستاندارد کاف به ک فارسی";
