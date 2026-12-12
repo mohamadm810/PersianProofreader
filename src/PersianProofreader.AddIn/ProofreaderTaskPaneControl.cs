@@ -1092,11 +1092,45 @@ namespace PersianProofreader.AddIn
                     _status.Text = "اصلاح انجام شد؛ ذخیره بازخورد انجام نشد: " + feedbackException.Message;
                 }
             }
-            catch (Exception ex) { _status.Text = "اعمال اصلاح انجام نشد: " + ex.Message; }
+            catch (Exception ex)
+            {
+                // Word COM setters can mutate the live Range and then throw. Inspect the
+                // document before deciding whether the issue list is still based on live text.
+                string liveText = null;
+                bool inspected = false;
+                if (range != null)
+                {
+                    try
+                    {
+                        liveText = range.Text ?? string.Empty;
+                        inspected = true;
+                    }
+                    catch { /* Preserve the original COM exception and report uncertainty. */ }
+                }
+
+                if (inspected && !string.Equals(liveText, issueItem.Issue.OriginalText, StringComparison.Ordinal))
+                {
+                    applied = true;
+                    _status.Text = string.Equals(liveText,
+                        suggestionItem.Suggestion.Replacement ?? string.Empty, StringComparison.Ordinal)
+                        ? "Word پس از اعمال اصلاح خطا گزارش کرد؛ تغییر در سند ثبت شده و فهرست در حال بازسازی است."
+                        : "وضعیت متن پس از خطای Word تغییر کرده است؛ فهرست ایرادها برای جلوگیری از اصلاح بر اساس موقعیت قدیمی بازسازی می‌شود.";
+                }
+                else if (inspected)
+                {
+                    _status.Text = "اعمال اصلاح انجام نشد و متن بدون تغییر باقی ماند: " + ex.Message;
+                }
+                else
+                {
+                    _applyButton.Enabled = false;
+                    _applyRuleButton.Enabled = false;
+                    _status.Text = "Word هنگام اصلاح خطا داد و وضعیت متن قابل تأیید نیست؛ برای جلوگیری از تغییر ناخواسته، دوباره سند را بررسی کنید. " + ex.Message;
+                }
+            }
             finally
             {
-                if (range != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(range);
-                if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+                SafeReleaseComObject(range);
+                SafeReleaseComObject(document);
             }
 
             // Keep the existing findings visible while a fresh whole-document analysis
