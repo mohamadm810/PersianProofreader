@@ -237,3 +237,11 @@
 - Total automated tests: 227 passed, 0 failed.
 - Offline Word test bundle: generated and uploaded (about 42.8 MB); lightweight update package: generated and uploaded (about 1.0 MB).
 - The CI build does not substitute for launching Word 2021 x64 on the target PC; that final real-Office acceptance test remains outstanding.
+
+
+## GPL corresponding-source packaging — 2026-12-12
+- Added the root GPL-3.0-only project license and documented the Virastyar keyboard helper's exact license scope.
+- The full offline Word test bundle now includes a `git archive` source snapshot and its exact revision marker.
+- The lightweight update ZIP now includes the same corresponding-source ZIP and SHA-256 manifest entry.
+- Both the package validator and the in-place updater reject a missing or hash-mismatched source archive; package validation also checks that the key source files and license are present.
+- This compliance packaging is not a substitute for final legal review of all third-party dependencies and redistribution terms.
