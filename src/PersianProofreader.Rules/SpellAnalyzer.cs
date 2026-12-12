@@ -95,6 +95,12 @@ namespace PersianProofreader.Rules
                     double score = 1.0 / (1.0 + distance);
                     if (documentWordCounts.TryGetValue(Normalize(candidate), out int occurrences))
                         score += Math.Min(0.18, occurrences * 0.06);
+                    if (_dictionary is ManagedHunspellWordDictionary frequencyDictionary)
+                    {
+                        int frequency = frequencyDictionary.GetFrequency(candidate);
+                        if (frequency > 0)
+                            score += Math.Min(0.10, Math.Log10(frequency + 1) * 0.02);
+                    }
                     if (HasMatchingPersianEnding(word, Normalize(candidate))) score += 0.04;
                     if (candidate.Length > 0 && word.Length > 0 && candidate[0] == word[0]) score += 0.02;
                     return new CorrectionSuggestion
