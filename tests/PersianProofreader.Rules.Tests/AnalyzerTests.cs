@@ -66,6 +66,20 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void IntegratedEngineNeverTreatsPersianDigitsAsSpellingErrorsOrSuggestsWordsForThem()
+        {
+            const string source = "در نسخهٔ ۶۴ بیتی Word 2021 و اتصال 64-bit";
+            var engine = new PersianProofreader.Core.Analysis.AnalysisEngine(PersianAnalyzerFactory.Create());
+            var result = engine.Analyze(source, new PersianProofreader.Core.Analysis.AnalysisOptions(),
+                System.Threading.CancellationToken.None);
+
+            Assert.IsFalse(result.Issues.Any(x => x.OriginalText == "۶۴" || x.OriginalText == "64"),
+                "Numeric identifiers must not enter the Persian spelling analyzer.");
+            Assert.IsFalse(result.Issues.Any(x => x.Suggestions.Any(s => s.Replacement == "فارسی فارسی")),
+                "A number must never receive a lexical replacement suggestion.");
+        }
+
+        [TestMethod]
         public void ArabicCharacterAnalyzerUsesDistinctRuleIds()
         {
             const string source = "\u064A \u0643 \u0649 \u0640 \u064E \u200B";
@@ -78,6 +92,17 @@ namespace PersianProofreader.Rules.Tests
             Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
             Assert.IsTrue(issues.All(x => x.Severity == IssueSeverity.Information &&
                 x.Confidence == IssueConfidence.Suspicious && !x.CanAutoReplace));
+        }
+
+        [TestMethod]
+        public void ArabicCharacterAnalyzerKeepsDirectionalMarksAsInvisibleControls()
+        {
+            const string source = "واژه\u200E فارسی و واژه\u200F فارسی";
+            var issues = new ArabicCharacterAnalyzer().Analyze(source).ToArray();
+
+            Assert.AreEqual(2, issues.Count(x => x.RuleId == "CHAR-INVISIBLE"));
+            Assert.IsTrue(issues.All(x => x.Suggestions.Single().Replacement == string.Empty));
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
         }
 
         [TestMethod]
@@ -794,6 +819,18 @@ namespace PersianProofreader.Rules.Tests
             Assert.AreEqual(0, ReversedGuillemetPairPlanner.FindCompletePairs(
                 source, new[] { issues[0] }).Count,
                 "A single character issue must never be treated as a complete pair.");
+        }
+
+        [TestMethod]
+        public void ReversedGuillemetPlannerIgnoresNestedCorrectQuotesBeforeReversedPair()
+        {
+            const string source = "«بیرونی «درونی» پایان» و »وارونه«";
+            var issues = new PunctuationAnalyzer().Analyze(source).ToArray();
+            var pairs = ReversedGuillemetPairPlanner.FindCompletePairs(source, issues);
+
+            Assert.AreEqual(1, pairs.Count);
+            Assert.AreEqual(source.LastIndexOf('»'), pairs[0].Item1);
+            Assert.AreEqual(source.LastIndexOf('«'), pairs[0].Item2);
         }
 
         [TestMethod]

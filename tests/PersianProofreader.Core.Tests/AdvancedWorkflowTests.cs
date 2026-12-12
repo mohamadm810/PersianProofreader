@@ -396,6 +396,38 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void TerminologyDictionaryRemovesOnlyTheMatchingSourceAndDomain()
+        {
+            string path = TempFile();
+            try
+            {
+                var dictionary = new TerminologyDictionary(path);
+                dictionary.AddOrUpdate(new TerminologyEntry
+                {
+                    Source = "API", Preferred = "رابط برنامه‌نویسی", Domain = "فنی"
+                });
+                dictionary.AddOrUpdate(new TerminologyEntry
+                {
+                    Source = "API", Preferred = "شاخص عملکرد", Domain = "مدیریت"
+                });
+
+                Assert.IsFalse(dictionary.Remove("API", "نامرتبط"));
+                Assert.IsTrue(dictionary.Remove("API", "فنی"));
+                Assert.AreEqual(1, dictionary.Entries.Count);
+                Assert.AreEqual("مدیریت", dictionary.Entries[0].Domain);
+                Assert.AreEqual(1, new TerminologyDictionary(path).Entries.Count);
+                Assert.IsTrue(dictionary.Remove("API", "مدیریت"));
+                Assert.AreEqual(0, new TerminologyDictionary(path).Entries.Count);
+                Assert.IsFalse(dictionary.Remove("API", "مدیریت"));
+            }
+            finally
+            {
+                if (File.Exists(path)) File.Delete(path);
+                if (File.Exists(path + ".tmp")) File.Delete(path + ".tmp");
+            }
+        }
+
+        [TestMethod]
         public void AcademicStyleAdvisorOffersReviewableConservativeChanges()
         {
             var suggestions = AcademicStyleAdvisor.Analyze("این روش مناسب می باشد و نتیجه به عمل می‌آید.");

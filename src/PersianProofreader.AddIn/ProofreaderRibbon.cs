@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Windows.Forms;
 using Office = Microsoft.Office.Core;
 
 namespace PersianProofreader.AddIn
@@ -33,6 +34,9 @@ namespace PersianProofreader.AddIn
         <group id=""grpPreferences"" label=""تنظیمات سریع"">
           <button id=""btnToggleTheme"" label=""پوسته شب و روز"" imageMso=""Sun"" showLabel=""false"" size=""large"" onAction=""ToggleTheme"" screentip=""تغییر پوسته شب و روز"" supertip=""برای جابه‌جایی بین پوسته روشن و تیره کلیک کنید."" />
         </group>
+        <group id=""grpLegal"" label=""درباره برنامه"">
+          <button id=""btnLegalNotice"" label=""مجوزها و حقوق مؤلفان"" imageMso=""Info"" onAction=""ShowLegalNotice"" screentip=""نمایش مجوزها و حقوق مؤلفان"" />
+        </group>
       </tab>
     </tabs>
   </ribbon>
@@ -40,6 +44,13 @@ namespace PersianProofreader.AddIn
         }
 
         public void Ribbon_Load(Office.IRibbonUI ribbonUi) { _ribbon = ribbonUi; }
+        public void ShowLegalNotice(Office.IRibbonControl control)
+        {
+            MessageBox.Show(
+                "ویراستار فارسی با مجوز GNU GPL نسخه ۳ منتشر می‌شود.\n\nاین نرم‌افزار بدون هیچ‌گونه ضمانت، از جمله ضمانت قابلیت فروش یا تناسب برای هدف خاص، ارائه می‌شود. شما مجاز به استفاده، مطالعه، تغییر و بازتوزیع آن مطابق شرایط GPLv3 هستید.\n\nمتن کامل مجوز در فایل LICENSE و فهرست منابع و حقوق مؤلفان در فایل THIRD-PARTY-NOTICES.md کنار فایل‌های برنامه قرار دارد.\n\nبخشی از موتور استانداردسازی نویسه از پروژه Virastyar، اثر Omid Kashefi، Sina Iravanian و Mehrdad Senobari، استفاده می‌کند.",
+                "مجوزها و حقوق مؤلفان", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
         public void TogglePane(Office.IRibbonControl control)
         {
             ProofreaderAddInController controller = _controllerProvider();

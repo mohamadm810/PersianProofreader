@@ -12,6 +12,8 @@
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="../../LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/LICENSES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../PersianProofreader.Core/PersianProofreader.Core.csproj" />
     <ProjectReference Include="../PersianProofreader.Rules/PersianProofreader.Rules.csproj" />
     <ProjectReference Include="../PersianProofreader.WordIntegration/PersianProofreader.WordIntegration.csproj" />

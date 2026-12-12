@@ -1,0 +1,6 @@
+[submodule "vendor/virastyar"]
+	path = vendor/virastyar
+	url = https://github.com/alishakiba/virastyar.git
+[submodule "vendor/katip4"]
+	path = vendor/katip4
+	url = https://github.com/berkesas/Katip4.git

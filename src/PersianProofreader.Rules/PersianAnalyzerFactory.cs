@@ -34,6 +34,9 @@ namespace PersianProofreader.Rules
                     : new DictionarySpellingSuggestionService(dictionary);
             }
             personalVocabulary = personalVocabulary ?? PersonalVocabulary.Load(ApplicationPaths.PersonalVocabularyPath);
+            // Use the original Virastyar morphology-aware spell engine as a secondary lexical source.
+            // Its dictionary and verb stems are bundled offline with the Rules assembly output.
+            VirastyarSpellCheckerAdapter virastyar = VirastyarSpellCheckerAdapter.LoadFromApplicationDirectory();
 
             return new ITextAnalyzer[]
             {
@@ -45,9 +48,9 @@ namespace PersianProofreader.Rules
                 new PunctuationAnalyzer(),
                 new RepeatedWordAnalyzer(),
                 new NumberStyleAnalyzer(),
-                new SpellAnalyzer(dictionary, personalVocabulary, suggestions),
+                new SpellAnalyzer(dictionary, personalVocabulary, suggestions, null, virastyar, virastyar),
                 new CommonWritingAnalyzer(),
-                new UpstreamPersianLexiconAnalyzer(),
+                new PersianTypoFixerAnalyzer(),
                 new HazmInformalToFormalAnalyzer(ApplicationPaths.InformalDictionaryPath),
                 new SemanticAmbiguityAnalyzer(),
                 new SentenceStructureAnalyzer()

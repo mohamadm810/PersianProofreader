@@ -9,9 +9,9 @@
 | [Persian Typo Fixer](https://github.com/TheGreatAzizi/Persian-Typo-Fixer) | MIT | قواعد نرمال‌سازی، غلط‌های رایج، ترکیب‌ها، هشدارهای معنایی، واژه‌های دوحالته | منبع اصلی برای انتقال انتخابی قواعد و موارد آزمون؛ در این شاخه، نمونه‌های معنایی منتخب به تحلیل‌گر مستقل منتقل شده‌اند. |
 | [Lilak](https://github.com/b00f/lilak) | Apache-2.0 | واژه‌نامه فارسی مبتنی بر صرف و قواعد Hunspell | قبلاً در مسیر data/upstream/fa_IR موجود و در موتور فعلی مصرف می‌شود؛ از تکثیر دوباره خودداری شود. |
 | [Hazm](https://github.com/roshan-research/hazm) | MIT | واژگان فارسی همراه بسامد و برچسب دستوری | ۲۷٬۱۴۳ واژه یکتای دارای بسامد مثبت از words.dat به Hunspell افزوده شده‌اند؛ ۳۵۱ نگاشت محاوره‌ای از iwords.dat نیز به‌صورت پیشنهاد رسمی‌نویسی و غیرخودکار استفاده می‌شود. |
-| [Virastyar](https://github.com/alishakiba/virastyar) | GPL-3.0-or-later | افزونه Word فارسی، غلط‌یابی، نرمال‌سازی نویسه، تبدیل اعداد و تاریخ، ابزارهای نگارشی | برای بررسی معماری و رفتار Word و استخراج نیازمندی‌ها؛ انتقال کد مستقیم فقط پس از تصمیم آگاهانه درباره سازگاری GPL. پروژه قدیمی است و راهنمای ساخت آن به Visual Studio 2008 اشاره می‌کند؛ فایل‌های غلط‌یاب در سربرگ خود استثنای Word Add-in را ذکر می‌کنند، اما این استثنا بدون بررسی متن دقیق مجوز به‌معنی اجازه کپی نامحدود کل پروژه تلقی نشده است. |
+| [Virastyar](https://github.com/alishakiba/virastyar) | GPL-3.0-only برای اثر ترکیبی این مخزن؛ upstream دارای GPLv3 و اجزای legacy | فیلتر نویسهٔ فارسی، موتور اصلی املا/صرف، اسمبلی‌های SCICT و داده‌های Dic.dat و Stem.dat | کد فیلتر نویسه و اسمبلی‌های اصلی spell-checker به‌صورت مستقیم از revision پین‌شده ادغام شده‌اند؛ نسخه و فایل‌های منبع در `data/upstream/virastyar/README.md` و `vendor/virastyar` ثبت شده‌اند. چون مجوز اثر ترکیبی GPL-3.0-only است، متن متناظر و الزامات توزیع منبع باید همراه انتشار رعایت شوند. |
 | [Katip4](https://github.com/berkesas/Katip4) | GPL (فایل مجوز باید برای نسخه دقیق بازبینی شود) | افزونه Word مبتنی بر Hunspell، واژه‌نامه و تعامل‌های اصلاح | مرجع معماری و UX؛ کد GPL بدون تصمیم درباره انتشار کل مشتق تحت مجوز سازگار وارد این مخزن نمی‌شود. |
-| [WeCantSpell.Hunspell](https://github.com/aarondandy/WeCantSpell.Hunspell) | MPL-1.1 / GPL-2.0 / LGPL-2.1 (انتخاب MPL-1.1) | پیاده‌سازی مدیریت‌شده Hunspell برای .NET، پشتیبانی از affix، compound و پیشنهاد واژه | به‌عنوان موتور اصلی .NET اضافه شده؛ بدون DLL بومی و سازگار با netstandard2.0/net48. |
+| [WeCantSpell.Hunspell](https://github.com/aarondandy/WeCantSpell.Hunspell) | MPL-1.1 / GPL-2.0-or-later / LGPL-2.1-or-later (برای توزیع این اثر ترکیبی، گزینهٔ GPL-2.0-or-later انتخاب شده است؛ متن مجوز سه‌گانه عیناً همراه بسته باقی می‌ماند) | پیاده‌سازی مدیریت‌شده Hunspell برای .NET، پشتیبانی از affix، compound و پیشنهاد واژه | به‌عنوان موتور اصلی .NET اضافه شده؛ بدون DLL بومی و سازگار با netstandard2.0/net48. |
 
 ## قواعد انتقال‌یافته در این شاخه
 
@@ -52,16 +52,18 @@ SemanticAmbiguityAnalyzer از نمونه‌های مستند در فهرست MI
 - فایل‌های داده و کد دارای مجوز MIT باید همراه با متن مجوز و انتساب صاحب اثر توزیع شوند.
 - Lilak با مجوز Apache-2.0 از قبل در مسیر data/upstream/fa_IR همراه با مجوز و توضیحات بالادستی نگهداری می‌شود.
 - واژگان Hazm با مجوز MIT در data/upstream/hazm نگهداری می‌شوند؛ تنها واژه‌های تک‌واژه‌ای با بسامد مثبت به واژه‌نامه تکمیلی اضافه می‌شوند.
-- کد WeCantSpell.Hunspell با سه مجوز MPL-1.1/GPL-2.0/LGPL-2.1 عرضه شده؛ در بسته‌بندی این پروژه گزینه MPL-1.1 انتخاب شده و متن مجوز آن در data/upstream/wecantspell-hunspell نگهداری می‌شود.
+- کد WeCantSpell.Hunspell با مجوز سه‌گانهٔ MPL-1.1 / GPL-2.0-or-later / LGPL-2.1-or-later عرضه شده است. این پروژه گزینهٔ GPL-2.0-or-later را انتخاب می‌کند تا بتواند در اثر ترکیبی GPL-3.0-only توزیع شود؛ متن اصلی سه‌گانه و اعلان‌های upstream در `data/upstream/wecantspell-hunspell/LICENSE.txt` حفظ می‌شوند. انتخاب مجوز باید در هر توزیع با همان متن upstream و الزامات آن همراه باشد.
 - داده PersianWordsLib از نظر کد MIT است، اما منشأ داده‌های ثالث آن مجوز یکنواخت و قابل بازتوزیع را تضمین نمی‌کند؛ دیتاست آن بدون بررسی حقوقی و کیفیت، به محصول اضافه نمی‌شود.
-- Virastyar و Katip تحت GPL هستند. این سند فعلاً کد GPL را کپی نمی‌کند؛ رفتار اعتبارسنجی پیشوند در Virastyar به‌صورت مستقل و با موتور Hunspell بازپیاده‌سازی شده است. اگر کد مستقیم Virastyar یا Katip لازم شود، باید متن استثنای Word در Virastyar و تعهدات GPL-3.0 در Katip جداگانه بررسی شوند.
+- **Virastyar:** کد GPL مستقیماً استفاده شده است؛ شامل `PersianCharFilter` و وابستگی‌های اصلی SCICT spell-checker و داده‌های `Dic.dat` و `Stem.dat` از revision پین‌شده `3100fd7c8be9506164c21294cb6eb6ae05533d14`. انتساب، copyright، متن کامل GPLv3 و مسیر فایل‌های استفاده‌شده در `data/upstream/virastyar/README.md` و `data/upstream/virastyar/COPYING` نگهداری می‌شود. اثر ترکیبی این مخزن GPL-3.0-only است؛ هنگام توزیع باید Corresponding Source دقیق همان نسخه و همه اعلان‌های مجوز همراه بسته ارائه شوند. هیچ استثنای Word یا مجوز اضافی برای فایل‌های کپی‌شده ادعا نمی‌شود.
+- **Katip4:** به‌عنوان submodule پین‌شده برای ممیزی و مقایسه باقی مانده است؛ کد VBA آن وارد اسمبلی VSTO نشده و مجوز GPL آن به‌عنوان مجوز کد استفاده‌شده در محصول تلقی نمی‌شود. اگر در آینده کدی از آن منتقل شود، پیش از ادغام باید revision، مجوز دقیق و دامنه اثر مشتق جداگانه بررسی شود.
 - نام، لوگو، تصاویر و رابط اختصاصی پاک‌نویس یا پروژه‌های دیگر کپی نمی‌شوند؛ از آن‌ها فقط برای تحلیل قابلیت و الگوی تعامل استفاده می‌شود.
 - همه قواعد منتقل‌شده باید با تست‌های مستقل و بازبینی زبان فارسی تأیید شوند. فهرست بالادستی مرجع بررسی است، نه مرجع قطعی صحت.
 
 ## منابع و نسخه بررسی
 
-- Persian Typo Fixer: TheGreatAzizi/Persian-Typo-Fixer, branch main, WORDS.md, fixes.js, LICENSE.
-- Virastyar: alishakiba/virastyar, branch master, Readme.txt, COPYING.
+- Persian Typo Fixer: TheGreatAzizi/Persian-Typo-Fixer, commit `1cc5c73209379e042151739017f6f21d5d9d8986`, `WORDS.md`, `fixes.js`, `LICENSE`؛ سورس اصلی در `data/upstream/persian-typo-fixer/` نگهداری می‌شود.
+- Virastyar: alishakiba/virastyar, pinned commit `3100fd7c8be9506164c21294cb6eb6ae05533d14`; source and legacy assemblies documented in `data/upstream/virastyar/README.md`.
+- Persian Typo Desktop: upstream commit `b3d744efab21a58ae37b544d43584df0712b352c`; original C# engine and 17,450 parity assertions are retained with MIT attribution.
 - Katip4: berkesas/Katip4, branch main, README.md, LICENSE.
 - Lilak: b00f/lilak, branch master, README.md, LICENSE.
 - Hunspell: hunspell/hunspell, branch master, README.md.

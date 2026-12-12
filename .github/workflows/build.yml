@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - name: Cache NuGet packages
         uses: actions/cache@v4
         with:
@@ -74,6 +76,8 @@ jobs:
         run: dotnet restore PersianProofreader.Headless.sln
       - name: Build Release
         run: dotnet build PersianProofreader.Headless.sln -c Release --no-restore
+      - name: Run upstream Persian Typo Desktop parity suite
+        run: dotnet run --project tests/UpstreamPersianTypoParity/UpstreamPersianTypoParity.csproj -c Release
       - name: Guard independent paragraph formatting commands
         shell: pwsh
         run: |
@@ -163,6 +167,11 @@ jobs:
           if (!(Test-Path "$assemblyOutput/WeCantSpell.Hunspell.dll")) {
             throw "The managed Hunspell engine assembly is missing from the offline Add-in output."
           }
+          foreach ($runtime in @('DiffPlex.dll')) {
+            if (!(Test-Path (Join-Path $assemblyOutput $runtime))) {
+              throw "A required upstream-engine runtime dependency is missing from the offline Add-in output: $runtime"
+            }
+          }
           $output = Join-Path $assemblyOutput "data"
           if (!(Test-Path "$output/fa-IR.dic") -or !(Test-Path "$output/fa-IR.aff")) {
             throw "Bundled Hunspell dictionary and affix files are missing from the Add-in output directory."
@@ -175,10 +184,19 @@ jobs:
           if (!(Test-Path $hazmInformal) -or (Get-Item $hazmInformal).Length -lt 1000) {
             throw "The Hazm informal-to-formal mapping data is missing from the Add-in output directory."
           }
-          foreach ($notice in @('upstream/hazm/LICENSE','upstream/persian-typo-fixer/LICENSE','upstream/wecantspell-hunspell/LICENSE.txt')) {
+          foreach ($notice in @('upstream/hazm/LICENSE','upstream/persian-typo-fixer/LICENSE','upstream/persian-typo-desktop/LICENSE','upstream/wecantspell-hunspell/LICENSE.txt','upstream/diffplex/LICENSE.txt','upstream/dotnet-runtime/LICENSE.TXT')) {
             if (!(Test-Path (Join-Path $output $notice))) {
               throw "A required third-party license notice is missing: $notice"
             }
+          }
+          if (!(Test-Path "$assemblyOutput/THIRD-PARTY-NOTICES.md")) {
+            throw "The consolidated third-party notices are missing from the offline Add-in output."
+          }
+          if (!(Test-Path "$assemblyOutput/LICENSE")) {
+            throw "The GPL-3.0 project license is missing from the offline Add-in output."
+          }
+          if (!(Test-Path "$output/upstream/virastyar/COPYING") -or !(Test-Path "$output/upstream/virastyar/README.md")) {
+            throw "The original Virastyar GPLv3 license or attribution notice is missing from the offline Add-in output."
           }
       - name: Stage offline dictionary for real VSTO host
         shell: pwsh
@@ -192,6 +210,45 @@ jobs:
           }
           if (!(Test-Path "src/PersianProofreader.WordAddIn/bin/Release/WeCantSpell.Hunspell.dll")) {
             throw "The real VSTO output is missing the managed Hunspell engine assembly."
+          }
+          $hostOutput = "src/PersianProofreader.WordAddIn/bin/Release"
+          foreach ($assembly in @('SCICT.NLP.TextProofing.SpellChecker.dll','SCICT.NLP.Morphology.Inflection.dll','SCICT.NLP.Morphology.Inflection.Conjugation.dll','SCICT.NLP.Utility.StringDistance.dll','SCICT.NLP.Utility.WordContainer.dll','SCICT.NLP.Utility.WordGenerator.dll','SCICT.PersianTools.dll','SCICT.Utility.dll')) {
+            if (!(Test-Path (Join-Path $hostOutput $assembly))) {
+              throw "The real VSTO output is missing an original Virastyar assembly: $assembly"
+            }
+          }
+          foreach ($dataFile in @('upstream/virastyar/Dic.dat','upstream/virastyar/Stem.dat')) {
+            if (!(Test-Path (Join-Path $destination $dataFile))) {
+              throw "The real VSTO output is missing original Virastyar dictionary data: $dataFile"
+            }
+          }
+          if (!(Test-Path (Join-Path $destination 'upstream/hazm/README.md'))) {
+            throw 'The real VSTO output is missing Hazm source attribution.'
+          }
+          foreach ($runtime in @('DiffPlex.dll')) {
+            if (!(Test-Path (Join-Path $hostOutput $runtime))) {
+              throw "The real VSTO output is missing an upstream-engine dependency: $runtime"
+            }
+          }
+          foreach ($notice in @('upstream/hazm/LICENSE','upstream/wecantspell-hunspell/LICENSE.txt','upstream/persian-typo-fixer/LICENSE','upstream/persian-typo-desktop/LICENSE','upstream/diffplex/LICENSE.txt','upstream/dotnet-runtime/LICENSE.TXT')) {
+            if (!(Test-Path (Join-Path $destination $notice))) {
+              throw "The real VSTO output is missing a third-party license notice: $notice"
+            }
+          }
+          if (!(Test-Path "$hostOutput/THIRD-PARTY-NOTICES.md")) {
+            throw "The consolidated third-party notices are missing from the real VSTO output."
+          }
+          if (!(Test-Path "$hostOutput/LICENSE")) {
+            throw "The GPL-3.0 license is missing from the real VSTO output."
+          }
+          if (!(Test-Path "$hostOutput/SOURCE-CODE.md")) {
+            throw "The corresponding-source notice is missing from the real VSTO output."
+          }
+          if (!(Test-Path "$destination/upstream/virastyar/COPYING") -or !(Test-Path "$destination/upstream/virastyar/README.md")) {
+            throw "The real VSTO output is missing the original Virastyar GPLv3 license or attribution."
+          }
+          if (!(Test-Path "$destination/upstream/persian-typo-desktop/LICENSE") -or !(Test-Path "$destination/upstream/persian-typo-desktop/README.md")) {
+            throw "The real VSTO output is missing the original Persian Typo Desktop MIT license or attribution."
           }
       - name: Upload real Word VSTO build output
         uses: actions/upload-artifact@v4
@@ -217,6 +274,28 @@ jobs:
           Copy-Item 'scripts/Install-WordAddIn.ps1','scripts/Uninstall-WordAddIn.ps1' $scripts
           Copy-Item 'Install.bat','Uninstall.bat' $bundleRoot
           Copy-Item 'docs/WORD-TEST-BUNDLE-FA.md' (Join-Path $bundleRoot 'README.md')
+          $sourceRoot = Join-Path $bundleRoot 'source'
+          New-Item -ItemType Directory -Path $sourceRoot -Force | Out-Null
+          $sourceArchive = Join-Path $env:RUNNER_TEMP 'persianproofreader-source.tar'
+          git archive --format=tar --output=$sourceArchive HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Could not archive the exact project source revision.' }
+          tar -xf $sourceArchive -C $sourceRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract the project source archive.' }
+          New-Item -ItemType Directory -Path (Join-Path $sourceRoot 'vendor') -Force | Out-Null
+          $vendoredVirastyar = Join-Path $sourceRoot 'vendor/virastyar'
+          if (Test-Path $vendoredVirastyar) { Remove-Item $vendoredVirastyar -Recurse -Force }
+          Copy-Item 'vendor/virastyar' $vendoredVirastyar -Recurse -Force
+          if (Test-Path (Join-Path $vendoredVirastyar '.git')) { Remove-Item (Join-Path $vendoredVirastyar '.git') -Force }
+          if (!(Test-Path (Join-Path $vendoredVirastyar 'VirastyarLibs.sln'))) {
+            throw 'The offline corresponding-source bundle is missing the pinned Virastyar source.'
+          }
+          if (!(Test-Path (Join-Path $sourceRoot 'LICENSE')) -or !(Test-Path (Join-Path $sourceRoot 'docs/LICENSES.md'))) {
+            throw 'The offline corresponding-source bundle is missing GPLv3 or third-party notices.'
+          }
+          $projectRevision = (git rev-parse HEAD).Trim()
+          $virastyarRevision = (git -C vendor/virastyar rev-parse HEAD).Trim()
+          @("Project commit: $projectRevision","Virastyar commit: $virastyarRevision") |
+            Set-Content -LiteralPath (Join-Path $sourceRoot 'SOURCE-REVISION.txt') -Encoding UTF8
           $zip = Join-Path $PWD 'dist/PersianProofreader-Word-Test-Bundle.zip'
           Compress-Archive -Path (Join-Path $bundleRoot '*') -DestinationPath $zip -CompressionLevel Optimal -Force
           if ((Get-Item $zip).Length -lt 30000000) { throw 'The offline test bundle is unexpectedly small; VSTO Runtime may be missing.' }
