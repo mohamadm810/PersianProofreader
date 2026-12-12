@@ -411,6 +411,8 @@ namespace PersianProofreader.Rules
                     string replacement = rule.Group == "PTF_STEM_FIXES" || rule.Group == "PTF_SUB_FIXES"
                         ? match.Value.Replace(rule.Wrong, rule.Correct)
                         : rule.Correct;
+                    if (string.Equals(original, replacement, StringComparison.Ordinal))
+                        continue;
                     bool stylistic = rule.Group == "PTF_COMPOUNDS" ||
                         rule.Group == "PTF_ATTACHED_FIXES" || rule.Group == "PTF_SUB_FIXES";
                     yield return new TextIssue
