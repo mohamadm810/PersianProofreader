@@ -24,6 +24,7 @@
     <None Include="..\..\data\upstream\hazm\words-frequency.txt" Link="data\upstream\hazm\words-frequency.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\hazm\iwords.dat" Link="data\upstream\hazm\iwords.dat" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\hazm\LICENSE" Link="data\upstream\hazm\LICENSE" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\upstream\hazm\README.md" Link="data\upstream\hazm\README.md" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="..\..\data\upstream\persian-typo-fixer\fixes.js" LogicalName="PersianProofreader.Rules.Upstream.PersianTypoFixer.fixes.js" />
     <None Include="..\..\LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\docs\LICENSES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
