@@ -125,6 +125,10 @@ namespace PersianProofreader.Core.Tests
             Assert.IsTrue(dictionary.Contains("کتاب‌ها"));
             Assert.IsTrue(dictionary.Contains("آبخوان"));
             Assert.IsTrue(dictionary.GetFrequency("آبخوان") > 0);
+            Assert.IsTrue(dictionary.Contains("خواستم"));
+            Assert.IsTrue(dictionary.Contains("توانم"));
+            Assert.IsFalse(dictionary.Contains("میخواستم"));
+            Assert.IsTrue(dictionary.Contains("میدان"));
         }
 
     }
