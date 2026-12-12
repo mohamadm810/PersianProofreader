@@ -856,7 +856,7 @@ namespace PersianProofreader.AddIn
 
         private async Task<bool> ApplyReversedGuillemetPairAsync(TextIssue selectedIssue)
         {
-            if (_snapshot == null || selectedIssue == null ||
+            if (_snapshot == null || _currentIssues == null || selectedIssue == null ||
                 selectedIssue.RuleId != "PUNC-REVERSED-PERSIAN-GUILLEMETS")
                 return false;
 
@@ -1019,49 +1019,6 @@ namespace PersianProofreader.AddIn
             if (value == null || !System.Runtime.InteropServices.Marshal.IsComObject(value)) return;
             try { System.Runtime.InteropServices.Marshal.ReleaseComObject(value); }
             catch { /* Cleanup must not mask the primary Word operation. */ }
-        }
-
-        private static bool TryFindReversedGuillemetPair(string text, int selectedOffset,
-            out int openingIndex, out int closingIndex)
-        {
-            openingIndex = -1;
-            closingIndex = -1;
-            if (string.IsNullOrEmpty(text) || selectedOffset < 0 || selectedOffset >= text.Length)
-                return false;
-
-            var unmatchedOpeners = new Stack<int>();
-            for (int i = 0; i < text.Length; i++)
-            {
-                if (text[i] == '»')
-                {
-                    if (unmatchedOpeners.Count > 0 && text[unmatchedOpeners.Peek()] == '«')
-                        unmatchedOpeners.Pop(); // A normal «…» pair.
-                    else
-                        unmatchedOpeners.Push(i);
-                }
-                else if (text[i] == '«')
-                {
-                    if (unmatchedOpeners.Count > 0 && text[unmatchedOpeners.Peek()] == '»')
-                    {
-                        int candidate = unmatchedOpeners.Pop();
-                        if (candidate == selectedOffset || i == selectedOffset)
-                        {
-                            openingIndex = candidate;
-                            closingIndex = i;
-                            return true;
-                        }
-                    }
-                    else if (unmatchedOpeners.Count > 0 && text[unmatchedOpeners.Peek()] == '«')
-                    {
-                        unmatchedOpeners.Pop(); // Mirror the analyzer's intermediate-state handling.
-                    }
-                    else
-                    {
-                        unmatchedOpeners.Push(i);
-                    }
-                }
-            }
-            return false;
         }
 
         private async void ApplySuggestion_Click(object sender, EventArgs e)
