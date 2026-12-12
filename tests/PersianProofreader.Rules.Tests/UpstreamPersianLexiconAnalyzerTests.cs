@@ -82,7 +82,8 @@ namespace PersianProofreader.Rules.Tests
         public void SubstringTypoRulesAvoidMixedAndNumericIdentifiersButKeepPersianInflections()
         {
             const string embedded = "WordتاثیرWord 123تاثیر ۴تاثیر _تاثیر_ تاثیر_ _تاثیر " +
-                "Word‌تاثیر تاثیر‌Word 123‌تاثیر تاثیر‌۴";
+                "Word‌تاثیر تاثیر‌Word 123‌تاثیر تاثیر‌۴ " +
+                "Word‌بی‌تاثیر بی‌تاثیر‌Word";
             Assert.AreEqual(0, _analyzer.Analyze(embedded).Count(),
                 "Substring typo rules must not rewrite a fragment of a mixed-script or numeric identifier, including across ZWNJ.");
 
