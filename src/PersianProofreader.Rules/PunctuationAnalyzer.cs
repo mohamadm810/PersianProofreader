@@ -9,8 +9,10 @@ namespace PersianProofreader.Rules
 {
     public sealed class PunctuationAnalyzer : TextAnalyzerBase
     {
+        private const string BareDomain =
+            @"(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,}(?::[0-9]{1,5})?(?:/[^\s<>""']*)?";
         private static readonly Regex Protected = new Regex(
-            @"(?:https?://|ftp://|www\.)[^\s]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
+            @"(?:https?://|ftp://|www\.)[^\s<>""']+|[A-Za-z0-9_.+-]+@[A-Za-z0-9_-]+\.[A-Za-z0-9_.]+|" + BareDomain,
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex Ellipsis = new Regex(@"\.{3,}", RegexOptions.Compiled);
         private static readonly Regex PersianPercent = new Regex(
