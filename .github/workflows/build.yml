@@ -209,6 +209,16 @@ jobs:
           if (!(Test-Path "src/PersianProofreader.WordAddIn/bin/Release/WeCantSpell.Hunspell.dll")) {
             throw "The real VSTO output is missing the managed Hunspell engine assembly."
           }
+          foreach ($assembly in @('SCICT.NLP.TextProofing.SpellChecker.dll','SCICT.NLP.Morphology.Inflection.dll','SCICT.NLP.Morphology.Inflection.Conjugation.dll','SCICT.NLP.Utility.StringDistance.dll','SCICT.NLP.Utility.WordContainer.dll','SCICT.NLP.Utility.WordGenerator.dll','SCICT.PersianTools.dll','SCICT.Utility.dll')) {
+            if (!(Test-Path (Join-Path $hostOutput $assembly))) {
+              throw "The real VSTO output is missing an original Virastyar assembly: $assembly"
+            }
+          }
+          foreach ($dataFile in @('upstream/virastyar/Dic.dat','upstream/virastyar/Stem.dat')) {
+            if (!(Test-Path (Join-Path $destination $dataFile))) {
+              throw "The real VSTO output is missing original Virastyar dictionary data: $dataFile"
+            }
+          }
           $hostOutput = "src/PersianProofreader.WordAddIn/bin/Release"
           foreach ($runtime in @('Jint.dll','Acornima.dll','DiffPlex.dll')) {
             if (!(Test-Path (Join-Path $hostOutput $runtime))) {
