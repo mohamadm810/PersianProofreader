@@ -16,5 +16,7 @@
     <None Include="..\..\data\upstream\persian-typo-desktop\LICENSE" Link="data\upstream\persian-typo-desktop\LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\persian-typo-desktop\SOURCE.md" Link="data\upstream\persian-typo-desktop\SOURCE.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\wecantspell-hunspell\LICENSE.txt" Link="data\upstream\wecantspell-hunspell\LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\upstream\wecantspell-hunspell\LGPL-2.1.txt" Link="data\upstream\wecantspell-hunspell\LGPL-2.1.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\upstream\wecantspell-hunspell\SOURCE.md" Link="data\upstream\wecantspell-hunspell\SOURCE.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
