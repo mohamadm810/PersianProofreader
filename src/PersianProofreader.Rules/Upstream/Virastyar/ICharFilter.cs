@@ -1,3 +1,5 @@
+// Source: https://github.com/alishakiba/virastyar/blob/master/PersianTools/PersianTools.Lib/ICharFilter.cs
+// Original project authors: Omid Kashefi, Sina Iravanian, Mehrdad Senobari. GPL-3.0; see data/upstream/virastyar/COPYING.
 namespace SCICT.NLP.Persian
 {
     /// <summary>
