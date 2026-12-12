@@ -66,6 +66,20 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void IntegratedEngineNeverTreatsPersianDigitsAsSpellingErrorsOrSuggestsWordsForThem()
+        {
+            const string source = "در نسخهٔ ۶۴ بیتی Word 2021 و اتصال 64-bit";
+            var engine = new PersianProofreader.Core.Analysis.AnalysisEngine(PersianAnalyzerFactory.Create());
+            var result = engine.Analyze(source, new PersianProofreader.Core.Analysis.AnalysisOptions(),
+                System.Threading.CancellationToken.None);
+
+            Assert.IsFalse(result.Issues.Any(x => x.OriginalText == "۶۴" || x.OriginalText == "64"),
+                "Numeric identifiers must not enter the Persian spelling analyzer.");
+            Assert.IsFalse(result.Issues.Any(x => x.Suggestions.Any(s => s.Replacement == "فارسی فارسی")),
+                "A number must never receive a lexical replacement suggestion.");
+        }
+
+        [TestMethod]
         public void ArabicCharacterAnalyzerUsesDistinctRuleIds()
         {
             const string source = "\u064A \u0643 \u0649 \u0640 \u064E \u200B";
