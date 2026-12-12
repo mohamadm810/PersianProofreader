@@ -368,6 +368,18 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void RepeatedWordAnalyzerRespectsUnicodeBoundariesAndPersianCombiningMarks()
+        {
+            const string source = "Wordمتن متنWord متن متن، آرامَ آرام،";
+            var issues = new RepeatedWordAnalyzer().Analyze(source).ToArray();
+
+            Assert.AreEqual(1, issues.Length);
+            Assert.AreEqual("متن متن", issues[0].OriginalText);
+            Assert.AreEqual(source.IndexOf("متن متن،", System.StringComparison.Ordinal), issues[0].StartOffset);
+            Assert.IsTrue(issues[0].IsValidFor(source));
+        }
+
+        [TestMethod]
         public void RepeatedWordAnalyzerProtectsCommonPersianReduplicativeExpressions()
         {
             const string source = "خیلی خیلی، بسیار بسیار، یکی یکی، نه نه، بله بله، تکه تکه، قطره قطره، دانه دانه، قدم قدم، ذره ذره، تند تند";
