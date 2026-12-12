@@ -755,5 +755,29 @@ namespace PersianProofreader.Rules.Tests
                 "A distant dictionary neighbour must not be presented as a plausible spelling correction.");
         }
 
+        [TestMethod]
+        public void CommonWritingAnalyzerCatchesSelectedHighConfidenceUpstreamTyposAsReviewOnly()
+        {
+            const string source = "راجب آزوقه سانیه غورباقه قورباقه معزرت زهن لزت لذیز اطاق";
+            var issues = new CommonWritingAnalyzer().Analyze(source).ToArray();
+
+            CollectionAssert.AreEquivalent(
+                new[] { "راجب", "آزوقه", "سانیه", "غورباقه", "قورباقه", "معزرت", "زهن", "لزت", "لذیز", "اطاق" },
+                issues.Select(x => x.OriginalText).ToArray());
+            Assert.IsTrue(issues.All(x => x.Severity == IssueSeverity.Information &&
+                x.Confidence == IssueConfidence.StyleSuggestion && !x.CanAutoReplace));
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
+            Assert.AreEqual("راجع", issues.Single(x => x.OriginalText == "راجب").Suggestions.Single().Replacement);
+            Assert.AreEqual("قورباغه", issues.Single(x => x.OriginalText == "قورباقه").Suggestions.Single().Replacement);
+        }
+
+        [TestMethod]
+        public void CommonWritingAnalyzerDoesNotReportCorrectUpstreamTypoTargets()
+        {
+            const string source = "راجع آذوقه ثانیه قورباغه معذرت ذهن لذت لذیذ اتاق";
+            var issues = new CommonWritingAnalyzer().Analyze(source).ToArray();
+            Assert.IsFalse(issues.Any(x => x.RuleId.StartsWith("WRITE-TYPO-")));
+        }
+
     }
 }
