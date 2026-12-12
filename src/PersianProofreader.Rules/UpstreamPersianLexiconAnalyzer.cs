@@ -488,7 +488,12 @@ namespace PersianProofreader.Rules
                     continue;
                 }
 
-                if (PersianCharacterUtility.IsPersianLetter(value)) return false;
+                if (PersianCharacterUtility.IsPersianLetter(value))
+                {
+                    index += direction;
+                    continue;
+                }
+
                 return char.IsLetterOrDigit(value) ||
                     category == System.Globalization.UnicodeCategory.ConnectorPunctuation;
             }
