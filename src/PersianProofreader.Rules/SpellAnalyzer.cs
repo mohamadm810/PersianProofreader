@@ -5,12 +5,15 @@ using System.Threading;
 using PersianProofreader.Core.Analysis;
 using PersianProofreader.Core.Spelling;
 using PersianProofreader.Core.Text;
+using SCICT.NLP.Utility.StringDistance;
 
 namespace PersianProofreader.Rules
 {
     public sealed class SpellAnalyzer : TextAnalyzerBase
     {
         private static readonly IPersianTextNormalizer Normalizer = new DefaultPersianTextNormalizer();
+        // Reuses Virastyar's Persian keyboard geometry for conservative suggestion ranking.
+        private static readonly KeyboardKeyDistance PersianKeyboard = new KeyboardKeyDistance();
         private readonly IWordDictionary _dictionary;
         private readonly IPersonalVocabulary _personalVocabulary;
         private readonly ISpellingSuggestionService _suggestions;
@@ -72,7 +75,7 @@ namespace PersianProofreader.Rules
                     Severity = IssueSeverity.Information, Confidence = IssueConfidence.Suspicious,
                     StartOffset = token.StartOffset, Length = token.Length, OriginalText = token.Value,
                     Message = "این واژه در واژه‌نامه پیدا نشد؛ لزوماً غلط نیست",
-                    Explanation = "تشخیص بر پایه واژه‌نامه است، نه حکم قطعی درباره درست‌بودن واژه. پیشنهادها با موتور Hunspell، فاصله املایی، بسامد واژه در Hazm و تکرار واژه‌های معتبر در همین سند رتبه‌بندی شده‌اند؛ پیش از پذیرش، معنی جمله را بررسی کنید.",
+                    Explanation = "تشخیص بر پایه واژه‌نامه است، نه حکم قطعی درباره درست‌بودن واژه. پیشنهادها با موتور Hunspell، فاصله املایی، نزدیکی کلیدهای صفحه‌کلید فارسی، بسامد واژه در Hazm و تکرار واژه‌های معتبر در همین سند رتبه‌بندی شده‌اند؛ پیش از پذیرش، معنی جمله را بررسی کنید.",
                     Suggestions = suggestions,
                     CanAutoReplace = false
                 };
@@ -91,8 +94,12 @@ namespace PersianProofreader.Rules
                 .Distinct(StringComparer.Ordinal)
                 .Select(candidate =>
                 {
-                    int distance = DamerauLevenshtein.Distance(word, Normalize(candidate));
+                    string normalizedCandidate = Normalize(candidate);
+                    int distance = DamerauLevenshtein.Distance(word, normalizedCandidate);
                     double score = 1.0 / (1.0 + distance);
+                    // A small tie-breaker rewards likely adjacent-key mistakes without
+                    // allowing keyboard geometry to override edit distance or context.
+                    score += 0.06 * GetKeyboardProximity(word, normalizedCandidate);
                     if (documentWordCounts.TryGetValue(Normalize(candidate), out int occurrences))
                         score += Math.Min(0.18, occurrences * 0.06);
                     if (_dictionary is ManagedHunspellWordDictionary frequencyDictionary)
@@ -118,6 +125,28 @@ namespace PersianProofreader.Rules
                 .ToArray();
 
             return candidates;
+        }
+
+        private static double GetKeyboardProximity(string source, string candidate)
+        {
+            if (string.IsNullOrEmpty(source) || source.Length != candidate.Length)
+                return 0.0;
+
+            double proximityTotal = 0.0;
+            int differingCharacters = 0;
+            for (int i = 0; i < source.Length; i++)
+            {
+                if (source[i] == candidate[i]) continue;
+                double normalizedDistance = PersianKeyboard.NormalizedEuclideanDistance(
+                    source[i], candidate[i]);
+                if (double.IsNaN(normalizedDistance) || double.IsInfinity(normalizedDistance))
+                    continue;
+
+                proximityTotal += 1.0 - Math.Max(0.0, Math.Min(1.0, normalizedDistance));
+                differingCharacters++;
+            }
+
+            return differingCharacters == 0 ? 0.0 : proximityTotal / differingCharacters;
         }
 
         private static bool IsPlausibleSpellingDistance(int wordLength, int distance)

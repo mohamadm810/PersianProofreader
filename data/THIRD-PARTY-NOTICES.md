@@ -34,3 +34,10 @@ This offline application uses or incorporates the following third-party software
 - License texts and provenance: `upstream/wecantspell-hunspell/`.
 
 The application’s own source code and third-party components are separately licensed. Consult the corresponding license files before redistributing or modifying any component.
+
+## Virastyar Persian keyboard-distance helper
+- Source: https://github.com/alishakiba/virastyar
+- Snapshot: commit 3100fd7c8be9506164c21294cb6eb6ae05533d14.
+- Copyright: Omid Kashefi and Mitra Nasri; Virastyar project copyright 2011 SCICT.
+- Files reused unchanged: Keyboard.cs, KeyboardConfig.cs, and KeyboardKey.cs from StringDistance/StringDistance.Lib.
+- License: GNU GPL version 3 or (at the user's option) any later version. The upstream Readme.txt states an additional permission under GPLv3 section 7 for integration of Virastyar with Microsoft Word as an add-in. This reuse is limited to the Persian keyboard-distance helper used by this Word add-in; the upstream COPYING and source attribution are retained in upstream/virastyar.

@@ -849,6 +849,23 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void SpellAnalyzerUsesVirastyarKeyboardProximityToRankEqualDistanceSuggestions()
+        {
+            var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(
+                new[] { "سلام", "کلام" });
+            var analyzer = new SpellAnalyzer(dictionary, null,
+                new StaticSuggestionService("کلام", "سلام"));
+
+            // ش and س are adjacent on the standard Persian keyboard. Both suggestions
+            // are one edit away, so the upstream keyboard metric should break the tie.
+            var issue = analyzer.Analyze("شلام").Single();
+            Assert.AreEqual("سلام", issue.Suggestions[0].Replacement);
+            Assert.AreEqual("کلام", issue.Suggestions[1].Replacement);
+            Assert.IsFalse(issue.CanAutoReplace,
+                "Keyboard proximity may rank a suggestion but must never authorize document edits.");
+        }
+
+        [TestMethod]
         public void SpellAnalyzerDoesNotOfferRemoteNearestNeighbourForUnknownDomainWord()
         {
             var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(
