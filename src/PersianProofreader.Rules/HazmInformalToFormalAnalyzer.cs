@@ -15,9 +15,9 @@ namespace PersianProofreader.Rules
     public sealed class HazmInformalToFormalAnalyzer : TextAnalyzerBase
     {
         private static readonly Regex PersianToken = new Regex(
-            @"(?<![\p{L}\p{M}\p{N}\u200C])" +
+            @"(?<![\p{L}\p{M}\p{N}\p{Pc}\u200C])" +
             @"[\u0621-\u064A\u067E\u0686\u0698\u06A9\u06AF\u06CC\u06BE\u06C0]+" +
-            @"(?![\p{L}\p{M}\p{N}\u200C])",
+            @"(?![\p{L}\p{M}\p{N}\p{Pc}\u200C])",
             RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
         private readonly IPersianTextNormalizer _normalizer;
