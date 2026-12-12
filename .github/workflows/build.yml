@@ -227,6 +227,9 @@ jobs:
           if (!(Test-Path "$hostOutput/THIRD-PARTY-NOTICES.md")) {
             throw "The consolidated third-party notices are missing from the real VSTO output."
           }
+          if (!(Test-Path "$hostOutput/LICENSE")) {
+            throw "The GPL-3.0 license is missing from the real VSTO output."
+          }
       - name: Upload real Word VSTO build output
         uses: actions/upload-artifact@v4
         with:
