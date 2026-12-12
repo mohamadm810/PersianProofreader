@@ -180,8 +180,8 @@ jobs:
             throw "The Hazm informal-to-formal mapping data is missing from the Add-in output directory."
           }
           foreach ($notice in @(
-            'upstream/fa_IR/LICENSE',
-            'upstream/fa_IR/APACHE-2.0.txt',
+            'fa_IR/LICENSE',
+            'fa_IR/APACHE-2.0.txt',
             'upstream/hazm/LICENSE',
             'upstream/persian-typo-fixer/LICENSE',
             'upstream/persian-typo-fixer/SOURCE.md',
