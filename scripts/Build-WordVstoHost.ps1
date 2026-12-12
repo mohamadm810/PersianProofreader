@@ -89,6 +89,12 @@ if (!(Test-Path $msbuild)) { throw "MSBuild.exe was not found: $msbuild" }
 $certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=PersianProofreader CI Build' -CertStoreLocation 'Cert:\CurrentUser\My' -KeyExportPolicy Exportable -KeyLength 2048 -HashAlgorithm SHA256 -NotAfter (Get-Date).AddDays(365)
 if (!$certificate) { throw 'Could not create the temporary CI manifest-signing certificate.' }
 
+# Restore the headless solution first so PackageReference dependencies (including
+# the managed Hunspell engine) are available to the generated legacy VSTO project.
+$solutionPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'PersianProofreader.Headless.sln'
+& dotnet restore $solutionPath
+if ($LASTEXITCODE -ne 0) { throw "NuGet restore failed before the real Word VSTO build with exit code $LASTEXITCODE." }
+
 Write-Host "Building real Word VSTO host project: $ProjectDirectory"
 & $msbuild (Join-Path $ProjectDirectory 'PersianProofreader.WordAddIn.csproj') /t:Rebuild /m /v:minimal /p:Configuration=Release /p:Platform=AnyCPU /p:VisualStudioVersion=17.0 /p:SignManifests=true "/p:ManifestCertificateThumbprint=$($certificate.Thumbprint)" "/p:VSToolsPath=$vstoToolsPath"
 if ($LASTEXITCODE -ne 0) { throw "Real Word VSTO host build failed with exit code $LASTEXITCODE." }
