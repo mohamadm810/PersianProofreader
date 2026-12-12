@@ -47,5 +47,27 @@ namespace PersianProofreader.Rules.Tests
             var analyzer = new VerbPrefixHalfSpaceAnalyzer(new DictionaryWordIndex(new[] { "میدان" }));
             Assert.AreEqual(0, analyzer.Analyze("میخواستم نمیخواستم").Count());
         }
+        [TestMethod]
+        public void RealLilakAndHazmLexiconsProtectNounsAndRecognizeVerbBases()
+        {
+            string data = System.IO.Path.Combine(System.AppContext.BaseDirectory, "data");
+            var dictionary = ManagedHunspellWordDictionary.Load(
+                System.IO.Path.Combine(data, "fa-IR.dic"),
+                System.IO.Path.Combine(data, "fa-IR.aff"),
+                System.IO.Path.Combine(data, "upstream", "hazm", "words-frequency.txt"));
+            var analyzer = new VerbPrefixHalfSpaceAnalyzer(dictionary);
+            const string source = "میخواستم و می خواستم و میدان و میترا و میهن و میوه و میز";
+            var issues = analyzer.Analyze(source).ToArray();
+
+            Assert.AreEqual(2, issues.Length);
+            Assert.AreEqual("می‌خواستم",
+                issues.Single(x => x.OriginalText == "میخواستم").Suggestions.Single().Replacement);
+            Assert.AreEqual("می‌خواستم",
+                issues.Single(x => x.OriginalText == "می خواستم").Suggestions.Single().Replacement);
+            Assert.IsFalse(issues.Any(x => x.OriginalText == "میدان" ||
+                x.OriginalText == "میترا" || x.OriginalText == "میهن" ||
+                x.OriginalText == "میوه" || x.OriginalText == "میز"));
+        }
+
     }
 }
