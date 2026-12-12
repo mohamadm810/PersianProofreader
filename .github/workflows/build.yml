@@ -198,6 +198,17 @@ jobs:
           if (!(Test-Path "src/PersianProofreader.WordAddIn/bin/Release/WeCantSpell.Hunspell.dll")) {
             throw "The real VSTO output is missing the managed Hunspell engine assembly."
           }
+          $hostOutput = "src/PersianProofreader.WordAddIn/bin/Release"
+          foreach ($runtime in @('Jint.dll','Acornima.dll','DiffPlex.dll')) {
+            if (!(Test-Path (Join-Path $hostOutput $runtime))) {
+              throw "The real VSTO output is missing an upstream-engine dependency: $runtime"
+            }
+          }
+          foreach ($notice in @('upstream/persian-typo-fixer/LICENSE','upstream/jint/LICENSE.txt','upstream/acornima/LICENSE','upstream/diffplex/LICENSE.txt')) {
+            if (!(Test-Path (Join-Path $destination $notice))) {
+              throw "The real VSTO output is missing a third-party license notice: $notice"
+            }
+          }
       - name: Upload real Word VSTO build output
         uses: actions/upload-artifact@v4
         with:
