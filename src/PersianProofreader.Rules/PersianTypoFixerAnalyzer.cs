@@ -8,7 +8,7 @@ using PersianProofreader.Core.Analysis;
 namespace PersianProofreader.Rules
 {
     /// <summary>
-    /// Adapts the original Persian Typo Fixer engine to Word's review-only issue model.
+    /// Adapts the original Persian Typo Desktop engine to Word's review-only issue model.
     /// DiffPlex maps the upstream output back to complete source words/phrases; Word is never
     /// changed by this analyzer.
     /// </summary>
@@ -87,14 +87,14 @@ namespace PersianProofreader.Rules
                     IssueConfidence.ProbableError,
                     span.SourceStart,
                     original.Length,
-                    "پیشنهاد بر پایه موتور Persian Typo Fixer",
-                    "این پیشنهاد از موتور متن‌باز Persian Typo Fixer گرفته شده است. پیش از اعمال، معنی و بافت جمله را بررسی کنید.",
+                    "پیشنهاد بر پایه موتور Persian Typo Desktop",
+                    "این پیشنهاد از موتور متن‌باز Persian Typo Desktop گرفته شده است؛ داده‌های واژگانی آن از Persian Typo Fixer نیز بهره می‌برند. پیش از اعمال، معنی و بافت جمله را بررسی کنید.",
                     new[]
                     {
                         new CorrectionSuggestion
                         {
                             Replacement = replacement,
-                            Description = "پیشنهاد موتور Persian Typo Fixer",
+                            Description = "پیشنهاد موتور Persian Typo Desktop",
                             Score = 0.90
                         }
                     },
