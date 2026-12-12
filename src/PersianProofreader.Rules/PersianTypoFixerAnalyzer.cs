@@ -38,7 +38,7 @@ namespace PersianProofreader.Rules
 
             DiffResult diff = new Differ().CreateCharacterDiffs(text, corrected, false);
             var spans = new List<ChangedSpan>();
-            foreach (DiffBlock block in diff.DiffBlocks)
+            foreach (DiffBlock block in diff.DiffBlocks.OrderBy(x => x.DeleteStartA))
             {
                 int sourceStart = block.DeleteStartA;
                 int sourceEnd = sourceStart + block.DeleteCountA;
@@ -113,7 +113,7 @@ namespace PersianProofreader.Rules
 
         private static bool IsPersianWordCharacter(char value)
         {
-            return (value >= '\u0600' && value <= '\u06FF') || value == '\u200C';
+            return char.IsLetter(value) && value >= '\u0600' && value <= '\u06FF' || value == '\u200C';
         }
 
         private static bool IsOnlySpacingControl(string value)
