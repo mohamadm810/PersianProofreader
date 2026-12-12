@@ -157,10 +157,12 @@ jobs:
             throw "Could not locate batch eligibility logic."
           }
           $eligibility = $pane.Substring($start, $end - $start)
-          if ($eligibility -notmatch 'return _currentIssues\.Any' -or
-              $eligibility -match 'FindCompletePairs' -or
-              $eligibility -match 'hasCompleteGuillemetPairs') {
-            throw "A quote-only pair must not enable the group command; pair fixes remain available through the single-item action."
+          if ($eligibility -notmatch 'ordinaryCandidateCount' -or
+              $eligibility -notmatch 'completePairCount' -or
+              $eligibility -notmatch 'ordinaryCandidateCount > 0' -or
+              $eligibility -notmatch 'completePairCount \* 2' -or
+              $eligibility -notmatch 'ReversedGuillemetPairPlanner\.FindCompletePairs') {
+            throw "The group command must require at least two safe edits and at least one ordinary candidate; quote-only pairs remain single-item actions."
           }
       - name: Guard issue refresh after uncertain Word rollback
         shell: pwsh
