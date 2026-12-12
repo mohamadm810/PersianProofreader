@@ -79,14 +79,24 @@ if (!(Test-Path $certificatePath) -or !(Test-Path $manifestSource)) {
 }
 
 $activeCertificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certificatePath)
+$codeSigningExtension = @($activeCertificate.Extensions | Where-Object {
+    $_ -is [System.Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension]
+}) | Select-Object -First 1
+$hasCodeSigningEku = $false
+if ($codeSigningExtension) {
+    $hasCodeSigningEku = @($codeSigningExtension.EnhancedKeyUsages |
+        Where-Object { $_.Value -eq '1.3.6.1.5.5.7.3.3' }).Count -gt 0
+}
 if ($activeCertificate.Subject -ne 'CN=PersianProofreader CI Build' -or
-    $activeCertificate.NotAfter -le (Get-Date) -or $activeCertificate.NotBefore -gt (Get-Date)) {
-    throw 'گواهی موقت امضای افزونه معتبر یا مورد انتظار نیست.'
+    $activeCertificate.NotAfter -le (Get-Date) -or $activeCertificate.NotBefore -gt (Get-Date) -or
+    !$hasCodeSigningEku) {
+    throw 'گواهی موقت امضای افزونه معتبر، منقضی‌نشده یا دارای کاربرد Code Signing نیست.'
 }
 Write-Host ''
 Write-Host 'هشدار امنیتی: این نسخه با گواهی موقت CI امضا شده است، نه گواهی عمومی ناشر.'
 Write-Host ('ناشر: ' + $activeCertificate.Subject)
 Write-Host ('اثر انگشت SHA-1 گواهی: ' + $activeCertificate.Thumbprint)
+Write-Host ('هش SHA-256 فایل گواهی: ' + (Get-FileHash -LiteralPath $certificatePath -Algorithm SHA256).Hash)
 Write-Host 'با تأیید، این گواهی در مخازن اعتماد کاربر فعلی Windows ثبت می‌شود.'
 $trustConfirmation = Read-Host 'برای اعتماد به این بسته، عبارت TRUST را دقیقاً وارد کنید'
 if ($trustConfirmation -cne 'TRUST') {
