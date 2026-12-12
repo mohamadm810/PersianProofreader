@@ -756,6 +756,19 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void ArabicCharacterAnalyzerPreservesPersianTanwinOnAlef()
+        {
+            const string source = "لطفاً، بِسْمِ";
+            var issues = new ArabicCharacterAnalyzer().Analyze(source).ToArray();
+
+            Assert.AreEqual(3, issues.Length,
+                "The conventional Persian tanwin pattern after alef must be preserved, while other tashkeel remains reviewable.");
+            Assert.IsFalse(issues.Any(issue => issue.OriginalText == "ً"));
+            Assert.IsTrue(issues.All(issue => issue.RuleId == "CHAR-DIACRITIC"));
+            Assert.IsTrue(issues.All(issue => issue.IsValidFor(source)));
+        }
+
+        [TestMethod]
         public void ArabicYehIsReportedWithoutChangingSource()
         {
             const string source = "علي";
