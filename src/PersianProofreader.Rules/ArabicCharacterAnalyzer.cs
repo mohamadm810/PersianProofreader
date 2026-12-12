@@ -73,7 +73,7 @@ namespace PersianProofreader.Rules
             // The common Persian tanwin spelling pattern (اً) is lexical orthography,
             // not decorative Arabic tashkeel. Preserve it as the MIT-licensed upstream
             // Persian Typo Fixer does; other diacritics remain review-only findings.
-            return index > 0 && text[index] == '\\u064B' && text[index - 1] == '\\u0627';
+            return index > 0 && text[index] == '\u064B' && text[index - 1] == '\u0627';
         }
     }
 }
