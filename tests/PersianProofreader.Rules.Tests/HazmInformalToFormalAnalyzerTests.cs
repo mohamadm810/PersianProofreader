@@ -81,7 +81,7 @@ namespace PersianProofreader.Rules.Tests
             try
             {
                 var analyzer = new HazmInformalToFormalAnalyzer(path);
-                const string embedded = "WordواسهWord 123واسه ۴واسه نسخهWordواسه";
+                const string embedded = "WordواسهWord 123واسه ۴واسه نسخهWordواسه _واسه_ واسه_ _واسه";
                 Assert.AreEqual(0, analyzer.Analyze(embedded).Count(),
                     "A Persian substring inside a Latin or alphanumeric token is not an independent word.");
 
