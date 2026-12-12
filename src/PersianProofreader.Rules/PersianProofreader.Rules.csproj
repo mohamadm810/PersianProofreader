@@ -27,7 +27,6 @@
     <None Include="..\..\docs\LICENSES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\persian-typo-fixer\LICENSE" Link="data\upstream\persian-typo-fixer\LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\persian-typo-desktop\LICENSE" Link="data\upstream\persian-typo-desktop\LICENSE" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\data\upstream\persian-typo-desktop\LICENSE" Link="data\upstream\persian-typo-desktop\LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\persian-typo-desktop\README.md" Link="data\upstream\persian-typo-desktop\README.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\dotnet-runtime\LICENSE.TXT" Link="data\upstream\dotnet-runtime\LICENSE.TXT" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\diffplex\LICENSE.txt" Link="data\upstream\diffplex\LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
