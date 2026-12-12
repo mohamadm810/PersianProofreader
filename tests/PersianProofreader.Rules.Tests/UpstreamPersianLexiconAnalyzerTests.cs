@@ -33,7 +33,7 @@ namespace PersianProofreader.Rules.Tests
 
             Assert.AreEqual("تأثیر", issues.Single(x => x.OriginalText == "تاثیر").Suggestions.Single().Replacement);
             Assert.AreEqual("تأسیس", issues.Single(x => x.OriginalText == "تاسیس").Suggestions.Single().Replacement);
-            Assert.AreEqual("بنیانگذاران", issues.Single(x => x.OriginalText == "بنیانگزار").Suggestions.Single().Replacement);
+            Assert.AreEqual("بنیانگذار", issues.Single(x => x.OriginalText == "بنیانگزار").Suggestions.Single().Replacement);
             Assert.IsTrue(issues.All(x => x.IsValidFor(source) && !x.CanAutoReplace));
         }
 
