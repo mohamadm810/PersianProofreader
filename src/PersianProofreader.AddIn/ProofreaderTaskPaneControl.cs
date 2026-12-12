@@ -869,9 +869,10 @@ namespace PersianProofreader.AddIn
             Word.Range closingRange = null;
             Word.UndoRecord undoRecord = null;
             bool undoStarted = false;
-            bool openingChanged = false;
-            bool closingChanged = false;
             bool applied = false;
+            bool partialMutation = false;
+            string operationError = null;
+            var rollbackErrors = new List<string>();
             try
             {
                 document = _word.ActiveDocument;
@@ -902,46 +903,80 @@ namespace PersianProofreader.AddIn
                 // Both edits are one-character substitutions. Apply the later range first
                 // so the earlier Word position remains stable, then the opening side.
                 closingRange.Text = "»";
-                closingChanged = true;
                 openingRange.Text = "«";
-                openingChanged = true;
                 applied = true;
             }
             catch (Exception ex)
             {
-                if (openingChanged && openingRange != null)
+                operationError = ex.Message;
+                // Inspect live ranges instead of relying on assignment-return flags:
+                // Word COM can throw after a mutation has already reached the document.
+                if (openingRange != null)
                 {
-                    try { openingRange.Text = "»"; }
-                    catch { _status.Text = "اصلاح گیومه ناقص ماند؛ از Undo در Word برای بازگردانی استفاده کنید."; }
+                    try
+                    {
+                        string live = openingRange.Text ?? string.Empty;
+                        if (live == "«") openingRange.Text = "»";
+                        else if (live != "»") rollbackErrors.Add("وضعیت گیومهٔ آغازین قابل تشخیص نیست.");
+                    }
+                    catch (Exception rollbackException) { rollbackErrors.Add("گیومهٔ آغازین: " + rollbackException.Message); }
                 }
-                if (closingChanged && closingRange != null)
+                if (closingRange != null)
                 {
-                    try { closingRange.Text = "«"; }
-                    catch { _status.Text = "بازگردانی کامل نشد؛ وضعیت سند را با Undo بررسی کنید."; }
+                    try
+                    {
+                        string live = closingRange.Text ?? string.Empty;
+                        if (live == "»") closingRange.Text = "«";
+                        else if (live != "«") rollbackErrors.Add("وضعیت گیومهٔ پایانی قابل تشخیص نیست.");
+                    }
+                    catch (Exception rollbackException) { rollbackErrors.Add("گیومهٔ پایانی: " + rollbackException.Message); }
                 }
-                _status.Text = "اصلاح جفت گیومه انجام نشد: " + ex.Message;
+
+                try
+                {
+                    partialMutation = (openingRange != null && openingRange.Text != "»") ||
+                        (closingRange != null && closingRange.Text != "«");
+                }
+                catch { partialMutation = true; }
             }
             finally
             {
                 if (undoStarted && undoRecord != null)
                 {
                     try { undoRecord.EndCustomRecord(); }
-                    catch (Exception ex) { _status.Text = "ثبت Undo برای اصلاح گیومه کامل نشد: " + ex.Message; }
+                    catch (Exception ex)
+                    {
+                        rollbackErrors.Add("ثبت Undo: " + ex.Message);
+                        partialMutation = true;
+                    }
                 }
-                if (undoRecord != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(undoRecord);
-                if (closingRange != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(closingRange);
-                if (openingRange != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(openingRange);
-                if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+                SafeReleaseComObject(undoRecord);
+                SafeReleaseComObject(closingRange);
+                SafeReleaseComObject(openingRange);
+                SafeReleaseComObject(document);
             }
 
             if (applied)
             {
-                try { RecordLearningFeedback(selectedIssue.RuleId, selectedIssue.Suggestions[0].Replacement, UserDecision.Accepted); }
-                catch { /* The document correction must not be undone by optional feedback storage. */ }
                 _status.Text = "هر دو گیومه با هم اصلاح شدند.";
                 await RefreshAfterMutationAsync();
             }
+            else if (operationError != null)
+            {
+                _status.Text = rollbackErrors.Count == 0
+                    ? "اصلاح جفت گیومه انجام نشد و تغییر ناقصی باقی نماند: " + operationError
+                    : "اصلاح جفت گیومه کامل نشد؛ وضعیت سند را بررسی کنید و در صورت نیاز یک‌بار Undo بزنید. " +
+                        operationError + " " + string.Join(" | ", rollbackErrors);
+                if (partialMutation) await RefreshAfterMutationAsync();
+            }
             return true;
+        }
+
+        private static void SafeReleaseComObject(object value)
+        {
+            if (value == null || !System.Runtime.InteropServices.Marshal.IsComObject(value)) return;
+            try { System.Runtime.InteropServices.Marshal.ReleaseComObject(value); }
+            catch { /* Cleanup must never mask the original Word operation result. */ }
         }
 
         private static bool TryFindReversedGuillemetPair(string text, int selectedOffset,
