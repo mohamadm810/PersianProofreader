@@ -104,7 +104,7 @@ namespace PersianProofreader.AddIn
                 ItemHeight = 31
             };
             _applyButton = new Button { Text = "اعمال پیشنهاد انتخاب‌شده", Enabled = false };
-            _applyRuleButton = new Button { Text = "اصلاح گروهیِ موارد امن همین قاعده", Enabled = false };
+            _applyRuleButton = new Button { Text = "اصلاح گروهی موارد قطعی و امن", Enabled = false };
             _paragraphCheckButton = new Button { Text = "بررسی تورفتگی ۱ سانتی‌متر" };
             _paragraphFixButton = new Button { Text = "تنظیم تورفتگی پاراگراف‌ها" };
             _addToDictionaryButton = new Button { Text = "افزودن واژه به واژه‌نامه شخصی", Visible = false };
@@ -717,9 +717,7 @@ namespace PersianProofreader.AddIn
                 _suggestions.Items.Add(new SuggestionListItem(suggestion));
             if (_suggestions.Items.Count > 0) _suggestions.SelectedIndex = 0;
             _applyButton.Enabled = CanApplySelectedSuggestion();
-            _applyRuleButton.Enabled = issue.CanAutoReplace && _currentIssues.Any(x =>
-                x.RuleId == issue.RuleId && x.CanAutoReplace && x.HasSuggestions &&
-                x.Confidence >= IssueConfidence.ProbableError);
+            _applyRuleButton.Enabled = HasSafeBatchCandidates();
             _addToDictionaryButton.Visible = issue.Category == IssueCategory.Spelling;
             _addToDictionaryButton.Enabled = issue.Category == IssueCategory.Spelling;
 
@@ -844,6 +842,14 @@ namespace PersianProofreader.AddIn
             if (issueItem == null || suggestionItem == null) return false;
             string replacement = suggestionItem.Suggestion.Replacement ?? string.Empty;
             return !string.Equals(issueItem.Issue.OriginalText, replacement, StringComparison.Ordinal);
+        }
+
+        private bool HasSafeBatchCandidates()
+        {
+            return _snapshot != null && _currentIssues != null &&
+                _currentIssues.Any(issue => issue.CanAutoReplace &&
+                    issue.Confidence >= IssueConfidence.ProbableError &&
+                    issue.HasSuggestions && issue.IsValidFor(_snapshot.Text));
         }
 
         private void ApplySuggestion_Click(object sender, EventArgs e)
@@ -1392,12 +1398,10 @@ namespace PersianProofreader.AddIn
 
         private void ApplyRuleSuggestions_Click(object sender, EventArgs e)
         {
-            var selected = _issues.SelectedItem as IssueListItem;
-            if (selected == null || _snapshot == null || _currentIssues == null) return;
+            if (_snapshot == null || _currentIssues == null) return;
 
             var candidates = _currentIssues
-                .Where(issue => issue.RuleId == selected.Issue.RuleId &&
-                    issue.CanAutoReplace && issue.Confidence >= IssueConfidence.ProbableError &&
+                .Where(issue => issue.CanAutoReplace && issue.Confidence >= IssueConfidence.ProbableError &&
                     issue.HasSuggestions && issue.IsValidFor(_snapshot.Text))
                 .Select(issue => new BatchCandidate(issue,
                     issue.Suggestions.OrderByDescending(item => item.Score).First()))
@@ -1422,12 +1426,12 @@ namespace PersianProofreader.AddIn
 
             if (safe.Count == 0)
             {
-                _status.Text = "برای این قاعده مورد امنی جهت اصلاح گروهی وجود ندارد.";
+                _status.Text = "در حال حاضر هیچ پیشنهاد قطعی و امنی برای اصلاح گروهی وجود ندارد.";
                 return;
             }
 
             var preview = new System.Text.StringBuilder();
-            preview.AppendLine("فقط موارد همین قاعده و فقط پیشنهادهای امن اعمال می‌شوند.");
+            preview.AppendLine("فقط پیشنهادهای قطعی و امن از همهٔ دسته‌ها اعمال می‌شوند.");
             preview.AppendLine("تعداد تغییرها: " + safe.Count);
             preview.AppendLine();
             foreach (BatchCandidate candidate in safe.Take(12))
