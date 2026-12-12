@@ -185,6 +185,9 @@ jobs:
               throw "A required third-party license notice is missing: $notice"
             }
           }
+          if (!(Test-Path "$assemblyOutput/THIRD-PARTY-NOTICES.md")) {
+            throw "The consolidated third-party notices are missing from the offline Add-in output."
+          }
       - name: Stage offline dictionary for real VSTO host
         shell: pwsh
         run: |
@@ -208,6 +211,9 @@ jobs:
             if (!(Test-Path (Join-Path $destination $notice))) {
               throw "The real VSTO output is missing a third-party license notice: $notice"
             }
+          }
+          if (!(Test-Path "$hostOutput/THIRD-PARTY-NOTICES.md")) {
+            throw "The consolidated third-party notices are missing from the real VSTO output."
           }
       - name: Upload real Word VSTO build output
         uses: actions/upload-artifact@v4
