@@ -62,5 +62,23 @@ namespace PersianProofreader.Rules.Tests
             Assert.AreEqual("حیاط؟", issue.Suggestions.Single().Replacement);
             Assert.IsFalse(issue.CanAutoReplace);
         }
+        [TestMethod]
+        public void SemanticAnalyzerCoversGozarAndNearHomophoneFamiliesAsReviewOnly()
+        {
+            const string source = "نمازگذار نمازگذاران خدمتگذار خوابگذار سپاسگذار شکرگذار حول شدم حول شد حول شده می‌خاست خاستگار حیات خانه";
+            var issues = new SemanticAmbiguityAnalyzer().Analyze(source).ToArray();
+
+            Assert.AreEqual(12, issues.Length);
+            Assert.AreEqual("نمازگزار", issues.Single(x => x.OriginalText == "نمازگذار").Suggestions.Single().Replacement);
+            Assert.AreEqual("خدمتگزار", issues.Single(x => x.OriginalText == "خدمتگذار").Suggestions.Single().Replacement);
+            Assert.AreEqual("هول شدم", issues.Single(x => x.OriginalText == "حول شدم").Suggestions.Single().Replacement);
+            Assert.AreEqual("هول شد", issues.Single(x => x.OriginalText == "حول شد").Suggestions.Single().Replacement);
+            Assert.AreEqual("هول شده", issues.Single(x => x.OriginalText == "حول شده").Suggestions.Single().Replacement);
+            Assert.AreEqual("می‌خواست", issues.Single(x => x.OriginalText == "می‌خاست").Suggestions.Single().Replacement);
+            Assert.IsTrue(issues.All(x => x.Severity == IssueSeverity.Information &&
+                x.Confidence == IssueConfidence.Suspicious && !x.CanAutoReplace));
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
+        }
+
     }
 }
