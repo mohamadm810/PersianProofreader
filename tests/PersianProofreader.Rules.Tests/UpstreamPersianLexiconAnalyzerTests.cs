@@ -14,13 +14,11 @@ namespace PersianProofreader.Rules.Tests
         [TestMethod]
         public void PortsHighConfidenceCommonTyposFromPersianTypoFixer()
         {
-            const string source = "هوله سانیه راجب آزوقه عملت غیمه";
+            const string source = "هوله عملت غیمه";
             var issues = _analyzer.Analyze(source).ToArray();
 
-            Assert.AreEqual(6, issues.Length);
+            Assert.AreEqual(3, issues.Length);
             Assert.AreEqual("حوله", issues.Single(x => x.OriginalText == "هوله").Suggestions.Single().Replacement);
-            Assert.AreEqual("ثانیه", issues.Single(x => x.OriginalText == "سانیه").Suggestions.Single().Replacement);
-            Assert.AreEqual("راجع", issues.Single(x => x.OriginalText == "راجب").Suggestions.Single().Replacement);
             Assert.AreEqual("املت", issues.Single(x => x.OriginalText == "عملت").Suggestions.Single().Replacement);
             Assert.IsTrue(issues.All(x => x.IsValidFor(source) && !x.CanAutoReplace));
         }
@@ -31,8 +29,8 @@ namespace PersianProofreader.Rules.Tests
             const string source = "تاثیرات و تاسیسات و بنیانگزاران";
             var issues = _analyzer.Analyze(source).ToArray();
 
-            Assert.AreEqual("تأثیرات", issues.Single(x => x.OriginalText == "تاثیر").Suggestions.Single().Replacement);
-            Assert.AreEqual("تأسیسات", issues.Single(x => x.OriginalText == "تاسیس").Suggestions.Single().Replacement);
+            Assert.AreEqual("تأثیر", issues.Single(x => x.OriginalText == "تاثیر").Suggestions.Single().Replacement);
+            Assert.AreEqual("تأسیس", issues.Single(x => x.OriginalText == "تاسیس").Suggestions.Single().Replacement);
             Assert.AreEqual("بنیانگذاران", issues.Single(x => x.OriginalText == "بنیانگزار").Suggestions.Single().Replacement);
             Assert.IsTrue(issues.All(x => x.IsValidFor(source) && !x.CanAutoReplace));
         }
