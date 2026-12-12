@@ -41,6 +41,7 @@ namespace PersianProofreader.Rules
                 new WhitespaceAnalyzer(),
                 new HalfSpaceAnalyzer(),
                 new VerbPrefixHalfSpaceAnalyzer(dictionary),
+                new PronounSuffixHalfSpaceAnalyzer(dictionary),
                 new PunctuationAnalyzer(),
                 new RepeatedWordAnalyzer(),
                 new NumberStyleAnalyzer(),
