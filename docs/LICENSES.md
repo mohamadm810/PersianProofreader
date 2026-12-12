@@ -13,7 +13,7 @@
 - پروژهٔ upstream: https://github.com/aarondandy/WeCantSpell.Hunspell
 - اعلان upstream برای کد مشتق‌شده از Hunspell گزینه‌های MPL 1.1، GPL 2.0-or-later و LGPL 2.1-or-later را اعلام می‌کند. مسیر انتخاب‌شده برای توزیع این وابستگی در پروژه، LGPL 2.1 است؛ متن کامل در `data/upstream/wecantspell-hunspell/LGPL-2.1.txt` و اعلان tri-license اصلی در `LICENSE.txt` نگهداری می‌شود.
 - موتور مدیریت‌شده در `ManagedHunspellWordDictionary` برای خواندن فایل‌های DIC/AFF، بررسی واژه و تولید پیشنهاد استفاده می‌شود. وابستگی به‌صورت اسمبلی جداگانه و بدون تغییر upstream استفاده می‌شود؛ `SOURCE.md` نسخه و نشانی upstream را ثبت می‌کند.
-- فایل‌های `LICENSE.txt`، `LGPL-2.1.txt` و `SOURCE.md` در خروجی آفلاین کپی و در CI بررسی می‌شوند. انطباق نهایی با LGPL، به‌ویژه شرایط بازتوزیع و امکان جایگزینی/پیوند مجدد کتابخانه، باید پیش از انتشار عمومی بررسی شود؛ این مستند نظر حقوقی قطعی نیست.
+- فایل‌های `LICENSE.txt`، `LGPL-2.1.txt` و `SOURCE.md` در خروجی آفلاین کپی و در CI بررسی می‌شوند. سورس دقیق نسخهٔ `7.0.1` به‌همراه زیرماژول منبع Hunspell و commitهای پین‌شده در `corresponding-source.zip` بسته‌های آفلاین نگهداری می‌شود. انطباق نهایی با LGPL، به‌ویژه شرایط بازتوزیع و امکان جایگزینی/پیوند مجدد کتابخانه، باید پیش از انتشار عمومی بررسی شود؛ این مستند نظر حقوقی قطعی نیست.
 
 ## واژه‌نامه فارسی Lilak / fa_IR
 - منبع: [LibreOffice/dictionaries — fa_IR](https://github.com/LibreOffice/dictionaries/tree/79195b017e6d70151337856c59e7d13d311d6630/fa_IR)
