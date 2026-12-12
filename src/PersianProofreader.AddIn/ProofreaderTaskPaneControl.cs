@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.IO;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -1659,14 +1660,18 @@ namespace PersianProofreader.AddIn
                         scanned++;
                         format = range.ParagraphFormat;
                         bool needsIndent = Math.Abs(format.FirstLineIndent - StandardFirstLineIndentPoints) > 0.75f;
-                        dynamic paragraphFormatDispatch = format;
-                        bool needsJustification = Convert.ToInt32(paragraphFormatDispatch.Alignment) != 3;
+                        object alignmentValue = format.GetType().InvokeMember("Alignment",
+                            BindingFlags.GetProperty | BindingFlags.Public | BindingFlags.Instance,
+                            null, format, null);
+                        bool needsJustification = Convert.ToInt32(alignmentValue) != 3;
                         if (!needsIndent && !needsJustification) continue;
                         changed++;
                         if (apply)
                         {
                             format.FirstLineIndent = StandardFirstLineIndentPoints;
-                            paragraphFormatDispatch.Alignment = 3;
+                            format.GetType().InvokeMember("Alignment",
+                                BindingFlags.SetProperty | BindingFlags.Public | BindingFlags.Instance,
+                                null, format, new object[] { 3 });
                         }
                     }
                     finally
