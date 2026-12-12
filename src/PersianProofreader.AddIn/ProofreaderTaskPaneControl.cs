@@ -10,6 +10,7 @@ using System.Windows.Forms;
 using PersianProofreader.Core.Analysis;
 using PersianProofreader.Core.Advanced;
 using PersianProofreader.WordIntegration;
+using PersianProofreader.Rules;
 using Word = Microsoft.Office.Interop.Word;
 
 namespace PersianProofreader.AddIn
