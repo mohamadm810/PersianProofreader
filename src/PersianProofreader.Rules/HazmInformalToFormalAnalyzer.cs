@@ -88,7 +88,7 @@ namespace PersianProofreader.Rules
                     StringSplitOptions.RemoveEmptyEntries);
                 if (fields.Length < 2) continue;
                 string source = normalizer.Normalize(fields[0]).Value;
-                string target = normalizer.Normalize(fields[1]).Value;
+                string target = normalizer.Normalize(string.Join(" ", fields, 1, fields.Length - 1)).Value;
                 if (source.Length == 0 || target.Length == 0 ||
                     string.Equals(source, target, StringComparison.Ordinal) ||
                     ambiguousSources.Contains(source)) continue;
