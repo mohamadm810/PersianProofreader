@@ -1733,8 +1733,13 @@ namespace PersianProofreader.AddIn
         {
             if (_snapshot == null || _currentIssues == null || _refreshingAfterEdit) return;
 
+            // Reversed Persian guillemets are a two-range semantic operation. Keep
+            // them out of the generic one-range batch transaction: applying either
+            // glyph independently would create a malformed pair. They remain available
+            // through the dedicated paired correction action.
             var candidates = _currentIssues
-                .Where(issue => issue.CanAutoReplace && issue.Confidence >= IssueConfidence.ProbableError &&
+                .Where(issue => issue.RuleId != "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
+                    issue.CanAutoReplace && issue.Confidence >= IssueConfidence.ProbableError &&
                     issue.HasSuggestions && issue.IsValidFor(_snapshot.Text))
                 .Select(issue => new BatchCandidate(issue,
                     issue.Suggestions.OrderByDescending(item => item.Score).First()))
@@ -1840,17 +1845,43 @@ namespace PersianProofreader.AddIn
                     // reversing that order keeps earlier offsets stable while restoring.
                     int initiallyAppliedCount = appliedTargets.Count;
                     var rollbackErrors = new List<string>();
-                    for (int i = appliedTargets.Count - 1; i >= 0; i--)
+                    // Include every validated target, not only setters that returned
+                    // successfully: Word COM may mutate a range and then throw.
+                    // Reverse the descending-offset write order (ascending offsets)
+                    // while restoring so earlier positions remain stable.
+                    for (int i = validatedRanges.Count - 1; i >= 0; i--)
                     {
-                        var target = appliedTargets[i];
+                        var target = validatedRanges[i];
+                        string replacement = target.Item1.Suggestion.Replacement ?? string.Empty;
                         try
                         {
-                            target.Item2.Text = target.Item1.Issue.OriginalText;
-                            appliedTargets.RemoveAt(i);
+                            string liveText = target.Item2.Text ?? string.Empty;
+                            if (string.Equals(liveText, replacement, StringComparison.Ordinal))
+                                target.Item2.Text = target.Item1.Issue.OriginalText;
+                            else if (!string.Equals(liveText, target.Item1.Issue.OriginalText, StringComparison.Ordinal))
+                                rollbackErrors.Add("متن زندهٔ یکی از محدوده‌ها با متن اصلی و جایگزین تطبیق ندارد؛ بازگردانی خودکار آن ایمن نیست.");
                         }
                         catch (Exception rollbackException)
                         {
                             rollbackErrors.Add(rollbackException.Message);
+                        }
+                    }
+
+                    // Reconstruct the surviving applied set from live ranges. This also
+                    // handles a setter that changed Word's text before throwing.
+                    appliedTargets.Clear();
+                    foreach (var target in validatedRanges)
+                    {
+                        try
+                        {
+                            string liveText = target.Item2.Text ?? string.Empty;
+                            string replacement = target.Item1.Suggestion.Replacement ?? string.Empty;
+                            if (string.Equals(liveText, replacement, StringComparison.Ordinal))
+                                appliedTargets.Add(target);
+                        }
+                        catch (Exception inspectException)
+                        {
+                            rollbackErrors.Add("خواندن وضعیت یکی از محدوده‌ها ممکن نشد: " + inspectException.Message);
                         }
                     }
 
