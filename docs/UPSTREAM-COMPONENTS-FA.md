@@ -11,7 +11,7 @@
 | [Hazm](https://github.com/roshan-research/hazm) | MIT | واژگان فارسی همراه بسامد و برچسب دستوری | ۲۷٬۱۴۳ واژه یکتای دارای بسامد مثبت از words.dat به Hunspell افزوده شده‌اند؛ ۳۵۱ نگاشت محاوره‌ای از iwords.dat نیز به‌صورت پیشنهاد رسمی‌نویسی و غیرخودکار استفاده می‌شود. |
 | [Virastyar](https://github.com/alishakiba/virastyar) | GPL-3.0-only برای اثر ترکیبی این مخزن؛ upstream دارای GPLv3 و اجزای legacy | فیلتر نویسهٔ فارسی، موتور اصلی املا/صرف، اسمبلی‌های SCICT و داده‌های Dic.dat و Stem.dat | کد فیلتر نویسه و اسمبلی‌های اصلی spell-checker به‌صورت مستقیم از revision پین‌شده ادغام شده‌اند؛ نسخه و فایل‌های منبع در `data/upstream/virastyar/README.md` و `vendor/virastyar` ثبت شده‌اند. چون مجوز اثر ترکیبی GPL-3.0-only است، متن متناظر و الزامات توزیع منبع باید همراه انتشار رعایت شوند. |
 | [Katip4](https://github.com/berkesas/Katip4) | GPL (فایل مجوز باید برای نسخه دقیق بازبینی شود) | افزونه Word مبتنی بر Hunspell، واژه‌نامه و تعامل‌های اصلاح | مرجع معماری و UX؛ کد GPL بدون تصمیم درباره انتشار کل مشتق تحت مجوز سازگار وارد این مخزن نمی‌شود. |
-| [WeCantSpell.Hunspell](https://github.com/aarondandy/WeCantSpell.Hunspell) | MPL-1.1 / GPL-2.0 / LGPL-2.1 (انتخاب MPL-1.1) | پیاده‌سازی مدیریت‌شده Hunspell برای .NET، پشتیبانی از affix، compound و پیشنهاد واژه | به‌عنوان موتور اصلی .NET اضافه شده؛ بدون DLL بومی و سازگار با netstandard2.0/net48. |
+| [WeCantSpell.Hunspell](https://github.com/aarondandy/WeCantSpell.Hunspell) | MPL-1.1 / GPL-2.0-or-later / LGPL-2.1-or-later (انتخاب GPL-2.0-or-later برای سازگاری با GPLv3 پروژه) | پیاده‌سازی مدیریت‌شده Hunspell برای .NET، پشتیبانی از affix، compound و پیشنهاد واژه | به‌عنوان موتور اصلی .NET اضافه شده؛ بدون DLL بومی و سازگار با netstandard2.0/net48. |
 
 ## قواعد انتقال‌یافته در این شاخه
 
@@ -61,7 +61,7 @@ SemanticAmbiguityAnalyzer از نمونه‌های مستند در فهرست MI
 
 ## منابع و نسخه بررسی
 
-- Persian Typo Fixer: TheGreatAzizi/Persian-Typo-Fixer, branch main, WORDS.md, fixes.js, LICENSE.
+- Persian Typo Fixer: TheGreatAzizi/Persian-Typo-Fixer, commit `1cc5c73209379e042151739017f6f21d5d9d8986`, `WORDS.md`, `fixes.js`, `LICENSE`؛ سورس اصلی در `data/upstream/persian-typo-fixer/` نگهداری می‌شود.
 - Virastyar: alishakiba/virastyar, pinned commit `3100fd7c8be9506164c21294cb6eb6ae05533d14`; source and legacy assemblies documented in `data/upstream/virastyar/README.md`.
 - Persian Typo Desktop: upstream commit `b3d744efab21a58ae37b544d43584df0712b352c`; original C# engine and 17,450 parity assertions are retained with MIT attribution.
 - Katip4: berkesas/Katip4, branch main, README.md, LICENSE.
