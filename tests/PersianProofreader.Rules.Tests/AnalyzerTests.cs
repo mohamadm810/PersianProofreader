@@ -368,6 +368,29 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void PersianEllipsisAndPercentAreReviewOnlyStyleSuggestions()
+        {
+            var ellipsis = new PunctuationAnalyzer().Analyze("سلام...").Single(
+                issue => issue.RuleId == "PUNC-ELLIPSIS");
+            Assert.AreEqual("...", ellipsis.OriginalText);
+            Assert.AreEqual("…", ellipsis.Suggestions.Single().Replacement);
+            Assert.AreEqual(IssueSeverity.Information, ellipsis.Severity);
+            Assert.AreEqual(IssueConfidence.StyleSuggestion, ellipsis.Confidence);
+            Assert.IsFalse(ellipsis.CanAutoReplace);
+
+            var percent = new PunctuationAnalyzer().Analyze("درصد 10% در متن").Single(
+                issue => issue.RuleId == "PUNC-PERSIAN-PERCENT");
+            Assert.AreEqual("%", percent.OriginalText);
+            Assert.AreEqual("٪", percent.Suggestions.Single().Replacement);
+            Assert.AreEqual(IssueSeverity.Information, percent.Severity);
+            Assert.AreEqual(IssueConfidence.StyleSuggestion, percent.Confidence);
+            Assert.IsFalse(percent.CanAutoReplace);
+
+            Assert.IsFalse(new PunctuationAnalyzer().Analyze("Value is 10% and done.")
+                .Any(issue => issue.RuleId == "PUNC-PERSIAN-PERCENT"));
+        }
+
+        [TestMethod]
         public void PunctuationAnalyzerDoesNotTreatEnglishApostropheAsUnbalancedQuote()
         {
             const string source = "نسخه Word’s جدید منتشر شد.";
