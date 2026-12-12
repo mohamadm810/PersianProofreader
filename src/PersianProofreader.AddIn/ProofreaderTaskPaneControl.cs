@@ -1958,6 +1958,11 @@ namespace PersianProofreader.AddIn
             FixParagraphIndent_Click(this, EventArgs.Empty);
         }
 
+        public void ApplyParagraphJustificationFromRibbon()
+        {
+            FixParagraphJustification_Click(this, EventArgs.Empty);
+        }
+
         public void CheckParagraphIndentFromRibbon()
         {
             CheckParagraphIndent_Click(this, EventArgs.Empty);
@@ -1972,8 +1977,8 @@ namespace PersianProofreader.AddIn
                 if (document == null) { _status.Text = "سند فعالی وجود ندارد."; return; }
                 int scanned;
                 int needsFix = ProcessParagraphIndentation(document, false, out scanned);
-                _status.Text = "قالب‌بندی نیازمند اصلاح: " + needsFix + " پاراگراف از " + scanned +
-                    " پاراگراف غیرخالی (تورفتگی سطر اول ۱ سانتی‌متر و تراز دوطرفه).";
+                _status.Text = "تورفتگی سطر اول نیازمند اصلاح: " + needsFix + " پاراگراف از " + scanned +
+                    " پاراگراف غیرخالی (هدف: ۱ سانتی‌متر).";
             }
             catch (Exception ex) { _status.Text = "بررسی تورفتگی انجام نشد: " + ex.Message; }
             finally
@@ -1993,26 +1998,104 @@ namespace PersianProofreader.AddIn
                 int needsFix = ProcessParagraphIndentation(document, false, out scanned);
                 if (needsFix == 0)
                 {
-                    _status.Text = "تمام پاراگراف‌های غیرخالی تورفتگی سطر اول یک سانتی‌متری و تراز دوطرفه دارند.";
+                    _status.Text = "تورفتگی سطر اول تمام پاراگراف‌های غیرخالی روی ۱ سانتی‌متر است.";
                     return;
                 }
 
-                string prompt = "برای " + needsFix + " پاراگراف از " + scanned +
-                    " پاراگراف غیرخالی، تورفتگی سطر اول روی ۱ سانتی‌متر و تراز متن روی Justify تنظیم شود؟" +
+                string prompt = "تورفتگی سطر اول " + needsFix + " پاراگراف از " + scanned +
+                    " پاراگراف غیرخالی روی ۱ سانتی‌متر تنظیم شود؟" +
                     Environment.NewLine + Environment.NewLine +
-                    "این کار قالب‌بندی پاراگراف‌ها را تغییر می‌دهد، نه متن آن‌ها.";
+                    "این کار فقط تورفتگی سطر اول را تغییر می‌دهد و تراز متن را دست‌نخورده می‌گذارد.";
                 if (MessageBox.Show(prompt, "تأیید اصلاح تورفتگی",
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                     return;
 
                 int changed = ProcessParagraphIndentation(document, true, out scanned);
-                _status.Text = "تورفتگی سطر اول و تراز دوطرفه " + changed + " پاراگراف تنظیم شد.";
+                _status.Text = "تورفتگی سطر اول " + changed + " پاراگراف تنظیم شد؛ تراز متن تغییر نکرد.";
             }
             catch (Exception ex) { _status.Text = "اصلاح تورفتگی انجام نشد: " + ex.Message; }
             finally
             {
                 if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
             }
+        }
+
+        private void FixParagraphJustification_Click(object sender, EventArgs e)
+        {
+            Word.Document document = null;
+            try
+            {
+                document = _word.ActiveDocument;
+                if (document == null) { _status.Text = "سند فعالی وجود ندارد."; return; }
+                int scanned;
+                int needsFix = ProcessParagraphJustification(document, false, out scanned);
+                if (needsFix == 0)
+                {
+                    _status.Text = "تراز دوطرفه تمام پاراگراف‌های غیرخالی فعال است.";
+                    return;
+                }
+
+                string prompt = "تراز دوطرفه برای " + needsFix + " پاراگراف از " + scanned +
+                    " پاراگراف غیرخالی اعمال شود؟" + Environment.NewLine + Environment.NewLine +
+                    "این فرمان فقط تراز پاراگراف را تغییر می‌دهد و تورفتگی را دست‌نخورده می‌گذارد.";
+                if (MessageBox.Show(prompt, "تأیید تراز دوطرفه",
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                    return;
+
+                int changed = ProcessParagraphJustification(document, true, out scanned);
+                _status.Text = "تراز دوطرفه " + changed + " پاراگراف تنظیم شد؛ تورفتگی تغییر نکرد.";
+            }
+            catch (Exception ex) { _status.Text = "تنظیم تراز دوطرفه انجام نشد: " + ex.Message; }
+            finally
+            {
+                if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+            }
+        }
+
+        private static int ProcessParagraphJustification(Word.Document document, bool apply, out int scanned)
+        {
+            scanned = 0;
+            int changed = 0;
+            Word.Paragraphs paragraphs = null;
+            try
+            {
+                paragraphs = document.Paragraphs;
+                for (int i = 1; i <= paragraphs.Count; i++)
+                {
+                    Word.Paragraph paragraph = null;
+                    Word.Range range = null;
+                    Word.ParagraphFormat format = null;
+                    try
+                    {
+                        paragraph = paragraphs[i];
+                        range = paragraph.Range;
+                        string paragraphText = (range.Text ?? string.Empty).Trim('\\r', '\\n', '\\a', ' ', '\\t');
+                        if (paragraphText.Length == 0) continue;
+                        scanned++;
+                        format = range.ParagraphFormat;
+                        object alignmentValue = format.GetType().InvokeMember("Alignment",
+                            BindingFlags.GetProperty | BindingFlags.Public | BindingFlags.Instance,
+                            null, format, null);
+                        if (Convert.ToInt32(alignmentValue) == 3) continue;
+                        changed++;
+                        if (apply)
+                            format.GetType().InvokeMember("Alignment",
+                                BindingFlags.SetProperty | BindingFlags.Public | BindingFlags.Instance,
+                                null, format, new object[] { 3 });
+                    }
+                    finally
+                    {
+                        if (format != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(format);
+                        if (range != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(range);
+                        if (paragraph != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(paragraph);
+                    }
+                }
+            }
+            finally
+            {
+                if (paragraphs != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(paragraphs);
+            }
+            return changed;
         }
 
         private static int ProcessParagraphIndentation(Word.Document document, bool apply, out int scanned)
@@ -2037,19 +2120,10 @@ namespace PersianProofreader.AddIn
                         scanned++;
                         format = range.ParagraphFormat;
                         bool needsIndent = Math.Abs(format.FirstLineIndent - StandardFirstLineIndentPoints) > 0.75f;
-                        object alignmentValue = format.GetType().InvokeMember("Alignment",
-                            BindingFlags.GetProperty | BindingFlags.Public | BindingFlags.Instance,
-                            null, format, null);
-                        bool needsJustification = Convert.ToInt32(alignmentValue) != 3;
-                        if (!needsIndent && !needsJustification) continue;
+                        if (!needsIndent) continue;
                         changed++;
                         if (apply)
-                        {
                             format.FirstLineIndent = StandardFirstLineIndentPoints;
-                            format.GetType().InvokeMember("Alignment",
-                                BindingFlags.SetProperty | BindingFlags.Public | BindingFlags.Instance,
-                                null, format, new object[] { 3 });
-                        }
                     }
                     finally
                     {
