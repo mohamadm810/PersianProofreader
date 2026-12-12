@@ -213,6 +213,11 @@ jobs:
           if (!(Test-Path $hazmInformal) -or (Get-Item $hazmInformal).Length -lt 1000) {
             throw "The Hazm informal-to-formal mapping data is missing from the Add-in output directory."
           }
+          foreach ($projectNotice in @('LICENSE','LICENSES.md')) {
+            if (!(Test-Path (Join-Path $assemblyOutput $projectNotice))) {
+              throw "A required project license file is missing from the Add-in output: $projectNotice"
+            }
+          }
           foreach ($notice in @(
             'THIRD-PARTY-NOTICES.md',
             'fa_IR/LICENSE',
