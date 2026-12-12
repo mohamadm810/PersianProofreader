@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using PersianProofreader.Core.Analysis;
+using PersianProofreader.Core.Text;
 
 namespace PersianProofreader.Rules
 {
@@ -32,6 +33,7 @@ namespace PersianProofreader.Rules
             }
         }
 
+        private readonly IPersianTextNormalizer _normalizer = new DefaultPersianTextNormalizer();
         private readonly Rule[] _rules = new[]
         {
             new Rule("PTF_COMMON_TYPOS", "انشاالله", "ان‌شاءالله"),
@@ -399,10 +401,13 @@ namespace PersianProofreader.Rules
         public override IEnumerable<TextIssue> Analyze(string text)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
+            NormalizedText normalized = _normalizer.Normalize(text);
             foreach (Rule rule in _rules)
             {
-                foreach (Match match in rule.Pattern.Matches(text))
+                foreach (Match match in rule.Pattern.Matches(normalized.Value))
                 {
+                    OriginalTextRange range = normalized.MapToOriginal(match.Index, match.Length);
+                    string original = text.Substring(range.Start, range.Length);
                     string replacement = rule.Group == "PTF_STEM_FIXES" || rule.Group == "PTF_SUB_FIXES"
                         ? match.Value.Replace(rule.Wrong, rule.Correct)
                         : rule.Correct;
@@ -415,9 +420,9 @@ namespace PersianProofreader.Rules
                         Category = IssueCategory.WritingStyle,
                         Severity = IssueSeverity.Information,
                         Confidence = stylistic ? IssueConfidence.StyleSuggestion : IssueConfidence.Suspicious,
-                        StartOffset = match.Index,
-                        Length = match.Length,
-                        OriginalText = match.Value,
+                        StartOffset = range.Start,
+                        Length = range.Length,
+                        OriginalText = original,
                         Message = stylistic ? "پیشنهاد یکدست‌سازی واژه یا ترکیب" : "احتمال غلط املایی",
                         Explanation = stylistic
                             ? "این پیشنهاد از فهرست Persian Typo Fixer اقتباس شده است؛ برخی صورت‌های پیوسته، جدا یا دارای همزه وابسته به شیوه‌نامه‌اند. پیش از پذیرش، بافت و شیوه‌نامه متن را بررسی کنید."
