@@ -15,6 +15,8 @@ namespace PersianProofreader.Rules
     /// </summary>
     public sealed class VirastyarSpellCheckerAdapter : IWordDictionary, ISpellingSuggestionService
     {
+        private static readonly Lazy<VirastyarSpellCheckerAdapter> Shared =
+            new Lazy<VirastyarSpellCheckerAdapter>(CreateFromApplicationDirectory, true);
         private readonly object _sync = new object();
         private readonly PersianSpellChecker _checker;
 
@@ -77,6 +79,11 @@ namespace PersianProofreader.Rules
         }
 
         public static VirastyarSpellCheckerAdapter LoadFromApplicationDirectory()
+        {
+            return Shared.Value;
+        }
+
+        private static VirastyarSpellCheckerAdapter CreateFromApplicationDirectory()
         {
             string baseDirectory = Path.GetDirectoryName(typeof(VirastyarSpellCheckerAdapter).Assembly.Location);
             string dataDirectory = Path.Combine(baseDirectory, "data", "upstream", "virastyar");
