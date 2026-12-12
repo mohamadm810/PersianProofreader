@@ -42,7 +42,7 @@ namespace PersianProofreader.Rules
                     "اگر منظور فضای باز داخل یا کنار ساختمان است، «حیاط خلوت» درست است؛ «حیات» به معنی زندگی است."),
                 Make("SEM-HAYAT-HAYAT", LeftBoundary + @"حیات\s+خانه" + RightBoundary, "حیاط خانه",
                     "اگر منظور محوطه خانه است، «حیاط خانه» درست است؛ «حیات» به معنی زندگی است."),
-                Make("SEM-HAYAT-AMBIGUOUS", LeftBoundary + @"حیات" + RightBoundary, "حیاط؟",
+                Make("SEM-HAYAT-AMBIGUOUS", LeftBoundary + @"حیات(?!\s+(?:خلوت|خانه))" + RightBoundary, "حیاط؟",
                     "«حیات» و «حیاط» هر دو واژه‌های درست اما با معنی متفاوت‌اند؛ فقط با توجه به بافت جمله انتخاب کنید."),
 
                 Make("SEM-GOZAR-GOZAR", LeftBoundary + @"نمازگذار" + RightBoundary, "نمازگزار",
@@ -85,7 +85,6 @@ namespace PersianProofreader.Rules
             {
                 foreach (Match match in rule.Pattern.Matches(text))
                 {
-                    string replacement = match.Result(rule.Replacement);
                     yield return new TextIssue
                     {
                         Id = rule.Id,
@@ -102,7 +101,7 @@ namespace PersianProofreader.Rules
                         {
                             new CorrectionSuggestion
                             {
-                                Replacement = replacement,
+                                Replacement = match.Result(rule.Replacement),
                                 Description = "پس از بررسی معنی جمله انتخاب کنید",
                                 Score = 0.75
                             }
