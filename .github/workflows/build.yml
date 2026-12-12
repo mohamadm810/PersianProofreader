@@ -98,6 +98,22 @@ jobs:
           if ($pane -notmatch 'ProcessParagraphJustification') {
             throw "The independent paragraph justification processor is missing."
           }
+      - name: Guard single-correction COM mutation recovery
+        shell: pwsh
+        run: |
+          $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
+          $start = $pane.IndexOf("private async void ApplySuggestion_Click")
+          $end = $pane.IndexOf("private async Task RefreshAfterMutationAsync", $start)
+          if ($start -lt 0 -or $end -le $start) {
+            throw "Could not locate the single-correction handler."
+          }
+          $handler = $pane.Substring($start, $end - $start)
+          if ($handler -notmatch 'liveText = range\.Text' -or
+              $handler -notmatch 'applied = true' -or
+              $handler -notmatch 'SafeReleaseComObject\(range\)' -or
+              $handler -notmatch 'SafeReleaseComObject\(document\)') {
+            throw "Single correction must inspect live Word text after COM exceptions and refresh when a mutation occurred."
+          }
       - name: Guard verified paired-guillemet rollback
         shell: pwsh
         run: |
