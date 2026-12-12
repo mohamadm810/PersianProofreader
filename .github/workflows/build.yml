@@ -269,6 +269,15 @@ jobs:
           Copy-Item 'scripts/Install-WordAddIn.ps1','scripts/Uninstall-WordAddIn.ps1','scripts/WordArchitecture.ps1','scripts/Test-WordVstoEnvironment.ps1' $scripts
           Copy-Item 'Install.bat','Uninstall.bat' $bundleRoot
           Copy-Item 'docs/WORD-TEST-BUNDLE-FA.md' (Join-Path $bundleRoot 'README.md')
+
+          # GPL-covered binaries must ship with the exact corresponding source.
+          $sourceArchive = Join-Path $bundleRoot 'corresponding-source.zip'
+          git archive --format=zip --output=$sourceArchive HEAD
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path $sourceArchive)) {
+            throw 'Could not create the exact corresponding-source archive for this build.'
+          }
+          $sourceRevision = (git rev-parse HEAD).Trim()
+          Set-Content -LiteralPath (Join-Path $bundleRoot 'SOURCE-REVISION.txt') -Value $sourceRevision -Encoding ASCII
           $zip = Join-Path $PWD 'dist/PersianProofreader-Word-Test-Bundle.zip'
           Compress-Archive -Path (Join-Path $bundleRoot '*') -DestinationPath $zip -CompressionLevel Optimal -Force
           if ((Get-Item $zip).Length -lt 30000000) { throw 'The offline test bundle is unexpectedly small; VSTO Runtime may be missing.' }
@@ -298,6 +307,13 @@ jobs:
           Copy-Item 'scripts/Apply-WordAddInUpdate.ps1' $scripts
           Copy-Item 'ApplyUpdate.bat' $packageRoot
 
+          $sourceArchive = Join-Path $PWD 'dist/PersianProofreader-Word-Test-Bundle/corresponding-source.zip'
+          if (!(Test-Path -LiteralPath $sourceArchive -PathType Leaf)) {
+            throw 'The exact corresponding source archive is missing; refusing to publish a binary-only update.'
+          }
+          Copy-Item -LiteralPath $sourceArchive -Destination (Join-Path $packageRoot 'corresponding-source.zip')
+          $sourceHash = (Get-FileHash -LiteralPath (Join-Path $packageRoot 'corresponding-source.zip') -Algorithm SHA256).Hash
+
           $files = @(Get-ChildItem -LiteralPath $app -File -Recurse | ForEach-Object {
             [PSCustomObject]@{
               path = $_.FullName.Substring($app.Length + 1).Replace('\','/')
@@ -308,6 +324,10 @@ jobs:
             schemaVersion = 1
             version = "0.0.$env:GITHUB_RUN_NUMBER"
             files = $files
+            sourceArchive = [ordered]@{
+              path = 'corresponding-source.zip'
+              sha256 = $sourceHash
+            }
           }
           $manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $packageRoot 'manifest.json') -Encoding UTF8
 
@@ -316,8 +336,8 @@ jobs:
           }
           $zip = Join-Path $PWD 'dist/PersianProofreader-Word-Update.zip'
           Compress-Archive -Path (Join-Path $packageRoot '*') -DestinationPath $zip -CompressionLevel Optimal -Force
-          if ((Get-Item $zip).Length -gt 20000000) {
-            throw 'The update package is larger than 20 MB; check that the VSTO Runtime was not included.'
+          if ((Get-Item $zip).Length -gt 50000000) {
+            throw 'The update package is larger than 50 MB; check that the VSTO Runtime was not included.'
           }
           ./scripts/Test-WordUpdatePackage.ps1 -PackagePath $zip
       - name: Validate packaged updater under Windows PowerShell 5.1
