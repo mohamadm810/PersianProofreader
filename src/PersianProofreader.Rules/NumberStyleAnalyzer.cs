@@ -10,7 +10,7 @@ namespace PersianProofreader.Rules
     public sealed class NumberStyleAnalyzer : TextAnalyzerBase
     {
         private static readonly Regex Number = new Regex(
-            @"(?<![\p{L}\d])(?<value>[0-9\u0660-\u0669\u06F0-\u06F9]+(?:[.,\u066B\u066C][0-9\u0660-\u0669\u06F0-\u06F9]+)*)(?![\p{L}\d])",
+            @"(?<![\p{L}\p{M}\p{N}\p{Pc}\u200C])(?<value>[0-9\u0660-\u0669\u06F0-\u06F9]+(?:[.,\u066B\u066C][0-9\u0660-\u0669\u06F0-\u06F9]+)*)(?![\p{L}\p{M}\p{N}\p{Pc}\u200C])",
             RegexOptions.Compiled);
 
         public override string AnalyzerId { get { return "NUM"; } }
