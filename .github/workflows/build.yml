@@ -76,6 +76,8 @@ jobs:
         run: dotnet restore PersianProofreader.Headless.sln
       - name: Build Release
         run: dotnet build PersianProofreader.Headless.sln -c Release --no-restore
+      - name: Run upstream Persian Typo Desktop parity suite
+        run: dotnet run --project tests/UpstreamPersianTypoParity/UpstreamPersianTypoParity.csproj -c Release
       - name: Guard independent paragraph formatting commands
         shell: pwsh
         run: |
