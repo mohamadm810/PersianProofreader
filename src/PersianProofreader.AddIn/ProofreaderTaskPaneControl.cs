@@ -748,20 +748,20 @@ namespace PersianProofreader.AddIn
                             object visibleStart = anchorStart;
                             object visibleEnd = anchorEnd;
                             Word.Range visibleAnchor = document.Range(ref visibleStart, ref visibleEnd);
-                            try { visibleAnchor.Select(); }
+                            try { SelectAndRevealRange(document, visibleAnchor); }
                             finally { System.Runtime.InteropServices.Marshal.ReleaseComObject(visibleAnchor); }
                             _status.Text = "محل نشانه‌گذاری در سند مشخص شد؛ نویسهٔ مجاور انتخاب شده است.";
                         }
                         else
                         {
-                            range.Select();
+                            SelectAndRevealRange(document, range);
                             _status.Text = "محل درج نشانه‌گذاری در سند انتخاب شد.";
                         }
                     }
                     else
                     {
-                        range.Select();
-                        _status.Text = "محل مورد انتخاب‌شده در متن Word مشخص شد.";
+                        SelectAndRevealRange(document, range);
+                        _status.Text = "محل مورد انتخاب‌شده در متن Word مشخص شد و در پنجره Word نمایش داده شد.";
                     }
                 }
                 finally { System.Runtime.InteropServices.Marshal.ReleaseComObject(range); }
@@ -1552,9 +1552,9 @@ namespace PersianProofreader.AddIn
             }
         }
 
-        private void ApplyRuleSuggestions_Click(object sender, EventArgs e)
+        private async void ApplyRuleSuggestions_Click(object sender, EventArgs e)
         {
-            if (_snapshot == null || _currentIssues == null) return;
+            if (_snapshot == null || _currentIssues == null || _refreshingAfterEdit) return;
 
             var candidates = _currentIssues
                 .Where(issue => issue.CanAutoReplace && issue.Confidence >= IssueConfidence.ProbableError &&
@@ -1731,9 +1731,9 @@ namespace PersianProofreader.AddIn
 
             if (applied > 0)
             {
-                QueueIncrementalRefresh();
                 if (applied == safe.Count && !batchFailed && !undoFinalizationFailed)
-                    _status.Text = "اصلاح گروهی کامل شد: " + applied + " مورد؛ فهرست خطاها در حال به‌روزرسانی است. تمام تغییرها با یک Undo بازگردانی می‌شوند.";
+                    _status.Text = "اصلاح گروهی کامل شد: " + applied + " مورد؛ فهرست ایرادها در حال بازسازی است. تمام تغییرها با یک Undo بازگردانی می‌شوند.";
+                await RefreshAfterMutationAsync();
             }
         }
 
