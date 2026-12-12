@@ -519,6 +519,13 @@ namespace PersianProofreader.AddIn
             _incrementalTimer.Start();
         }
 
+        private void QueueIncrementalRefresh()
+        {
+            if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null) return;
+            _incrementalTimer.Stop();
+            _incrementalTimer.Start();
+        }
+
         private bool HasNoOpenDocuments()
         {
             Word.Documents documents = null;
@@ -838,15 +845,8 @@ namespace PersianProofreader.AddIn
                 range.Text = suggestionItem.Suggestion.Replacement ?? string.Empty;
                 RecordLearningFeedback(issueItem.Issue.RuleId,
                     suggestionItem.Suggestion.Replacement, UserDecision.Accepted);
-                _snapshot = null;
-                _currentIssues = new TextIssue[0];
-                _issues.Items.Clear();
-                _suggestions.Items.Clear();
-                _details.Text = string.Empty;
-                _applyButton.Enabled = false;
-                _applyRuleButton.Enabled = false;
-                _addToDictionaryButton.Visible = false;
-                _status.Text = "اصلاح اعمال شد. برای به‌روزرسانی فهرست، دوباره سند را بررسی کنید.";
+                QueueIncrementalRefresh();
+                _status.Text = "اصلاح اعمال شد؛ فهرست موارد در حال به‌روزرسانی است.";
             }
             catch (Exception ex) { _status.Text = "اعمال اصلاح انجام نشد: " + ex.Message; }
             finally
@@ -1014,7 +1014,6 @@ namespace PersianProofreader.AddIn
             header.Controls.Add(title);
 
             var actions = CreateTwoColumnPanel(_analyzeButton, _analyzeSelectionButton);
-            var paragraphActions = CreateTwoColumnPanel(_paragraphCheckButton, _paragraphFixButton);
             var issueHeader = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -1072,7 +1071,6 @@ namespace PersianProofreader.AddIn
             AddLayoutRow(header, 54F, SizeType.Absolute);
             AddLayoutRow(_appearanceButton, 36F, SizeType.Absolute);
             AddLayoutRow(actions, 56F, SizeType.Absolute);
-            AddLayoutRow(paragraphActions, 34F, SizeType.Absolute);
             AddLayoutRow(_status, 30F, SizeType.Absolute);
             AddLayoutRow(issueHeader, 28F, SizeType.Absolute);
             AddLayoutRow(_issues, 42F, SizeType.Percent);
@@ -1534,17 +1532,20 @@ namespace PersianProofreader.AddIn
 
             if (applied > 0)
             {
-                _snapshot = null;
-                _currentIssues = new TextIssue[0];
-                _issues.Items.Clear();
-                _suggestions.Items.Clear();
-                _details.Clear();
-                _applyButton.Enabled = false;
-                _applyRuleButton.Enabled = false;
-                _addToDictionaryButton.Visible = false;
+                QueueIncrementalRefresh();
                 if (applied == safe.Count && !batchFailed && !undoFinalizationFailed)
-                    _status.Text = "اصلاح گروهی کامل شد: " + applied + " مورد. تمام تغییرها با یک Undo بازگردانی می‌شوند.";
+                    _status.Text = "اصلاح گروهی کامل شد: " + applied + " مورد؛ فهرست خطاها در حال به‌روزرسانی است. تمام تغییرها با یک Undo بازگردانی می‌شوند.";
             }
+        }
+
+        public void ApplyParagraphFormattingFromRibbon()
+        {
+            FixParagraphIndent_Click(this, EventArgs.Empty);
+        }
+
+        public void CheckParagraphIndentFromRibbon()
+        {
+            CheckParagraphIndent_Click(this, EventArgs.Empty);
         }
 
         private void CheckParagraphIndent_Click(object sender, EventArgs e)
@@ -1622,8 +1623,15 @@ namespace PersianProofreader.AddIn
                         format = range.ParagraphFormat;
                         if (Math.Abs(format.FirstLineIndent - StandardFirstLineIndentPoints) <= 0.75f)
                             continue;
+                        bool needsIndent = Math.Abs(format.FirstLineIndent - StandardFirstLineIndentPoints) > 0.75f;
+                        bool needsJustification = format.Alignment != Word.WdParagraphAlignment.wdAlignParagraphJustify;
+                        if (!needsIndent && !needsJustification) continue;
                         changed++;
-                        if (apply) format.FirstLineIndent = StandardFirstLineIndentPoints;
+                        if (apply)
+                        {
+                            format.FirstLineIndent = StandardFirstLineIndentPoints;
+                            format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphJustify;
+                        }
                     }
                     finally
                     {
