@@ -146,7 +146,7 @@ namespace PersianProofreader.Rules
             string[] acceptedLexicalForms = { "بعضا", "بعضاً" };
             if (acceptedLexicalForms.Contains(word, StringComparer.Ordinal)) return true;
 
-            if (_dictionary is HunspellWordDictionary)
+            if (_dictionary is HunspellWordDictionary || _dictionary is ManagedHunspellWordDictionary)
             {
                 string[] unmodeledPrefixes = { "نمی\u200C", "می\u200C", "هم\u200C" };
                 foreach (string prefix in unmodeledPrefixes)
