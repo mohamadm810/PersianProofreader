@@ -1587,7 +1587,7 @@ namespace PersianProofreader.AddIn
                 int needsFix = ProcessParagraphIndentation(document, false, out scanned);
                 if (needsFix == 0)
                 {
-                    _status.Text = "تمام پاراگراف‌های غیرخالی تورفتگی سطر اول یک سانتی‌متری دارند.";
+                    _status.Text = "تمام پاراگراف‌های غیرخالی تورفتگی سطر اول یک سانتی‌متری و تراز دوطرفه دارند.";
                     return;
                 }
 
@@ -1600,7 +1600,7 @@ namespace PersianProofreader.AddIn
                     return;
 
                 int changed = ProcessParagraphIndentation(document, true, out scanned);
-                _status.Text = "تورفتگی سطر اول " + changed + " پاراگراف روی ۱ سانتی‌متر تنظیم شد.";
+                _status.Text = "تورفتگی سطر اول و تراز دوطرفه " + changed + " پاراگراف تنظیم شد.";
             }
             catch (Exception ex) { _status.Text = "اصلاح تورفتگی انجام نشد: " + ex.Message; }
             finally
