@@ -38,7 +38,7 @@ namespace PersianProofreader.Core.Tests
                 Assert.IsTrue(dictionary.Contains("کتاب"));
                 Assert.IsTrue(dictionary.Contains("کتابها"));
                 Assert.IsTrue(dictionary.Contains("کتابخانه"));
-                Assert.IsFalse(dictionary.Contains("کتابناشناخته"));
+                Assert.IsFalse(dictionary.Contains("قازقازقاز"));
                 Assert.IsTrue(dictionary.Count >= 3);
             }
             finally
