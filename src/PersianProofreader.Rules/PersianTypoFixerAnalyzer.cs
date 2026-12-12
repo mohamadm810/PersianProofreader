@@ -27,18 +27,7 @@ namespace PersianProofreader.Rules
         public override IEnumerable<TextIssue> Analyze(string text)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
-            if (text.Length == 0 || text.IndexOfAny(new[] { '\u0600', '\u0601', '\u0602', '\u0603',
-                '\u0604', '\u0605', '\u0606', '\u0607', '\u0608', '\u0609', '\u060A',
-                '\u060B', '\u060C', '\u060D', '\u060E', '\u060F', '\u0610', '\u0611',
-                '\u0612', '\u0613', '\u0614', '\u0615', '\u0616', '\u0617', '\u0618',
-                '\u0619', '\u061A', '\u061B', '\u061C', '\u061D', '\u061E', '\u061F',
-                '\u0620', '\u0621', '\u0622', '\u0623', '\u0624', '\u0625', '\u0626',
-                '\u0627', '\u0628', '\u0629', '\u062A', '\u062B', '\u062C', '\u062D',
-                '\u062E', '\u062F', '\u0630', '\u0631', '\u0632', '\u0633', '\u0634',
-                '\u0635', '\u0636', '\u0637', '\u0638', '\u0639', '\u063A', '\u063B',
-                '\u063C', '\u063D', '\u063E', '\u063F', '\u0640', '\u0641', '\u0642',
-                '\u0643', '\u0644', '\u0645', '\u0646', '\u0647', '\u0648', '\u0649',
-                '\u064A', '\u067E', '\u0686', '\u0698', '\u06A9', '\u06AF', '\u06CC' }) < 0)
+            if (text.Length == 0 || !text.Any(c => c >= '\\u0600' && c <= '\\u06FF'))
                 return Enumerable.Empty<TextIssue>();
 
             string corrected = _runtime.FixText(text);
