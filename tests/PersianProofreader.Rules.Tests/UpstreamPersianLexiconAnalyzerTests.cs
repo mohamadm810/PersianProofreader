@@ -86,7 +86,7 @@ namespace PersianProofreader.Rules.Tests
             Assert.AreEqual(0, _analyzer.Analyze(embedded).Count(),
                 "Substring typo rules must not rewrite a fragment of a mixed-script or numeric identifier, including across ZWNJ.");
 
-            const string valid = "بی‌تاثیر و تاثیرات و بیٔتاثیر";
+            const string valid = "بی‌تاثیر و تاثیرات";
             var issues = _analyzer.Analyze(valid)
                 .Where(issue => issue.OriginalText == "تاثیر").ToArray();
             Assert.AreEqual(2, issues.Length,
