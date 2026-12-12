@@ -8,6 +8,9 @@
 
 ## وضعیت واقعی پروژه
 
+اجرای CI شمارهٔ [#858](https://github.com/mohamadm810/PersianProofreader/actions/runs/48987124652) روی commit `5118342f228ade35b3bd38c5c19b551f6bccb108` موفق شد: ساخت VSTO واقعی، Release، UI، بسته‌بندی و updater؛ ۲۲۲/۲۲۲ تست داخلی و **۱۷٬۴۵۰/۱۷٬۴۵۰ assertion** از مجموعهٔ parity رسمی Persian Typo Desktop، بدون شکست.
+
+
 ## اعتبارسنجی موتور upstream
 
 موتور C# ادغام‌شدهٔ Persian Typo Desktop علاوه بر تست‌های داخلی، با ۱۷٬۴۵۰ assertion از مجموعهٔ parity رسمی سازنده (شامل corpus و fuzz متن، تایپ، مکان‌نما و تنظیمات) سنجیده می‌شود. fixtureها از commit پین‌شده با حفظ مجوز MIT و انتساب در `tests/UpstreamPersianTypoParity/` نگهداری می‌شوند. نتیجهٔ اجرای این مجموعه فقط پس از تکمیل CI گزارش می‌شود.
