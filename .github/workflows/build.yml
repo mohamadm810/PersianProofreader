@@ -209,6 +209,7 @@ jobs:
           if (!(Test-Path "src/PersianProofreader.WordAddIn/bin/Release/WeCantSpell.Hunspell.dll")) {
             throw "The real VSTO output is missing the managed Hunspell engine assembly."
           }
+          $hostOutput = "src/PersianProofreader.WordAddIn/bin/Release"
           foreach ($assembly in @('SCICT.NLP.TextProofing.SpellChecker.dll','SCICT.NLP.Morphology.Inflection.dll','SCICT.NLP.Morphology.Inflection.Conjugation.dll','SCICT.NLP.Utility.StringDistance.dll','SCICT.NLP.Utility.WordContainer.dll','SCICT.NLP.Utility.WordGenerator.dll','SCICT.PersianTools.dll','SCICT.Utility.dll')) {
             if (!(Test-Path (Join-Path $hostOutput $assembly))) {
               throw "The real VSTO output is missing an original Virastyar assembly: $assembly"
@@ -222,7 +223,6 @@ jobs:
           if (!(Test-Path (Join-Path $destination 'upstream/hazm/README.md'))) {
             throw 'The real VSTO output is missing Hazm source attribution.'
           }
-          $hostOutput = "src/PersianProofreader.WordAddIn/bin/Release"
           foreach ($runtime in @('Jint.dll','Acornima.dll','DiffPlex.dll')) {
             if (!(Test-Path (Join-Path $hostOutput $runtime))) {
               throw "The real VSTO output is missing an upstream-engine dependency: $runtime"
