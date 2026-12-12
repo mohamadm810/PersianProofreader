@@ -845,13 +845,14 @@ namespace PersianProofreader.AddIn
         {
             if (_snapshot == null || _currentIssues == null) return false;
 
-            bool hasOrdinaryCandidates = _currentIssues.Any(issue =>
+            // A lone reversed-guillemet pair is corrected atomically by the single-item
+            // action. Do not make the group command appear to be a quote-only feature;
+            // when other safe candidates exist, complete quote pairs are still included
+            // in the same validated batch below.
+            return _currentIssues.Any(issue =>
                 issue.RuleId != "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
                 issue.CanAutoReplace && issue.Confidence >= IssueConfidence.ProbableError &&
                 issue.HasSuggestions && issue.IsValidFor(_snapshot.Text));
-            bool hasCompleteGuillemetPairs =
-                ReversedGuillemetPairPlanner.FindCompletePairs(_snapshot.Text, _currentIssues).Count > 0;
-            return hasOrdinaryCandidates || hasCompleteGuillemetPairs;
         }
 
         private async Task<bool> ApplyReversedGuillemetPairAsync(TextIssue selectedIssue)
