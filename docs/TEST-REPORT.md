@@ -85,3 +85,13 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 
 - [GitHub Actions — run 253](https://github.com/mohamadm810/PersianProofreader/actions/runs/48236459296)
 - ۱۱۶ آزمون موفق، بدون شکست یا تست ردشده.
+
+
+## اجرای نهایی پس از اصلاحات رابط و جریان اصلاح — Workflow 636
+
+- [GitHub Actions — run 636](https://github.com/mohamadm810/PersianProofreader/actions/runs/48949182446)
+- commit: `39751c45b30d672de05ee2c9ca13fbfeb63da4f8`
+- ساخت میزبان واقعی Word VSTO و Build Release موفق بود.
+- آزمون‌ها: Core برابر ۱۰۵/۱۰۵، Rules برابر ۵۹/۵۹، Corpus برابر ۱/۱ و Word Integration برابر ۱۳/۱۳؛ مجموع ۱۷۸ آزمون موفق، بدون شکست.
+- بستهٔ آفلاین Word و بستهٔ به‌روزرسانی ساخته شدند؛ اعتبارسنجی بستهٔ به‌روزرسانی در Windows PowerShell 5.1 موفق بود.
+- این اجرا آزمون تعاملی در Word نصب‌شده را جایگزین نمی‌کند.
