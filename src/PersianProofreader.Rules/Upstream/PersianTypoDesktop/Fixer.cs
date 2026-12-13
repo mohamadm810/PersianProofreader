@@ -457,8 +457,7 @@ public static class Fixer
             return text;
         opts ??= new FixOptions();
 
-        var placeholders = new List<string>();
-        var placeholderTokens = new HashSet<string>(StringComparer.Ordinal);
+        var placeholders = new Dictionary<string, string>(StringComparer.Ordinal);
         var nextPlaceholderIndex = 0;
         var output = UrlRe.Replace(text, m =>
         {
@@ -468,21 +467,15 @@ public static class Fixer
                 token = "\uE000" + IndexToLetters(nextPlaceholderIndex++) + "\uE001";
             }
             while (text.IndexOf(token, StringComparison.Ordinal) >= 0 ||
-                !placeholderTokens.Add(token));
+                placeholders.ContainsKey(token));
 
-            placeholders.Add(m.Value);
+            placeholders.Add(token, m.Value);
             return token;
         });
         output = FixChars(output, opts);
         output = FixWords(output, opts);
         output = PlaceholderRe.Replace(output, m =>
-        {
-            if (!placeholderTokens.Contains(m.Value))
-                return m.Value;
-
-            var idx = LettersToIndex(m.Groups[1].Value);
-            return idx >= 0 && idx < placeholders.Count ? placeholders[idx] : m.Value;
-        });
+            placeholders.TryGetValue(m.Value, out var original) ? original : m.Value);
         return output;
     }
 
