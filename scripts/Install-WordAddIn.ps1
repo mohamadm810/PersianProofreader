@@ -129,22 +129,6 @@ try {
     $manifestPath = Join-Path $installDirectory 'PersianProofreader.AddIn.vsto'
     Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
     Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\CurrentUser\TrustedPublisher' | Out-Null
-    foreach ($storeName in @('Root','TrustedPublisher')) {
-        $store = [System.Security.Cryptography.X509Certificates.X509Store]::new($storeName,'CurrentUser')
-        $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
-        try {
-            $staleCertificates = @($store.Certificates | Where-Object {
-                $_.Subject -eq 'CN=PersianProofreader CI Build' -and
-                $_.Thumbprint -ne $activeCertificate.Thumbprint
-            })
-            foreach ($staleCertificate in $staleCertificates) {
-                $store.Remove($staleCertificate)
-            }
-        }
-        finally { $store.Close() }
-    }
-    
-    
     $manifestUri = ([System.Uri]$manifestPath).AbsoluteUri + '|vstolocal'
     New-Item -Path $registryPath -Force | Out-Null
     New-ItemProperty -Path $registryPath -Name 'Description' -Value 'ویراستار فارسی آفلاین برای Microsoft Word' -PropertyType String -Force | Out-Null
@@ -157,6 +141,23 @@ try {
     if ($registered.LoadBehavior -ne 3 -or $registered.Manifest -ne $manifestUri) {
         throw 'ثبت افزونه در رجیستری Word تأیید نشد.'
     }
+
+    # Retire stale CI certificates only after the new add-in is fully registered.
+    # This cleanup is best-effort and must not turn a successful installation into a partial rollback.
+    foreach ($storeName in @('Root','TrustedPublisher')) {
+        $store = [System.Security.Cryptography.X509Certificates.X509Store]::new($storeName,'CurrentUser')
+        try {
+            $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+            $staleCertificates = @($store.Certificates | Where-Object {
+                $_.Subject -eq 'CN=PersianProofreader CI Build' -and
+                $_.Thumbprint -ne $activeCertificate.Thumbprint
+            })
+            foreach ($staleCertificate in $staleCertificates) { $store.Remove($staleCertificate) }
+        }
+        catch { Write-Warning ("پاک‌سازی گواهی قدیمی در مخزن " + $storeName + " ناموفق بود: " + $_.Exception.Message) }
+        finally { $store.Close() }
+    }
+
     
     
     Write-Host ''
