@@ -162,9 +162,18 @@ namespace PersianProofreader.Core.Analysis
                 "maximumSuggestions=" + MaximumSuggestions.ToString(CultureInfo.InvariantCulture),
                 "enabledCategories=" + string.Join(",", _enabledCategories.OrderBy(x => x).Select(x => x.ToString()))
             };
-            File.WriteAllLines(temporary, lines);
-            if (File.Exists(path)) File.Replace(temporary, path, null);
-            else File.Move(temporary, path);
+            try
+            {
+                File.WriteAllLines(temporary, lines);
+                if (File.Exists(path)) File.Replace(temporary, path, null);
+                else File.Move(temporary, path);
+            }
+            catch
+            {
+                try { if (File.Exists(temporary)) File.Delete(temporary); }
+                catch { /* Preserve the original settings-save failure. */ }
+                throw;
+            }
         }
     }
 }
