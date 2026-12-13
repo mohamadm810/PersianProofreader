@@ -105,6 +105,31 @@ jobs:
               $updateScript.IndexOf('Read-Host') -gt $updateScript.IndexOf('Import-Certificate')) {
             throw "Publisher certificates must not be trusted before explicit user confirmation."
           }
+      - name: Guard transactional first-install rollback
+        shell: pwsh
+        run: |
+          $installScript = Get-Content "scripts/Install-WordAddIn.ps1" -Raw
+          $trust = $installScript.IndexOf("Read-Host 'برای اعتماد به این بسته")
+          $transaction = $installScript.IndexOf('$installDirectoryCreated = $false')
+          $catch = $installScript.IndexOf('catch {', $transaction)
+          if ($trust -lt 0 -or $transaction -le $trust -or $catch -le $transaction) {
+            throw "Installation must obtain explicit trust before entering the mutating transaction."
+          }
+          $rollback = $installScript.Substring($catch)
+          foreach ($required in @(
+            'Remove-Item -LiteralPath $registryPath',
+            '$_.Thumbprint -notin $trustedThumbprintsBefore[$storeName]',
+            'Remove-Item -LiteralPath $installDirectory',
+            'finally {',
+            '$activeCertificate.Dispose()'
+          )) {
+            if ($rollback -notmatch [regex]::Escape($required)) {
+              throw "First-install rollback is missing required cleanup: $required"
+            }
+          }
+          if ($installScript -notmatch '\$installDirectoryCreated = \$true') {
+            throw "The installer must track its newly created directory before attempting file copy."
+          }
       - name: Test Word executable architecture guard under Windows PowerShell 5.1
         shell: powershell
         run: ./scripts/Test-WordArchitecture.ps1
