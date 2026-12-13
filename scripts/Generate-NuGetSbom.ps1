@@ -76,12 +76,27 @@ foreach ($assetsFile in $assetsFiles) {
         $license = "NOASSERTION"
         $licenseConcluded = "NOASSERTION"
         $licenseComments = $null
+        $licenseReference = $null
+        $repositoryUrl = $null
         $checksums = @()
         if ($nuspec) {
             [xml]$metadata = Get-Content -LiteralPath $nuspec.FullName -Raw
             $licenseNode = $metadata.SelectSingleNode("//*[local-name()='license']")
-            if ($licenseNode -and $licenseNode.InnerText.Trim() -and $licenseNode.GetAttribute("type") -eq "expression") {
-                $license = $licenseNode.InnerText.Trim()
+            if ($licenseNode -and $licenseNode.InnerText.Trim()) {
+                if ($licenseNode.GetAttribute("type") -eq "expression") {
+                    $license = $licenseNode.InnerText.Trim()
+                }
+                elseif ($licenseNode.GetAttribute("type") -eq "file") {
+                    $licenseReference = "file: " + $licenseNode.InnerText.Trim()
+                }
+            }
+            $licenseUrlNode = $metadata.SelectSingleNode("//*[local-name()='licenseUrl']")
+            if ($licenseUrlNode -and $licenseUrlNode.InnerText.Trim()) {
+                $licenseReference = $licenseUrlNode.InnerText.Trim()
+            }
+            $repositoryNode = $metadata.SelectSingleNode("//*[local-name()='repository']")
+            if ($repositoryNode -and $repositoryNode.GetAttribute("url")) {
+                $repositoryUrl = $repositoryNode.GetAttribute("url")
             }
         }
 
@@ -89,6 +104,9 @@ foreach ($assetsFile in $assetsFiles) {
             $license = "MPL-1.1 OR GPL-2.0-or-later OR LGPL-2.1-or-later"
             $licenseConcluded = "LGPL-2.1-or-later"
             $licenseComments = "Upstream 7.0.1 license.txt offers the MPL/GPL/LGPL tri-license; this project elects the LGPL-2.1-or-later option. See docs/LICENSES.md and the bundled upstream license texts."
+        }
+        elseif ($license -eq "NOASSERTION") {
+            $licenseComments = "NuGet nuspec did not provide an SPDX license expression. License reference: $licenseReference. Repository metadata: $repositoryUrl. Manual review required."
         }
 
         $nupkg = Get-ChildItem -LiteralPath $versionRoot -Filter "*.nupkg" -File -ErrorAction SilentlyContinue | Select-Object -First 1
