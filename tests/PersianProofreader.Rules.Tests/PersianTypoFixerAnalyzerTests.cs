@@ -20,6 +20,7 @@ namespace PersianProofreader.Rules.Tests
                 FixTashkeel = false,
                 FixKashida = false,
                 FixZWNJ = false,
+                NormalizeZWNJSpacing = false,
                 FixAttachedHa = false,
                 FixCompounds = false,
                 FixCommonTypos = false,
@@ -38,7 +39,7 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
-        public void NormalizesZwnjSpacingWhenZwnjOptionIsEnabled()
+        public void NormalizesZwnjSpacingIndependentlyWhenZwnjWordCorrectionIsDisabled()
         {
             const string source = "می  روم";
             var options = new PersianProofreader.Rules.Upstream.PersianTypoDesktop.FixOptions
@@ -47,7 +48,8 @@ namespace PersianProofreader.Rules.Tests
                 FixArabicAlef = false,
                 FixTashkeel = false,
                 FixKashida = false,
-                FixZWNJ = true,
+                FixZWNJ = false,
+                NormalizeZWNJSpacing = true,
                 FixAttachedHa = false,
                 FixCompounds = false,
                 FixCommonTypos = false,
