@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Diagnostics;
 using PersianProofreader.Core.Analysis;
 using PersianProofreader.Core.Spelling;
 
@@ -34,9 +35,10 @@ namespace PersianProofreader.Rules
                     : new DictionarySpellingSuggestionService(dictionary);
             }
             personalVocabulary = personalVocabulary ?? PersonalVocabulary.Load(ApplicationPaths.PersonalVocabularyPath);
-            // Use the original Virastyar morphology-aware spell engine as a secondary lexical source.
-            // Its dictionary and verb stems are bundled offline with the Rules assembly output.
-            VirastyarSpellCheckerAdapter virastyar = VirastyarSpellCheckerAdapter.LoadFromApplicationDirectory();
+            // Virastyar is an optional secondary engine. A missing or damaged optional
+            // assembly/data file must not prevent the primary offline analyzer from starting.
+            VirastyarSpellCheckerAdapter virastyar = TryLoadOptionalVirastyar(
+                VirastyarSpellCheckerAdapter.LoadFromApplicationDirectory);
 
             return new ITextAnalyzer[]
             {
@@ -55,6 +57,20 @@ namespace PersianProofreader.Rules
                 new SemanticAmbiguityAnalyzer(),
                 new SentenceStructureAnalyzer()
             };
+        }
+        internal static VirastyarSpellCheckerAdapter TryLoadOptionalVirastyar(
+            Func<VirastyarSpellCheckerAdapter> loader)
+        {
+            if (loader == null) throw new ArgumentNullException(nameof(loader));
+            try
+            {
+                return loader();
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceWarning("Optional Virastyar spell checker could not be initialized; continuing with the primary dictionary. {0}", ex);
+                return null;
+            }
         }
     }
 }
