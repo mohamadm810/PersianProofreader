@@ -92,10 +92,10 @@ public static class Fixer
 
     public static string FixTashkeel(string t)
     {
-        t = t.Replace("اً", "\uE011");
-        t = TashkeelRe.Replace(t, "");
-        t = t.Replace("\uE011", "اً");
-        return t;
+        return TashkeelRe.Replace(t, m =>
+            m.Value == "\u064B" && m.Index > 0 && t[m.Index - 1] == '\u0627'
+                ? m.Value
+                : string.Empty);
     }
 
     public static string FixKashida(string t) => t.Replace("\u0640", "");
