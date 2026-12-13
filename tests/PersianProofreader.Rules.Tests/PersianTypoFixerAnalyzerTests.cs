@@ -66,6 +66,15 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void FixTashkeelPreservesPrivateUseCharactersAndAlefTanween()
+        {
+            const string source = "\uE011 مُتَن اً";
+
+            Assert.AreEqual("\uE011 متن اً",
+                PersianProofreader.Rules.Upstream.PersianTypoDesktop.Fixer.FixTashkeel(source));
+        }
+
+        [TestMethod]
         public void PreservesExistingPrivateUsePlaceholderTextWhenProtectingUrls()
         {
             const string source = "\uE000A\uE001 هوله https://example.com/path";
