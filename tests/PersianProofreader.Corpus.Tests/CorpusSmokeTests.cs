@@ -31,7 +31,7 @@ namespace PersianProofreader.Corpus.Tests
                 "خوبی", "آماده", "پاسخ", "ادامه", "سطر", "خانه", "گزارش",
                 "زیبا", "زیباتر", "زیباترین", "سریع", "سریع‌تر", "بزرگ", "بزرگ‌تر", "به", "بررسی", "ابزار", "نتیجه", "مورد", "استفاده", "قرار", "گرفت"
             });
-            var engine = new AnalysisEngine(PersianAnalyzerFactory.Create(dictionary, new PersonalVocabulary()));
+            var engine = new AnalysisEngine(PersianAnalyzerFactory.Create(dictionary, new PersonalVocabulary(), null, null));
 
             foreach (string[] row in rows)
             {
@@ -63,7 +63,7 @@ namespace PersianProofreader.Corpus.Tests
         }
 
         [TestMethod]
-        public void ProductionHunspellAndHazmLexiconsAcceptEveryCuratedCleanCorpusSample()
+        public void ProductionHunspellHazmAndVirastyarLexiconsAcceptEveryCuratedCleanCorpusSample()
         {
             string corpusPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "persian-corpus.tsv");
             string dataPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data");
@@ -77,8 +77,9 @@ namespace PersianProofreader.Corpus.Tests
 
             var dictionary = ManagedHunspellWordDictionary.Load(
                 dictionaryPath, affixPath, frequencyPath);
+            var virastyar = VirastyarSpellCheckerAdapter.LoadFromApplicationDirectory();
             var analyzer = new SpellAnalyzer(dictionary, new PersonalVocabulary(),
-                new ManagedHunspellSuggestionService(dictionary));
+                new ManagedHunspellSuggestionService(dictionary), null, virastyar, virastyar);
             string[] cleanSamples = File.ReadAllLines(corpusPath).Skip(1)
                 .Where(line => !string.IsNullOrWhiteSpace(line))
                 .Select(line => line.Split(new[] { '\t' }, 2))

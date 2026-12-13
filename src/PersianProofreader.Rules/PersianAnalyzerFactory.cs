@@ -11,6 +11,14 @@ namespace PersianProofreader.Rules
         public static IReadOnlyList<ITextAnalyzer> Create(
             IWordDictionary dictionary = null, IPersonalVocabulary personalVocabulary = null)
         {
+            VirastyarSpellCheckerAdapter virastyar = VirastyarSpellCheckerAdapter.LoadFromApplicationDirectory();
+            return Create(dictionary, personalVocabulary, virastyar, virastyar);
+        }
+
+        public static IReadOnlyList<ITextAnalyzer> Create(
+            IWordDictionary dictionary, IPersonalVocabulary personalVocabulary,
+            IWordDictionary fallbackDictionary, ISpellingSuggestionService fallbackSuggestions)
+        {
             ISpellingSuggestionService suggestions;
             if (dictionary == null)
             {
@@ -34,7 +42,6 @@ namespace PersianProofreader.Rules
                     : new DictionarySpellingSuggestionService(dictionary);
             }
             personalVocabulary = personalVocabulary ?? PersonalVocabulary.Load(ApplicationPaths.PersonalVocabularyPath);
-
             return new ITextAnalyzer[]
             {
                 new ArabicCharacterAnalyzer(),
@@ -45,7 +52,7 @@ namespace PersianProofreader.Rules
                 new PunctuationAnalyzer(),
                 new RepeatedWordAnalyzer(),
                 new NumberStyleAnalyzer(),
-                new SpellAnalyzer(dictionary, personalVocabulary, suggestions),
+                new SpellAnalyzer(dictionary, personalVocabulary, suggestions, null, fallbackDictionary, fallbackSuggestions),
                 new CommonWritingAnalyzer(),
                 new UpstreamPersianLexiconAnalyzer(),
                 new HazmInformalToFormalAnalyzer(ApplicationPaths.InformalDictionaryPath),

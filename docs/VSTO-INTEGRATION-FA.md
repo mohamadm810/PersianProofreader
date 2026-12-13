@@ -28,6 +28,8 @@
 6. `CreateRibbonExtensibilityObject` باید `new ProofreaderRibbon(() => _proofreaderController)` برگرداند. چون Ribbon ممکن است پیش از رویداد Startup ساخته شود، Controller با `Func` و به‌صورت lazy از فیلد افزونه خوانده می‌شود.
 7. فایل‌های واژه‌نامه و affix باید در مسیر داده مورد انتظار `ApplicationPaths` در دسترس باشند.
 
+مسیر دادهٔ Virastyar با مسیر نصب واقعی همگام است: ابتدا `%LOCALAPPDATA%\Programs\PersianProofreader\data\upstream\virastyar` بررسی می‌شود تا بارگذاری shadow-copy در VSTO باعث گم‌شدن داده نشود؛ در محیط توسعه و آزمون، مسیر پوشهٔ اسمبلی fallback است. این دو مسیر تست مستقل دارند.
+
 ## راهبرد شروع سریع و بارگذاری موتور
 
 - رویداد Startup فقط پنل را می‌سازد و واژه‌نامه Hunspell را بارگذاری نمی‌کند.
