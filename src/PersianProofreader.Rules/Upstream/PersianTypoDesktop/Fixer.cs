@@ -353,7 +353,7 @@ public static class Fixer
             output = FixKashida(output);
         if (opts.FixTashkeel)
             output = FixTashkeel(output);
-        if (opts.FixZWNJ)
+        if (opts.NormalizeZWNJSpacing)
             output = NormalizeZWNJSpaces(output);
         output = FixCustomWords(output, opts.CustomWords);
         if (opts.FixZWNJ)
