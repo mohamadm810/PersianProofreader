@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PersianProofreader.Core.Spelling;
@@ -26,11 +27,71 @@ namespace PersianProofreader.Core.Tests
 
 
         [TestMethod]
+        public void DictionaryWordIndexRejectsEntriesThatNormalizeToEmpty()
+        {
+            var dictionary = new DictionaryWordIndex(new[] { "\u064e", "\u0640" });
+
+            Assert.AreEqual(0, dictionary.Count);
+            Assert.AreEqual(0, dictionary.Words.Count());
+            Assert.IsFalse(dictionary.Contains("\u064e"));
+        }
+
+        [TestMethod]
         public void DictionaryCommentsDoNotMakeAnEmptyDictionaryNonEmpty()
         {
             var dictionary = new DictionaryWordIndex(new[] { "# comment", "   ", "" });
             Assert.AreEqual(0, dictionary.Count);
             Assert.IsFalse(dictionary.Contains("comment"));
+        }
+
+        [TestMethod]
+        public void PersonalVocabularyNormalizesPersianVariantsAndSupportsAddRemove()
+        {
+            var vocabulary = new PersonalVocabulary(new[] { "كتاب", "علي" });
+
+            Assert.IsTrue(vocabulary.Contains("کتاب"));
+            Assert.IsTrue(vocabulary.Contains("علی"));
+            Assert.IsFalse(vocabulary.Add("کتاب"));
+            Assert.IsTrue(vocabulary.Add("پژوهش"));
+            Assert.IsTrue(vocabulary.Remove("پژوهش"));
+            Assert.IsFalse(vocabulary.Contains("پژوهش"));
+        }
+
+        [TestMethod]
+        public void PersonalVocabularyRejectsEntriesThatNormalizeToEmpty()
+        {
+            var vocabulary = new PersonalVocabulary(new[] { "\u064e", "\u0640" });
+
+            Assert.AreEqual(0, vocabulary.GetWords().Count);
+            Assert.IsFalse(vocabulary.Add("\u064e"));
+            Assert.IsFalse(vocabulary.Add("\u0640"));
+            Assert.IsFalse(vocabulary.Contains("\u064e"));
+            Assert.IsFalse(vocabulary.Remove("\u0640"));
+            Assert.AreEqual(0, vocabulary.GetWords().Count);
+        }
+
+        [TestMethod]
+        public void PersonalVocabularySaveAndLoadRoundTripAndOverwriteSafely()
+        {
+            string path = Path.Combine(Path.GetTempPath(), "pp-vocabulary-" + System.Guid.NewGuid().ToString("N") + ".txt");
+            try
+            {
+                var vocabulary = new PersonalVocabulary(new[] { "كتاب", "علي" });
+                vocabulary.Save(path);
+                vocabulary.Add("پژوهش");
+                vocabulary.Save(path);
+
+                PersonalVocabulary loaded = PersonalVocabulary.Load(path);
+                Assert.IsTrue(loaded.Contains("کتاب"));
+                Assert.IsTrue(loaded.Contains("علی"));
+                Assert.IsTrue(loaded.Contains("پژوهش"));
+                Assert.IsFalse(File.Exists(path + ".tmp"));
+            }
+            finally
+            {
+                if (File.Exists(path)) File.Delete(path);
+                if (File.Exists(path + ".tmp")) File.Delete(path + ".tmp");
+            }
         }
 
         [TestMethod]

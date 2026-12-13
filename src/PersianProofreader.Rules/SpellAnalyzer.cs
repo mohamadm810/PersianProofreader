@@ -81,13 +81,22 @@ namespace PersianProofreader.Rules
                     Severity = IssueSeverity.Information, Confidence = IssueConfidence.Suspicious,
                     StartOffset = token.StartOffset, Length = token.Length, OriginalText = token.Value,
                     Message = "این واژه در واژه‌نامه پیدا نشد؛ لزوماً غلط نیست",
-                    Explanation = "تشخیص بر پایه واژه‌نامه است، نه حکم قطعی درباره درست‌بودن واژه. پوشش واژگانی و پیشنهادها از Hunspell و موتور اصلی Virastyar ترکیب شده و با فاصله املایی، نزدیکی کلیدهای صفحه‌کلید فارسی، بسامد Hazm و تکرار واژه‌های معتبر در همین سند رتبه‌بندی می‌شوند؛ پیش از پذیرش، معنی جمله را بررسی کنید.",
+                    Explanation = BuildSpellingExplanation(),
                     Suggestions = suggestions,
                     CanAutoReplace = false
                 };
             }
         }
 
+
+        private string BuildSpellingExplanation()
+        {
+            string engines = _fallbackDictionary != null && _fallbackSuggestions != null
+                ? "پوشش واژگانی و پیشنهادها از Hunspell و موتور اصلی Virastyar ترکیب شده‌اند"
+                : "تشخیص فعلی بر پایه واژه‌نامه اصلی Hunspell انجام شده و موتور ثانویه Virastyar در دسترس نیست";
+            return "تشخیص بر پایه واژه‌نامه است، نه حکم قطعی درباره درست‌بودن واژه. " + engines +
+                "؛ پیشنهادها با فاصله املایی، نزدیکی کلیدهای صفحه‌کلید فارسی، بسامد Hazm و تکرار واژه‌های معتبر در همین سند رتبه‌بندی می‌شوند؛ پیش از پذیرش، معنی جمله را بررسی کنید.";
+        }
 
         private CorrectionSuggestion[] BuildDocumentRankedSuggestions(string word,
             IDictionary<string, int> documentWordCounts)

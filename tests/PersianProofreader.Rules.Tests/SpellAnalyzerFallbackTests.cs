@@ -24,6 +24,18 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void ExplanationDoesNotClaimVirastyarIsLoadedWhenFallbackIsUnavailable()
+        {
+            var primary = new DictionaryWordIndex(new[] { "کتاب" });
+            var analyzer = new SpellAnalyzer(primary, null, new StaticSuggestionService());
+
+            var issue = analyzer.Analyze("سلاام").Single();
+
+            StringAssert.Contains(issue.Explanation, "در دسترس نیست");
+            Assert.IsFalse(issue.Explanation.Contains("موتور اصلی Virastyar ترکیب شده"));
+        }
+
+        [TestMethod]
         public void SecondaryDictionaryPreventsFalseUnknownWordFindings()
         {
             var primary = new DictionaryWordIndex(new[] { "کتاب" });
