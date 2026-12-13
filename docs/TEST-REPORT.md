@@ -165,3 +165,19 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - ZIP خروجی VSTO با موفقیت باز و فهرست شد: ۵۶ ورودی، اندازهٔ ۱٬۵۱۴٬۲۴۶ بایت.
 - اسمبلی‌های Add-in/Core/Rules/WordIntegration، manifestهای VSTO، واژه‌نامهٔ Hunspell و affix، داده‌های Hazm و Virastyar، مجوزها و اعلان‌های شخص ثالث در بسته حاضر بودند.
 - این بازرسی ساختار و محتویات ZIP را تأیید می‌کند؛ نصب یا اجرای تعاملی Word را تأیید نمی‌کند.
+
+
+## Main branch verification after combined fallback regression — 2026-12-13
+
+- Commit: `dd080c7f93a3312d15bc8d8efb5e4d13a543d0e2`.
+- GitHub Actions run: [49093848663](https://github.com/mohamadm810/PersianProofreader/actions/runs/49093848663) — completed successfully.
+- The run rebuilt the actual VSTO host and Release configuration, checked the Windows PowerShell 5.1 updater and architecture guards, validated the pinned Virastyar submodule and knowledge-base cases, and passed all four automated test projects.
+- TRX artifact was downloaded and parsed independently:
+  - Core: 121/121 passed.
+  - Rules: 120/120 passed.
+  - Corpus: 2/2 passed.
+  - Word Integration: 13/13 passed.
+  - Total: **256/256 passed**, 0 failed.
+- Release artifact: `word-vsto-release-build`, 1,514,245 bytes. Offline Word test bundle: 63,780,894 bytes. Update package: 11,766,225 bytes.
+- Added regression coverage that combines primary and secondary dictionaries and suggestion sources, including recognition of secondary-only words and retaining review-only correction behavior.
+- These CI checks do not constitute interactive installation or use inside Microsoft Word 2021 x64. That acceptance test remains outstanding.
