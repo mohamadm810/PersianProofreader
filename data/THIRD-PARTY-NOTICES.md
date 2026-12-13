@@ -41,3 +41,12 @@ The application’s own source code and third-party components are separately li
 - Copyright: Omid Kashefi and Mitra Nasri; Virastyar project copyright 2011 SCICT.
 - Files reused unchanged: Keyboard.cs, KeyboardConfig.cs, and KeyboardKey.cs from StringDistance/StringDistance.Lib.
 - License: GNU GPL version 3 (GPL-3.0-only). The README describes Virastyar as a Microsoft Word add-in, but the explicit GPLv3 section 7 additional-permission notice appears in certain spell-checker source files, not in these keyboard helper files. The keyboard helper is therefore treated as GPL-3.0-only without relying on that separate exception. The upstream COPYING and source attribution are retained in data/upstream/virastyar.
+
+
+## Virastyar morphology-aware Persian spell checker
+- Source: https://github.com/alishakiba/virastyar
+- Pinned source commit: `3100fd7c8be9506164c21294cb6eb6ae05533d14`.
+- Project copyright: © 2011 Supreme Council for Information and Communication Technology (SCICT) of Iran. Spell-checker contributors credited upstream include Omid Kashefi, Sina Iravanian and Mehrdad Senobari.
+- License: GNU GPL version 3; full text is `upstream/virastyar/COPYING`.
+- Files used: eight original `SCICT.*.dll` assemblies and the matching `Dic.dat` and `Stem.dat` from the upstream sample distribution. The full corresponding source is pinned in `vendor/virastyar` and included in `corresponding-source.zip`.
+- Integration: a thin adapter exposes the original engine as a secondary offline dictionary/suggestion provider. Findings remain review-only; no automatic replacement is performed.
