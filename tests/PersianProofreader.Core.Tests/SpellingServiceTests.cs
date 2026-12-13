@@ -50,13 +50,13 @@ namespace PersianProofreader.Core.Tests
         [TestMethod]
         public void PersonalVocabularyRejectsEntriesThatNormalizeToEmpty()
         {
-            var vocabulary = new PersonalVocabulary(new[] { "\\u064e", "\\u0640" });
+            var vocabulary = new PersonalVocabulary(new[] { "\u064e", "\u0640" });
 
             Assert.AreEqual(0, vocabulary.GetWords().Count);
-            Assert.IsFalse(vocabulary.Add("\\u064e"));
-            Assert.IsFalse(vocabulary.Add("\\u0640"));
-            Assert.IsFalse(vocabulary.Contains("\\u064e"));
-            Assert.IsFalse(vocabulary.Remove("\\u0640"));
+            Assert.IsFalse(vocabulary.Add("\u064e"));
+            Assert.IsFalse(vocabulary.Add("\u0640"));
+            Assert.IsFalse(vocabulary.Contains("\u064e"));
+            Assert.IsFalse(vocabulary.Remove("\u0640"));
             Assert.AreEqual(0, vocabulary.GetWords().Count);
         }
 
