@@ -181,3 +181,18 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - Release artifact: `word-vsto-release-build`, 1,514,245 bytes. Offline Word test bundle: 63,780,894 bytes. Update package: 11,766,225 bytes.
 - Added regression coverage that combines primary and secondary dictionaries and suggestion sources, including recognition of secondary-only words and retaining review-only correction behavior.
 - These CI checks do not constitute interactive installation or use inside Microsoft Word 2021 x64. That acceptance test remains outstanding.
+
+
+## Independent second Build + Release verification — 2026-12-13
+
+- Documentation commit: `07f456938ce26d1d1f2e26e5e5e4d83a12446d81`.
+- GitHub Actions run: [49094130310](https://github.com/mohamadm810/PersianProofreader/actions/runs/49094130310) — completed successfully.
+- The second full run after the combined spell-fallback change completed the actual VSTO host build, Release build, packaging, updater validation and all automated test projects.
+- Independently downloaded and parsed TRX results:
+  - Core: 121/121 passed.
+  - Rules: 120/120 passed.
+  - Corpus: 2/2 passed.
+  - Word Integration: 13/13 passed.
+  - Total: **256/256 passed**, 0 failed, 0 not executed.
+- Independently inspected the Release ZIP: 56 entries, 1,514,260 bytes. It contains Add-in/Core/Rules assemblies, VSTO manifest assets, Persian Hunspell dictionary and affix data, Hazm lexical data, Virastyar assemblies/data, and license/third-party notices.
+- This provides the second consecutive successful CI Build + Release verification for the current source. It still does not replace interactive installation and use in Microsoft Word 2021 x64; that acceptance remains outstanding.
