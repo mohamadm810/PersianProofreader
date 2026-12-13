@@ -695,6 +695,28 @@ namespace PersianProofreader.Rules.Tests
 
 
         [TestMethod]
+        public void SpellAnalyzerCombinesPrimaryAndFallbackDictionaryCoverageAndSuggestions()
+        {
+            var primary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(
+                new[] { "کتاب" });
+            var fallback = new PersianProofreader.Core.Spelling.DictionaryWordIndex(
+                new[] { "کتب" });
+            var analyzer = new SpellAnalyzer(primary, null,
+                new StaticSuggestionService("کتاب"), null,
+                fallback, new StaticSuggestionService("کتب"));
+
+            Assert.AreEqual(0, analyzer.Analyze("کتب").Count(),
+                "A word known only to the optional secondary dictionary must not be reported as unknown.");
+
+            var issue = analyzer.Analyze("کتبا").Single();
+            CollectionAssert.AreEquivalent(new[] { "کتاب", "کتب" },
+                issue.Suggestions.Select(item => item.Replacement).ToArray());
+            StringAssert.Contains(issue.Explanation, "Hunspell و موتور اصلی Virastyar");
+            Assert.IsFalse(issue.CanAutoReplace,
+                "Suggestions from either dictionary remain review-only.");
+        }
+
+        [TestMethod]
         public void SpellAnalyzerAcceptsLexicalizedBaazFormsWithoutSpeculativeCorrections()
         {
             var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(new[] { "کتاب" });
