@@ -125,6 +125,21 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void PreservesOriginalOffsetsForTyposSurroundingProtectedUrlsAndEmails()
+        {
+            const string source = "هوله https://example.com/path?x=1 و mail@example.com سپس انشاالله";
+            var issues = _analyzer.Analyze(source).OrderBy(x => x.StartOffset).ToArray();
+
+            Assert.AreEqual(2, issues.Length);
+            Assert.AreEqual("هوله", issues[0].OriginalText);
+            Assert.AreEqual("انشاالله", issues[1].OriginalText);
+            Assert.AreEqual(source.IndexOf("هوله", System.StringComparison.Ordinal), issues[0].StartOffset);
+            Assert.AreEqual(source.IndexOf("انشاالله", System.StringComparison.Ordinal), issues[1].StartOffset);
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
+            Assert.IsTrue(issues.All(x => !x.CanAutoReplace));
+        }
+
+        [TestMethod]
         public void PreservesQuotedTextAndLatinNumbersBecauseThoseModesAreDisabled()
         {
             const string source = "متن \"فارسی\" و عدد 123 و ۱۲۳";
