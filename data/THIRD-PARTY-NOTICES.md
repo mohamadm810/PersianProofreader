@@ -31,7 +31,6 @@ This offline application uses or incorporates the following third-party software
 - Copyright: original Hunspell/MySpell developers and contributors listed in the upstream notice.
 - Upstream offers MPL-1.1, GPL-2.0-or-later, or LGPL-2.1-or-later. This distribution selects **LGPL-2.1-or-later**; it does not select the other alternatives.
 - The library is used as an unmodified, separate dependency assembly.
-- This distribution selects **LGPL-2.1-or-later** from the upstream alternatives; it does not select MPL-1.1 or GPL-2.0-or-later.
 - License texts and provenance: `upstream/wecantspell-hunspell/`.
 
 The application’s own source code and third-party components are separately licensed. Consult the corresponding license files before redistributing or modifying any component.
@@ -42,7 +41,6 @@ The application’s own source code and third-party components are separately li
 - Copyright: Omid Kashefi and Mitra Nasri; Virastyar project copyright 2011 SCICT.
 - Files reused: Keyboard.cs, KeyboardConfig.cs, and KeyboardKey.cs from StringDistance/StringDistance.Lib. In the local Keyboard.cs copy, only the helper class/constructor name is changed to PersianKeyboardKeyDistance to avoid a collision with the original DLL; the algorithm and layout data are unchanged.
 - License: GNU GPL version 3 (GPL-3.0-only). The README describes Virastyar as a Microsoft Word add-in, but the explicit GPLv3 section 7 additional-permission notice appears in certain spell-checker source files, not in these keyboard helper files. The keyboard helper is therefore treated as GPL-3.0-only without relying on that separate exception. The upstream COPYING and source attribution are retained in data/upstream/virastyar.
-
 
 ## Virastyar morphology-aware Persian spell checker
 - Source: https://github.com/alishakiba/virastyar
