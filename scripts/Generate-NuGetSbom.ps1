@@ -7,19 +7,29 @@ param(
 $ErrorActionPreference = "Stop"
 $solution = (Resolve-Path -LiteralPath $SolutionPath).Path
 $repoRoot = Split-Path -Parent $solution
-$assetsFiles = @(Get-ChildItem -LiteralPath $repoRoot -Path "obj/project.assets.json" -Recurse -File)
+$assetsFiles = @(Get-ChildItem -Path $repoRoot -Filter "project.assets.json" -Recurse -File |
+    Where-Object { $_.Directory.Name -eq "obj" })
 if ($assetsFiles.Count -eq 0) {
     throw "No project.assets.json files were found. Run dotnet restore first."
 }
 
 $packages = @{}
+$relationships = @()
 $projectIds = @()
 foreach ($assetsFile in $assetsFiles) {
     $assets = Get-Content -LiteralPath $assetsFile.FullName -Raw | ConvertFrom-Json
-    $projectName = [IO.Path]::GetFileName((Split-Path -Parent $assetsFile.FullName))
+    $projectPath = $assets.project.restore.projectPath
+    if ([string]::IsNullOrWhiteSpace($projectPath)) {
+        throw "The restored project path is missing from $($assetsFile.FullName)."
+    }
+    $projectName = [IO.Path]::GetFileNameWithoutExtension($projectPath)
     $projectId = "SPDXRef-Project-" + ($projectName -replace '[^A-Za-z0-9.-]', '-')
-    if ($projectIds -notcontains $projectId) { $projectIds += $projectId }
+    if ($projectIds -contains $projectId) {
+        throw "Duplicate project SPDX identifier: $projectId"
+    }
+    $projectIds += $projectId
 
+    $projectPackageKeys = @()
     foreach ($property in $assets.libraries.PSObject.Properties) {
         $library = $property.Value
         if ($library.type -ne "package") { continue }
@@ -29,25 +39,18 @@ foreach ($assetsFile in $assetsFiles) {
         $id = $parts[0]
         $version = $parts[1]
         $key = "$id|$version"
+        $projectPackageKeys += $key
         if ($packages.ContainsKey($key)) { continue }
 
-        $packageRoot = Join-Path (Join-Path $env:USERPROFILE ".nuget/packages") $id.ToLowerInvariant()
-        $versionRoot = Join-Path $packageRoot $version.ToLowerInvariant()
+        $versionRoot = Join-Path (Join-Path (Join-Path $env:USERPROFILE ".nuget/packages") $id.ToLowerInvariant()) $version.ToLowerInvariant()
         $nuspec = Get-ChildItem -LiteralPath $versionRoot -Filter "*.nuspec" -File -ErrorAction SilentlyContinue | Select-Object -First 1
         $license = "NOASSERTION"
-        $download = "NOASSERTION"
         $checksums = @()
         if ($nuspec) {
             [xml]$metadata = Get-Content -LiteralPath $nuspec.FullName -Raw
             $licenseNode = $metadata.SelectSingleNode("//*[local-name()='license']")
-            if ($licenseNode -and $licenseNode.InnerText.Trim()) {
-                if ($licenseNode.GetAttribute("type") -eq "expression") {
-                    $license = $licenseNode.InnerText.Trim()
-                }
-            }
-            $repositoryNode = $metadata.SelectSingleNode("//*[local-name()='repository']")
-            if ($repositoryNode -and $repositoryNode.GetAttribute("url")) {
-                $download = $repositoryNode.GetAttribute("url")
+            if ($licenseNode -and $licenseNode.InnerText.Trim() -and $licenseNode.GetAttribute("type") -eq "expression") {
+                $license = $licenseNode.InnerText.Trim()
             }
         }
 
@@ -65,7 +68,7 @@ foreach ($assetsFile in $assetsFiles) {
             SPDXID = "SPDXRef-Package-$safe"
             name = $id
             versionInfo = $version
-            downloadLocation = $download
+            downloadLocation = "NOASSERTION"
             filesAnalyzed = $false
             licenseConcluded = "NOASSERTION"
             licenseDeclared = $license
@@ -78,21 +81,18 @@ foreach ($assetsFile in $assetsFiles) {
             })
         }
     }
+
+    foreach ($key in ($projectPackageKeys | Select-Object -Unique)) {
+        $relationships += @{
+            spdxElementId = $projectId
+            relationshipType = "DEPENDS_ON"
+            relatedSpdxElement = $packages[$key].SPDXID
+        }
+    }
 }
 
 if ($packages.Count -eq 0) {
     throw "The restored solution did not resolve any NuGet packages; refusing to emit an empty SBOM."
-}
-
-$relationships = @()
-foreach ($projectId in $projectIds) {
-    foreach ($package in $packages.Values) {
-        $relationships += @{
-            spdxElementId = $projectId
-            relationshipType = "DEPENDS_ON"
-            relatedSpdxElement = $package.SPDXID
-        }
-    }
 }
 
 $document = @{
@@ -116,7 +116,8 @@ New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
 $document | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $outputFullPath -Encoding UTF8
 
 $written = Get-Content -LiteralPath $outputFullPath -Raw | ConvertFrom-Json
-if ($written.spdxVersion -ne "SPDX-2.3" -or $written.packages.Count -ne $packages.Count) {
+if ($written.spdxVersion -ne "SPDX-2.3" -or $written.packages.Count -ne $packages.Count -or
+    $written.relationships.Count -ne $relationships.Count) {
     throw "Generated SPDX document failed its structural self-check."
 }
 Write-Host "Generated SPDX 2.3 NuGet SBOM: $($packages.Count) unique packages, $($projectIds.Count) restored projects."
