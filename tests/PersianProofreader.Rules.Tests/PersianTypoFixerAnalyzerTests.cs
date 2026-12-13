@@ -94,6 +94,35 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void PreservesMultipleExistingPrivateUseTokensWhileProtectingMultipleUrls()
+        {
+            const string source = "\\uE000A\\uE001 هوله https://one.example و \\uE000B\\uE001 انشاالله https://two.example";
+            var options = new PersianProofreader.Rules.Upstream.PersianTypoDesktop.FixOptions
+            {
+                FixArabicYK = false,
+                FixArabicAlef = false,
+                FixTashkeel = false,
+                FixKashida = false,
+                FixZWNJ = false,
+                FixAttachedHa = false,
+                FixCompounds = false,
+                FixCommonTypos = true,
+                FixPunctuation = false,
+                FixPersianPunct = false,
+                FixDoubleSpace = false,
+                FixArabicDigits = false,
+                FixLatinDigits = false,
+                FixSeparators = false,
+                FixRepeat = false,
+                FixQuotes = false
+            };
+
+            Assert.AreEqual(
+                "\\uE000A\\uE001 حوله https://one.example و \\uE000B\\uE001 ان‌شاءالله https://two.example",
+                PersianProofreader.Rules.Upstream.PersianTypoDesktop.Fixer.FixText(source, options));
+        }
+
+        [TestMethod]
         public void UsesOriginalUpstreamEngineForCommonTyposAndCompounds()
         {
             const string source = "هوله و انشاالله و خوش حال";
