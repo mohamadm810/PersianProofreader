@@ -21,6 +21,14 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void SettingsPathUsesTheSharedLocalApplicationDataRoot()
+        {
+            Assert.AreEqual(
+                Path.Combine(ApplicationPaths.RootDirectory, "settings.ini"),
+                ProofreaderPreferences.SettingsPath);
+        }
+
+        [TestMethod]
         public void DefaultsPreserveTheCurrentFullProofreadingBehavior()
         {
             var preferences = new ProofreaderPreferences();
