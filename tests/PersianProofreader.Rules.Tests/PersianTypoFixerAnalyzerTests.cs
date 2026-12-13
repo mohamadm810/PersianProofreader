@@ -93,12 +93,12 @@ namespace PersianProofreader.Rules.Tests
         [TestMethod]
         public void MapsMultipleFindingsAfterSurrogatePairsAndLineBreaksToOriginalOffsets()
         {
-            const string source = "🙂 عنوان\\nهوله؛ متن English، سپس انشاالله و خوش حال.\\nپایان";
+            const string source = "🙂 عنوان\nهوله؛ متن English، سپس انشاالله و خوش حال.\nپایان";
             var issues = _analyzer.Analyze(source).OrderBy(x => x.StartOffset).ToArray();
 
             Assert.AreEqual(3, issues.Length);
             Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
-            Assert.AreEqual(new[] { "هوله", "انشاالله", "خوش حال" },
+            CollectionAssert.AreEqual(new[] { "هوله", "انشاالله", "خوش حال" },
                 issues.Select(x => x.OriginalText).ToArray());
             Assert.AreEqual(source.IndexOf("هوله", System.StringComparison.Ordinal), issues[0].StartOffset);
             Assert.AreEqual(source.IndexOf("انشاالله", System.StringComparison.Ordinal), issues[1].StartOffset);
