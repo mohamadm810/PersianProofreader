@@ -48,6 +48,19 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void PersonalVocabularyRejectsEntriesThatNormalizeToEmpty()
+        {
+            var vocabulary = new PersonalVocabulary(new[] { "\\u064e", "\\u0640" });
+
+            Assert.AreEqual(0, vocabulary.GetWords().Count);
+            Assert.IsFalse(vocabulary.Add("\\u064e"));
+            Assert.IsFalse(vocabulary.Add("\\u0640"));
+            Assert.IsFalse(vocabulary.Contains("\\u064e"));
+            Assert.IsFalse(vocabulary.Remove("\\u0640"));
+            Assert.AreEqual(0, vocabulary.GetWords().Count);
+        }
+
+        [TestMethod]
         public void PersonalVocabularySaveAndLoadRoundTripAndOverwriteSafely()
         {
             string path = Path.Combine(Path.GetTempPath(), "pp-vocabulary-" + System.Guid.NewGuid().ToString("N") + ".txt");
