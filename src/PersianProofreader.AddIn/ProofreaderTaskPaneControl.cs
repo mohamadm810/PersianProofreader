@@ -848,7 +848,10 @@ namespace PersianProofreader.AddIn
 
         private List<BatchCandidate> BuildSafeBatchCandidates()
         {
-            var candidates = (_currentIssues ?? new TextIssue[0])
+            if (_snapshot == null || _currentIssues == null)
+                return new List<BatchCandidate>();
+
+            var candidates = _currentIssues
                 .Where(issue => issue.RuleId != "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
                     issue.CanAutoReplace && issue.Confidence >= IssueConfidence.ProbableError &&
                     issue.HasSuggestions && issue.IsValidFor(_snapshot.Text))
