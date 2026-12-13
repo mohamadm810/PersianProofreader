@@ -31,6 +31,7 @@ This offline application uses or incorporates the following third-party software
 - Copyright: original Hunspell/MySpell developers and contributors listed in the upstream notice.
 - Upstream license: MPL 1.1 / GPL 2.0-or-later / LGPL 2.1-or-later. This distribution selects LGPL 2.1.
 - The library is used as an unmodified, separate dependency assembly.
+- This distribution selects **LGPL-2.1-or-later** from the upstream alternatives; it does not select MPL-1.1 or GPL-2.0-or-later.
 - License texts and provenance: `upstream/wecantspell-hunspell/`.
 
 The application’s own source code and third-party components are separately licensed. Consult the corresponding license files before redistributing or modifying any component.
