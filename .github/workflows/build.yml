@@ -235,6 +235,18 @@ jobs:
               $batch -notmatch 'فهرست ایرادها بر اساس متن فعلی سند بازسازی شد') {
             throw "Batch handler must rebuild issue offsets after uncertain rollback or surviving edits."
           }
+      - name: Verify visible GPL legal notice in Word Ribbon
+        shell: pwsh
+        run: |
+          $ribbon = Get-Content "src/PersianProofreader.AddIn/ProofreaderRibbon.cs" -Raw
+          foreach ($required in @('btnAboutLicense','ShowAboutLicense','GPL-3.0-only','بدون هیچ‌گونه ضمانت','LICENSES.md','MessageBoxOptions.RtlReading')) {
+            if ($ribbon -notmatch [regex]::Escape($required)) {
+              throw "The visible GPL legal notice is missing required content: $required"
+            }
+          }
+          if ($ribbon -notmatch 'onAction=""ShowAboutLicense""') {
+            throw "The About/license notice is not reachable from the Word Ribbon."
+          }
       - name: Build Add-in UI compile surface
         run: dotnet build src/PersianProofreader.AddIn/PersianProofreader.AddIn.UI.csproj -c Release --no-restore
       - name: Verify bundled spelling data in Add-in output
