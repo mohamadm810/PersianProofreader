@@ -39,7 +39,7 @@ The application’s own source code and third-party components are separately li
 - Source: https://github.com/alishakiba/virastyar
 - Snapshot: commit 3100fd7c8be9506164c21294cb6eb6ae05533d14.
 - Copyright: Omid Kashefi and Mitra Nasri; Virastyar project copyright 2011 SCICT.
-- Files reused unchanged: Keyboard.cs, KeyboardConfig.cs, and KeyboardKey.cs from StringDistance/StringDistance.Lib.
+- Files reused: Keyboard.cs, KeyboardConfig.cs, and KeyboardKey.cs from StringDistance/StringDistance.Lib. In the local Keyboard.cs copy, only the helper class/constructor name is changed to PersianKeyboardKeyDistance to avoid a collision with the original DLL; the algorithm and layout data are unchanged.
 - License: GNU GPL version 3 (GPL-3.0-only). The README describes Virastyar as a Microsoft Word add-in, but the explicit GPLv3 section 7 additional-permission notice appears in certain spell-checker source files, not in these keyboard helper files. The keyboard helper is therefore treated as GPL-3.0-only without relying on that separate exception. The upstream COPYING and source attribution are retained in data/upstream/virastyar.
 
 
