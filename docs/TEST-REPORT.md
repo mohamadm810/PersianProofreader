@@ -237,3 +237,11 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - Release artifact: 56 entries, 1,515,880 bytes; test bundle and update package also generated. This CI result is not an interactive Word 2021 test.
 - PR #27 adds an SPDX 2.3 NuGet inventory workflow. The latest artifact for the merged source was independently checked: 31 package entries (8 project components and 23 NuGet packages), 120 relationships, all relationship references resolve, ZIP integrity valid. Seven packages remain `NOASSERTION` because their nuspec metadata lacks an SPDX expression; the SBOM retains upstream license references in comments and deliberately does not guess. Manual license review and LGPL relinkability review remain release gates.
 
+
+
+### Independent artifact integrity check — main run #49128207227
+
+- Release ZIP SHA-256: `ae058249ea2e5b407e05356e5bc3eb2280724a86f2b3b5713abd67d66ba2810d`; 1,515,880 bytes, 56 entries, ZIP CRC/integrity check passed.
+- Test-results artifact SHA-256: `1fcf82d2fd7effcfae0d31329501b4e8a67a716701e1cccccf0d2f9ef3402f91`; all four TRX files were independently parsed and report 256/256 passed, with zero failed, errored, timed out, aborted or not-executed tests.
+- Word test-bundle artifact SHA-256: `d731e6d07c17b055d6741802a178bbf758a5f405912380677003b08f8cd65731`; outer and nested ZIP integrity checks passed. The nested bundle contains 1,527 entries, including Install/Uninstall scripts, the acceptance checklist, and the corresponding-source archive. The corresponding-source archive SHA-256 is `d33d801ecd19ff771e557579dce812b608be14c521fa6cad2a5b6ce946a70615`.
+- These checks establish artifact integrity and source/binary handoff contents only. They do not establish that the temporary CI certificate is suitable for production trust or that the add-in loads and behaves correctly in interactive Word 2021 x64.
