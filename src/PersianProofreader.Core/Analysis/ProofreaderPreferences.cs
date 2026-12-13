@@ -76,7 +76,7 @@ namespace PersianProofreader.Core.Analysis
             get
             {
                 return Path.Combine(PersianProofreader.Core.Spelling.ApplicationPaths.RootDirectory,
-                    "preferences.ini");
+                    "settings.ini");
             }
         }
 
