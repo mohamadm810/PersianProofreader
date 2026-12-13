@@ -863,8 +863,12 @@ namespace PersianProofreader.AddIn
                 .ThenByDescending(item => item.Issue.Length)
                 .ToList();
 
+            // Keep the established UX contract: paired-guillemet edits can join a
+            // meaningful batch, but quote-only documents do not enable group correction.
+            bool hasOrdinaryCandidate = candidates.Count > 0;
+            if (hasOrdinaryCandidate)
             foreach (Tuple<int, int> pair in ReversedGuillemetPairPlanner
-                .FindCompletePairs(_snapshot.Text, _currentIssues ?? new TextIssue[0]))
+                .FindCompletePairs(_snapshot.Text, _currentIssues))
             {
                 TextIssue openingIssue = _currentIssues.FirstOrDefault(issue =>
                     issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
