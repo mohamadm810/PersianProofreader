@@ -940,5 +940,40 @@ namespace PersianProofreader.Rules.Tests
             Assert.AreEqual(0, ReversedGuillemetPairPlanner.FindCompletePairs(source, issues).Count);
         }
 
+
+        [TestMethod]
+        public void ReversedGuillemetPlannerRejectsUnsafeOrStalePairMembers()
+        {
+            const string source = "متن »نمونه« پایان";
+
+            var unsafeIssues = new PunctuationAnalyzer().Analyze(source).ToArray();
+            unsafeIssues.Single(issue => issue.OriginalText == "»").CanAutoReplace = false;
+            Assert.AreEqual(0, ReversedGuillemetPairPlanner.FindCompletePairs(
+                source, unsafeIssues).Count,
+                "A pair is not batch-safe when either member is not explicitly replaceable.");
+
+            var staleIssues = new PunctuationAnalyzer().Analyze(source).ToArray();
+            staleIssues.Single(issue => issue.OriginalText == "«").OriginalText = "x";
+            Assert.AreEqual(0, ReversedGuillemetPairPlanner.FindCompletePairs(
+                source, staleIssues).Count,
+                "A pair with a stale source range must not be offered.");
+        }
+
+        [TestMethod]
+        public void ReversedGuillemetPlannerRequiresTheExactOppositeGlyphSuggestions()
+        {
+            const string source = "متن »نمونه« پایان";
+            var issues = new PunctuationAnalyzer().Analyze(source).ToArray();
+            TextIssue opening = issues.Single(issue => issue.OriginalText == "»");
+            opening.Suggestions = new[]
+            {
+                new CorrectionSuggestion { Replacement = "»", Score = 1.0 }
+            };
+
+            Assert.AreEqual(0, ReversedGuillemetPairPlanner.FindCompletePairs(
+                source, issues).Count,
+                "A complete pair must not be accepted unless both replacement glyphs are exact.");
+        }
+
     }
 }
