@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Reflection;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PersianProofreader.Rules;
@@ -19,6 +20,27 @@ namespace PersianProofreader.Rules.Tests
             Assert.IsTrue(adapter.Contains("خانه"));
         }
 
+
+
+        [TestMethod]
+        public void AnalyzerFactoryWiresOriginalVirastyarAsLiveFallbackForSpelling()
+        {
+            var spellAnalyzer = PersianAnalyzerFactory.Create()
+                .OfType<SpellAnalyzer>()
+                .Single();
+
+            var fallbackDictionary = typeof(SpellAnalyzer).GetField("_fallbackDictionary",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            var fallbackSuggestions = typeof(SpellAnalyzer).GetField("_fallbackSuggestions",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+
+            Assert.IsNotNull(fallbackDictionary);
+            Assert.IsNotNull(fallbackSuggestions);
+            Assert.IsInstanceOfType(fallbackDictionary.GetValue(spellAnalyzer),
+                typeof(VirastyarSpellCheckerAdapter));
+            Assert.IsInstanceOfType(fallbackSuggestions.GetValue(spellAnalyzer),
+                typeof(VirastyarSpellCheckerAdapter));
+        }
 
         [TestMethod]
         public void MissingOriginalEngineDataFailsExplicitlyInsteadOfSilentlyDowngrading()
