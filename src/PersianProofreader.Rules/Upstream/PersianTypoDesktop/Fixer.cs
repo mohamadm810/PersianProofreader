@@ -441,14 +441,6 @@ public static class Fixer
         return s;
     }
 
-    private static int LettersToIndex(string s)
-    {
-        var index = 0;
-        foreach (var ch in s)
-            index = index * 26 + (ch - 64);
-        return index - 1;
-    }
-
     public static string FixText(string text, FixOptions opts = null)
     {
         if (string.IsNullOrEmpty(text))
