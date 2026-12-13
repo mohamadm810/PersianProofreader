@@ -16,6 +16,7 @@ if ($assetsFiles.Count -eq 0) {
 $packages = @{}
 $relationships = @()
 $projectIds = @()
+$projectPackages = @()
 foreach ($assetsFile in $assetsFiles) {
     $assets = Get-Content -LiteralPath $assetsFile.FullName -Raw | ConvertFrom-Json
     $projectPath = $assets.project.restore.projectPath
@@ -28,6 +29,21 @@ foreach ($assetsFile in $assetsFiles) {
         throw "Duplicate project SPDX identifier: $projectId"
     }
     $projectIds += $projectId
+    $projectPackages += @{
+        SPDXID = $projectId
+        name = $projectName
+        versionInfo = "source-snapshot"
+        downloadLocation = "NOASSERTION"
+        filesAnalyzed = $false
+        licenseConcluded = "NOASSERTION"
+        licenseDeclared = "GPL-3.0-only"
+        copyrightText = "NOASSERTION"
+    }
+    $relationships += @{
+        spdxElementId = "SPDXRef-DOCUMENT"
+        relationshipType = "DESCRIBES"
+        relatedSpdxElement = $projectId
+    }
 
     $projectPackageKeys = @()
     foreach ($property in $assets.libraries.PSObject.Properties) {
@@ -106,7 +122,7 @@ $document = @{
         created = [DateTime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ")
         comment = "NuGet package inventory from restored project.assets.json files. Non-NuGet vendored code, dictionaries, and data are covered separately by LICENSES.md and THIRD-PARTY-NOTICES.md."
     }
-    packages = @($packages.Values | Sort-Object name, versionInfo)
+    packages = @($projectPackages) + @($packages.Values | Sort-Object name, versionInfo)
     relationships = $relationships
 }
 
@@ -116,8 +132,18 @@ New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
 $document | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $outputFullPath -Encoding UTF8
 
 $written = Get-Content -LiteralPath $outputFullPath -Raw | ConvertFrom-Json
-if ($written.spdxVersion -ne "SPDX-2.3" -or $written.packages.Count -ne $packages.Count -or
-    $written.relationships.Count -ne $relationships.Count) {
+$declaredIds = @("SPDXRef-DOCUMENT") + @($written.packages | ForEach-Object { $_.SPDXID })
+$relationshipTargets = @($written.relationships | ForEach-Object { $_.relatedSpdxElement })
+$relationshipSources = @($written.relationships | ForEach-Object { $_.spdxElementId })
+$unresolved = @($relationshipTargets + $relationshipSources | Where-Object { $_ -notin $declaredIds })
+$describedProjects = @($written.relationships | Where-Object {
+    $_.spdxElementId -eq "SPDXRef-DOCUMENT" -and $_.relationshipType -eq "DESCRIBES"
+})
+if ($written.spdxVersion -ne "SPDX-2.3" -or
+    $written.packages.Count -ne ($packages.Count + $projectPackages.Count) -or
+    $written.relationships.Count -ne $relationships.Count -or
+    $describedProjects.Count -ne $projectPackages.Count -or
+    $unresolved.Count -gt 0) {
     throw "Generated SPDX document failed its structural self-check."
 }
 Write-Host "Generated SPDX 2.3 NuGet SBOM: $($packages.Count) unique packages, $($projectIds.Count) restored projects."
