@@ -36,4 +36,9 @@
     <None Include="..\..\data\upstream\virastyar\COPYING" Link="data\upstream\virastyar\COPYING" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\virastyar\SOURCE.md" Link="data\upstream\virastyar\SOURCE.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>PersianProofreader.Rules.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
 </Project>
