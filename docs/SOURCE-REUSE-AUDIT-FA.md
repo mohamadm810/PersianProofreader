@@ -106,3 +106,17 @@
 - کاربرد محدود: محاسبهٔ نزدیکی دو کلید روی صفحه‌کلید فارسی برای رتبه‌بندی پیشنهادهای هم‌فاصله؛ این معیار فقط پس از برابر بودن امتیاز رتبه‌بندی و فاصلهٔ ویرایشی، tie-breaker نهایی است و تشخیص غلط، فاصلهٔ ویرایشی یا اجازهٔ اصلاح خودکار را تغییر نمی‌دهد.
 - مجوز فایل‌های صفحه‌کلید GPL-3.0-only است. اجازهٔ تکمیلی بند ۷ که در برخی فایل‌های موتور غلط‌یاب Virastyar دیده می‌شود، در سربرگ این سه فایل صفحه‌کلید وجود ندارد؛ بنابراین برای این کد به آن استثنا استناد نمی‌کنیم. متن کامل COPYING و انتساب در data/upstream/virastyar حفظ شده‌اند.
 - آزمون رگرسیون: برای واژهٔ «شلام»، دو نامزد هم‌فاصله «سلام» و «کلام» با ترتیب اولیهٔ معکوس داده می‌شوند؛ مجاورت کلیدهای «ش» و «س» باید «سلام» را بالاتر ببرد، در حالی که CanAutoReplace=false باقی می‌ماند.
+
+
+## Virastyar — original morphology-aware spell-checker
+
+- Source: https://github.com/alishakiba/virastyar
+- Pinned source commit: `3100fd7c8be9506164c21294cb6eb6ae05533d14`.
+- The existing three keyboard-geometry files remain reused unchanged. In addition, the original spell-checker assemblies and dictionary/stem data are taken from the upstream sample distribution at `Examples/Virastyar_SpellCheck_Sample1/Virastyar_SpellCheck_Sample1/`.
+- Adapter: `src/PersianProofreader.Rules/VirastyarSpellCheckerAdapter.cs`. It invokes the original `PersianSpellChecker` API; it does not reimplement the upstream morphology or suggestion engine.
+- The eight unmodified SCICT assemblies and `Dic.dat`/`Stem.dat` are checked by CI and copied into the offline Add-in output. The full pinned upstream repository is tracked as `vendor/virastyar` and explicitly included in the corresponding-source archive because `git archive` does not include submodule contents.
+- Integration is deliberately secondary: Hunspell remains the primary dictionary; Virastyar supplies additional recognition and suggestions. A suggestion must be accepted by at least one of the loaded dictionaries and pass the existing edit-distance filter. The adapter serializes access to the legacy engine because its thread-safety is not assumed.
+- All findings remain informational/review-only; no automatic replacement is enabled. No Word UI, system keyboard hook, clipboard code, telemetry, or network behavior from the upstream application is imported.
+- License: GPL-3.0-only for the combined project. The full upstream `COPYING` and author attribution remain in `data/upstream/virastyar/`; the exact corresponding source is included in the offline source archive. The project does not rely on an additional-permission exception for the keyboard helper.
+- Regression tests cover the original adapter's dictionary load and transposition suggestion, fallback-only spelling suggestions, fallback recognition, and validation that suggestions belong to one of the bundled dictionaries.
+- This is a source/provenance record, not a claim that the upstream legacy DLLs were rebuilt locally. The DLLs are distributed unmodified from the pinned upstream sample and the corresponding source is provided.
