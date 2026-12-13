@@ -27,6 +27,16 @@ namespace PersianProofreader.Core.Tests
 
 
         [TestMethod]
+        public void DictionaryWordIndexRejectsEntriesThatNormalizeToEmpty()
+        {
+            var dictionary = new DictionaryWordIndex(new[] { "\\u064e", "\\u0640" });
+
+            Assert.AreEqual(0, dictionary.Count);
+            Assert.AreEqual(0, dictionary.Words.Count());
+            Assert.IsFalse(dictionary.Contains("\\u064e"));
+        }
+
+        [TestMethod]
         public void DictionaryCommentsDoNotMakeAnEmptyDictionaryNonEmpty()
         {
             var dictionary = new DictionaryWordIndex(new[] { "# comment", "   ", "" });
