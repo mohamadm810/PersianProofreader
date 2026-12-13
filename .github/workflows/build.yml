@@ -166,6 +166,8 @@ jobs:
               $eligibility -notmatch 'private List<BatchCandidate> BuildSafeBatchCandidates' -or
               $eligibility -notmatch 'candidate\.Issue\.StartOffset < previous\.StartOffset \+ previous\.Length' -or
               $eligibility -notmatch 'safe\.RemoveAll' -or
+              $eligibility -notmatch 'hasOrdinaryCandidate' -or
+              $eligibility -notmatch 'if \(hasOrdinaryCandidate\)' -or
               $eligibility -notmatch 'ReversedGuillemetPairPlanner\s*\.FindCompletePairs') {
             throw "The group command must use the overlap-aware shared planner, require at least two independent edits, and keep reversed guillemet pairs atomic."
           }
