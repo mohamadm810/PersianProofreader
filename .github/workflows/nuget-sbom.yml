@@ -1,0 +1,33 @@
+name: nuget-sbom
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nuget-sbom:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore all solution projects
+        run: dotnet restore PersianProofreader.Headless.sln
+      - name: Generate and validate SPDX 2.3 NuGet SBOM
+        shell: pwsh
+        run: ./scripts/Generate-NuGetSbom.ps1
+      - name: Upload NuGet SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-sbom-spdx
+          path: dist/nuget-dependencies.spdx.json
+          if-no-files-found: error
+          retention-days: 90
