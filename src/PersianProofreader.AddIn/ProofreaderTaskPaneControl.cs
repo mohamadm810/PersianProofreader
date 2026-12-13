@@ -1374,6 +1374,11 @@ namespace PersianProofreader.AddIn
                 }
             }
             if (selectFirst && _issues.Items.Count > 0) _issues.SelectedIndex = 0;
+            // A category filter can hide the previously selected issue. Select the
+            // first remaining finding so the detail/suggestion panes never display
+            // stale content from an item that is no longer in the visible list.
+            if (_issues.SelectedIndex < 0 && _issues.Items.Count > 0)
+                _issues.SelectedIndex = 0;
             _issues.EndUpdate();
             if (_issues.Items.Count == 0)
             {
