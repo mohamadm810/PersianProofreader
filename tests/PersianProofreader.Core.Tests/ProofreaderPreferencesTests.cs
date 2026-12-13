@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PersianProofreader.Core.Analysis;
+using PersianProofreader.Core.Spelling;
 
 namespace PersianProofreader.Core.Tests
 {
