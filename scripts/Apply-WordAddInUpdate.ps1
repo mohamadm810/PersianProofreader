@@ -23,6 +23,22 @@ if ($manifest.schemaVersion -ne 1 -or !$manifest.files -or $manifest.files.Count
     throw 'ساختار manifest بسته به‌روزرسانی معتبر نیست.'
 }
 
+if (!$manifest.sourceArchive -or $manifest.sourceArchive.path -cne 'corresponding-source.zip') {
+    throw 'آرشیو متناظر سورس در manifest معتبر نیست.'
+}
+$sourceArchivePath = Join-Path $packageRoot 'corresponding-source.zip'
+if (!(Test-Path -LiteralPath $sourceArchivePath -PathType Leaf)) {
+    throw 'آرشیو متناظر سورس در بسته به‌روزرسانی وجود ندارد.'
+}
+$sourceArchiveSha = [string]$manifest.sourceArchive.sha256
+if ($sourceArchiveSha.Length -ne 64 -or $sourceArchiveSha -match '[^A-Fa-f0-9]') {
+    throw 'هش SHA-256 آرشیو متناظر سورس معتبر نیست.'
+}
+$sourceArchiveHash = (Get-FileHash -LiteralPath $sourceArchivePath -Algorithm SHA256).Hash
+if ($sourceArchiveHash -ne $sourceArchiveSha.ToUpperInvariant()) {
+    throw 'صحت آرشیو متناظر سورس تأیید نشد؛ به‌روزرسانی متوقف شد.'
+}
+
 $expectedFiles = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 $appRoot = [System.IO.Path]::GetFullPath($appSource).TrimEnd([System.IO.Path]::DirectorySeparatorChar) +
     [System.IO.Path]::DirectorySeparatorChar

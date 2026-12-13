@@ -849,6 +849,23 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void SpellAnalyzerUsesVirastyarKeyboardProximityToRankEqualDistanceSuggestions()
+        {
+            var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(
+                new[] { "سلام", "کلام" });
+            var analyzer = new SpellAnalyzer(dictionary, null,
+                new StaticSuggestionService("کلام", "سلام"));
+
+            // ش and س are adjacent on the standard Persian keyboard. Both suggestions
+            // are one edit away, so the upstream keyboard metric should break the tie.
+            var issue = analyzer.Analyze("شلام").Single();
+            Assert.AreEqual("سلام", issue.Suggestions[0].Replacement);
+            Assert.AreEqual("کلام", issue.Suggestions[1].Replacement);
+            Assert.IsFalse(issue.CanAutoReplace,
+                "Keyboard proximity may rank a suggestion but must never authorize document edits.");
+        }
+
+        [TestMethod]
         public void SpellAnalyzerDoesNotOfferRemoteNearestNeighbourForUnknownDomainWord()
         {
             var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(
@@ -921,6 +938,82 @@ namespace PersianProofreader.Rules.Tests
             const string source = "الف «یک« ب";
             var issues = new PunctuationAnalyzer().Analyze(source).ToArray();
             Assert.AreEqual(0, ReversedGuillemetPairPlanner.FindCompletePairs(source, issues).Count);
+        }
+
+
+        [TestMethod]
+        public void ReversedGuillemetPlannerRejectsUnsafeOrStalePairMembers()
+        {
+            const string source = "متن »نمونه« پایان";
+
+            var unsafeIssues = new PunctuationAnalyzer().Analyze(source).ToArray();
+            unsafeIssues.Single(issue => issue.OriginalText == "»").CanAutoReplace = false;
+            Assert.AreEqual(0, ReversedGuillemetPairPlanner.FindCompletePairs(
+                source, unsafeIssues).Count,
+                "A pair is not batch-safe when either member is not explicitly replaceable.");
+
+            var staleIssues = new PunctuationAnalyzer().Analyze(source).ToArray();
+            staleIssues.Single(issue => issue.OriginalText == "«").OriginalText = "x";
+            Assert.AreEqual(0, ReversedGuillemetPairPlanner.FindCompletePairs(
+                source, staleIssues).Count,
+                "A pair with a stale source range must not be offered.");
+        }
+
+        [TestMethod]
+        public void ReversedGuillemetPlannerRequiresTheExactOppositeGlyphSuggestions()
+        {
+            const string source = "متن »نمونه« پایان";
+            var issues = new PunctuationAnalyzer().Analyze(source).ToArray();
+            TextIssue opening = issues.Single(issue => issue.OriginalText == "»");
+            opening.Suggestions = new[]
+            {
+                new CorrectionSuggestion { Replacement = "»", Score = 1.0 }
+            };
+
+            Assert.AreEqual(0, ReversedGuillemetPairPlanner.FindCompletePairs(
+                source, issues).Count,
+                "A complete pair must not be accepted unless both replacement glyphs are exact.");
+        }
+
+
+        [TestMethod]
+        public void PunctuationAnalyzerOffersBothExactCorrectionsForReversedPersianGuillemets()
+        {
+            const string source = "پیش‌متن »عبارت فارسی« پس‌متن";
+            var issues = new PunctuationAnalyzer().Analyze(source)
+                .Where(issue => issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS")
+                .OrderBy(issue => issue.StartOffset).ToArray();
+
+            Assert.AreEqual(2, issues.Length);
+            Assert.AreEqual("»", issues[0].OriginalText);
+            Assert.AreEqual("«", issues[0].Suggestions.Single().Replacement);
+            Assert.AreEqual("«", issues[1].OriginalText);
+            Assert.AreEqual("»", issues[1].Suggestions.Single().Replacement);
+            Assert.IsTrue(issues.All(issue => issue.CanAutoReplace && issue.IsValidFor(source)));
+        }
+
+        [TestMethod]
+        public void PunctuationAnalyzerKeepsSingleSideGuillemetCorrectionActionable()
+        {
+            const string afterOpeningCorrection = "متن «عبارت« پایان";
+            var issues = new PunctuationAnalyzer().Analyze(afterOpeningCorrection)
+                .Where(issue => issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS").ToArray();
+
+            Assert.AreEqual(1, issues.Length);
+            Assert.AreEqual("«", issues[0].OriginalText);
+            Assert.AreEqual("»", issues[0].Suggestions.Single().Replacement);
+            Assert.IsTrue(issues[0].CanAutoReplace);
+            Assert.IsTrue(issues[0].IsValidFor(afterOpeningCorrection));
+        }
+
+        [TestMethod]
+        public void PunctuationAnalyzerDoesNotFlagAlreadyCorrectPersianGuillemets()
+        {
+            const string source = "متن «عبارت فارسی» ادامه";
+            var issues = new PunctuationAnalyzer().Analyze(source)
+                .Where(issue => issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS").ToArray();
+
+            Assert.AreEqual(0, issues.Length);
         }
 
     }

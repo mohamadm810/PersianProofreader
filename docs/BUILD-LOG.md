@@ -217,3 +217,31 @@
 - Rules.Tests: 27 passed, 0 failed, 0 skipped.
 - Corpus.Tests: 1 passed, 0 failed, 0 skipped; the test validates all 126 corpus rows.
 - Total automated tests: 105 passed, 0 failed, 0 skipped.
+
+
+## 2026-12-12 — Virastyar Persian keyboard-distance reuse
+- Reused the upstream Virastyar keyboard geometry classes unchanged (Keyboard.cs, KeyboardConfig.cs, KeyboardKey.cs) and retained the complete GPL COPYING, author attribution, source URL, and pinned commit.
+- Applied keyboard proximity only as a final tie-breaker after the existing score and edit distance are tied; the existing edit-distance threshold, dictionary checks, contextual ranking, and manual-only correction rule remain authoritative.
+- Added a regression test for the adjacent Persian keys ش/س and verified that the candidate remains review-only.
+- Added the upstream license/provenance files to the offline package validation list.
+
+## Verified CI result — 2026-12-12
+- Workflow run: https://github.com/mohamadm810/PersianProofreader/actions/runs/49012679693
+- Verified source commit: `c1519c0938d218a1581b36ca958843fc0ccb857e`.
+- Actual Word VSTO host: built successfully with the Windows runner's Visual Studio 2022 Office tooling.
+- Release build and Add-in UI compile surface: successful.
+- Core tests: 109 passed, 0 failed.
+- Rules tests: 104 passed, 0 failed; includes the Virastyar keyboard-ranking regression test and guillemet planner tests.
+- Corpus tests: 1 passed, 0 failed.
+- Word integration tests: 13 passed, 0 failed.
+- Total automated tests: 227 passed, 0 failed.
+- Offline Word test bundle: generated and uploaded (about 42.8 MB); lightweight update package: generated and uploaded (about 1.0 MB).
+- The CI build does not substitute for launching Word 2021 x64 on the target PC; that final real-Office acceptance test remains outstanding.
+
+
+## GPL corresponding-source packaging — 2026-12-12
+- Added the root GPL-3.0-only project license and documented the Virastyar keyboard helper's exact license scope.
+- The full offline Word test bundle now includes a `git archive` source snapshot and its exact revision marker.
+- The lightweight update ZIP now includes the same corresponding-source ZIP and SHA-256 manifest entry.
+- Both the package validator and the in-place updater reject a missing or hash-mismatched source archive; package validation also checks that the key source files and license are present.
+- This compliance packaging is not a substitute for final legal review of all third-party dependencies and redistribution terms.

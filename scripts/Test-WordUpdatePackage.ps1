@@ -25,6 +25,42 @@ try {
         throw 'ساختار manifest معتبر نیست.'
     }
 
+    if (!$manifest.sourceArchive -or $manifest.sourceArchive.path -cne 'corresponding-source.zip') {
+        throw 'آرشیو متناظر سورس در manifest معتبر نیست.'
+    }
+    $sourceArchivePath = Join-Path $packageRoot 'corresponding-source.zip'
+    if (!(Test-Path -LiteralPath $sourceArchivePath -PathType Leaf)) {
+        throw 'آرشیو متناظر سورس در بسته به‌روزرسانی وجود ندارد.'
+    }
+    $sourceArchiveSha = [string]$manifest.sourceArchive.sha256
+    if ($sourceArchiveSha.Length -ne 64 -or $sourceArchiveSha -match '[^A-Fa-f0-9]') {
+        throw 'هش SHA-256 آرشیو متناظر سورس معتبر نیست.'
+    }
+    $sourceHash = (Get-FileHash -LiteralPath $sourceArchivePath -Algorithm SHA256).Hash
+    if ($sourceHash -ne $sourceArchiveSha.ToUpperInvariant()) {
+        throw 'هش آرشیو متناظر سورس با manifest مطابقت ندارد.'
+    }
+    $sourceCheckRoot = Join-Path $temporaryRoot 'source-check'
+    [System.IO.Compression.ZipFile]::ExtractToDirectory($sourceArchivePath, $sourceCheckRoot)
+    foreach ($requiredSource in @(
+        'LICENSE',
+        'docs/LICENSES.md',
+        'src/PersianProofreader.Core/Upstream/Virastyar/Keyboard.cs',
+        'src/PersianProofreader.Core/Upstream/Virastyar/KeyboardConfig.cs',
+        'src/PersianProofreader.Core/Upstream/Virastyar/KeyboardKey.cs',
+        'src/PersianProofreader.Rules/SpellAnalyzer.cs',
+        'data/upstream/virastyar/COPYING',
+        'vendor/wecantspell-hunspell/WeCantSpell.Hunspell/WeCantSpell.Hunspell.csproj',
+        'vendor/wecantspell-hunspell/license.txt',
+        'vendor/wecantspell-hunspell/hunspell-origin/README.md',
+        'vendor/wecantspell-hunspell/SOURCE-REVISION.txt',
+        'SOURCE-REVISION.txt'
+    )) {
+        if (!(Test-Path -LiteralPath (Join-Path $sourceCheckRoot $requiredSource) -PathType Leaf)) {
+            throw "فایل متناظر سورس وجود ندارد: $requiredSource"
+        }
+    }
+
     $expected = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $appRoot = [System.IO.Path]::GetFullPath($app).TrimEnd([System.IO.Path]::DirectorySeparatorChar) +
         [System.IO.Path]::DirectorySeparatorChar

@@ -162,12 +162,25 @@ jobs:
             throw "Could not locate batch eligibility logic."
           }
           $eligibility = $pane.Substring($start, $end - $start)
-          if ($eligibility -notmatch 'ordinaryCandidateCount' -or
-              $eligibility -notmatch 'completePairCount' -or
-              $eligibility -notmatch 'ordinaryCandidateCount > 0' -or
-              $eligibility -notmatch 'completePairCount \* 2' -or
-              $eligibility -notmatch 'ReversedGuillemetPairPlanner\.FindCompletePairs') {
-            throw "The group command must require at least two safe edits and at least one ordinary candidate; quote-only pairs remain single-item actions."
+          if ($eligibility -notmatch 'BuildSafeBatchCandidates\(\)\.Count >= 2' -or
+              $eligibility -notmatch 'private List<BatchCandidate> BuildSafeBatchCandidates' -or
+              $eligibility -notmatch 'candidate\.Issue\.StartOffset < previous\.StartOffset \+ previous\.Length' -or
+              $eligibility -notmatch 'safe\.RemoveAll' -or
+              $eligibility -notmatch 'hasOrdinaryCandidate' -or
+              $eligibility -notmatch 'if \(hasOrdinaryCandidate\)' -or
+              $eligibility -notmatch 'ReversedGuillemetPairPlanner\s*\.FindCompletePairs') {
+            throw "The group command must use the overlap-aware shared planner, require at least two independent edits, and keep reversed guillemet pairs atomic."
+          }
+
+          $handlerStart = $pane.IndexOf("private async void ApplyRuleSuggestions_Click")
+          $handlerEnd = $pane.IndexOf("public void ApplyParagraphFormattingFromRibbon", $handlerStart)
+          if ($handlerStart -lt 0 -or $handlerEnd -le $handlerStart) {
+            throw "Could not locate group correction execution handler."
+          }
+          $handler = $pane.Substring($handlerStart, $handlerEnd - $handlerStart)
+          if ($handler -notmatch 'BuildSafeBatchCandidates\(\)' -or
+              $handler -notmatch 'safe\.Count < 2') {
+            throw "Group correction execution must reject a single remaining edit instead of silently applying it as a batch."
           }
       - name: Guard issue refresh after uncertain Word rollback
         shell: pwsh
@@ -213,6 +226,11 @@ jobs:
           if (!(Test-Path $hazmInformal) -or (Get-Item $hazmInformal).Length -lt 1000) {
             throw "The Hazm informal-to-formal mapping data is missing from the Add-in output directory."
           }
+          foreach ($projectNotice in @('LICENSE','LICENSES.md')) {
+            if (!(Test-Path (Join-Path $assemblyOutput $projectNotice))) {
+              throw "A required project license file is missing from the Add-in output: $projectNotice"
+            }
+          }
           foreach ($notice in @(
             'THIRD-PARTY-NOTICES.md',
             'fa_IR/LICENSE',
@@ -224,7 +242,9 @@ jobs:
             'upstream/persian-typo-desktop/SOURCE.md',
             'upstream/wecantspell-hunspell/LICENSE.txt',
             'upstream/wecantspell-hunspell/LGPL-2.1.txt',
-            'upstream/wecantspell-hunspell/SOURCE.md'
+            'upstream/wecantspell-hunspell/SOURCE.md',
+            'upstream/virastyar/COPYING',
+            'upstream/virastyar/SOURCE.md'
           )) {
             if (!(Test-Path (Join-Path $output $notice))) {
               throw "A required third-party license notice is missing: $notice"
@@ -267,6 +287,54 @@ jobs:
           Copy-Item 'scripts/Install-WordAddIn.ps1','scripts/Uninstall-WordAddIn.ps1','scripts/WordArchitecture.ps1','scripts/Test-WordVstoEnvironment.ps1' $scripts
           Copy-Item 'Install.bat','Uninstall.bat' $bundleRoot
           Copy-Item 'docs/WORD-TEST-BUNDLE-FA.md' (Join-Path $bundleRoot 'README.md')
+
+          # GPL/LGPL-covered binaries ship with the exact corresponding project and library source.
+          $sourceRoot = Join-Path $bundleRoot 'source'
+          New-Item -ItemType Directory -Path $sourceRoot -Force | Out-Null
+          $sourceTar = Join-Path $env:RUNNER_TEMP 'persianproofreader-source.tar'
+          git archive --format=tar --output=$sourceTar HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Could not archive the exact project source revision.' }
+          tar -xf $sourceTar -C $sourceRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract the project source archive.' }
+
+          $vendorRoot = Join-Path $sourceRoot 'vendor'
+          New-Item -ItemType Directory -Path $vendorRoot -Force | Out-Null
+          $hunspellRoot = Join-Path $vendorRoot 'wecantspell-hunspell'
+          git clone --filter=blob:none https://github.com/aarondandy/WeCantSpell.Hunspell.git $hunspellRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Could not retrieve WeCantSpell.Hunspell corresponding source.' }
+          $hunspellRevision = 'ab5709d95b2d23541984d22baa0ab2d1e783582f'
+          git -C $hunspellRoot checkout --detach $hunspellRevision
+          if ($LASTEXITCODE -ne 0) { throw 'Could not check out the pinned WeCantSpell.Hunspell source revision.' }
+          git -C $hunspellRoot submodule update --init --recursive hunspell-origin
+          if ($LASTEXITCODE -ne 0) { throw 'Could not retrieve the pinned Hunspell origin source.' }
+          $actualHunspellRevision = (git -C $hunspellRoot rev-parse HEAD).Trim()
+          if ($actualHunspellRevision -ne $hunspellRevision) {
+            throw "WeCantSpell.Hunspell source revision mismatch: $actualHunspellRevision"
+          }
+          if (!(Test-Path (Join-Path $hunspellRoot 'WeCantSpell.Hunspell/WeCantSpell.Hunspell.csproj')) -or
+              !(Test-Path (Join-Path $hunspellRoot 'license.txt')) -or
+              !(Test-Path (Join-Path $hunspellRoot 'hunspell-origin/README.md'))) {
+            throw 'The offline source bundle is missing the managed Hunspell library source or its upstream origin.'
+          }
+          $sourceRevision = (git rev-parse HEAD).Trim()
+          $hunspellOriginRevision = '96466a695cd1aabc2eb038e349a02b9970592d8c'
+          $actualHunspellOriginRevision = (git -C (Join-Path $hunspellRoot 'hunspell-origin') rev-parse HEAD).Trim()
+          if ($actualHunspellOriginRevision -ne $hunspellOriginRevision) {
+            throw "Hunspell origin source revision mismatch: $actualHunspellOriginRevision"
+          }
+
+          Get-ChildItem -LiteralPath $hunspellRoot -Force -Recurse |
+            Where-Object { $_.Name -eq '.git' } |
+            Sort-Object { $_.FullName.Length } -Descending |
+            ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force }
+          @("WeCantSpell.Hunspell commit: $hunspellRevision","Hunspell origin commit: $hunspellOriginRevision") |
+            Set-Content -LiteralPath (Join-Path $hunspellRoot 'SOURCE-REVISION.txt') -Encoding UTF8
+          @("Project commit: $sourceRevision","WeCantSpell.Hunspell commit: $hunspellRevision","Hunspell origin commit: $hunspellOriginRevision") |
+            Set-Content -LiteralPath (Join-Path $sourceRoot 'SOURCE-REVISION.txt') -Encoding UTF8
+          $sourceArchive = Join-Path $bundleRoot 'corresponding-source.zip'
+          Compress-Archive -Path (Join-Path $sourceRoot '*') -DestinationPath $sourceArchive -CompressionLevel Optimal -Force
+          if (!(Test-Path $sourceArchive)) { throw 'Could not create the corresponding-source ZIP.' }
+          Set-Content -LiteralPath (Join-Path $bundleRoot 'SOURCE-REVISION.txt') -Value $sourceRevision -Encoding ASCII
           $zip = Join-Path $PWD 'dist/PersianProofreader-Word-Test-Bundle.zip'
           Compress-Archive -Path (Join-Path $bundleRoot '*') -DestinationPath $zip -CompressionLevel Optimal -Force
           if ((Get-Item $zip).Length -lt 30000000) { throw 'The offline test bundle is unexpectedly small; VSTO Runtime may be missing.' }
@@ -296,6 +364,13 @@ jobs:
           Copy-Item 'scripts/Apply-WordAddInUpdate.ps1' $scripts
           Copy-Item 'ApplyUpdate.bat' $packageRoot
 
+          $sourceArchive = Join-Path $PWD 'dist/PersianProofreader-Word-Test-Bundle/corresponding-source.zip'
+          if (!(Test-Path -LiteralPath $sourceArchive -PathType Leaf)) {
+            throw 'The exact corresponding source archive is missing; refusing to publish a binary-only update.'
+          }
+          Copy-Item -LiteralPath $sourceArchive -Destination (Join-Path $packageRoot 'corresponding-source.zip')
+          $sourceHash = (Get-FileHash -LiteralPath (Join-Path $packageRoot 'corresponding-source.zip') -Algorithm SHA256).Hash
+
           $files = @(Get-ChildItem -LiteralPath $app -File -Recurse | ForEach-Object {
             [PSCustomObject]@{
               path = $_.FullName.Substring($app.Length + 1).Replace('\','/')
@@ -306,6 +381,10 @@ jobs:
             schemaVersion = 1
             version = "0.0.$env:GITHUB_RUN_NUMBER"
             files = $files
+            sourceArchive = [ordered]@{
+              path = 'corresponding-source.zip'
+              sha256 = $sourceHash
+            }
           }
           $manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $packageRoot 'manifest.json') -Encoding UTF8
 
@@ -314,8 +393,8 @@ jobs:
           }
           $zip = Join-Path $PWD 'dist/PersianProofreader-Word-Update.zip'
           Compress-Archive -Path (Join-Path $packageRoot '*') -DestinationPath $zip -CompressionLevel Optimal -Force
-          if ((Get-Item $zip).Length -gt 20000000) {
-            throw 'The update package is larger than 20 MB; check that the VSTO Runtime was not included.'
+          if ((Get-Item $zip).Length -gt 50000000) {
+            throw 'The update package is larger than 50 MB; check that the VSTO Runtime was not included.'
           }
           ./scripts/Test-WordUpdatePackage.ps1 -PackagePath $zip
       - name: Validate packaged updater under Windows PowerShell 5.1

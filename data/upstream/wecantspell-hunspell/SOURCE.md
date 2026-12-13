@@ -7,4 +7,5 @@
 - Distribution choice for this project: LGPL 2.1, with the full text in `LGPL-2.1.txt`. The original tri-license notice is retained.
 - Use in this project: the package is referenced by `PersianProofreader.Core.csproj` and supplies Hunspell DIC/AFF parsing, word checking and suggestions.
 - The upstream library is used unmodified and remains a separate dependency assembly. This project does not copy or modify its implementation.
+- Corresponding source: the offline `corresponding-source.zip` includes the exact repository revision above and its `hunspell-origin` submodule at commit `96466a695cd1aabc2eb038e349a02b9970592d8c`; `SOURCE-REVISION.txt` records both identifiers.
 - Distribution note: preserve all three notice/license files and the upstream source/version reference with every binary distribution. Recheck dependency packaging and LGPL obligations before public redistribution.

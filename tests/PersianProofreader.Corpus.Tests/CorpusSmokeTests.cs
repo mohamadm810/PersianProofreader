@@ -61,5 +61,42 @@ namespace PersianProofreader.Corpus.Tests
                 }
             }
         }
+
+        [TestMethod]
+        public void ProductionHunspellAndHazmLexiconsAcceptEveryCuratedCleanCorpusSample()
+        {
+            string corpusPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "persian-corpus.tsv");
+            string dataPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data");
+            Assert.IsTrue(File.Exists(corpusPath));
+            string dictionaryPath = Path.Combine(dataPath, "fa-IR.dic");
+            string affixPath = Path.Combine(dataPath, "fa-IR.aff");
+            string frequencyPath = Path.Combine(dataPath, "upstream", "hazm", "words-frequency.txt");
+            Assert.IsTrue(File.Exists(dictionaryPath), "Production Hunspell dictionary was not copied to the corpus test output.");
+            Assert.IsTrue(File.Exists(affixPath), "Production Hunspell affix rules were not copied to the corpus test output.");
+            Assert.IsTrue(File.Exists(frequencyPath), "Hazm frequency lexicon was not copied to the corpus test output.");
+
+            var dictionary = ManagedHunspellWordDictionary.Load(
+                dictionaryPath, affixPath, frequencyPath);
+            var analyzer = new SpellAnalyzer(dictionary, new PersonalVocabulary(),
+                new ManagedHunspellSuggestionService(dictionary));
+            string[] cleanSamples = File.ReadAllLines(corpusPath).Skip(1)
+                .Where(line => !string.IsNullOrWhiteSpace(line))
+                .Select(line => line.Split(new[] { '\t' }, 2))
+                .Where(fields => fields.Length == 2 && fields[0] == "NONE")
+                .Select(fields => fields[1].Replace("\\n", Environment.NewLine))
+                .ToArray();
+
+            Assert.IsTrue(cleanSamples.Length >= 20,
+                "The production lexicon regression set must include enough curated clean examples.");
+            foreach (string sample in cleanSamples)
+            {
+                var issues = analyzer.Analyze(sample).ToArray();
+                Assert.AreEqual(0, issues.Length,
+                    "Production spelling data incorrectly flags a curated clean sample: " + sample +
+                    "; suggestions: " + string.Join(" | ", issues.SelectMany(issue => issue.Suggestions)
+                        .Select(suggestion => suggestion.Replacement)));
+            }
+        }
+
     }
 }
