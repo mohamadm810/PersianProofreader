@@ -13,7 +13,7 @@ namespace PersianProofreader.Rules
     {
         private static readonly IPersianTextNormalizer Normalizer = new DefaultPersianTextNormalizer();
         // Reuses Virastyar's Persian keyboard geometry for conservative suggestion ranking.
-        private static readonly KeyboardKeyDistance PersianKeyboard = new KeyboardKeyDistance();
+        private static readonly PersianKeyboardKeyDistance PersianKeyboard = new PersianKeyboardKeyDistance();
         private readonly IWordDictionary _dictionary;
         private readonly IPersonalVocabulary _personalVocabulary;
         private readonly ISpellingSuggestionService _suggestions;
