@@ -53,3 +53,12 @@
 5. فایل‌های مجوز و انتساب در خروجی Add-in و سورس متناظر کنترل می‌شوند؛ CI باید حضورشان را در بستهٔ کامل و به‌روزرسانی آفلاین نیز تأیید کند.
 6. مجوز واژه‌نامه و داده مستقل از مجوز موتور و کد افزونه بررسی شود.
 7. این ممیزی مهندسی است و جایگزین نظر حقوقی دربارهٔ مدل توزیع نهایی نیست.
+
+
+## Virastyar — original spell-checker assemblies and dictionary data
+- Source: https://github.com/alishakiba/virastyar
+- Pinned upstream commit: `3100fd7c8be9506164c21294cb6eb6ae05533d14`.
+- The original spell-checker API is consumed through `VirastyarSpellCheckerAdapter`; the legacy engine is not reimplemented. Eight unmodified SCICT assemblies and the matching `Dic.dat`/`Stem.dat` are taken from the upstream sample distribution.
+- The full pinned upstream repository is tracked in `vendor/virastyar` and included in the exact corresponding-source archive. The binaries are the unmodified upstream sample assemblies; this project does not claim to rebuild those legacy DLLs.
+- License: GNU GPL version 3. The combined project remains GPL-3.0-only. The full `COPYING` text and upstream copyright/author attributions are preserved in `data/upstream/virastyar/`.
+- Use is offline and secondary to Hunspell. Suggestions must be validated against the combined dictionaries and remain manual-only. No upstream Word UI, keyboard hook, clipboard, or network code is included.
