@@ -22,7 +22,7 @@ namespace PersianProofreader.Rules.Tests
         [TestMethod]
         public void OriginalEngineRecognizesAnUnseparatedVerbFormMissingFromHunspell()
         {
-            string data = Path.Combine(AppContext.BaseDirectory, "data");
+            string data = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data");
             var hunspell = ManagedHunspellWordDictionary.Load(
                 Path.Combine(data, "fa-IR.dic"),
                 Path.Combine(data, "fa-IR.aff"),
