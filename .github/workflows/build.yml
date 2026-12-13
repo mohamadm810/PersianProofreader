@@ -197,10 +197,20 @@ jobs:
           $analysis = $pane.Substring($start, $end - $start)
           $snapshotGuard = $analysis.IndexOf("IsSnapshotCurrent(verifyDocument)")
           $publish = $analysis.IndexOf("AddTerminologyIssues(_snapshot.Text, result.Issues)")
+          $snapshotStart = $pane.IndexOf("private bool IsSnapshotCurrent")
+          $snapshotEnd = $pane.IndexOf("private bool CanApplySelectedSuggestion", $snapshotStart)
+          if ($snapshotStart -lt 0 -or $snapshotEnd -le $snapshotStart) {
+            throw "Could not locate the full-document snapshot validator."
+          }
+          $snapshotValidator = $pane.Substring($snapshotStart, $snapshotEnd - $snapshotStart)
           if ($snapshotGuard -lt 0 -or $publish -le $snapshotGuard -or
               $analysis -notmatch 'سند یا متن هنگام بررسی تغییر کرده است' -or
-              $analysis -notmatch 'SafeReleaseComObject\(verifyDocument\)') {
-            throw "Analysis results must be checked against the active Word document and captured text before publication."
+              $analysis -notmatch 'SafeReleaseComObject\(verifyDocument\)' -or
+              $analysis -notmatch '(?s)if \(selectionOnly\).*?fullDocumentRange = document\.Content' -or
+              $snapshotValidator -notmatch 'liveContent = document\.Content' -or
+              $snapshotValidator -notmatch '_snapshotDocumentText' -or
+              $snapshotValidator -notmatch '_snapshotDocumentStart') {
+            throw "Analysis and selected-range corrections must be guarded by the full captured Word document before results are published or applied."
           }
       - name: Guard verified paired-guillemet rollback
         shell: pwsh
