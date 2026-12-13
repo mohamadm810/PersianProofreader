@@ -146,8 +146,10 @@ try {
     # This cleanup is best-effort and must not turn a successful installation into a partial rollback.
     foreach ($storeName in @('Root','TrustedPublisher')) {
         $store = [System.Security.Cryptography.X509Certificates.X509Store]::new($storeName,'CurrentUser')
+        $storeOpened = $false
         try {
             $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+            $storeOpened = $true
             $staleCertificates = @($store.Certificates | Where-Object {
                 $_.Subject -eq 'CN=PersianProofreader CI Build' -and
                 $_.Thumbprint -ne $activeCertificate.Thumbprint
@@ -155,7 +157,7 @@ try {
             foreach ($staleCertificate in $staleCertificates) { $store.Remove($staleCertificate) }
         }
         catch { Write-Warning ("پاک‌سازی گواهی قدیمی در مخزن " + $storeName + " ناموفق بود: " + $_.Exception.Message) }
-        finally { $store.Close() }
+        finally { if ($storeOpened) { $store.Close() } }
     }
 
     
@@ -176,8 +178,10 @@ catch {
 
     foreach ($storeName in @('Root','TrustedPublisher')) {
         $store = [System.Security.Cryptography.X509Certificates.X509Store]::new($storeName,'CurrentUser')
+        $storeOpened = $false
         try {
             $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+            $storeOpened = $true
             $newCertificates = @($store.Certificates | Where-Object {
                 $_.Thumbprint -eq $activeCertificate.Thumbprint -and
                 $_.Thumbprint -notin $trustedThumbprintsBefore[$storeName]
@@ -185,7 +189,7 @@ catch {
             foreach ($certificate in $newCertificates) { $store.Remove($certificate) }
         }
         catch { Write-Warning ("پاک‌سازی گواهی افزوده‌شده در مخزن " + $storeName + " ناموفق بود: " + $_.Exception.Message) }
-        finally { $store.Close() }
+        finally { if ($storeOpened) { $store.Close() } }
     }
 
     if ($installDirectoryCreated -and (Test-Path -LiteralPath $installDirectory)) {
