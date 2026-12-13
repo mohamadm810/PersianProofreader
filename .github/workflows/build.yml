@@ -20,6 +20,22 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Verify pinned Virastyar submodule
+        shell: pwsh
+        run: |
+          $expected = '3100fd7c8be9506164c21294cb6eb6ae05533d14'
+          $actual = (git -C vendor/virastyar rev-parse HEAD).Trim()
+          if ($actual -ne $expected) {
+            throw "Virastyar source revision mismatch: $actual"
+          }
+          $library = 'vendor/virastyar/Examples/Virastyar_SpellCheck_Sample1/Virastyar_SpellCheck_Sample1/Lib'
+          foreach ($name in @('SCICT.NLP.TextProofing.SpellChecker.dll','SCICT.NLP.Morphology.Inflection.dll','SCICT.NLP.Morphology.Inflection.Conjugation.dll','SCICT.NLP.Utility.StringDistance.dll','SCICT.NLP.Utility.WordContainer.dll','SCICT.NLP.Utility.WordGenerator.dll','SCICT.PersianTools.dll','SCICT.Utility.dll')) {
+            if (!(Test-Path (Join-Path $library $name))) {
+              throw "Pinned Virastyar assembly is missing: $name"
+            }
+          }
       - name: Cache NuGet packages
         uses: actions/cache@v4
         with:
@@ -214,6 +230,17 @@ jobs:
           if (!(Test-Path "$assemblyOutput/WeCantSpell.Hunspell.dll")) {
             throw "The managed Hunspell engine assembly is missing from the offline Add-in output."
           }
+          foreach ($name in @('SCICT.NLP.TextProofing.SpellChecker.dll','SCICT.NLP.Morphology.Inflection.dll','SCICT.NLP.Morphology.Inflection.Conjugation.dll','SCICT.NLP.Utility.StringDistance.dll','SCICT.NLP.Utility.WordContainer.dll','SCICT.NLP.Utility.WordGenerator.dll','SCICT.PersianTools.dll','SCICT.Utility.dll')) {
+            if (!(Test-Path (Join-Path $assemblyOutput $name))) {
+              throw "A required Virastyar spell-checker assembly is missing from the offline Add-in output: $name"
+            }
+          }
+          foreach ($name in @('upstream/virastyar/Dic.dat','upstream/virastyar/Stem.dat')) {
+            $path = Join-Path (Join-Path $assemblyOutput 'data') $name
+            if (!(Test-Path $path) -or (Get-Item $path).Length -lt 1000) {
+              throw "A required Virastyar offline spelling data file is missing or unexpectedly small: $name"
+            }
+          }
           $output = Join-Path $assemblyOutput "data"
           if (!(Test-Path "$output/fa-IR.dic") -or !(Test-Path "$output/fa-IR.aff")) {
             throw "Bundled Hunspell dictionary and affix files are missing from the Add-in output directory."
@@ -298,6 +325,29 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Could not extract the project source archive.' }
 
           $vendorRoot = Join-Path $sourceRoot 'vendor'
+          New-Item -ItemType Directory -Path $vendorRoot -Force | Out-Null
+          $virastyarRoot = Join-Path $vendorRoot 'virastyar'
+          git clone --filter=blob:none https://github.com/alishakiba/virastyar.git $virastyarRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Could not retrieve the pinned Virastyar corresponding source.' }
+          $virastyarRevision = '3100fd7c8be9506164c21294cb6eb6ae05533d14'
+          git -C $virastyarRoot checkout --detach $virastyarRevision
+          if ($LASTEXITCODE -ne 0) { throw 'Could not check out the pinned Virastyar source revision.' }
+          $actualVirastyarRevision = (git -C $virastyarRoot rev-parse HEAD).Trim()
+          if ($actualVirastyarRevision -ne $virastyarRevision) {
+            throw "Virastyar source revision mismatch: $actualVirastyarRevision"
+          }
+          $virastyarLibrary = Join-Path $virastyarRoot 'Examples/Virastyar_SpellCheck_Sample1/Virastyar_SpellCheck_Sample1/Lib'
+          $virastyarData = Join-Path $virastyarRoot 'Examples/Virastyar_SpellCheck_Sample1/Virastyar_SpellCheck_Sample1/Data'
+          if (!(Test-Path (Join-Path $virastyarLibrary 'SCICT.NLP.TextProofing.SpellChecker.dll')) -or
+              !(Test-Path (Join-Path $virastyarData 'Dic.dat')) -or
+              !(Test-Path (Join-Path $virastyarData 'Stem.dat'))) {
+            throw 'The corresponding Virastyar source archive is missing the spell-checker libraries or dictionary data.'
+          }
+          Get-ChildItem -LiteralPath $virastyarRoot -Force -Recurse |
+            Where-Object { $_.Name -eq '.git' } |
+            Sort-Object { $_.FullName.Length } -Descending |
+            ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force }
+          Set-Content -LiteralPath (Join-Path $virastyarRoot 'SOURCE-REVISION.txt') -Value $virastyarRevision -Encoding ASCII
           New-Item -ItemType Directory -Path $vendorRoot -Force | Out-Null
           $hunspellRoot = Join-Path $vendorRoot 'wecantspell-hunspell'
           git clone --filter=blob:none https://github.com/aarondandy/WeCantSpell.Hunspell.git $hunspellRoot
