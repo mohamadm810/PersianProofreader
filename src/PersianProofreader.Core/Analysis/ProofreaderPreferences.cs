@@ -45,6 +45,7 @@ namespace PersianProofreader.Core.Analysis
 
         public AnalysisOptions CreateAnalysisOptions()
         {
+            Validate();
             var options = new AnalysisOptions
             {
                 MaximumIssues = MaximumIssues,
@@ -60,12 +61,22 @@ namespace PersianProofreader.Core.Analysis
             return options;
         }
 
+        private void Validate()
+        {
+            if (!Enum.IsDefined(typeof(IssueConfidence), MinimumConfidence))
+                throw new ArgumentOutOfRangeException(nameof(MinimumConfidence));
+            if (MaximumIssues < 1 || MaximumIssues > 100000)
+                throw new ArgumentOutOfRangeException(nameof(MaximumIssues));
+            if (MaximumSuggestions < 0 || MaximumSuggestions > 100)
+                throw new ArgumentOutOfRangeException(nameof(MaximumSuggestions));
+        }
+
         public static string SettingsPath
         {
             get
             {
-                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "PersianProofreader", "preferences.ini");
+                return Path.Combine(PersianProofreader.Core.Spelling.ApplicationPaths.RootDirectory,
+                    "preferences.ini");
             }
         }
 
@@ -136,6 +147,7 @@ namespace PersianProofreader.Core.Analysis
 
         public void Save(string path = null)
         {
+            Validate();
             path = string.IsNullOrWhiteSpace(path) ? SettingsPath : path;
             string directory = Path.GetDirectoryName(Path.GetFullPath(path));
             Directory.CreateDirectory(directory);
