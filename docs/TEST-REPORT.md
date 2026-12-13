@@ -196,3 +196,18 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
   - Total: **256/256 passed**, 0 failed, 0 not executed.
 - Independently inspected the Release ZIP: 56 entries, 1,514,260 bytes. It contains Add-in/Core/Rules assemblies, VSTO manifest assets, Persian Hunspell dictionary and affix data, Hazm lexical data, Virastyar assemblies/data, and license/third-party notices.
 - This provides the second consecutive successful CI Build + Release verification for the current source. It still does not replace interactive installation and use in Microsoft Word 2021 x64; that acceptance remains outstanding.
+
+
+## Second full Build + Release verification after test-report update — 2026-12-13
+
+- Commit under test: `07f456938ce26d1d1f2e26e5e5e4d83a12446d81` (documentation-only update to the preceding verified source tree).
+- GitHub Actions run: [49094130310](https://github.com/mohamadm810/PersianProofreader/actions/runs/49094130310) — completed successfully.
+- Full actual VSTO host build, Release build, updater validation and all automated test projects succeeded.
+- Independently downloaded and parsed TRX results:
+  - Core: 121/121 passed.
+  - Rules: 120/120 passed.
+  - Corpus: 2/2 passed.
+  - Word Integration: 13/13 passed.
+  - Total: **256/256 passed**, 0 failed, 0 not executed.
+- Independently inspected the Release ZIP: 1,514,260 bytes, 56 entries, ZIP integrity test passed. Add-in/Core/Rules assemblies, Persian Hunspell data, Hazm lexical data, Virastyar data, and license/third-party notices were present.
+- The second full CI Build + Release round is therefore verified. Interactive installation and operation in Microsoft Word 2021 x64 remains untested and is still a release-acceptance requirement.
