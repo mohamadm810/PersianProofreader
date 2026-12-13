@@ -5,6 +5,19 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'WordArchitecture.ps1')
 $packageRoot = Split-Path -Parent $PSScriptRoot
 $appSource = Join-Path $packageRoot 'app'
+
+# Do not follow junctions or symbolic links supplied by an extracted installer.
+# The installer copies this tree into the user's executable add-in directory.
+if (!(Test-Path -LiteralPath $appSource -PathType Container)) {
+    throw 'پوشه app در بسته نصب وجود ندارد.'
+}
+$installerPayloadItems = @((Get-Item -LiteralPath $appSource -Force)) + @(Get-ChildItem -LiteralPath $appSource -Force -Recurse)
+$installerReparsePoints = @($installerPayloadItems | Where-Object {
+    ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0
+})
+if ($installerReparsePoints.Count -gt 0) {
+    throw ("بسته نصب شامل مسیر پیوندی/ناامن است: " + $installerReparsePoints[0].FullName)
+}
 $runtimeInstaller = Join-Path $packageRoot 'prerequisites\vstor_redist.exe'
 $installDirectory = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs\PersianProofreader'
 $addinId = 'PersianProofreader.AddIn'
