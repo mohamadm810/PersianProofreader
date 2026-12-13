@@ -266,3 +266,17 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - Word test bundle outer ZIP: 63,796,555 bytes, integrity passed; SHA-256: `412aac0a93635762e56cb27b5162041e0275f63c9ccc4ce12cebecba8df00ffa`. Nested installer/source bundle: 64,464,685 bytes, 1,527 entries, integrity passed; SHA-256: `9a7d7c0025c315369c9d099096a2ef2f8a3332328486e7df48942aeba18a44ca`. Its source revision file identifies the exact project commit above.
 - SPDX ZIP: 4,284 bytes, integrity passed; SPDX-2.3 document contains 31 package components and 120 relationships, with no unresolved relationship IDs. Seven NuGet packages remain `NOASSERTION`; manual license verification is still required.
 - Both workflows completed successfully. These checks verify CI outputs and archive integrity, not interactive operation in Word 2021 x64. The real-machine acceptance checklist and production certificate/licensing review remain outstanding.
+
+
+## Re-verification after latest test-report commit — 2026-12-13
+
+- Commit under test: `8bb4e0ccf863dd033e307d752110614b0e3a72d1`.
+- Build + Release run: [49130972191](https://github.com/mohamadm810/PersianProofreader/actions/runs/49130972191) — completed successfully.
+- SPDX SBOM run: [49130972122](https://github.com/mohamadm810/PersianProofreader/actions/runs/49130972122) — completed successfully.
+- Independently downloaded and parsed TRX results: Core 121/121, Rules 120/120, Corpus 2/2, Word Integration 13/13; **256/256 passed**, zero failed, errors, timeouts, aborts or not-executed tests.
+- Actual VSTO host build, Release build, UI compile, offline Word test-bundle build, updater validation and package staging all succeeded.
+- Release ZIP: 1,515,886 bytes, 56 entries, integrity check passed. SHA-256: `74cf8022e60bcc62e7afd8e071c6edc7764327152320e2206b05453a4b68e25f`.
+- Test-results ZIP: 55,862 bytes, four TRX files, integrity check passed. SHA-256: `18a0c42f4892379fcd6194e329b0576f47c3d8c063ca11257bf82ab3ed02d7dc`.
+- Word test-bundle ZIP: 63,798,140 bytes, integrity passed; SHA-256: `22594d01f873dc92ff4ad274f725555e0f07bd2e7b380441af37630ce21ddbe0`. Nested bundle: 64,466,204 bytes, 1,527 entries, integrity passed; SHA-256: `745cbc651a97ea96de72d07f6fd5c3dae9a4fcd3952ada5862fb48e626225e57`. Its source revision file matches this exact commit.
+- SPDX ZIP: 4,262 bytes, integrity passed; SPDX 2.3 contains 31 package entries and 120 relationships, with no unresolved relationship references. Seven NuGet packages still have `NOASSERTION` license declarations; no license was guessed.
+- These checks verify CI build outputs, test execution and archive integrity. They do not prove interactive installation/use in Microsoft Word 2021 x64. Real-machine acceptance, production signing/trust and manual license/LGPL relinkability review remain open release gates.
