@@ -34,7 +34,8 @@ namespace PersianProofreader.Core.Spelling
             _words = new HashSet<string>(words.Where(x => !string.IsNullOrWhiteSpace(x))
                 .Select(x => x.Trim())
                 .Where(x => !x.StartsWith("#", StringComparison.Ordinal))
-                .Select(NormalizeWord), StringComparer.Ordinal);
+                .Select(NormalizeWord)
+                .Where(x => x.Length > 0), StringComparer.Ordinal);
         }
 
         public int Count { get { return _words.Count; } }
