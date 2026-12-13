@@ -15,16 +15,8 @@ namespace PersianProofreader.Rules
             // The primary Hunspell dictionary must remain usable even if an optional
             // upstream engine cannot initialize (for example, damaged or missing data).
             // Keep the failure diagnostic, but do not prevent the entire add-in from loading.
-            VirastyarSpellCheckerAdapter virastyar = null;
-            try
-            {
-                virastyar = VirastyarSpellCheckerAdapter.LoadFromApplicationDirectory();
-            }
-            catch (Exception exception)
-            {
-                Trace.TraceWarning("Optional Virastyar spell engine could not be loaded; continuing with the primary dictionary. " + exception);
-            }
-
+            VirastyarSpellCheckerAdapter virastyar = TryLoadOptionalVirastyar(
+                VirastyarSpellCheckerAdapter.LoadFromApplicationDirectory);
             return Create(dictionary, personalVocabulary, virastyar, virastyar);
         }
 
