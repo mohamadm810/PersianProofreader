@@ -256,3 +256,13 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - Downloaded and independently parsed the four TRX files: Core 121/121, Rules 120/120, Corpus 2/2, Word Integration 13/13; **256/256 passed**, zero failed, zero errors, zero timeouts, zero aborted and zero not-executed tests.
 - Test-results ZIP integrity check passed. The run produced Release, Word test-bundle, update-package and VSTO-template-snapshot artifacts.
 - This is a Windows CI build and automated-test verification only. It does not replace installation and interactive acceptance in Microsoft Word 2021 x64 on the target Windows 10 machine.
+
+
+### Independent artifact verification — Build #49130350897 / SPDX #49130350823
+
+- Commit: `921fe7ebc624e1c7fee392cf6cee1ca97e84b31f`.
+- Release ZIP: 1,515,857 bytes, 56 entries; ZIP integrity passed. SHA-256: `94faa908c116d3399320a2632693f0c6fdd83917b3b6a32b9d2c844a70c5d10b`.
+- TRX ZIP: 56,042 bytes, four suites independently parsed; Core 121/121, Rules 120/120, Corpus 2/2, Word Integration 13/13; **256/256 passed**, no failed, errored, timed-out, aborted or not-executed tests. SHA-256: `c7537c8ed4232f85f74da9e005d554ee3b1dca7b88dc5da57a598a5302fba68c`.
+- Word test bundle outer ZIP: 63,796,555 bytes, integrity passed; SHA-256: `412aac0a93635762e56cb27b5162041e0275f63c9ccc4ce12cebecba8df00ffa`. Nested installer/source bundle: 64,464,685 bytes, 1,527 entries, integrity passed; SHA-256: `9a7d7c0025c315369c9d099096a2ef2f8a3332328486e7df48942aeba18a44ca`. Its source revision file identifies the exact project commit above.
+- SPDX ZIP: 4,284 bytes, integrity passed; SPDX-2.3 document contains 31 package components and 120 relationships, with no unresolved relationship IDs. Seven NuGet packages remain `NOASSERTION`; manual license verification is still required.
+- Both workflows completed successfully. These checks verify CI outputs and archive integrity, not interactive operation in Word 2021 x64. The real-machine acceptance checklist and production certificate/licensing review remain outstanding.
