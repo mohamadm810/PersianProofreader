@@ -1,0 +1,65 @@
+using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using PersianProofreader.Rules;
+
+namespace PersianProofreader.Rules.Tests
+{
+    [TestClass]
+    public sealed class PersianTypoFixerAnalyzerTests
+    {
+        private readonly PersianTypoFixerAnalyzer _analyzer = new PersianTypoFixerAnalyzer();
+
+        [TestMethod]
+        public void UsesOriginalUpstreamEngineForCommonTyposAndCompounds()
+        {
+            const string source = "هوله و انشاالله و خوش حال";
+            var issues = _analyzer.Analyze(source).ToArray();
+
+            Assert.IsTrue(issues.Any(x => x.OriginalText == "هوله" &&
+                x.Suggestions.Any(s => s.Replacement == "حوله")));
+            Assert.IsTrue(issues.Any(x => x.OriginalText == "انشاالله" &&
+                x.Suggestions.Any(s => s.Replacement == "ان‌شاءالله")));
+            Assert.IsTrue(issues.Any(x => x.OriginalText == "خوش حال" &&
+                x.Suggestions.Any(s => s.Replacement == "خوشحال")));
+        }
+
+        [TestMethod]
+        public void EveryUpstreamFindingIsReviewOnlyAndHasValidOriginalOffsets()
+        {
+            const string source = "هوله؛ سپس انشاالله و خوش حال.";
+            var issues = _analyzer.Analyze(source).ToArray();
+
+            Assert.IsTrue(issues.Length >= 3);
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
+            Assert.IsTrue(issues.All(x => !x.CanAutoReplace));
+        }
+
+        [TestMethod]
+        public void PreservesQuotedTextAndLatinNumbersBecauseThoseModesAreDisabled()
+        {
+            const string source = "متن \"فارسی\" و عدد 123 و ۱۲۳";
+            Assert.AreEqual(0, _analyzer.Analyze(source).Count());
+        }
+
+        [TestMethod]
+        public void LeavesAlreadyCorrectWordsUnchanged()
+        {
+            const string source = "حوله و ان‌شاءالله و خوشحال";
+            Assert.AreEqual(0, _analyzer.Analyze(source).Count());
+        }
+
+        [TestMethod]
+        public void LeavesArabicLettersAndDigitsToDedicatedAnalyzers()
+        {
+            const string source = "متن ك ي و عدد ۱۲۳ و ١٢٣";
+            Assert.AreEqual(0, _analyzer.Analyze(source).Count());
+        }
+
+        [TestMethod]
+        public void DoesNotModifyUrlsOrEmailAddresses()
+        {
+            const string source = "نشانی example.com و mail@example.com";
+            Assert.AreEqual(0, _analyzer.Analyze(source).Count());
+        }
+    }
+}
