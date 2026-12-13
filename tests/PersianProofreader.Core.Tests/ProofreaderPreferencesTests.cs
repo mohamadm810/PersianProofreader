@@ -143,6 +143,23 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void SaveRejectsValuesOutsideTheSupportedPreferenceLimits()
+        {
+            string path = NewSettingsPath();
+            try
+            {
+                var invalidIssueLimit = new ProofreaderPreferences { MaximumIssues = 0 };
+                Assert.ThrowsException<ArgumentOutOfRangeException>(() => invalidIssueLimit.Save(path));
+                Assert.IsFalse(File.Exists(path));
+
+                var invalidSuggestionLimit = new ProofreaderPreferences { MaximumSuggestions = 101 };
+                Assert.ThrowsException<ArgumentOutOfRangeException>(() => invalidSuggestionLimit.Save(path));
+                Assert.IsFalse(File.Exists(path));
+            }
+            finally { DeleteSettings(path); }
+        }
+
+        [TestMethod]
         public void UndefinedCategoryCannotBeAddedToPreferences()
         {
             var preferences = new ProofreaderPreferences();
