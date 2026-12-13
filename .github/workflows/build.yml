@@ -105,6 +105,18 @@ jobs:
               $updateScript.IndexOf('Read-Host') -gt $updateScript.IndexOf('Import-Certificate')) {
             throw "Publisher certificates must not be trusted before explicit user confirmation."
           }
+      - name: Guard update package reparse-point rejection
+        shell: pwsh
+        run: |
+          $updateScript = Get-Content "scripts/Apply-WordAddInUpdate.ps1" -Raw
+          $validatorScript = Get-Content "scripts/Test-WordUpdatePackage.ps1" -Raw
+          foreach ($script in @($updateScript, $validatorScript)) {
+            if ($script -notmatch 'FileAttributes\]::ReparsePoint' -or
+                $script -notmatch 'Get-ChildItem.*-Recurse' -or
+                $script -notmatch 'مسیر پیوندی/ناامن') {
+              throw "Update package handling must reject filesystem reparse points before processing payload files."
+            }
+          }
       - name: Guard transactional first-install rollback
         shell: pwsh
         run: |
