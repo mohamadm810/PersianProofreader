@@ -17,6 +17,8 @@ namespace PersianProofreader.Rules.Upstream.PersianTypoDesktop
         public bool FixTashkeel { get; set; } = true;
         public bool FixKashida { get; set; } = true;
         public bool FixZWNJ { get; set; } = true;
+        // Independent switch matching the upstream normalization stage; it is not the same as lexical ZWNJ correction.
+        public bool NormalizeZWNJSpacing { get; set; } = true;
         public bool FixAttachedHa { get; set; } = true;
         public bool FixCompounds { get; set; } = true;
         public bool FixCommonTypos { get; set; } = true;
