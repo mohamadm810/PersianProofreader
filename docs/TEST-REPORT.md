@@ -221,3 +221,19 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
   - Total: **256/256 passed**, 0 failed, 0 not executed.
 - Independently inspected the Release ZIP: 1,514,260 bytes, 56 entries, ZIP integrity test passed. Add-in/Core/Rules assemblies, Persian Hunspell data, Hazm lexical data, Virastyar data, and license/third-party notices were present.
 - The second full CI Build + Release round is therefore verified. Interactive installation and operation in Microsoft Word 2021 x64 remains untested and is still a release-acceptance requirement.
+
+
+## Final main-branch verification after SPDX dependency inventory — 2026-12-13
+
+- Merge commit: `789acbc1019b4a6ed0423cda034ccb57f8792190` (PR #27).
+- GitHub Actions run: [49128207227](https://github.com/mohamadm810/PersianProofreader/actions/runs/49128207227) — completed successfully on main.
+- Full Windows CI Build + Release completed, including actual VSTO host build, Release packaging, updater validation and all four automated test projects.
+- Independently downloaded and parsed TRX results:
+  - Core: 121/121 passed.
+  - Rules: 120/120 passed.
+  - Corpus: 2/2 passed.
+  - Word Integration: 13/13 passed.
+  - Total: **256/256 passed**, 0 failed, 0 not executed.
+- Release artifact: 56 entries, 1,515,880 bytes; test bundle and update package also generated. This CI result is not an interactive Word 2021 test.
+- PR #27 adds an SPDX 2.3 NuGet inventory workflow. The latest artifact for the merged source was independently checked: 31 package entries (8 project components and 23 NuGet packages), 120 relationships, all relationship references resolve, ZIP integrity valid. Seven packages remain `NOASSERTION` because their nuspec metadata lacks an SPDX expression; the SBOM retains upstream license references in comments and deliberately does not guess. Manual license review and LGPL relinkability review remain release gates.
+
