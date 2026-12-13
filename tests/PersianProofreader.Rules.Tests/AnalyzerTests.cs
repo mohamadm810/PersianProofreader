@@ -975,5 +975,46 @@ namespace PersianProofreader.Rules.Tests
                 "A complete pair must not be accepted unless both replacement glyphs are exact.");
         }
 
+
+        [TestMethod]
+        public void PunctuationAnalyzerOffersBothExactCorrectionsForReversedPersianGuillemets()
+        {
+            const string source = "پیش‌متن »عبارت فارسی« پس‌متن";
+            var issues = new PunctuationAnalyzer().Analyze(source)
+                .Where(issue => issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS")
+                .OrderBy(issue => issue.StartOffset).ToArray();
+
+            Assert.AreEqual(2, issues.Length);
+            Assert.AreEqual("»", issues[0].OriginalText);
+            Assert.AreEqual("«", issues[0].Suggestions.Single().Replacement);
+            Assert.AreEqual("«", issues[1].OriginalText);
+            Assert.AreEqual("»", issues[1].Suggestions.Single().Replacement);
+            Assert.IsTrue(issues.All(issue => issue.CanAutoReplace && issue.IsValidFor(source)));
+        }
+
+        [TestMethod]
+        public void PunctuationAnalyzerKeepsSingleSideGuillemetCorrectionActionable()
+        {
+            const string afterOpeningCorrection = "متن «عبارت« پایان";
+            var issues = new PunctuationAnalyzer().Analyze(afterOpeningCorrection)
+                .Where(issue => issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS").ToArray();
+
+            Assert.AreEqual(1, issues.Length);
+            Assert.AreEqual("«", issues[0].OriginalText);
+            Assert.AreEqual("»", issues[0].Suggestions.Single().Replacement);
+            Assert.IsTrue(issues[0].CanAutoReplace);
+            Assert.IsTrue(issues[0].IsValidFor(afterOpeningCorrection));
+        }
+
+        [TestMethod]
+        public void PunctuationAnalyzerDoesNotFlagAlreadyCorrectPersianGuillemets()
+        {
+            const string source = "متن «عبارت فارسی» ادامه";
+            var issues = new PunctuationAnalyzer().Analyze(source)
+                .Where(issue => issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS").ToArray();
+
+            Assert.AreEqual(0, issues.Length);
+        }
+
     }
 }
