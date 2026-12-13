@@ -49,8 +49,7 @@ namespace PersianProofreader.Rules
             if (string.IsNullOrWhiteSpace(word)) return false;
             lock (_sync)
             {
-                try { return _checker.ContainWord(word); }
-                catch { return false; }
+                return _checker.ContainWord(word);
             }
         }
 
@@ -70,11 +69,6 @@ namespace PersianProofreader.Rules
                     return suggestions.Where(x => !string.IsNullOrWhiteSpace(x))
                         .Select(x => x.Trim()).Distinct(StringComparer.Ordinal)
                         .Take(maximumCount).ToArray();
-                }
-                catch
-                {
-                    return new string[0];
-                }
             }
         }
 
