@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Windows.Forms;
 using Office = Microsoft.Office.Core;
 
 namespace PersianProofreader.AddIn
@@ -32,6 +33,9 @@ namespace PersianProofreader.AddIn
         </group>
         <group id=""grpPreferences"" label=""تنظیمات سریع"">
           <button id=""btnToggleTheme"" label=""پوسته شب و روز"" imageMso=""Sun"" showLabel=""false"" size=""large"" onAction=""ToggleTheme"" screentip=""تغییر پوسته شب و روز"" supertip=""برای جابه‌جایی بین پوسته روشن و تیره کلیک کنید."" />
+        </group>
+        <group id=""grpAbout"" label=""درباره و مجوز"">
+          <button id=""btnAboutLicense"" label=""درباره ویراستار"" imageMso=""Info"" onAction=""ShowAboutLicense"" screentip=""اطلاعات نسخه و مجوزهای نرم‌افزار""/>
         </group>
       </tab>
     </tabs>
@@ -71,6 +75,19 @@ namespace PersianProofreader.AddIn
             if (controller == null) throw new InvalidOperationException("The add-in is not initialized yet.");
             controller.CheckParagraphIndent();
         }
+        public void ShowAboutLicense(Office.IRibbonControl control)
+        {
+            const string notice = "ویراستار فارسی برای Microsoft Word\r\n\r\n" +
+                "این نرم‌افزار تحت مجوز GNU General Public License نسخه ۳ (GPL-3.0-only) منتشر می‌شود.\r\n" +
+                "شما مجاز به استفاده، مطالعه، تغییر و بازتوزیع آن مطابق شرایط این مجوز هستید.\r\n\r\n" +
+                "این نرم‌افزار بدون هیچ‌گونه ضمانت، از جمله ضمانت قابلیت فروش یا تناسب برای هدف خاص، ارائه می‌شود.\r\n\r\n" +
+                "متن کامل مجوز: فایل LICENSE در پوشه نصب افزونه\r\n" +
+                "مجوزها و انتساب وابستگی‌ها: فایل LICENSES.md و پوشه data\r\n" +
+                "کد منبع متناظر نسخه توزیعی نیز همراه بسته آفلاین ارائه می‌شود.";
+            MessageBox.Show(notice, "درباره ویراستار فارسی و مجوز نرم‌افزار", MessageBoxButtons.OK, MessageBoxIcon.Information,
+                MessageBoxDefaultButton.Button1, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
+        }
+
         public void RefreshRibbon() { _ribbon?.Invalidate(); }
     }
 }
