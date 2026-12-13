@@ -36,6 +36,14 @@ jobs:
               throw "Pinned Virastyar assembly is missing: $name"
             }
           }
+          foreach ($name in @('SCICT.NLP.TextProofing.SpellChecker.dll','SCICT.NLP.Morphology.Inflection.dll','SCICT.NLP.Morphology.Inflection.Conjugation.dll','SCICT.NLP.Utility.StringDistance.dll','SCICT.NLP.Utility.WordContainer.dll','SCICT.NLP.Utility.WordGenerator.dll','SCICT.PersianTools.dll','SCICT.Utility.dll')) {
+            $assemblyPath = Join-Path $library $name
+            $architecture = [System.Reflection.AssemblyName]::GetAssemblyName($assemblyPath).ProcessorArchitecture.ToString()
+            Write-Host "$name processor architecture: $architecture"
+            if ($architecture -eq 'X86' -or $architecture -eq 'None') {
+              throw "Virastyar assembly $name is not verified as AnyCPU/x64-compatible: $architecture"
+            }
+          }
       - name: Cache NuGet packages
         uses: actions/cache@v4
         with:
