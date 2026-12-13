@@ -20,6 +20,16 @@ try {
         throw 'بسته به‌روزرسانی پوشه app یا manifest.json ندارد.'
     }
 
+    # Reject junctions and symbolic links in the extracted payload; lexical path checks
+    # alone do not prove that a filesystem path resolves inside the app directory.
+    $appItems = @((Get-Item -LiteralPath $app -Force)) + @(Get-ChildItem -LiteralPath $app -Force -Recurse)
+    $reparsePoints = @($appItems | Where-Object {
+        ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0
+    })
+    if ($reparsePoints.Count -gt 0) {
+        throw ("بسته شامل مسیر پیوندی/ناامن است: " + $reparsePoints[0].FullName)
+    }
+
     $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($manifest.schemaVersion -ne 1 -or !$manifest.files -or $manifest.files.Count -lt 1) {
         throw 'ساختار manifest معتبر نیست.'
