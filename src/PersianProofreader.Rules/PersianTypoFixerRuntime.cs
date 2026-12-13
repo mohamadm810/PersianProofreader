@@ -18,6 +18,7 @@ namespace PersianProofreader.Rules
             FixTashkeel = false,
             FixKashida = false,
             FixZWNJ = false,
+            NormalizeZWNJSpacing = false,
             FixAttachedHa = false,
             FixCompounds = true,
             FixCommonTypos = true,
