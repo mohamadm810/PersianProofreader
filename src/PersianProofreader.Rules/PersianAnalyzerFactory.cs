@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using PersianProofreader.Core.Analysis;
 using PersianProofreader.Core.Spelling;
@@ -11,7 +12,19 @@ namespace PersianProofreader.Rules
         public static IReadOnlyList<ITextAnalyzer> Create(
             IWordDictionary dictionary = null, IPersonalVocabulary personalVocabulary = null)
         {
-            VirastyarSpellCheckerAdapter virastyar = VirastyarSpellCheckerAdapter.LoadFromApplicationDirectory();
+            // The primary Hunspell dictionary must remain usable even if an optional
+            // upstream engine cannot initialize (for example, damaged or missing data).
+            // Keep the failure diagnostic, but do not prevent the entire add-in from loading.
+            VirastyarSpellCheckerAdapter virastyar = null;
+            try
+            {
+                virastyar = VirastyarSpellCheckerAdapter.LoadFromApplicationDirectory();
+            }
+            catch (Exception exception)
+            {
+                Trace.TraceWarning("Optional Virastyar spell engine could not be loaded; continuing with the primary dictionary. " + exception);
+            }
+
             return Create(dictionary, personalVocabulary, virastyar, virastyar);
         }
 
