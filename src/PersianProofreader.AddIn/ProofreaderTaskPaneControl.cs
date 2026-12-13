@@ -684,6 +684,7 @@ namespace PersianProofreader.AddIn
                 _snapshot = null;
                 _snapshotDocumentText = null;
                 _snapshotDocumentFullName = null;
+                _snapshotDocumentStart = 0;
                 _currentIssues = new TextIssue[0];
                 _issues.Items.Clear();
                 _suggestions.Items.Clear();
@@ -864,8 +865,8 @@ namespace PersianProofreader.AddIn
         private bool IsSnapshotCurrent(Word.Document document)
         {
             // Do not retain a Word.Document RCW across scans: Word owns the COM lifetime.
-            // Matching the full path plus the exact captured range text is sufficient to
-            // reject a different or edited active document without leaking a COM reference.
+            // Compare the full main-story snapshot and its origin, not only the selected
+            // phrase, so repeated text at a shifted offset cannot validate stale findings.
             if (!string.Equals(document.FullName, _snapshotDocumentFullName, StringComparison.Ordinal))
                 return false;
 
