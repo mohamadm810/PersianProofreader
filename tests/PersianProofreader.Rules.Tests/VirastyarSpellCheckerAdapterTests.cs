@@ -9,6 +9,54 @@ namespace PersianProofreader.Rules.Tests
     public sealed class VirastyarSpellCheckerAdapterTests
     {
         [TestMethod]
+        public void ResolvesVirastyarDataFromStableInstallDirectoryBeforeShadowCopy()
+        {
+            string root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            string install = System.IO.Path.Combine(root, "install");
+            string shadow = System.IO.Path.Combine(root, "shadow");
+            string installedData = System.IO.Path.Combine(install, "data", "upstream", "virastyar");
+            string shadowData = System.IO.Path.Combine(shadow, "data", "upstream", "virastyar");
+            try
+            {
+                System.IO.Directory.CreateDirectory(installedData);
+                System.IO.Directory.CreateDirectory(shadowData);
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(installedData, "Dic.dat"), new byte[] { 1 });
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(installedData, "Stem.dat"), new byte[] { 1 });
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(shadowData, "Dic.dat"), new byte[] { 2 });
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(shadowData, "Stem.dat"), new byte[] { 2 });
+
+                Assert.AreEqual(installedData,
+                    VirastyarSpellCheckerAdapter.ResolveDataDirectory(install, shadow));
+            }
+            finally
+            {
+                if (System.IO.Directory.Exists(root)) System.IO.Directory.Delete(root, true);
+            }
+        }
+
+        [TestMethod]
+        public void FallsBackToAssemblyDirectoryWhenNoStableInstallDataExists()
+        {
+            string root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            string install = System.IO.Path.Combine(root, "install");
+            string assembly = System.IO.Path.Combine(root, "assembly");
+            string assemblyData = System.IO.Path.Combine(assembly, "data", "upstream", "virastyar");
+            try
+            {
+                System.IO.Directory.CreateDirectory(assemblyData);
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(assemblyData, "Dic.dat"), new byte[] { 1 });
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(assemblyData, "Stem.dat"), new byte[] { 1 });
+
+                Assert.AreEqual(assemblyData,
+                    VirastyarSpellCheckerAdapter.ResolveDataDirectory(install, assembly));
+            }
+            finally
+            {
+                if (System.IO.Directory.Exists(root)) System.IO.Directory.Delete(root, true);
+            }
+        }
+
+        [TestMethod]
         public void LoadsOriginalOfflineDictionaryAndRecognizesCommonPersianWords()
         {
             Assert.IsTrue(Environment.Is64BitProcess, "The original Virastyar engine must load in the 64-bit process used by Word 2021.");
