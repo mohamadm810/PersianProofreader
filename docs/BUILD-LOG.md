@@ -265,3 +265,13 @@
 - Offline Word test bundle: 63,746,278 bytes. Lightweight update package: 11,744,342 bytes.
 - Independently checked the update ZIP manifest: all 56 SHA-256 entries matched. The corresponding-source ZIP contains 1,450 entries, including the exact pinned Virastyar source and `SOURCE-REVISION.txt`.
 - This does not substitute for launching the add-in inside the user's installed Word 2021 x64. That real-Office acceptance test remains outstanding.
+
+
+## Second full Build + Release verification — 2026-12-13
+- Workflow run: https://github.com/mohamadm810/PersianProofreader/actions/runs/49082292160
+- Commit: `c1fb3123b4045f347e4f320755cca7cddcb09536`
+- Actual Word VSTO host build, Release build, offline test bundle, and updater validation: all successful.
+- Core: 109/109; Rules: 116/116; Corpus: 2/2; Word Integration: 13/13.
+- Total: **240 passed, 0 failed, 0 skipped, 0 not executed**.
+- The 64-bit engine smoke test passed. Two additional tests verify that Virastyar data is resolved from the stable installation directory before VSTO shadow-copy paths, and falls back to the assembly directory for development/test deployments.
+- This is the second full successful Build + Release verification after the Virastyar integration. Actual Word 2021 x64 interactive acceptance remains outstanding.
