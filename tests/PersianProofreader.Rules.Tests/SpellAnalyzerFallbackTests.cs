@@ -63,7 +63,7 @@ namespace PersianProofreader.Rules.Tests
 
             var issue = analyzer.Analyze("سلاام").Single();
 
-            Assert.AreEqual(0, issue.Suggestions.Count,
+            Assert.AreEqual(0, issue.Suggestions.Count(),
                 "The fallback engine must not introduce suggestions that neither dictionary accepts.");
         }
     }
