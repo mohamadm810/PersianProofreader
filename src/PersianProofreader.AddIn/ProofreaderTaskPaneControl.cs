@@ -900,8 +900,15 @@ namespace PersianProofreader.AddIn
             }
 
             // A paired quote correction is atomic: overlap filtering cannot leave one side.
+            // If overlap filtering removed every ordinary edit, do not let the
+            // remaining quote pairs activate a quote-only group operation.
+            if (!safe.Any(candidate =>
+                candidate.Issue.RuleId != "PUNC-REVERSED-PERSIAN-GUILLEMETS"))
+                safe.RemoveAll(candidate =>
+                    candidate.Issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS");
+
             foreach (Tuple<int, int> pair in ReversedGuillemetPairPlanner
-                .FindCompletePairs(_snapshot.Text, _currentIssues ?? new TextIssue[0]))
+                .FindCompletePairs(_snapshot.Text, _currentIssues))
             {
                 bool openingIncluded = safe.Any(candidate =>
                     candidate.Issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
