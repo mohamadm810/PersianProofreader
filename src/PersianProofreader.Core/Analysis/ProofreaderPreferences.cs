@@ -148,8 +148,8 @@ namespace PersianProofreader.Core.Analysis
         public void Save(string path = null)
         {
             Validate();
-            path = string.IsNullOrWhiteSpace(path) ? SettingsPath : path;
-            string directory = Path.GetDirectoryName(Path.GetFullPath(path));
+            path = Path.GetFullPath(string.IsNullOrWhiteSpace(path) ? SettingsPath : path);
+            string directory = Path.GetDirectoryName(path);
             Directory.CreateDirectory(directory);
             string temporary = path + ".tmp";
             string[] lines =
