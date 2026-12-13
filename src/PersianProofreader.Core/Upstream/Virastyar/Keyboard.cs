@@ -11,7 +11,7 @@ namespace SCICT.NLP.Utility.StringDistance
     ///<summary>
     /// Calculate Euclidean and Cosine Distance between two letters on given keyboard layout
     ///</summary>
-    public class KeyboardKeyDistance
+    public class PersianKeyboardKeyDistance
     {
         # region Variables and properties
         private KeyboardConfig m_keyboardConfig;
@@ -34,7 +34,7 @@ namespace SCICT.NLP.Utility.StringDistance
         /// <summary>
         /// default consturcor which also sets the language to Persian.
         /// </summary>
-        public KeyboardKeyDistance()
+        public PersianKeyboardKeyDistance()
         {
             this.m_keyboardConfig = new KeyboardConfig();
             this.m_keys = new List<KeyboardKey>();
