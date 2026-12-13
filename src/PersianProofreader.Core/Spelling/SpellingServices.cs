@@ -136,7 +136,18 @@ namespace PersianProofreader.Core.Spelling
             string directory = Path.GetDirectoryName(Path.GetFullPath(path));
             if (!Directory.Exists(directory)) Directory.CreateDirectory(directory);
             string[] snapshot = GetWords().OrderBy(x => x, StringComparer.Ordinal).ToArray();
-            File.WriteAllLines(path, snapshot);
+            string temporary = path + ".tmp";
+            try
+            {
+                File.WriteAllLines(temporary, snapshot);
+                if (File.Exists(path)) File.Replace(temporary, path, null);
+                else File.Move(temporary, path);
+            }
+            catch
+            {
+                if (File.Exists(temporary)) File.Delete(temporary);
+                throw;
+            }
         }
 
         public bool Contains(string word)
