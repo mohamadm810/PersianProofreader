@@ -75,6 +75,34 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void FixTextPreservesPrivateUseMarkerAndUrlWhenRemovingTashkeel()
+        {
+            const string source = "\uE011 مُتَن https://example.com/path";
+            var options = new PersianProofreader.Rules.Upstream.PersianTypoDesktop.FixOptions
+            {
+                FixArabicYK = false,
+                FixArabicAlef = false,
+                FixTashkeel = true,
+                FixKashida = false,
+                FixZWNJ = false,
+                FixAttachedHa = false,
+                FixCompounds = false,
+                FixCommonTypos = false,
+                FixPunctuation = false,
+                FixPersianPunct = false,
+                FixDoubleSpace = false,
+                FixArabicDigits = false,
+                FixLatinDigits = false,
+                FixSeparators = false,
+                FixRepeat = false,
+                FixQuotes = false
+            };
+
+            Assert.AreEqual("\uE011 متن https://example.com/path",
+                PersianProofreader.Rules.Upstream.PersianTypoDesktop.Fixer.FixText(source, options));
+        }
+
+        [TestMethod]
         public void PreservesExistingPrivateUsePlaceholderTextWhenProtectingUrls()
         {
             const string source = "\uE000A\uE001 هوله https://example.com/path";
