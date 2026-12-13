@@ -273,6 +273,24 @@ namespace PersianProofreader.AddIn
                     _status.Text = "بررسی متوقف شد.";
                     return;
                 }
+
+                // A document can be switched or edited while the immutable snapshot is
+                // being analyzed. Never publish stale findings into the active Word pane.
+                Word.Document verifyDocument = null;
+                try
+                {
+                    verifyDocument = _word.ActiveDocument;
+                    if (verifyDocument == null || !IsSnapshotCurrent(verifyDocument))
+                    {
+                        _status.Text = "سند یا متن هنگام بررسی تغییر کرده است؛ نتایج قدیمی نمایش داده نشد. دوباره بررسی کنید.";
+                        return;
+                    }
+                }
+                finally
+                {
+                    SafeReleaseComObject(verifyDocument);
+                }
+
                 ApplyLearningPreferences(result.Issues);
                 _currentIssues = AddTerminologyIssues(_snapshot.Text, result.Issues);
                 RefreshIssueList(true);
