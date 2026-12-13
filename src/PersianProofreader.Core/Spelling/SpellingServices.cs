@@ -121,7 +121,17 @@ namespace PersianProofreader.Core.Spelling
             _words = new HashSet<string>(StringComparer.Ordinal);
             if (words == null) return;
             foreach (string word in words)
-                if (!string.IsNullOrWhiteSpace(word)) _words.Add(Normalizer.Normalize(word.Trim()).Value);
+            {
+                string normalized = NormalizeWord(word);
+                if (normalized.Length > 0) _words.Add(normalized);
+            }
+        }
+
+        private static string NormalizeWord(string word)
+        {
+            return string.IsNullOrWhiteSpace(word)
+                ? string.Empty
+                : Normalizer.Normalize(word.Trim()).Value.Trim();
         }
 
         public static PersonalVocabulary Load(string path)
@@ -154,22 +164,22 @@ namespace PersianProofreader.Core.Spelling
 
         public bool Contains(string word)
         {
-            if (string.IsNullOrWhiteSpace(word)) return false;
-            string normalized = Normalizer.Normalize(word.Trim()).Value;
+            string normalized = NormalizeWord(word);
+            if (normalized.Length == 0) return false;
             lock (_syncRoot) return _words.Contains(normalized);
         }
 
         public bool Add(string word)
         {
-            if (string.IsNullOrWhiteSpace(word)) return false;
-            string normalized = Normalizer.Normalize(word.Trim()).Value;
+            string normalized = NormalizeWord(word);
+            if (normalized.Length == 0) return false;
             lock (_syncRoot) return _words.Add(normalized);
         }
 
         public bool Remove(string word)
         {
-            if (string.IsNullOrWhiteSpace(word)) return false;
-            string normalized = Normalizer.Normalize(word.Trim()).Value;
+            string normalized = NormalizeWord(word);
+            if (normalized.Length == 0) return false;
             lock (_syncRoot) return _words.Remove(normalized);
         }
 
