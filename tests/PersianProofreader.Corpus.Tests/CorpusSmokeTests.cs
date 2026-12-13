@@ -20,7 +20,9 @@ namespace PersianProofreader.Corpus.Tests
                 .Where(x => !string.IsNullOrWhiteSpace(x))
                 .Select(x => x.Split(new[] { '\t' }, 2))
                 .ToArray();
-            Assert.IsTrue(rows.Length >= 120, "Corpus must contain at least 120 cases.");
+            Assert.IsTrue(rows.Length >= 500, "Corpus must contain at least 500 cases.");
+            Assert.AreEqual(rows.Length, rows.Select(x => x.Length == 2 ? x[1] : string.Empty)
+                .Distinct(StringComparer.Ordinal).Count(), "Corpus samples must be unique.");
 
             var dictionary = new DictionaryWordIndex(new[]
             {
@@ -87,8 +89,8 @@ namespace PersianProofreader.Corpus.Tests
                 .Select(fields => fields[1].Replace("\\n", Environment.NewLine))
                 .ToArray();
 
-            Assert.IsTrue(cleanSamples.Length >= 20,
-                "The production lexicon regression set must include enough curated clean examples.");
+            Assert.IsTrue(cleanSamples.Length >= 350,
+                "The production lexicon regression set must include at least 350 curated clean examples.");
             foreach (string sample in cleanSamples)
             {
                 var issues = analyzer.Analyze(sample).ToArray();
