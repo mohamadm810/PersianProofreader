@@ -290,6 +290,17 @@ jobs:
           if (!(Test-Path "src/PersianProofreader.WordAddIn/bin/Release/WeCantSpell.Hunspell.dll")) {
             throw "The real VSTO output is missing the managed Hunspell engine assembly."
           }
+          $hostOutput = "src/PersianProofreader.WordAddIn/bin/Release"
+          foreach ($name in @('SCICT.NLP.TextProofing.SpellChecker.dll','SCICT.NLP.Morphology.Inflection.dll','SCICT.NLP.Morphology.Inflection.Conjugation.dll','SCICT.NLP.Utility.StringDistance.dll','SCICT.NLP.Utility.WordContainer.dll','SCICT.NLP.Utility.WordGenerator.dll','SCICT.PersianTools.dll','SCICT.Utility.dll')) {
+            if (!(Test-Path (Join-Path $hostOutput $name))) {
+              throw "The real VSTO output is missing a Virastyar spell-checker assembly: $name"
+            }
+          }
+          foreach ($name in @('upstream/virastyar/Dic.dat','upstream/virastyar/Stem.dat','upstream/virastyar/COPYING','upstream/virastyar/SOURCE.md')) {
+            if (!(Test-Path (Join-Path (Join-Path $hostOutput 'data') $name))) {
+              throw "The real VSTO output is missing Virastyar offline data or attribution: $name"
+            }
+          }
       - name: Upload real Word VSTO build output
         uses: actions/upload-artifact@v4
         with:
