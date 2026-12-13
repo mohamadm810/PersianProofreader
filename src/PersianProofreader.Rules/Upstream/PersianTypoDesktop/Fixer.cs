@@ -458,15 +458,28 @@ public static class Fixer
         opts ??= new FixOptions();
 
         var placeholders = new List<string>();
+        var placeholderTokens = new HashSet<string>(StringComparer.Ordinal);
+        var nextPlaceholderIndex = 0;
         var output = UrlRe.Replace(text, m =>
         {
+            string token;
+            do
+            {
+                token = "\uE000" + IndexToLetters(nextPlaceholderIndex++) + "\uE001";
+            }
+            while (text.IndexOf(token, StringComparison.Ordinal) >= 0 ||
+                !placeholderTokens.Add(token));
+
             placeholders.Add(m.Value);
-            return "\uE000" + IndexToLetters(placeholders.Count - 1) + "\uE001";
+            return token;
         });
         output = FixChars(output, opts);
         output = FixWords(output, opts);
         output = PlaceholderRe.Replace(output, m =>
         {
+            if (!placeholderTokens.Contains(m.Value))
+                return m.Value;
+
             var idx = LettersToIndex(m.Groups[1].Value);
             return idx >= 0 && idx < placeholders.Count ? placeholders[idx] : m.Value;
         });
