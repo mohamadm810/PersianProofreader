@@ -10,6 +10,34 @@ namespace PersianProofreader.Rules.Tests
         private readonly PersianTypoFixerAnalyzer _analyzer = new PersianTypoFixerAnalyzer();
 
         [TestMethod]
+        public void DoesNotNormalizeZwnjSpacingWhenZwnjOptionIsDisabled()
+        {
+            const string source = "می  روم";
+            var options = new PersianProofreader.Rules.Upstream.PersianTypoDesktop.FixOptions
+            {
+                FixArabicYK = false,
+                FixArabicAlef = false,
+                FixTashkeel = false,
+                FixKashida = false,
+                FixZWNJ = false,
+                FixAttachedHa = false,
+                FixCompounds = false,
+                FixCommonTypos = false,
+                FixPunctuation = false,
+                FixPersianPunct = false,
+                FixDoubleSpace = false,
+                FixArabicDigits = false,
+                FixLatinDigits = false,
+                FixSeparators = false,
+                FixRepeat = false,
+                FixQuotes = false
+            };
+
+            Assert.AreEqual(source,
+                PersianProofreader.Rules.Upstream.PersianTypoDesktop.Fixer.FixText(source, options));
+        }
+
+        [TestMethod]
         public void UsesOriginalUpstreamEngineForCommonTyposAndCompounds()
         {
             const string source = "هوله و انشاالله و خوش حال";
