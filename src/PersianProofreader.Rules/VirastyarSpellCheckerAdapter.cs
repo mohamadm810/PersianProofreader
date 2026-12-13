@@ -58,17 +58,15 @@ namespace PersianProofreader.Rules
             if (string.IsNullOrWhiteSpace(word) || maximumCount <= 0) return new string[0];
             lock (_sync)
             {
-                try
-                {
-                    string[] suggestions;
-                    SuggestionType type;
-                    SpaceCorrectionState spacing;
-                    bool correct = _checker.CheckSpelling(word, string.Empty, string.Empty,
-                        Math.Min(maximumCount, 12), out suggestions, out type, out spacing);
-                    if (correct || suggestions == null) return new string[0];
-                    return suggestions.Where(x => !string.IsNullOrWhiteSpace(x))
-                        .Select(x => x.Trim()).Distinct(StringComparer.Ordinal)
-                        .Take(maximumCount).ToArray();
+                string[] suggestions;
+                SuggestionType type;
+                SpaceCorrectionState spacing;
+                bool correct = _checker.CheckSpelling(word, string.Empty, string.Empty,
+                    Math.Min(maximumCount, 12), out suggestions, out type, out spacing);
+                if (correct || suggestions == null) return new string[0];
+                return suggestions.Where(x => !string.IsNullOrWhiteSpace(x))
+                    .Select(x => x.Trim()).Distinct(StringComparer.Ordinal)
+                    .Take(maximumCount).ToArray();
             }
         }
 
