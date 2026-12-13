@@ -122,6 +122,7 @@ foreach ($storeName in @('Root','TrustedPublisher')) {
 $installDirectoryCreated = $false
 try {
     New-Item -ItemType Directory -Path $installDirectory -Force | Out-Null
+    $installDirectoryCreated = $true
     Copy-Item -Path (Join-Path $appSource '*') -Destination $installDirectory -Recurse -Force
     
     $certificatePath = Join-Path $installDirectory 'PersianProofreader-CI.cer'
