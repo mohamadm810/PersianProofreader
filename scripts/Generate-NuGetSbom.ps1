@@ -105,8 +105,25 @@ foreach ($assetsFile in $assetsFiles) {
             $licenseConcluded = "LGPL-2.1-or-later"
             $licenseComments = "Upstream 7.0.1 license.txt offers the MPL/GPL/LGPL tri-license; this project elects the LGPL-2.1-or-later option. See docs/LICENSES.md and the bundled upstream license texts."
         }
+        elseif (
+            ($id -eq "Microsoft.NETFramework.ReferenceAssemblies" -and $version -eq "1.0.3") -or
+            ($id -eq "Microsoft.NETFramework.ReferenceAssemblies.net48" -and $version -eq "1.0.3")
+        ) {
+            $license = "MIT"
+            $licenseComments = "NuGet Gallery License Info for this exact package/version links to the Microsoft/dotnet upstream MIT license. The license is declared from that package-specific upstream reference; licenseConcluded remains NOASSERTION because this inventory does not perform file-level license analysis."
+        }
+        elseif (
+            ($id -eq "System.Buffers" -and $version -eq "4.5.1") -or
+            ($id -eq "System.Collections.Immutable" -and $version -eq "1.5.0") -or
+            ($id -eq "System.Memory" -and $version -eq "4.5.4") -or
+            ($id -eq "System.Numerics.Vectors" -and $version -eq "4.5.0") -or
+            ($id -eq "System.Reflection.Metadata" -and $version -eq "1.6.0")
+        ) {
+            $license = "MIT"
+            $licenseComments = "NuGet Gallery License Info for this exact package/version links to the dotnet/corefx upstream MIT license. The license is declared from that package-specific upstream reference; licenseConcluded remains NOASSERTION because this inventory does not perform file-level license analysis."
+        }
         elseif ($license -eq "NOASSERTION") {
-            $licenseComments = "NuGet nuspec did not provide an SPDX license expression. License reference: $licenseReference. Repository metadata: $repositoryUrl. Manual review required."
+            $licenseComments = "NuGet nuspec did not provide an SPDX license expression and no package/version-specific verified license mapping exists. License reference: $licenseReference. Repository metadata: $repositoryUrl. Manual review required."
         }
 
         $nupkg = Get-ChildItem -LiteralPath $versionRoot -Filter "*.nupkg" -File -ErrorAction SilentlyContinue | Select-Object -First 1
