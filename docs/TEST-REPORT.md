@@ -280,3 +280,14 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - Word test-bundle ZIP: 63,798,140 bytes, integrity passed; SHA-256: `22594d01f873dc92ff4ad274f725555e0f07bd2e7b380441af37630ce21ddbe0`. Nested bundle: 64,466,204 bytes, 1,527 entries, integrity passed; SHA-256: `745cbc651a97ea96de72d07f6fd5c3dae9a4fcd3952ada5862fb48e626225e57`. Its source revision file matches this exact commit.
 - SPDX ZIP: 4,262 bytes, integrity passed; SPDX 2.3 contains 31 package entries and 120 relationships, with no unresolved relationship references. Seven NuGet packages still have `NOASSERTION` license declarations; no license was guessed.
 - These checks verify CI build outputs, test execution and archive integrity. They do not prove interactive installation/use in Microsoft Word 2021 x64. Real-machine acceptance, production signing/trust and manual license/LGPL relinkability review remain open release gates.
+
+
+## Independent re-verification of latest main Build + Release — 2026-12-13
+
+- Commit: `09fd24b90fb673e450aeeb05426672661ce31eda`.
+- GitHub Actions run: [49131376264](https://github.com/mohamadm810/PersianProofreader/actions/runs/49131376264) — completed successfully.
+- All build, VSTO host, Release, UI compile, offline Word bundle, updater validation and four automated test stages completed successfully.
+- Independently downloaded and parsed all TRX files: Core 121/121, Rules 120/120, Corpus 2/2, Word Integration 13/13; **256/256 passed**, with zero failures, errors, timeouts, aborts or not-executed tests.
+- Test-results ZIP: 56,781 bytes; ZIP integrity passed; SHA-256: `68c060e012751a14f9ceb14c3fff445cb6bc8bc041141c84b93d9f5511a87cad`.
+- Release ZIP: 1,515,853 bytes, 56 entries; ZIP integrity passed; SHA-256: `18bfc9389a02288a671cefb7294832affcaafc414117a79643305f6d3d279371`. The archive contains the Add-in/Core/Rules assemblies, Hunspell runtime and license texts, project license, combined license inventory and third-party notices.
+- This confirms another successful Windows CI Build + Release and artifact-integrity pass. It does not replace interactive installation and acceptance in Microsoft Word 2021 x64, production signing/trust, or the remaining manual dependency-license and LGPL relinkability review.
