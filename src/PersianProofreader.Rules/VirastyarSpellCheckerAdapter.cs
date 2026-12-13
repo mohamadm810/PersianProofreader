@@ -85,11 +85,36 @@ namespace PersianProofreader.Rules
 
         private static VirastyarSpellCheckerAdapter CreateFromApplicationDirectory()
         {
-            string baseDirectory = Path.GetDirectoryName(typeof(VirastyarSpellCheckerAdapter).Assembly.Location);
-            string dataDirectory = Path.Combine(baseDirectory, "data", "upstream", "virastyar");
+            // VSTO may shadow-load referenced assemblies from its cache. Resolve
+            // bundled data from the stable installation directory first, then fall
+            // back to the assembly directory for development and test deployments.
+            string installDirectory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Programs", "PersianProofreader");
+            string assemblyDirectory = Path.GetDirectoryName(
+                typeof(VirastyarSpellCheckerAdapter).Assembly.Location);
+            string dataDirectory = ResolveDataDirectory(installDirectory, assemblyDirectory);
             return new VirastyarSpellCheckerAdapter(
                 Path.Combine(dataDirectory, "Dic.dat"),
                 Path.Combine(dataDirectory, "Stem.dat"));
+        }
+
+        public static string ResolveDataDirectory(string installDirectory, string assemblyDirectory)
+        {
+            var candidates = new List<string>();
+            if (!string.IsNullOrWhiteSpace(installDirectory))
+                candidates.Add(Path.Combine(installDirectory, "data", "upstream", "virastyar"));
+            if (!string.IsNullOrWhiteSpace(assemblyDirectory))
+                candidates.Add(Path.Combine(assemblyDirectory, "data", "upstream", "virastyar"));
+
+            foreach (string candidate in candidates)
+                if (File.Exists(Path.Combine(candidate, "Dic.dat")) &&
+                    File.Exists(Path.Combine(candidate, "Stem.dat")))
+                    return candidate;
+
+            throw new FileNotFoundException(
+                "Virastyar offline dictionary data was not found in the installation or assembly directory. " +
+                "Expected both Dic.dat and Stem.dat under data/upstream/virastyar.");
         }
     }
 }
