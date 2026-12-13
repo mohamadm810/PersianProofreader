@@ -7,15 +7,15 @@
 - Keyboard helper contributors credited upstream: Omid Kashefi and Mitra Nasri.
 - License: GNU General Public License version 3 (GPL-3.0-only for this combined project). The complete upstream `COPYING` file is stored beside this document. The project does not rely on any additional-permission exception for the keyboard helper.
 
-## Keyboard geometry reused unchanged
+## Keyboard geometry reused with a name-only compatibility adjustment
 
 | Upstream path | Local path |
 |---|---|
-| StringDistance/StringDistance.Lib/Keyboard.cs | src/PersianProofreader.Core/Upstream/Virastyar/Keyboard.cs |
+| StringDistance/StringDistance.Lib/Keyboard.cs | src/PersianProofreader.Core/Upstream/Virastyar/Keyboard.cs (class renamed locally) |
 | StringDistance/StringDistance.Lib/KeyboardConfig.cs | src/PersianProofreader.Core/Upstream/Virastyar/KeyboardConfig.cs |
 | StringDistance/StringDistance.Lib/KeyboardKey.cs | src/PersianProofreader.Core/Upstream/Virastyar/KeyboardKey.cs |
 
-These classes calculate normalized geometric proximity between Persian keyboard keys. The spelling ranker consults proximity only after its existing score and edit-distance criteria, as a final tie-breaker. This does not classify a word as incorrect, expand the maximum accepted edit distance, or authorize automatic document replacement.
+These classes calculate normalized geometric proximity between Persian keyboard keys. The local class and constructor name in `Keyboard.cs` were changed from `KeyboardKeyDistance` to `PersianKeyboardKeyDistance` only to avoid a type-name collision with the original Virastyar `SCICT.NLP.Utility.StringDistance.dll`; the algorithm and keyboard layout data are unchanged. The spelling ranker consults proximity only after its existing score and edit-distance criteria, as a final tie-breaker. This does not classify a word as incorrect, expand the maximum accepted edit distance, or authorize automatic document replacement.
 
 ## Original morphology-aware spell-checker reused through its published assemblies
 
