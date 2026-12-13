@@ -245,3 +245,14 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - Test-results artifact SHA-256: `1fcf82d2fd7effcfae0d31329501b4e8a67a716701e1cccccf0d2f9ef3402f91`; all four TRX files were independently parsed and report 256/256 passed, with zero failed, errored, timed out, aborted or not-executed tests.
 - Word test-bundle artifact SHA-256: `d731e6d07c17b055d6741802a178bbf758a5f405912380677003b08f8cd65731`; outer and nested ZIP integrity checks passed. The nested bundle contains 1,527 entries, including Install/Uninstall scripts, the acceptance checklist, and the corresponding-source archive. The corresponding-source archive SHA-256 is `d33d801ecd19ff771e557579dce812b608be14c521fa6cad2a5b6ce946a70615`.
 - These checks establish artifact integrity and source/binary handoff contents only. They do not establish that the temporary CI certificate is suitable for production trust or that the add-in loads and behaves correctly in interactive Word 2021 x64.
+
+
+## Re-verification after artifact-integrity documentation — 2026-12-13
+
+- Commit under test: `921fe7ebc624e1c7fee392cf6cee1ca97e84b31f`.
+- GitHub Actions Build + Release run: [49130350897](https://github.com/mohamadm810/PersianProofreader/actions/runs/49130350897) — completed successfully.
+- Separate SPDX SBOM workflow: [49130350823](https://github.com/mohamadm810/PersianProofreader/actions/runs/49130350823) — completed successfully.
+- Actual VSTO host build, Release build, UI compile, offline Word test-bundle build, updater validation and package staging all succeeded.
+- Downloaded and independently parsed the four TRX files: Core 121/121, Rules 120/120, Corpus 2/2, Word Integration 13/13; **256/256 passed**, zero failed, zero errors, zero timeouts, zero aborted and zero not-executed tests.
+- Test-results ZIP integrity check passed. The run produced Release, Word test-bundle, update-package and VSTO-template-snapshot artifacts.
+- This is a Windows CI build and automated-test verification only. It does not replace installation and interactive acceptance in Microsoft Word 2021 x64 on the target Windows 10 machine.
