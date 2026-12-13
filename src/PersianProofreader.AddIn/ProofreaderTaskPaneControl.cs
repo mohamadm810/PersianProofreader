@@ -1602,9 +1602,9 @@ namespace PersianProofreader.AddIn
                 confidence.SelectedIndex = (int)_preferences.MinimumConfidence;
 
                 var maxIssuesLabel = new Label { Text = "حداکثر تعداد ایرادها", Left = 18, Top = 328, Width = 205, Height = 22, TextAlign = ContentAlignment.MiddleRight };
-                var maxIssues = new NumericUpDown { Left = 238, Top = 326, Width = 210, Minimum = 100, Maximum = 100000, Increment = 500, Value = _preferences.MaximumIssues };
+                var maxIssues = new NumericUpDown { Left = 238, Top = 326, Width = 210, Minimum = 1, Maximum = 100000, Increment = 500, Value = _preferences.MaximumIssues };
                 var maxSuggestionsLabel = new Label { Text = "تعداد پیشنهاد برای هر ایراد", Left = 18, Top = 362, Width = 205, Height = 22, TextAlign = ContentAlignment.MiddleRight };
-                var maxSuggestions = new NumericUpDown { Left = 238, Top = 360, Width = 210, Minimum = 0, Maximum = 20, Value = _preferences.MaximumSuggestions };
+                var maxSuggestions = new NumericUpDown { Left = 238, Top = 360, Width = 210, Minimum = 0, Maximum = 100, Value = _preferences.MaximumSuggestions };
                 var informational = new CheckBox { Text = "نمایش هشدارها و پیشنهادهای اطلاعاتی", Left = 18, Top = 398, Width = 430, Height = 25, Checked = _preferences.IncludeInformational, TextAlign = ContentAlignment.MiddleRight };
                 var automatic = new CheckBox { Text = "بازبینی خودکار پس از ویرایش متن", Left = 18, Top = 428, Width = 430, Height = 25, Checked = _preferences.AutomaticRecheck, TextAlign = ContentAlignment.MiddleRight };
                 var save = new Button { Text = "ذخیره تنظیمات", Left = 238, Top = 474, Width = 210, Height = 30, DialogResult = DialogResult.OK };
