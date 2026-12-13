@@ -145,7 +145,8 @@ namespace PersianProofreader.Core.Spelling
             }
             catch
             {
-                if (File.Exists(temporary)) File.Delete(temporary);
+                try { if (File.Exists(temporary)) File.Delete(temporary); }
+                catch { /* Preserve the original save failure. */ }
                 throw;
             }
         }
