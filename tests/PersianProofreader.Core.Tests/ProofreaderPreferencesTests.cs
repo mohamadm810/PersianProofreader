@@ -169,6 +169,24 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void ZeroSuggestionsIsAValidPersistedChoiceAndDisablesSuggestionOutput()
+        {
+            string path = NewSettingsPath();
+            try
+            {
+                var preferences = new ProofreaderPreferences { MaximumSuggestions = 0 };
+                AnalysisOptions options = preferences.CreateAnalysisOptions();
+                Assert.AreEqual(0, options.MaxSuggestionsPerIssue);
+
+                preferences.Save(path);
+                ProofreaderPreferences loaded = ProofreaderPreferences.Load(path);
+                Assert.AreEqual(0, loaded.MaximumSuggestions);
+                Assert.AreEqual(0, loaded.CreateAnalysisOptions().MaxSuggestionsPerIssue);
+            }
+            finally { DeleteSettings(path); }
+        }
+
+        [TestMethod]
         public void UndefinedCategoryCannotBeAddedToPreferences()
         {
             var preferences = new ProofreaderPreferences();
