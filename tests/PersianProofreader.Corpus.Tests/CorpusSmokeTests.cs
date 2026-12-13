@@ -81,7 +81,7 @@ namespace PersianProofreader.Corpus.Tests
                 new ManagedHunspellSuggestionService(dictionary));
             string[] cleanSamples = File.ReadAllLines(corpusPath).Skip(1)
                 .Where(line => !string.IsNullOrWhiteSpace(line))
-                .Select(line => line.Split(new[] { '\\t' }, 2))
+                .Select(line => line.Split(new[] { '\t' }, 2))
                 .Where(fields => fields.Length == 2 && fields[0] == "NONE")
                 .Select(fields => fields[1].Replace("\\n", Environment.NewLine))
                 .ToArray();
