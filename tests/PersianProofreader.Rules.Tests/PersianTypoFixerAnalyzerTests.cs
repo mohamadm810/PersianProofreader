@@ -91,6 +91,40 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void MapsMultipleFindingsAfterSurrogatePairsAndLineBreaksToOriginalOffsets()
+        {
+            const string source = "🙂 عنوان\\nهوله؛ متن English، سپس انشاالله و خوش حال.\\nپایان";
+            var issues = _analyzer.Analyze(source).OrderBy(x => x.StartOffset).ToArray();
+
+            Assert.AreEqual(3, issues.Length);
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
+            Assert.AreEqual(new[] { "هوله", "انشاالله", "خوش حال" },
+                issues.Select(x => x.OriginalText).ToArray());
+            Assert.AreEqual(source.IndexOf("هوله", System.StringComparison.Ordinal), issues[0].StartOffset);
+            Assert.AreEqual(source.IndexOf("انشاالله", System.StringComparison.Ordinal), issues[1].StartOffset);
+            Assert.AreEqual(source.IndexOf("خوش حال", System.StringComparison.Ordinal), issues[2].StartOffset);
+            Assert.IsTrue(issues.All(x => !x.CanAutoReplace));
+        }
+
+        [TestMethod]
+        public void ReportsRepeatedOccurrencesAsSeparateOriginalTextRanges()
+        {
+            const string source = "هوله و هوله؛ سپس هوله.";
+            var issues = _analyzer.Analyze(source)
+                .Where(x => x.OriginalText == "هوله")
+                .OrderBy(x => x.StartOffset)
+                .ToArray();
+
+            Assert.AreEqual(3, issues.Length);
+            Assert.AreEqual(source.IndexOf("هوله", System.StringComparison.Ordinal), issues[0].StartOffset);
+            Assert.AreEqual(source.IndexOf("هوله", source.IndexOf("هوله", System.StringComparison.Ordinal) + 1,
+                System.StringComparison.Ordinal), issues[1].StartOffset);
+            Assert.AreEqual(source.LastIndexOf("هوله", System.StringComparison.Ordinal), issues[2].StartOffset);
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
+            Assert.IsTrue(issues.All(x => source.Substring(x.StartOffset, x.Length) == "هوله"));
+        }
+
+        [TestMethod]
         public void PreservesQuotedTextAndLatinNumbersBecauseThoseModesAreDisabled()
         {
             const string source = "متن \"فارسی\" و عدد 123 و ۱۲۳";
