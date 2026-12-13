@@ -96,7 +96,7 @@ namespace PersianProofreader.Rules.Tests
         [TestMethod]
         public void PreservesMultipleExistingPrivateUseTokensWhileProtectingMultipleUrls()
         {
-            const string source = "\\uE000A\\uE001 هوله https://one.example و \\uE000B\\uE001 انشاالله https://two.example";
+            const string source = "\uE000A\uE001 هوله https://one.example و \uE000B\uE001 انشاالله https://two.example";
             var options = new PersianProofreader.Rules.Upstream.PersianTypoDesktop.FixOptions
             {
                 FixArabicYK = false,
@@ -118,7 +118,7 @@ namespace PersianProofreader.Rules.Tests
             };
 
             Assert.AreEqual(
-                "\\uE000A\\uE001 حوله https://one.example و \\uE000B\\uE001 ان‌شاءالله https://two.example",
+                "\uE000A\uE001 حوله https://one.example و \uE000B\uE001 ان‌شاءالله https://two.example",
                 PersianProofreader.Rules.Upstream.PersianTypoDesktop.Fixer.FixText(source, options));
         }
 
