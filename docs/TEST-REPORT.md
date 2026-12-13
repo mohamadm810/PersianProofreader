@@ -1,3 +1,19 @@
+## Main branch verification — 2026-12-13 (532-case corpus and full-document stale-scan guard)
+
+- Commit: `62ec0129ca4661a0aaebe1f90bbc6be402dd4050`.
+- Build + Release workflow: [49134360565](https://github.com/mohamadm810/PersianProofreader/actions/runs/49134360565) — completed successfully.
+- NuGet SBOM workflow: [49134360563](https://github.com/mohamadm810/PersianProofreader/actions/runs/49134360563) — completed successfully.
+- Independently downloaded and parsed all TRX files: Core 121/121, Rules 120/120, Corpus 2/2, Word Integration 13/13; **256/256 passed**, zero failures, errors, timeouts, aborts or not-executed tests.
+- The Persian regression corpus now contains **532 unique samples** (430 clean/negative examples and 102 expected-issue cases). The corpus test enforces the 500-case minimum and uniqueness; both corpus tests passed against the expanded set.
+- Additional source guards verify that selected-range scans retain a full-document snapshot, reject stale results after document switches or edits, and validate the full captured main-story text before issue navigation/correction. Installer rollback is also guarded: failed first-time installs remove newly created registration, trust entries and install files without removing certificates that were already trusted.
+- Actual Word VSTO host build, Release build, Add-in UI compile, offline Word test bundle build, lightweight update package build and Windows PowerShell 5.1 updater validation all succeeded.
+- Release ZIP: 1,516,672 bytes, 56 entries; ZIP integrity passed; SHA-256 `cab94c4cf414528c512a24118b97d927595535cfd9fa71896308d007331690d0`. Add-in/Core/Rules/WordIntegration assemblies, Hunspell engine and dictionary, Virastyar assemblies/data, VSTO manifest and license notices are present.
+- Update package ZIP: 11,781,763 bytes; nested ZIP integrity passed; all 56 manifest payload hashes and corresponding-source SHA-256 matched; no VSTO Runtime installer is included; SHA-256 `492d36660f97dbedbf12ec8b10e1c954ea55bddbf753f06547914140a693e1bd`.
+- Word test bundle: 63,809,587 bytes; outer and nested ZIP integrity passed; 1,527 nested entries; embedded source revision exactly matches the tested commit; installer script is UTF-8 with BOM and includes transactional rollback. SHA-256 `01794f79f17ab0b67752d2f22088313c3beb646f6a8212376965600fbcbf1436`.
+- TRX artifact: 56,229 bytes; ZIP integrity passed; SHA-256 `67ffa27324bffb5bd7b450a51691080049a662295818cb44ed2a0e9e4c9b5409`.
+- SPDX 2.3 SBOM: 31 package/project records and 120 relationships; declared-license inventory contains 22 MIT, 8 GPL-3.0-only project records and one tri-license Hunspell package. No package has `licenseDeclared=NOASSERTION`; 30 `licenseConcluded` values remain `NOASSERTION` because the inventory does not perform file-level license analysis. Artifact digest: `sha256:617e80b60cc32fd2c4bb0d07687c3b514dc6457d6c4748020a1d93e7dbf409ca`.
+- This remains Windows CI evidence, not interactive acceptance on the target machine. Installation, Word 2021 x64 UI behavior, document editing/Undo, offline operation and uninstall still require the real target environment. The CI self-signed certificate is test-only; production signing/trust and final LGPL relinkability/legal review remain open.
+
 ## Main branch verification after visible GPL Ribbon notice — 2026-12-13
 
 - Commit: `4bfe68a449956d405c8203e96420ce7f6ac97a90`.
