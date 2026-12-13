@@ -41,7 +41,7 @@ namespace PersianProofreader.Rules.Tests
         [TestMethod]
         public void NormalizesZwnjSpacingIndependentlyWhenZwnjWordCorrectionIsDisabled()
         {
-            const string source = "سلام \u200C دانش";
+            const string source = "سلام  \\u200C\\u200C  دانش";
             var options = new PersianProofreader.Rules.Upstream.PersianTypoDesktop.FixOptions
             {
                 FixArabicYK = false,
