@@ -123,6 +123,8 @@ if ($activeCertificate.Subject -ne 'CN=PersianProofreader CI Build' -or
 }
 Write-Host ''
 Write-Host 'هشدار امنیتی: بسته به‌روزرسانی با گواهی موقت CI امضا شده است، نه گواهی عمومی ناشر.'
+Write-Host 'هشدار: manifest و هش‌های داخل بسته امضای مستقل ندارند؛ هش‌ها به‌تنهایی اصالت ناشر را اثبات نمی‌کنند.'
+Write-Host 'فقط بسته‌ای را اجرا کنید که از مخزن/مسیر مورد اعتماد گرفته‌اید و اثر انگشت گواهی را از کانالی مستقل تطبیق داده‌اید.'
 Write-Host ('ناشر: ' + $activeCertificate.Subject)
 Write-Host ('اثر انگشت SHA-1 گواهی: ' + $activeCertificate.Thumbprint)
 Write-Host ('هش SHA-256 فایل گواهی: ' + (Get-FileHash -LiteralPath $certificatePath -Algorithm SHA256).Hash)
