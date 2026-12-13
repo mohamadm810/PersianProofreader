@@ -1958,7 +1958,22 @@ namespace PersianProofreader.AddIn
             bool hadSnapshot = _snapshot != null;
             bool changed = false;
             string path = PersianProofreader.Core.Spelling.ApplicationPaths.PersonalVocabularyPath;
-            var vocabulary = PersianProofreader.Core.Spelling.PersonalVocabulary.Load(path);
+            PersianProofreader.Core.Spelling.PersonalVocabulary vocabulary;
+            try
+            {
+                vocabulary = PersianProofreader.Core.Spelling.PersonalVocabulary.Load(path);
+            }
+            catch (Exception ex)
+            {
+                // A damaged or temporarily inaccessible user dictionary must not escape
+                // this async-void UI event and destabilize Word. Never overwrite the file
+                // automatically; let the user inspect or restore it first.
+                _status.Text = "واژه‌نامه شخصی قابل خواندن نیست؛ فایل اصلی بدون تغییر باقی ماند.";
+                MessageBox.Show(this,
+                    "فایل واژه‌نامه شخصی باز نشد. برای جلوگیری از حذف ناخواستهٔ واژه‌ها، هیچ تغییری در آن انجام نشد.\r\n\r\n" + ex.Message,
+                    "خطا در خواندن واژه‌نامه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
 
             using (var dialog = new Form
             {
