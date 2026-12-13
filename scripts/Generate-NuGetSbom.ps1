@@ -74,6 +74,8 @@ foreach ($assetsFile in $assetsFiles) {
         $versionRoot = Join-Path (Join-Path (Join-Path $env:USERPROFILE ".nuget/packages") $id.ToLowerInvariant()) $version.ToLowerInvariant()
         $nuspec = Get-ChildItem -LiteralPath $versionRoot -Filter "*.nuspec" -File -ErrorAction SilentlyContinue | Select-Object -First 1
         $license = "NOASSERTION"
+        $licenseConcluded = "NOASSERTION"
+        $licenseComments = $null
         $checksums = @()
         if ($nuspec) {
             [xml]$metadata = Get-Content -LiteralPath $nuspec.FullName -Raw
@@ -81,6 +83,12 @@ foreach ($assetsFile in $assetsFiles) {
             if ($licenseNode -and $licenseNode.InnerText.Trim() -and $licenseNode.GetAttribute("type") -eq "expression") {
                 $license = $licenseNode.InnerText.Trim()
             }
+        }
+
+        if ($id -eq "WeCantSpell.Hunspell" -and $version -eq "7.0.1") {
+            $license = "MPL-1.1 OR GPL-2.0-or-later OR LGPL-2.1-or-later"
+            $licenseConcluded = "LGPL-2.1-or-later"
+            $licenseComments = "Upstream 7.0.1 license.txt offers the MPL/GPL/LGPL tri-license; this project elects the LGPL-2.1-or-later option. See docs/LICENSES.md and the bundled upstream license texts."
         }
 
         $nupkg = Get-ChildItem -LiteralPath $versionRoot -Filter "*.nupkg" -File -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -99,7 +107,7 @@ foreach ($assetsFile in $assetsFiles) {
             versionInfo = $version
             downloadLocation = "NOASSERTION"
             filesAnalyzed = $false
-            licenseConcluded = "NOASSERTION"
+            licenseConcluded = $licenseConcluded
             licenseDeclared = $license
             copyrightText = "NOASSERTION"
             checksums = $checksums
@@ -108,6 +116,9 @@ foreach ($assetsFile in $assetsFiles) {
                 referenceType = "purl"
                 referenceLocator = $purl
             })
+        }
+        if ($licenseComments) {
+            $packages[$key].licenseComments = $licenseComments
         }
     }
 
