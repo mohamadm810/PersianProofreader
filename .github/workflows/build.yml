@@ -40,8 +40,11 @@ jobs:
             $assemblyPath = Join-Path $library $name
             $architecture = [System.Reflection.AssemblyName]::GetAssemblyName($assemblyPath).ProcessorArchitecture.ToString()
             Write-Host "$name processor architecture: $architecture"
-            if ($architecture -eq 'X86' -or $architecture -eq 'None') {
-              throw "Virastyar assembly $name is not verified as AnyCPU/x64-compatible: $architecture"
+            if ($architecture -eq 'X86') {
+              throw "Virastyar assembly $name is x86-only and cannot load inside 64-bit Word."
+            }
+            if ($architecture -eq 'None') {
+              Write-Host "$name does not expose a legacy ProcessorArchitecture flag; the 64-bit runtime smoke test below is authoritative."
             }
           }
       - name: Cache NuGet packages
