@@ -48,6 +48,8 @@ namespace PersianProofreader.AddIn
         private CancellationTokenSource _cancellation;
         private WordTextSnapshot _snapshot;
         private string _snapshotDocumentFullName;
+        private string _snapshotDocumentText;
+        private int _snapshotDocumentStart;
         private IReadOnlyList<TextIssue> _currentIssues = new TextIssue[0];
         private readonly Word.ApplicationEvents4_Event _wordEvents;
         private readonly System.Windows.Forms.Timer _incrementalTimer;
@@ -210,6 +212,7 @@ namespace PersianProofreader.AddIn
 
             Word.Selection selection = null;
             Word.Range sourceRange = null;
+            Word.Range fullDocumentRange = null;
             Word.Document document = null;
             try
             {
@@ -232,10 +235,26 @@ namespace PersianProofreader.AddIn
                     sourceRange = document.Content;
                 }
 
-                // Snapshot capture is deliberately independent of engine construction.
-                // This keeps all COM access on Word's STA thread and allows dictionary
-                // initialization to happen later, asynchronously, without blocking startup.
+                // Keep both the selected analysis range and a full-document guard.
+                // The latter prevents a duplicate phrase at a shifted offset from making
+                // an old selection result appear current after edits elsewhere in Word.
+                if (selectionOnly)
+                {
+                    fullDocumentRange = document.Content;
+                    _snapshotDocumentText = fullDocumentRange.Text ?? string.Empty;
+                    _snapshotDocumentStart = fullDocumentRange.Start;
+                }
+                else
+                {
+                    _snapshotDocumentText = sourceRange.Text ?? string.Empty;
+                    _snapshotDocumentStart = sourceRange.Start;
+                }
                 _snapshot = new WordTextSnapshot(sourceRange.Text ?? string.Empty, sourceRange.Start);
+                if (fullDocumentRange != null)
+                {
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(fullDocumentRange);
+                    fullDocumentRange = null;
+                }
                 System.Runtime.InteropServices.Marshal.ReleaseComObject(sourceRange);
                 sourceRange = null;
                 if (selection != null)
@@ -329,6 +348,8 @@ namespace PersianProofreader.AddIn
             {
                 if (sourceRange != null)
                     System.Runtime.InteropServices.Marshal.ReleaseComObject(sourceRange);
+                if (fullDocumentRange != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(fullDocumentRange);
                 if (selection != null)
                     System.Runtime.InteropServices.Marshal.ReleaseComObject(selection);
                 if (document != null)
@@ -580,6 +601,8 @@ namespace PersianProofreader.AddIn
             _incrementalRevision++;
             _snapshot = null;
             _snapshotDocumentFullName = null;
+            _snapshotDocumentText = null;
+            _snapshotDocumentStart = 0;
             _currentIssues = new TextIssue[0];
             _issues.Items.Clear();
             _suggestions.Items.Clear();
@@ -659,6 +682,8 @@ namespace PersianProofreader.AddIn
             {
                 _autoAnalysisEnabled = false;
                 _snapshot = null;
+                _snapshotDocumentText = null;
+                _snapshotDocumentFullName = null;
                 _currentIssues = new TextIssue[0];
                 _issues.Items.Clear();
                 _suggestions.Items.Clear();
@@ -702,6 +727,8 @@ namespace PersianProofreader.AddIn
                     IncrementalIssueMerger.Merge(baseSnapshot, currentSnapshot, baseIssues, result.Issues, 55));
                 _snapshot = currentSnapshot;
                 _snapshotDocumentFullName = documentName;
+                _snapshotDocumentText = currentSnapshot.Text;
+                _snapshotDocumentStart = currentSnapshot.WordStart;
                 RefreshIssueList(true);
                 _status.Text = string.Format("بررسی خودکار به‌روز شد • {0} مورد", _currentIssues.Count);
             }
@@ -842,16 +869,16 @@ namespace PersianProofreader.AddIn
             if (!string.Equals(document.FullName, _snapshotDocumentFullName, StringComparison.Ordinal))
                 return false;
 
-            object start = _snapshot.WordStart;
-            object end = _snapshot.WordEnd;
-            Word.Range liveRange = document.Range(ref start, ref end);
+            Word.Range liveContent = null;
             try
             {
-                return string.Equals(liveRange.Text ?? string.Empty, _snapshot.Text, StringComparison.Ordinal);
+                liveContent = document.Content;
+                return liveContent.Start == _snapshotDocumentStart &&
+                    string.Equals(liveContent.Text ?? string.Empty, _snapshotDocumentText, StringComparison.Ordinal);
             }
             finally
             {
-                System.Runtime.InteropServices.Marshal.ReleaseComObject(liveRange);
+                SafeReleaseComObject(liveContent);
             }
         }
 
@@ -1300,6 +1327,8 @@ namespace PersianProofreader.AddIn
                     ApplyLearningPreferences(result.Issues);
                     _snapshot = freshSnapshot;
                     _snapshotDocumentFullName = documentName;
+                    _snapshotDocumentText = freshSnapshot.Text;
+                    _snapshotDocumentStart = freshSnapshot.WordStart;
                     _currentIssues = AddTerminologyIssues(freshSnapshot.Text, result.Issues);
                     _refreshingAfterEdit = false;
                     _issues.Enabled = true;
@@ -1952,6 +1981,8 @@ namespace PersianProofreader.AddIn
                 _bridge = null; // Rebuild the analyser with the updated personal dictionary.
                 _bridgeInitializationTask = null;
                 _snapshot = null;
+                _snapshotDocumentText = null;
+                _snapshotDocumentFullName = null;
                 _currentIssues = new TextIssue[0];
                 _issues.Items.Clear();
                 _suggestions.Items.Clear();
