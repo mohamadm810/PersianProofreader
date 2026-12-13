@@ -38,6 +38,34 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void NormalizesZwnjSpacingWhenZwnjOptionIsEnabled()
+        {
+            const string source = "می  روم";
+            var options = new PersianProofreader.Rules.Upstream.PersianTypoDesktop.FixOptions
+            {
+                FixArabicYK = false,
+                FixArabicAlef = false,
+                FixTashkeel = false,
+                FixKashida = false,
+                FixZWNJ = true,
+                FixAttachedHa = false,
+                FixCompounds = false,
+                FixCommonTypos = false,
+                FixPunctuation = false,
+                FixPersianPunct = false,
+                FixDoubleSpace = false,
+                FixArabicDigits = false,
+                FixLatinDigits = false,
+                FixSeparators = false,
+                FixRepeat = false,
+                FixQuotes = false
+            };
+
+            Assert.AreEqual("می\u200Cروم",
+                PersianProofreader.Rules.Upstream.PersianTypoDesktop.Fixer.FixText(source, options));
+        }
+
+        [TestMethod]
         public void UsesOriginalUpstreamEngineForCommonTyposAndCompounds()
         {
             const string source = "هوله و انشاالله و خوش حال";
