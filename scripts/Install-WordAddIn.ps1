@@ -109,43 +109,89 @@ if ($trustConfirmation -cne 'TRUST') {
     throw 'کاربر اعتماد به گواهی موقت را تأیید نکرد؛ نصب متوقف شد.'
 }
 
-New-Item -ItemType Directory -Path $installDirectory -Force | Out-Null
-Copy-Item -Path (Join-Path $appSource '*') -Destination $installDirectory -Recurse -Force
-
-$certificatePath = Join-Path $installDirectory 'PersianProofreader-CI.cer'
-$manifestPath = Join-Path $installDirectory 'PersianProofreader.AddIn.vsto'
-Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
-Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\CurrentUser\TrustedPublisher' | Out-Null
+$trustedThumbprintsBefore = @{}
 foreach ($storeName in @('Root','TrustedPublisher')) {
     $store = [System.Security.Cryptography.X509Certificates.X509Store]::new($storeName,'CurrentUser')
-    $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+    $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadOnly)
     try {
-        $staleCertificates = @($store.Certificates | Where-Object {
-            $_.Subject -eq 'CN=PersianProofreader CI Build' -and
-            $_.Thumbprint -ne $activeCertificate.Thumbprint
-        })
-        foreach ($staleCertificate in $staleCertificates) {
-            $store.Remove($staleCertificate)
-        }
+        $trustedThumbprintsBefore[$storeName] = @($store.Certificates | ForEach-Object { $_.Thumbprint })
     }
     finally { $store.Close() }
 }
 
-
-$manifestUri = ([System.Uri]$manifestPath).AbsoluteUri + '|vstolocal'
-New-Item -Path $registryPath -Force | Out-Null
-New-ItemProperty -Path $registryPath -Name 'Description' -Value 'ویراستار فارسی آفلاین برای Microsoft Word' -PropertyType String -Force | Out-Null
-New-ItemProperty -Path $registryPath -Name 'FriendlyName' -Value 'ویراستار فارسی' -PropertyType String -Force | Out-Null
-New-ItemProperty -Path $registryPath -Name 'LoadBehavior' -Value 3 -PropertyType DWord -Force | Out-Null
-New-ItemProperty -Path $registryPath -Name 'Manifest' -Value $manifestUri -PropertyType String -Force | Out-Null
-New-ItemProperty -Path $registryPath -Name 'CommandLineSafe' -Value 0 -PropertyType DWord -Force | Out-Null
-
-$registered = Get-ItemProperty -Path $registryPath -ErrorAction Stop
-if ($registered.LoadBehavior -ne 3 -or $registered.Manifest -ne $manifestUri) {
-    throw 'ثبت افزونه در رجیستری Word تأیید نشد.'
+$installDirectoryCreated = $false
+try {
+    New-Item -ItemType Directory -Path $installDirectory -Force | Out-Null
+    Copy-Item -Path (Join-Path $appSource '*') -Destination $installDirectory -Recurse -Force
+    
+    $certificatePath = Join-Path $installDirectory 'PersianProofreader-CI.cer'
+    $manifestPath = Join-Path $installDirectory 'PersianProofreader.AddIn.vsto'
+    Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
+    Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\CurrentUser\TrustedPublisher' | Out-Null
+    foreach ($storeName in @('Root','TrustedPublisher')) {
+        $store = [System.Security.Cryptography.X509Certificates.X509Store]::new($storeName,'CurrentUser')
+        $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+        try {
+            $staleCertificates = @($store.Certificates | Where-Object {
+                $_.Subject -eq 'CN=PersianProofreader CI Build' -and
+                $_.Thumbprint -ne $activeCertificate.Thumbprint
+            })
+            foreach ($staleCertificate in $staleCertificates) {
+                $store.Remove($staleCertificate)
+            }
+        }
+        finally { $store.Close() }
+    }
+    
+    
+    $manifestUri = ([System.Uri]$manifestPath).AbsoluteUri + '|vstolocal'
+    New-Item -Path $registryPath -Force | Out-Null
+    New-ItemProperty -Path $registryPath -Name 'Description' -Value 'ویراستار فارسی آفلاین برای Microsoft Word' -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $registryPath -Name 'FriendlyName' -Value 'ویراستار فارسی' -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $registryPath -Name 'LoadBehavior' -Value 3 -PropertyType DWord -Force | Out-Null
+    New-ItemProperty -Path $registryPath -Name 'Manifest' -Value $manifestUri -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $registryPath -Name 'CommandLineSafe' -Value 0 -PropertyType DWord -Force | Out-Null
+    
+    $registered = Get-ItemProperty -Path $registryPath -ErrorAction Stop
+    if ($registered.LoadBehavior -ne 3 -or $registered.Manifest -ne $manifestUri) {
+        throw 'ثبت افزونه در رجیستری Word تأیید نشد.'
+    }
+    
+    
+    Write-Host ''
+    Write-Host 'نصب ویراستار فارسی انجام شد.'
+    Write-Host 'Word را باز کنید؛ تب «ویراستار فارسی» باید در نوار ابزار ظاهر شود.'
+    Write-Host 'این نسخه آزمایشی با گواهی موقت CI امضا شده است.'
 }
+catch {
+    $primaryError = $_
+    try {
+        if (Test-Path -LiteralPath $registryPath) {
+            Remove-Item -LiteralPath $registryPath -Recurse -Force -ErrorAction Stop
+        }
+    }
+    catch { Write-Warning ("پاک‌سازی ثبت رجیستری ناموفق بود: " + $_.Exception.Message) }
 
-Write-Host ''
-Write-Host 'نصب ویراستار فارسی انجام شد.'
-Write-Host 'Word را باز کنید؛ تب «ویراستار فارسی» باید در نوار ابزار ظاهر شود.'
-Write-Host 'این نسخه آزمایشی با گواهی موقت CI امضا شده است.'
+    foreach ($storeName in @('Root','TrustedPublisher')) {
+        $store = [System.Security.Cryptography.X509Certificates.X509Store]::new($storeName,'CurrentUser')
+        try {
+            $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+            $newCertificates = @($store.Certificates | Where-Object {
+                $_.Thumbprint -eq $activeCertificate.Thumbprint -and
+                $_.Thumbprint -notin $trustedThumbprintsBefore[$storeName]
+            })
+            foreach ($certificate in $newCertificates) { $store.Remove($certificate) }
+        }
+        catch { Write-Warning ("پاک‌سازی گواهی افزوده‌شده در مخزن " + $storeName + " ناموفق بود: " + $_.Exception.Message) }
+        finally { $store.Close() }
+    }
+
+    if ($installDirectoryCreated -and (Test-Path -LiteralPath $installDirectory)) {
+        try { Remove-Item -LiteralPath $installDirectory -Recurse -Force -ErrorAction Stop }
+        catch { Write-Warning ("پاک‌سازی پوشه نصب ناموفق بود: " + $_.Exception.Message) }
+    }
+    throw $primaryError
+}
+finally {
+    if ($activeCertificate) { $activeCertificate.Dispose() }
+}
