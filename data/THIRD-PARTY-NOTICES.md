@@ -29,7 +29,7 @@ This offline application uses or incorporates the following third-party software
 - Source: https://github.com/aarondandy/WeCantSpell.Hunspell
 - NuGet version: 7.0.1; tag commit `ab5709d95b2d23541984d22baa0ab2d1e783582f`.
 - Copyright: original Hunspell/MySpell developers and contributors listed in the upstream notice.
-- Upstream license: MPL 1.1 / GPL 2.0-or-later / LGPL 2.1-or-later. This distribution selects LGPL 2.1.
+- Upstream offers MPL-1.1, GPL-2.0-or-later, or LGPL-2.1-or-later. This distribution selects **LGPL-2.1-or-later**; it does not select the other alternatives.
 - The library is used as an unmodified, separate dependency assembly.
 - This distribution selects **LGPL-2.1-or-later** from the upstream alternatives; it does not select MPL-1.1 or GPL-2.0-or-later.
 - License texts and provenance: `upstream/wecantspell-hunspell/`.
