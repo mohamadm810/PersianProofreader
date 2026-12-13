@@ -133,7 +133,8 @@ namespace PersianProofreader.Core.Spelling
         public void Save(string path)
         {
             if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("A vocabulary path is required.", nameof(path));
-            string directory = Path.GetDirectoryName(Path.GetFullPath(path));
+            path = Path.GetFullPath(path);
+            string directory = Path.GetDirectoryName(path);
             if (!Directory.Exists(directory)) Directory.CreateDirectory(directory);
             string[] snapshot = GetWords().OrderBy(x => x, StringComparer.Ordinal).ToArray();
             string temporary = path + ".tmp";
