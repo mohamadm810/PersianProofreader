@@ -195,7 +195,9 @@ jobs:
               $eligibility -notmatch 'safe\.RemoveAll' -or
               $eligibility -notmatch 'hasOrdinaryCandidate' -or
               $eligibility -notmatch 'if \(hasOrdinaryCandidate\)' -or
-              $eligibility -notmatch 'ReversedGuillemetPairPlanner\s*\.FindCompletePairs') {
+              $eligibility -notmatch 'ReversedGuillemetPairPlanner\s*\.FindCompletePairs' -or
+              $eligibility -notmatch 'FirstOrDefault\(item => item\.Replacement == "«"\)' -or
+              $eligibility -notmatch 'FirstOrDefault\(item => item\.Replacement == "»"\)') {
             throw "The group command must use the overlap-aware shared planner, require at least two independent edits, and keep reversed guillemet pairs atomic."
           }
 
@@ -222,7 +224,8 @@ jobs:
           }
           $pair = $pane.Substring($pairStart, $pairEnd - $pairStart)
           $batch = $pane.Substring($batchStart, $batchEnd - $batchStart)
-          if ($pair -notmatch 'refreshAfterUncertainMutation = rollbackErrors\.Count > 0' -or
+          if ($pair -notmatch 'acceptedGuillemet = selectedIssue\.OriginalText == "»" \? "«" : "»"' -or
+              $pair -notmatch 'refreshAfterUncertainMutation = rollbackErrors\.Count > 0' -or
               $pair -notmatch 'else if \(refreshAfterUncertainMutation\)' -or
               $pair -notmatch 'فهرست بر اساس متن فعلی سند بازسازی شد') {
             throw "Paired-guillemet handler must rebuild issue offsets after an unverified rollback."
