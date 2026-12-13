@@ -882,12 +882,16 @@ namespace PersianProofreader.AddIn
                 TextIssue closingIssue = _currentIssues.FirstOrDefault(issue =>
                     issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
                     issue.StartOffset == pair.Item2 && issue.OriginalText == "«");
-                if (openingIssue != null && openingIssue.Suggestions != null && openingIssue.Suggestions.Length > 0)
-                    candidates.Add(new BatchCandidate(openingIssue,
-                        openingIssue.Suggestions.OrderByDescending(item => item.Score).First()));
-                if (closingIssue != null && closingIssue.Suggestions != null && closingIssue.Suggestions.Length > 0)
-                    candidates.Add(new BatchCandidate(closingIssue,
-                        closingIssue.Suggestions.OrderByDescending(item => item.Score).First()));
+                // The pair planner verifies these exact directional replacements.
+                // Do not choose an unrelated higher-scored suggestion for either glyph.
+                var openingSuggestion = openingIssue == null ? null :
+                    openingIssue.Suggestions.FirstOrDefault(item => item.Replacement == "«");
+                var closingSuggestion = closingIssue == null ? null :
+                    closingIssue.Suggestions.FirstOrDefault(item => item.Replacement == "»");
+                if (openingSuggestion != null)
+                    candidates.Add(new BatchCandidate(openingIssue, openingSuggestion));
+                if (closingSuggestion != null)
+                    candidates.Add(new BatchCandidate(closingIssue, closingSuggestion));
             }
 
             candidates = candidates.OrderBy(item => item.Issue.StartOffset)
@@ -1078,7 +1082,8 @@ namespace PersianProofreader.AddIn
 
             if (applied)
             {
-                try { RecordLearningFeedback(selectedIssue.RuleId, selectedIssue.Suggestions[0].Replacement, UserDecision.Accepted); }
+                string acceptedGuillemet = selectedIssue.OriginalText == "»" ? "«" : "»";
+                try { RecordLearningFeedback(selectedIssue.RuleId, acceptedGuillemet, UserDecision.Accepted); }
                 catch { /* The document correction must not be undone by optional feedback storage. */ }
                 await RefreshAfterMutationAsync();
                 _status.Text = string.IsNullOrEmpty(pairFailureStatus)
