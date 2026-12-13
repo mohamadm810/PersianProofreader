@@ -5,6 +5,19 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+
+function New-SpdxIdentifier([string]$Prefix, [string]$Value) {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        $bytes = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($Value))
+        $suffix = [BitConverter]::ToString($bytes).Replace("-", "").Substring(0, 12).ToLowerInvariant()
+    }
+    finally {
+        $sha.Dispose()
+    }
+    $safe = $Value -replace '[^A-Za-z0-9.-]', '-'
+    return "$Prefix-$safe-$suffix"
+}
 $solution = (Resolve-Path -LiteralPath $SolutionPath).Path
 $repoRoot = Split-Path -Parent $solution
 $assetsFiles = @(Get-ChildItem -Path $repoRoot -Filter "project.assets.json" -Recurse -File |
@@ -24,7 +37,7 @@ foreach ($assetsFile in $assetsFiles) {
         throw "The restored project path is missing from $($assetsFile.FullName)."
     }
     $projectName = [IO.Path]::GetFileNameWithoutExtension($projectPath)
-    $projectId = "SPDXRef-Project-" + ($projectName -replace '[^A-Za-z0-9.-]', '-')
+    $projectId = New-SpdxIdentifier "SPDXRef-Project" $projectPath
     if ($projectIds -contains $projectId) {
         throw "Duplicate project SPDX identifier: $projectId"
     }
@@ -78,10 +91,10 @@ foreach ($assetsFile in $assetsFiles) {
             }
         }
 
-        $safe = ($id + "-" + $version) -replace '[^A-Za-z0-9.-]', '-'
+        $packageSpdxId = New-SpdxIdentifier "SPDXRef-Package" $key
         $purl = "pkg:nuget/$($id.ToLowerInvariant())@$version"
         $packages[$key] = @{
-            SPDXID = "SPDXRef-Package-$safe"
+            SPDXID = $packageSpdxId
             name = $id
             versionInfo = $version
             downloadLocation = "NOASSERTION"
