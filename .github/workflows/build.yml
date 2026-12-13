@@ -108,14 +108,18 @@ jobs:
       - name: Guard update package reparse-point rejection
         shell: pwsh
         run: |
+          $installScript = Get-Content "scripts/Install-WordAddIn.ps1" -Raw
           $updateScript = Get-Content "scripts/Apply-WordAddInUpdate.ps1" -Raw
           $validatorScript = Get-Content "scripts/Test-WordUpdatePackage.ps1" -Raw
-          foreach ($script in @($updateScript, $validatorScript)) {
+          foreach ($script in @($installScript, $updateScript, $validatorScript)) {
             if ($script -notmatch 'FileAttributes\]::ReparsePoint' -or
                 $script -notmatch 'Get-ChildItem.*-Recurse' -or
                 $script -notmatch 'مسیر پیوندی/ناامن') {
-              throw "Update package handling must reject filesystem reparse points before processing payload files."
+              throw "Installer and updater package handling must reject filesystem reparse points before processing payload files."
             }
+          }
+          if ($installScript.IndexOf('ReparsePoint') -gt $installScript.IndexOf('Copy-Item')) {
+            throw "First-install payload reparse points must be rejected before copying files."
           }
       - name: Guard transactional first-install rollback
         shell: pwsh
