@@ -843,19 +843,72 @@ namespace PersianProofreader.AddIn
 
         private bool HasSafeBatchCandidates()
         {
-            if (_snapshot == null || _currentIssues == null) return false;
+            return BuildSafeBatchCandidates().Count >= 2;
+        }
 
-            // A group command is useful only when at least two actual edits can be
-            // applied. Quote pairs contribute two edits but cannot enable the command
-            // by themselves; one ordinary issue remains available through single apply.
-            int ordinaryCandidateCount = _currentIssues.Count(issue =>
-                issue.RuleId != "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
-                issue.CanAutoReplace && issue.Confidence >= IssueConfidence.ProbableError &&
-                issue.HasSuggestions && issue.IsValidFor(_snapshot.Text));
-            int completePairCount =
-                ReversedGuillemetPairPlanner.FindCompletePairs(_snapshot.Text, _currentIssues).Count;
-            return ordinaryCandidateCount > 0 &&
-                ordinaryCandidateCount + (completePairCount * 2) >= 2;
+        private List<BatchCandidate> BuildSafeBatchCandidates()
+        {
+            var candidates = (_currentIssues ?? new TextIssue[0])
+                .Where(issue => issue.RuleId != "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
+                    issue.CanAutoReplace && issue.Confidence >= IssueConfidence.ProbableError &&
+                    issue.HasSuggestions && issue.IsValidFor(_snapshot.Text))
+                .Select(issue => new BatchCandidate(issue,
+                    issue.Suggestions.OrderByDescending(item => item.Score).First()))
+                .Where(item => !string.Equals(item.Issue.OriginalText,
+                    item.Suggestion.Replacement ?? string.Empty, StringComparison.Ordinal))
+                .OrderBy(item => item.Issue.StartOffset)
+                .ThenByDescending(item => item.Issue.Length)
+                .ToList();
+
+            foreach (Tuple<int, int> pair in ReversedGuillemetPairPlanner
+                .FindCompletePairs(_snapshot.Text, _currentIssues ?? new TextIssue[0]))
+            {
+                TextIssue openingIssue = _currentIssues.FirstOrDefault(issue =>
+                    issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
+                    issue.StartOffset == pair.Item1 && issue.OriginalText == "»");
+                TextIssue closingIssue = _currentIssues.FirstOrDefault(issue =>
+                    issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
+                    issue.StartOffset == pair.Item2 && issue.OriginalText == "«");
+                if (openingIssue != null && openingIssue.Suggestions != null && openingIssue.Suggestions.Length > 0)
+                    candidates.Add(new BatchCandidate(openingIssue,
+                        openingIssue.Suggestions.OrderByDescending(item => item.Score).First()));
+                if (closingIssue != null && closingIssue.Suggestions != null && closingIssue.Suggestions.Length > 0)
+                    candidates.Add(new BatchCandidate(closingIssue,
+                        closingIssue.Suggestions.OrderByDescending(item => item.Score).First()));
+            }
+
+            candidates = candidates.OrderBy(item => item.Issue.StartOffset)
+                .ThenByDescending(item => item.Issue.Length).ToList();
+            var safe = new List<BatchCandidate>();
+            foreach (BatchCandidate candidate in candidates)
+            {
+                if (safe.Count > 0)
+                {
+                    TextIssue previous = safe[safe.Count - 1].Issue;
+                    if (candidate.Issue.StartOffset < previous.StartOffset + previous.Length ||
+                        candidate.Issue.StartOffset == previous.StartOffset)
+                        continue;
+                }
+                safe.Add(candidate);
+            }
+
+            // A paired quote correction is atomic: overlap filtering cannot leave one side.
+            foreach (Tuple<int, int> pair in ReversedGuillemetPairPlanner
+                .FindCompletePairs(_snapshot.Text, _currentIssues ?? new TextIssue[0]))
+            {
+                bool openingIncluded = safe.Any(candidate =>
+                    candidate.Issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
+                    candidate.Issue.StartOffset == pair.Item1);
+                bool closingIncluded = safe.Any(candidate =>
+                    candidate.Issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
+                    candidate.Issue.StartOffset == pair.Item2);
+                if (!openingIncluded || !closingIncluded)
+                    safe.RemoveAll(candidate =>
+                        candidate.Issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
+                        (candidate.Issue.StartOffset == pair.Item1 ||
+                         candidate.Issue.StartOffset == pair.Item2));
+            }
+            return safe;
         }
 
         private async Task<bool> ApplyReversedGuillemetPairAsync(TextIssue selectedIssue)
@@ -1788,75 +1841,13 @@ namespace PersianProofreader.AddIn
         {
             if (_snapshot == null || _currentIssues == null || _refreshingAfterEdit) return;
 
-            // Reversed Persian guillemets are included only as complete pairs:
-            // the planner contributes both one-character ranges together, never one side alone.
-            var candidates = _currentIssues
-                .Where(issue => issue.RuleId != "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
-                    issue.CanAutoReplace && issue.Confidence >= IssueConfidence.ProbableError &&
-                    issue.HasSuggestions && issue.IsValidFor(_snapshot.Text))
-                .Select(issue => new BatchCandidate(issue,
-                    issue.Suggestions.OrderByDescending(item => item.Score).First()))
-                .Where(item => !string.Equals(item.Issue.OriginalText,
-                    item.Suggestion.Replacement ?? string.Empty, StringComparison.Ordinal))
-                .OrderBy(item => item.Issue.StartOffset)
-                .ThenByDescending(item => item.Issue.Length)
-                .ToList();
-
-            // A reversed guillemet pair is two character edits, but it is one logical
-            // correction. Add both sides only when the planner verifies the complete pair.
-            foreach (Tuple<int, int> pair in ReversedGuillemetPairPlanner
-                .FindCompletePairs(_snapshot.Text, _currentIssues))
+            // The same overlap-aware planner drives both button availability and execution.
+            // A group action is never allowed to degrade into a single silent correction.
+            var safe = BuildSafeBatchCandidates();
+            if (safe.Count < 2)
             {
-                TextIssue openingIssue = _currentIssues.FirstOrDefault(issue =>
-                    issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
-                    issue.StartOffset == pair.Item1 && issue.OriginalText == "»");
-                TextIssue closingIssue = _currentIssues.FirstOrDefault(issue =>
-                    issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
-                    issue.StartOffset == pair.Item2 && issue.OriginalText == "«");
-                if (openingIssue != null)
-                    candidates.Add(new BatchCandidate(openingIssue,
-                        openingIssue.Suggestions.OrderByDescending(item => item.Score).First()));
-                if (closingIssue != null)
-                    candidates.Add(new BatchCandidate(closingIssue,
-                        closingIssue.Suggestions.OrderByDescending(item => item.Score).First()));
-            }
-
-            candidates = candidates.OrderBy(item => item.Issue.StartOffset)
-                .ThenByDescending(item => item.Issue.Length).ToList();
-
-            var safe = new List<BatchCandidate>();
-            foreach (BatchCandidate candidate in candidates)
-            {
-                if (safe.Count > 0)
-                {
-                    TextIssue previous = safe[safe.Count - 1].Issue;
-                    if (candidate.Issue.StartOffset < previous.StartOffset + previous.Length ||
-                        candidate.Issue.StartOffset == previous.StartOffset)
-                        continue;
-                }
-                safe.Add(candidate);
-            }
-
-            // Overlap filtering must never leave only one side of a paired quote edit.
-            foreach (Tuple<int, int> pair in ReversedGuillemetPairPlanner
-                .FindCompletePairs(_snapshot.Text, _currentIssues))
-            {
-                bool openingIncluded = safe.Any(candidate =>
-                    candidate.Issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
-                    candidate.Issue.StartOffset == pair.Item1);
-                bool closingIncluded = safe.Any(candidate =>
-                    candidate.Issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
-                    candidate.Issue.StartOffset == pair.Item2);
-                if (!openingIncluded || !closingIncluded)
-                    safe.RemoveAll(candidate =>
-                        candidate.Issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
-                        (candidate.Issue.StartOffset == pair.Item1 ||
-                         candidate.Issue.StartOffset == pair.Item2));
-            }
-
-            if (safe.Count == 0)
-            {
-                _status.Text = "در حال حاضر هیچ پیشنهاد قطعی و امنی برای اصلاح گروهی وجود ندارد.";
+                _status.Text = "برای اصلاح گروهی دست‌کم دو اصلاح مستقل و بدون هم‌پوشانی لازم است؛ موردهای باقی‌مانده را جداگانه بررسی کنید.";
+                _applyRuleButton.Enabled = false;
                 return;
             }
 
