@@ -238,6 +238,7 @@ namespace PersianProofreader.AddIn
                 // Keep both the selected analysis range and a full-document guard.
                 // The latter prevents a duplicate phrase at a shifted offset from making
                 // an old selection result appear current after edits elsewhere in Word.
+                string capturedAnalysisText = sourceRange.Text ?? string.Empty;
                 if (selectionOnly)
                 {
                     fullDocumentRange = document.Content;
@@ -246,10 +247,11 @@ namespace PersianProofreader.AddIn
                 }
                 else
                 {
-                    _snapshotDocumentText = sourceRange.Text ?? string.Empty;
+                    // Reuse the same immutable string for analysis and stale-snapshot checks.
+                    _snapshotDocumentText = capturedAnalysisText;
                     _snapshotDocumentStart = sourceRange.Start;
                 }
-                _snapshot = new WordTextSnapshot(sourceRange.Text ?? string.Empty, sourceRange.Start);
+                _snapshot = new WordTextSnapshot(capturedAnalysisText, sourceRange.Start);
                 if (fullDocumentRange != null)
                 {
                     System.Runtime.InteropServices.Marshal.ReleaseComObject(fullDocumentRange);
