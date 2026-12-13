@@ -1,3 +1,13 @@
+## Main branch verification after visible GPL Ribbon notice — 2026-12-13
+
+- Commit: `4bfe68a449956d405c8203e96420ce7f6ac97a90`.
+- GitHub Actions run: [49105626971](https://github.com/mohamadm810/PersianProofreader/actions/runs/49105626971) — completed successfully.
+- TRX results independently downloaded and parsed: Core 121/121, Rules 120/120, Corpus 2/2, Word Integration 13/13; **256/256 passed**, zero failed, zero not executed.
+- Actual VSTO host build, Release build, UI compile, offline Word test bundle and update package generation all succeeded.
+- Release artifact independently inspected: ZIP integrity valid, 56 entries; Add-in/Core/Rules assemblies, Hunspell engine and Persian DIC/AFF, Virastyar assembly/data, LICENSE, LICENSES and third-party notices are present.
+- Release artifact SHA-256: `ea41c1f5f4318d4dcc3a691f0723de3e5793ada8aa8231543963eaf9d13a860d`.
+- The new Ribbon About/License entry is covered by CI source guards. This CI run still does not perform interactive installation or editing in Microsoft Word 2021 x64; that acceptance remains outstanding.
+
 # گزارش آزمون
 
 ## اجرای CI شمارهٔ ۸۸۸ — ۱۲ دسامبر ۲۰۲۶
