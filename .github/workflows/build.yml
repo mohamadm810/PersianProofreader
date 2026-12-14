@@ -263,13 +263,20 @@ jobs:
               $keyBuilder -notmatch 'issue\.OriginalText') {
             throw "Ignored findings must be scoped by rule, absolute location, and exact original text."
           }
+          $catchStart = $documentHandler.IndexOf("catch (Exception ex)")
+          $finallyStart = $documentHandler.IndexOf("finally", $catchStart)
+          if ($catchStart -lt 0 -or $finallyStart -le $catchStart) {
+            throw "Could not locate document identity failure handling."
+          }
+          $identityFailureHandler = $documentHandler.Substring($catchStart, $finallyStart - $catchStart)
           if ($documentHandler -notmatch 'ClearDocumentFindings' -or
               $documentHandler -match '!\s*_autoAnalysisEnabled' -or
               $documentHandler -notmatch 'activeDocument\.Content' -or
               $documentHandler -notmatch '_snapshotDocumentText' -or
               $documentHandler -notmatch '_snapshotDocumentStart' -or
-              $documentHandler -notmatch '(?s)if \(resumeAutomaticAnalysis\)\s*AnalyzeAsync\(false\)') {
-            throw "Document switches must compare the complete snapshot and clear stale findings even when automatic rechecking is disabled."
+              $documentHandler -notmatch '(?s)if \(resumeAutomaticAnalysis\)\s*AnalyzeAsync\(false\)' -or
+              $identityFailureHandler -notmatch 'ClearDocumentFindings') {
+            throw "Document switches must compare the complete snapshot and fail closed by clearing stale findings even when identity inspection fails."
           }
       - name: Guard verified paired-guillemet rollback
         shell: pwsh
