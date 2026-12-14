@@ -40,6 +40,7 @@ namespace PersianProofreader.AddIn
         private readonly Button _paragraphCheckButton;
         private readonly Button _paragraphFixButton;
         private readonly Button _addToDictionaryButton;
+        private readonly Button _ignoreIssueButton;
         private TableLayoutPanel _layout;
         private ComboBox _categoryFilter;
         private Label _issueCount;
@@ -51,6 +52,8 @@ namespace PersianProofreader.AddIn
         private string _snapshotDocumentText;
         private int _snapshotDocumentStart;
         private IReadOnlyList<TextIssue> _currentIssues = new TextIssue[0];
+        private readonly HashSet<string> _ignoredIssueKeys = new HashSet<string>(StringComparer.Ordinal);
+        private string _ignoredDocumentFullName;
         private readonly Word.ApplicationEvents4_Event _wordEvents;
         private readonly System.Windows.Forms.Timer _incrementalTimer;
         private CancellationTokenSource _incrementalCancellation;
@@ -114,6 +117,7 @@ namespace PersianProofreader.AddIn
             _paragraphCheckButton = new Button { Text = "بررسی تورفتگی ۱ سانتی‌متر" };
             _paragraphFixButton = new Button { Text = "تنظیم تورفتگی پاراگراف‌ها" };
             _addToDictionaryButton = new Button { Text = "افزودن واژه به واژه‌نامه شخصی", Visible = false };
+            _ignoreIssueButton = new Button { Text = "نادیده گرفتن این مورد", Visible = false, Enabled = false };
             _terminologyButton = new Button { Text = "مدیریت واژه‌نامه تخصصی" };
             _settingsButton = new Button { Text = "تنظیمات ویراستاری" };
             _personalDictionaryButton = new Button { Text = "مدیریت واژه‌نامه شخصی" };
@@ -146,6 +150,7 @@ namespace PersianProofreader.AddIn
             StyleButton(_applyButton, Color.FromArgb(14, 116, 144), Color.White);
             StyleButton(_applyRuleButton, Color.FromArgb(37, 77, 117), Color.White);
             StyleButton(_addToDictionaryButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
+            StyleButton(_ignoreIssueButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             StyleButton(_terminologyButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             StyleButton(_settingsButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             StyleButton(_personalDictionaryButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
@@ -163,6 +168,7 @@ namespace PersianProofreader.AddIn
             _paragraphCheckButton.Click += CheckParagraphIndent_Click;
             _paragraphFixButton.Click += FixParagraphIndent_Click;
             _addToDictionaryButton.Click += AddToPersonalDictionary_Click;
+            _ignoreIssueButton.Click += IgnoreSelectedIssue_Click;
             _terminologyButton.Click += TerminologyButton_Click;
             _settingsButton.Click += SettingsButton_Click;
             _personalDictionaryButton.Click += PersonalDictionaryButton_Click;
@@ -265,10 +271,18 @@ namespace PersianProofreader.AddIn
                     selection = null;
                 }
 
-                _snapshotDocumentFullName = document.FullName;
+                string activeDocumentFullName = document.FullName;
+                if (!string.Equals(_ignoredDocumentFullName, activeDocumentFullName, StringComparison.Ordinal))
+                {
+                    _ignoredIssueKeys.Clear();
+                    _ignoredDocumentFullName = activeDocumentFullName;
+                }
+                _snapshotDocumentFullName = activeDocumentFullName;
                 System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
                 document = null;
                 _currentIssues = new TextIssue[0];
+                _ignoreIssueButton.Visible = false;
+                _ignoreIssueButton.Enabled = false;
                 _issues.Items.Clear();
                 _details.Clear();
                 _suggestions.Items.Clear();
@@ -313,7 +327,7 @@ namespace PersianProofreader.AddIn
                 }
 
                 ApplyLearningPreferences(result.Issues);
-                _currentIssues = AddTerminologyIssues(_snapshot.Text, result.Issues);
+                _currentIssues = FilterIgnoredIssues(AddTerminologyIssues(_snapshot.Text, result.Issues)).ToList();
                 RefreshIssueList(true);
                 if (!selectionOnly)
                 {
@@ -554,11 +568,61 @@ namespace PersianProofreader.AddIn
 
         private void Word_DocumentChange()
         {
-            if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null || _refreshingAfterEdit) return;
-            // DocumentChange fires when Word activates, opens, or creates a document.
-            // Reuse the debounce timer so all COM inspection remains on the Word STA.
-            _incrementalTimer.Stop();
-            _incrementalTimer.Start();
+            if (IsDisposed || _snapshot == null || _refreshingAfterEdit) return;
+
+            // A document switch must invalidate the old issue list even when the user
+            // has disabled automatic rechecking. The event runs on Word's STA, so COM
+            // identity inspection remains here; background workers still receive strings only.
+            bool resumeAutomaticAnalysis = _autoAnalysisEnabled;
+            Word.Document activeDocument = null;
+            try
+            {
+                activeDocument = _word.ActiveDocument;
+                string activeName = activeDocument == null ? null : activeDocument.FullName;
+                bool sameSnapshot = string.Equals(activeName, _snapshotDocumentFullName, StringComparison.Ordinal);
+                Word.Range activeContent = null;
+                try
+                {
+                    if (sameSnapshot && activeDocument != null)
+                    {
+                        activeContent = activeDocument.Content;
+                        sameSnapshot = activeContent.Start == _snapshotDocumentStart &&
+                            string.Equals(activeContent.Text ?? string.Empty, _snapshotDocumentText, StringComparison.Ordinal);
+                    }
+                }
+                finally
+                {
+                    SafeReleaseComObject(activeContent);
+                }
+                if (sameSnapshot) return;
+
+                ClearDocumentFindings();
+                if (activeDocument == null)
+                {
+                    _status.Text = "سند فعالی وجود ندارد.";
+                    return;
+                }
+
+                _status.Text = resumeAutomaticAnalysis
+                    ? "سند فعال تغییر کرد؛ بررسی سند جدید آغاز می‌شود…"
+                    : "سند فعال تغییر کرد؛ نتایج سند قبلی پاک شد. برای بررسی سند جدید، فرمان بررسی را اجرا کنید.";
+                if (resumeAutomaticAnalysis)
+                    AnalyzeAsync(false);
+            }
+            catch (Exception ex)
+            {
+                // If Word cannot prove that the old snapshot still belongs to the active
+                // document, fail closed: stale findings must not remain actionable.
+                ClearDocumentFindings();
+                if (HasNoOpenDocuments())
+                    _status.Text = "سند فعالی وجود ندارد.";
+                else
+                    _status.Text = "هویت سند تأیید نشد؛ نتایج قبلی پاک شد. دوباره بررسی کنید. " + ex.Message;
+            }
+            finally
+            {
+                SafeReleaseComObject(activeDocument);
+            }
         }
 
         private void Word_WindowSelectionChange(Word.Selection selection)
@@ -602,6 +666,8 @@ namespace PersianProofreader.AddIn
             _autoAnalysisEnabled = false;
             _incrementalRevision++;
             _snapshot = null;
+            _ignoredIssueKeys.Clear();
+            _ignoredDocumentFullName = null;
             _snapshotDocumentFullName = null;
             _snapshotDocumentText = null;
             _snapshotDocumentStart = 0;
@@ -612,6 +678,8 @@ namespace PersianProofreader.AddIn
             _applyButton.Enabled = false;
             _applyRuleButton.Enabled = false;
             _addToDictionaryButton.Visible = false;
+            _ignoreIssueButton.Visible = false;
+            _ignoreIssueButton.Enabled = false;
             _analyzeButton.Text = "بررسی کامل سند";
             _analyzeSelectionButton.Enabled = true;
 
@@ -683,6 +751,8 @@ namespace PersianProofreader.AddIn
             if (documentChanged)
             {
                 _autoAnalysisEnabled = false;
+                _ignoredIssueKeys.Clear();
+                _ignoredDocumentFullName = null;
                 _snapshot = null;
                 _snapshotDocumentText = null;
                 _snapshotDocumentFullName = null;
@@ -694,6 +764,8 @@ namespace PersianProofreader.AddIn
                 _applyButton.Enabled = false;
                 _applyRuleButton.Enabled = false;
                 _addToDictionaryButton.Visible = false;
+                _ignoreIssueButton.Visible = false;
+                _ignoreIssueButton.Enabled = false;
                 _status.Text = "سند فعال تغییر کرد؛ بررسی کامل سند جدید آغاز می‌شود…";
                 await AnalyzeAsync(false);
                 return;
@@ -726,8 +798,8 @@ namespace PersianProofreader.AddIn
                     result.IsCancelled) return;
 
                 ApplyLearningPreferences(result.Issues);
-                _currentIssues = AddTerminologyIssues(currentSnapshot.Text,
-                    IncrementalIssueMerger.Merge(baseSnapshot, currentSnapshot, baseIssues, result.Issues, 55));
+                _currentIssues = FilterIgnoredIssues(AddTerminologyIssues(currentSnapshot.Text,
+                    IncrementalIssueMerger.Merge(baseSnapshot, currentSnapshot, baseIssues, result.Issues, 55))).ToList();
                 _snapshot = currentSnapshot;
                 _snapshotDocumentFullName = documentName;
                 _snapshotDocumentText = currentSnapshot.Text;
@@ -769,6 +841,8 @@ namespace PersianProofreader.AddIn
             if (_suggestions.Items.Count > 0) _suggestions.SelectedIndex = 0;
             _applyButton.Enabled = CanApplySelectedSuggestion();
             _applyRuleButton.Enabled = HasSafeBatchCandidates();
+            _ignoreIssueButton.Visible = true;
+            _ignoreIssueButton.Enabled = true;
             _addToDictionaryButton.Visible = issue.Category == IssueCategory.Spelling;
             _addToDictionaryButton.Enabled = issue.Category == IssueCategory.Spelling;
 
@@ -1332,7 +1406,7 @@ namespace PersianProofreader.AddIn
                     _snapshotDocumentFullName = documentName;
                     _snapshotDocumentText = freshSnapshot.Text;
                     _snapshotDocumentStart = freshSnapshot.WordStart;
-                    _currentIssues = AddTerminologyIssues(freshSnapshot.Text, result.Issues);
+                    _currentIssues = FilterIgnoredIssues(AddTerminologyIssues(freshSnapshot.Text, result.Issues)).ToList();
                     _refreshingAfterEdit = false;
                     _issues.Enabled = true;
                     _suggestions.Enabled = true;
@@ -1444,6 +1518,8 @@ namespace PersianProofreader.AddIn
                 _applyButton.Enabled = false;
                 _applyRuleButton.Enabled = false;
                 _addToDictionaryButton.Visible = false;
+                _ignoreIssueButton.Visible = false;
+                _ignoreIssueButton.Enabled = false;
             }
         }
 
@@ -1582,6 +1658,7 @@ namespace PersianProofreader.AddIn
             _applyButton.Height = 27;
             _applyRuleButton.Height = 27;
             _addToDictionaryButton.Height = 27;
+            _ignoreIssueButton.Height = 27;
             _settingsButton.Height = 27;
             _settingsButton.Width = 320;
             _personalDictionaryButton.Height = 27;
@@ -1589,17 +1666,20 @@ namespace PersianProofreader.AddIn
             _applyButton.Width = 320;
             _applyRuleButton.Width = 320;
             _addToDictionaryButton.Width = 320;
+            _ignoreIssueButton.Width = 320;
             _terminologyButton.Height = 27;
             _terminologyButton.Width = 320;
             _applyButton.Margin = new Padding(0, 1, 0, 1);
             _applyRuleButton.Margin = new Padding(0, 1, 0, 1);
             _addToDictionaryButton.Margin = new Padding(0, 1, 0, 1);
+            _ignoreIssueButton.Margin = new Padding(0, 1, 0, 1);
             _terminologyButton.Margin = new Padding(0, 1, 0, 1);
             _settingsButton.Margin = new Padding(0, 1, 0, 1);
             _personalDictionaryButton.Margin = new Padding(0, 1, 0, 1);
             footer.Controls.Add(_applyButton);
             footer.Controls.Add(_applyRuleButton);
             footer.Controls.Add(_addToDictionaryButton);
+            footer.Controls.Add(_ignoreIssueButton);
             footer.Controls.Add(_terminologyButton);
             footer.Controls.Add(_settingsButton);
             footer.Controls.Add(_personalDictionaryButton);
@@ -1820,6 +1900,7 @@ namespace PersianProofreader.AddIn
             StyleButton(_paragraphCheckButton, raised, text);
             StyleButton(_paragraphFixButton, raised, text);
             StyleButton(_addToDictionaryButton, raised, text);
+            StyleButton(_ignoreIssueButton, raised, text);
             StyleButton(_terminologyButton, raised, text);
             StyleButton(_settingsButton, raised, text);
             StyleButton(_personalDictionaryButton, raised, text);
@@ -1956,6 +2037,60 @@ namespace PersianProofreader.AddIn
 
 
 
+        private string IgnoredIssueKey(TextIssue issue, WordTextSnapshot snapshot)
+        {
+            if (issue == null || snapshot == null) return string.Empty;
+            int absoluteStart = snapshot.WordStart + issue.StartOffset;
+            return issue.RuleId + "\u001f" +
+                absoluteStart.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\u001f" +
+                (issue.OriginalText ?? string.Empty);
+        }
+
+        private IEnumerable<TextIssue> FilterIgnoredIssues(IEnumerable<TextIssue> issues)
+        {
+            if (issues == null) return Enumerable.Empty<TextIssue>();
+            if (_ignoredIssueKeys.Count == 0 || _snapshot == null) return issues;
+            return issues.Where(issue => !_ignoredIssueKeys.Contains(IgnoredIssueKey(issue, _snapshot)));
+        }
+
+        private void IgnoreSelectedIssue_Click(object sender, EventArgs e)
+        {
+            var selected = _issues.SelectedItem as IssueListItem;
+            if (selected == null || _snapshot == null) return;
+
+            Word.Document document = null;
+            Word.Range range = null;
+            try
+            {
+                document = _word.ActiveDocument;
+                if (document == null || !IsSnapshotCurrent(document) ||
+                    !TryGetCurrentIssueRange(document, _snapshot, selected.Issue, out range))
+                {
+                    _status.Text = "سند یا محل این مورد تغییر کرده است؛ ابتدا دوباره بررسی کنید.";
+                    return;
+                }
+
+                _ignoredDocumentFullName = _snapshotDocumentFullName;
+                _ignoredIssueKeys.Add(IgnoredIssueKey(selected.Issue, _snapshot));
+                _currentIssues = FilterIgnoredIssues(_currentIssues).ToList();
+                foreach (CorrectionSuggestion suggestion in selected.Issue.Suggestions ?? new CorrectionSuggestion[0])
+                    if (suggestion != null)
+                        RecordLearningFeedback(selected.Issue.RuleId, suggestion.Replacement, UserDecision.Rejected);
+
+                RefreshIssueList(true);
+                _status.Text = "این مورد در همین سند نادیده گرفته شد؛ با تغییر متن یا محل آن ممکن است دوباره بررسی شود.";
+            }
+            catch (Exception ex)
+            {
+                _status.Text = "نادیده گرفتن مورد انجام نشد: " + ex.Message;
+            }
+            finally
+            {
+                if (range != null) SafeReleaseComObject(range);
+                if (document != null) SafeReleaseComObject(document);
+            }
+        }
+
         private void AddToPersonalDictionary_Click(object sender, EventArgs e)
         {
             var selected = _issues.SelectedItem as IssueListItem;
@@ -1993,6 +2128,8 @@ namespace PersianProofreader.AddIn
                 _applyButton.Enabled = false;
                 _applyRuleButton.Enabled = false;
                 _addToDictionaryButton.Visible = false;
+                _ignoreIssueButton.Visible = false;
+                _ignoreIssueButton.Enabled = false;
                 _status.Text = added
                     ? "واژه «" + selected.Issue.OriginalText + "» به واژه‌نامه شخصی افزوده شد؛ دوباره بررسی کنید."
                     : "این واژه از قبل در واژه‌نامه شخصی ثبت شده است.";
