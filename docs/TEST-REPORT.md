@@ -1,3 +1,22 @@
+## Main branch verification after session-scoped ignore and document-switch safety — 2026-12-14
+
+- PR #31, “Add safe session-scoped ignore action for findings”, merged to `main`.
+- Main commit: `7c27b222fd094063ab35c60ffdf8ec721630de7b`.
+- Build + Release: [workflow #49242117682](https://github.com/mohamadm810/PersianProofreader/actions/runs/49242117682) — successful on the merged main commit.
+- NuGet SBOM: [workflow #49242117743](https://github.com/mohamadm810/PersianProofreader/actions/runs/49242117743) — successful on the same commit.
+- Persian Typo Desktop parity: **17,450 assertions, zero mismatches**.
+- Regression tests independently parsed from the uploaded TRX files: Core 124/124, Rules 143/143, Corpus 2/2, Word Integration 13/13; **282/282 passed**, zero failed, errors, timeouts, aborts or not-executed tests.
+- The new CI source guard passed: ignore action revalidates the live document/range and cannot write Word text; ignored keys are scoped to rule, absolute location and exact source text; document activation compares the full snapshot and clears stale findings even when automatic rechecking is disabled or identity inspection fails.
+- The session-scoped ignore action is in-memory only. It suppresses the same finding for the current document session while its rule, exact text and absolute location remain unchanged; switching documents or resetting findings clears the ignore set. It is not a permanent global dictionary rule.
+- VSTO Release build artifact: 1,561,655 bytes; SHA-256 `c2cdd6fc7eaf466879fc5f09cc857db33652c7f5518b08a16ffc2bc763182571`; ZIP integrity passed.
+- Offline Word test bundle: 64,905,295 bytes; SHA-256 `8c90d16244ca93d2b5c8e7a511fac94fb1e6baf771185a962b8f6edfb3704b28`; outer and nested ZIP integrity passed; 1,562 nested entries; contains Install/Uninstall scripts, VSTO Runtime installer and exact corresponding source. Embedded source revision matches `7c27b222fd094063ab35c60ffdf8ec721630de7b`.
+- Lightweight update package: version `0.0.1257`, 61 manifest payload files, zero missing files or hash mismatches; 12,352,431 bytes; SHA-256 `ac7155aa89d503806d1ec7907df79d8ffaf49fed5cd1f3432dc02871b5aa6bc8`. Nested ZIP integrity passed; DiffPlex and both Virastyar data files are present; exact corresponding source is included; VSTO Runtime is correctly excluded.
+- Test-results ZIP: 61,969 bytes; SHA-256 `38449630068a3ececa9cdfd2dd8cc0d9fc101c72a2f5a6911f9c0b41cf0e437b`; ZIP integrity passed and TRX counters match 282/282.
+- Corpus limitation remains explicit: 532 rows are regression cases; 369 are controlled contextual variants derived from 131 base cases, not 532 independently sourced natural sentences.
+- This remains Windows Server 2022 CI evidence. Interactive installation, Word 2021 x64 Ribbon/pane behavior, manual correction/Undo, offline operation and uninstall on the target Windows 10 machine are still unverified. Production publisher signing and final legal review also remain release gates.
+
+---
+
 ## Main branch verification after Ribbon theme synchronization — 2026-12-14
 
 - Commit: `617ca954d021219a14f2d1c208a0183187b218bb` (PR #30 merged to `main`).
