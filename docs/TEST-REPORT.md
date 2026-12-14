@@ -1,3 +1,18 @@
+## Main branch verification after engine integration — 2026-12-14
+
+- Commit: `d910c6ac1927851693e95b6addace77f69071346` (PR #29, squash merge).
+- Build + Release workflow: [#49211041772](https://github.com/mohamadm810/PersianProofreader/actions/runs/49211041772) — completed successfully on `main`.
+- NuGet SBOM workflow: [#49211041794](https://github.com/mohamadm810/PersianProofreader/actions/runs/49211041794) — completed successfully.
+- Independently downloaded and parsed all TRX files: Core 124/124, Rules 143/143, Corpus 2/2, Word Integration 13/13; **282/282 passed**, zero failures, errors, timeouts, aborts or skipped tests.
+- Persian Typo Desktop upstream parity suite: **17,450 assertions, zero mismatches**.
+- Actual Word VSTO host build, Release build, Add-in UI compile, verification of bundled Hunspell/Virastyar/DiffPlex data, offline Word test bundle, lightweight update package and Windows PowerShell 5.1 updater validation all succeeded.
+- Update package: version `0.0.1220`; 61 manifest payload files; all 61 payload hashes verified against the nested archive. DiffPlex and both Virastyar data files (`Dic.dat`, `Stem.dat`) are present. ZIP integrity passed; 12,348,711 bytes; SHA-256 `aaf3d4537fe96c478d42d0480d7103dc92580b95f6d47924e86617483dc5b8dd`.
+- Offline Word test bundle: 64,898,825 bytes; outer and nested ZIP integrity passed; 1,562 nested entries; includes VSTO Runtime installer, Word install/environment scripts and the exact corresponding-source archive. SHA-256 `b312e0d78474328e539c8de7e4f3f9d49e6f20fd52e86e2eb35cf0d8cff113ea`.
+- VSTO Release build artifact: 1,559,404 bytes; ZIP integrity passed; SHA-256 `85d8b8d9449f4d55b6a27b6c76f625d300078e445ce8f7ca9a8573295b5fd3ca`.
+- TRX artifact: 62,043 bytes; ZIP integrity passed; SHA-256 `fd012e1bce0e2c5a618893f8a6eefad3855ab83a82092ecb0aaf9b7bcf1bad3d`.
+- SPDX 2.3 SBOM: 32 package/project records and 124 relationships; artifact ZIP integrity passed; SPDX content SHA-256 `32b6874d30cf54610f23619e562f9a86d1ef93086d796a62bb074dbc860cfbaf`.
+- This remains Windows CI evidence, not interactive acceptance on the target machine. Installation, Word 2021 x64 UI behavior, document editing/Undo, offline operation and uninstall still require the real target environment. The included CI certificate is self-signed and test-only; production publisher signing/trust and final release legal review remain open.
+
 ## Main branch verification — 2026-12-13 (532-case corpus, full-document guard and optimized snapshot capture)
 
 - Commit: `d26ae3ef16e6c53e76fe31aa62e7dd67ef773e09`.
