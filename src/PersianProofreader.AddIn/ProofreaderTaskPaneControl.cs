@@ -579,8 +579,22 @@ namespace PersianProofreader.AddIn
             {
                 activeDocument = _word.ActiveDocument;
                 string activeName = activeDocument == null ? null : activeDocument.FullName;
-                if (string.Equals(activeName, _snapshotDocumentFullName, StringComparison.Ordinal))
-                    return;
+                bool sameSnapshot = string.Equals(activeName, _snapshotDocumentFullName, StringComparison.Ordinal);
+                Word.Range activeContent = null;
+                try
+                {
+                    if (sameSnapshot && activeDocument != null)
+                    {
+                        activeContent = activeDocument.Content;
+                        sameSnapshot = activeContent.Start == _snapshotDocumentStart &&
+                            string.Equals(activeContent.Text ?? string.Empty, _snapshotDocumentText, StringComparison.Ordinal);
+                    }
+                }
+                finally
+                {
+                    SafeReleaseComObject(activeContent);
+                }
+                if (sameSnapshot) return;
 
                 ClearDocumentFindings();
                 if (activeDocument == null)
