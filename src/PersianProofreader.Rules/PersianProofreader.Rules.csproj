@@ -15,6 +15,7 @@
     <PackageReference Include="DiffPlex" Version="1.9.0" /></ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="PersianProofreader.Rules.Tests" />
+    <InternalsVisibleTo Include="PersianProofreader.Corpus.Tests" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\data\THIRD-PARTY-NOTICES.md" Link="data\THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
