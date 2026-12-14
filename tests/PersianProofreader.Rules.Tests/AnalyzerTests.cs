@@ -687,6 +687,20 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void SpellAnalyzerUsesFallbackDictionaryForPersianAffixRoots()
+        {
+            var primary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(new[] { "کتاب" });
+            var fallback = new PersianProofreader.Core.Spelling.DictionaryWordIndex(new[] { "نظیر", "زمان" });
+            var analyzer = new SpellAnalyzer(primary, null,
+                new PersianProofreader.Core.Spelling.DictionarySpellingSuggestionService(primary),
+                null, fallback,
+                new PersianProofreader.Core.Spelling.DictionarySpellingSuggestionService(fallback));
+
+            Assert.AreEqual(0, analyzer.Analyze("بی‌نظیر هم‌زمان").Count(),
+                "Persian prefix roots accepted by the fallback engine must not be reported as unknown words.");
+        }
+
+        [TestMethod]
         public void SpellAnalyzerProtectsHunspellStylePersianInflections()
         {
             var dictionary = new PersianProofreader.Core.Spelling.DictionaryWordIndex(
