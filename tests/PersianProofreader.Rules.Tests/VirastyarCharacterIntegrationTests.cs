@@ -19,6 +19,19 @@ namespace PersianProofreader.Rules.Tests
             Assert.IsTrue(issues.Any(x => x.OriginalText == "ي" && x.Suggestions.Any(s => s.Replacement == "ی")));
             Assert.IsTrue(issues.Any(x => x.OriginalText == "ﺍ" && x.Suggestions.Any(s => s.Replacement == "ا")));
             Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
+            Assert.IsTrue(issues.All(x => !x.CanAutoReplace),
+                "Presentation-form compatibility suggestions must remain review-only.");
+        }
+
+        [TestMethod]
+        public void BomRemainsAnInvisibleControlInsteadOfBeingTreatedAsPresentationForm()
+        {
+            const string source = "متن\\uFEFF";
+            var issue = _analyzer.Analyze(source).Single();
+
+            Assert.AreEqual("CHAR-INVISIBLE", issue.RuleId);
+            Assert.AreEqual("\\uFEFF", issue.OriginalText);
+            Assert.IsFalse(issue.CanAutoReplace);
         }
 
         [TestMethod]
