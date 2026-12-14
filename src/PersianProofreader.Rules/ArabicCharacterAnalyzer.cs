@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Text;
 using PersianProofreader.Core.Analysis;
 using PersianProofreader.Core.Text;
 
@@ -7,6 +6,15 @@ namespace PersianProofreader.Rules
 {
     public sealed class ArabicCharacterAnalyzer : TextAnalyzerBase
     {
+        private static readonly Upstream.Virastyar.PersianCharFilter UpstreamCharacterFilter =
+            new Upstream.Virastyar.PersianCharFilter();
+        private const Upstream.Virastyar.FilteringCharacterCategory PreserveDedicatedMappings =
+            Upstream.Virastyar.FilteringCharacterCategory.Kaaf |
+            Upstream.Virastyar.FilteringCharacterCategory.Yaa |
+            Upstream.Virastyar.FilteringCharacterCategory.HalfSpace |
+            Upstream.Virastyar.FilteringCharacterCategory.ArabicDigit |
+            Upstream.Virastyar.FilteringCharacterCategory.Erab;
+
         public override string AnalyzerId { get { return "CHAR"; } }
         public override IssueCategory Category { get { return IssueCategory.Character; } }
 
@@ -19,15 +27,12 @@ namespace PersianProofreader.Rules
                 string id = null;
                 string replacement = null;
                 string message = null;
-                if (IsArabicPresentationForm(c))
+                string upstreamReplacement = UpstreamCharacterFilter.FilterChar(c, PreserveDedicatedMappings);
+                if (!string.Equals(upstreamReplacement, c.ToString(), System.StringComparison.Ordinal))
                 {
-                    string normalized = c.ToString().Normalize(NormalizationForm.FormKC);
-                    if (!string.Equals(normalized, c.ToString(), System.StringComparison.Ordinal))
-                    {
-                        id = "CHAR-ARABIC-PRESENTATION";
-                        replacement = normalized;
-                        message = "صورت نمایشی عربی به‌جای نویسه پایه";
-                    }
+                    id = "CHAR-ARABIC-PRESENTATION";
+                    replacement = upstreamReplacement;
+                    message = "صورت نمایشی عربی به‌جای نویسه پایه";
                 }
                 else if (c == PersianCharacterUtility.ZeroWidthSpace &&
                     i > 0 && i + 1 < text.Length &&
@@ -86,13 +91,6 @@ namespace PersianProofreader.Rules
                     CanAutoReplace = false
                 };
             }
-        }
-
-        private static bool IsArabicPresentationForm(char value)
-        {
-            return value != '\uFEFF' &&
-                ((value >= '\uFB50' && value <= '\uFDFF') ||
-                 (value >= '\uFE70' && value <= '\uFEFC'));
         }
 
         private static bool IsTanwinOnPersianAlef(string text, int index)
