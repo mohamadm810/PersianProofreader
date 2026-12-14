@@ -568,11 +568,49 @@ namespace PersianProofreader.AddIn
 
         private void Word_DocumentChange()
         {
-            if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null || _refreshingAfterEdit) return;
-            // DocumentChange fires when Word activates, opens, or creates a document.
-            // Reuse the debounce timer so all COM inspection remains on the Word STA.
-            _incrementalTimer.Stop();
-            _incrementalTimer.Start();
+            if (IsDisposed || _snapshot == null || _refreshingAfterEdit) return;
+
+            // A document switch must invalidate the old issue list even when the user
+            // has disabled automatic rechecking. The event runs on Word's STA, so COM
+            // identity inspection remains here; background workers still receive strings only.
+            bool resumeAutomaticAnalysis = _autoAnalysisEnabled;
+            Word.Document activeDocument = null;
+            try
+            {
+                activeDocument = _word.ActiveDocument;
+                string activeName = activeDocument == null ? null : activeDocument.FullName;
+                if (string.Equals(activeName, _snapshotDocumentFullName, StringComparison.Ordinal))
+                    return;
+
+                ClearDocumentFindings();
+                if (activeDocument == null)
+                {
+                    _status.Text = "سند فعالی وجود ندارد.";
+                    return;
+                }
+
+                _status.Text = resumeAutomaticAnalysis
+                    ? "سند فعال تغییر کرد؛ بررسی سند جدید آغاز می‌شود…"
+                    : "سند فعال تغییر کرد؛ نتایج سند قبلی پاک شد. برای بررسی سند جدید، فرمان بررسی را اجرا کنید.";
+                if (resumeAutomaticAnalysis)
+                    AnalyzeAsync(false);
+            }
+            catch (Exception ex)
+            {
+                if (HasNoOpenDocuments())
+                {
+                    ClearDocumentFindings();
+                    _status.Text = "سند فعالی وجود ندارد.";
+                }
+                else
+                {
+                    _status.Text = "تشخیص تغییر سند انجام نشد: " + ex.Message;
+                }
+            }
+            finally
+            {
+                SafeReleaseComObject(activeDocument);
+            }
         }
 
         private void Word_WindowSelectionChange(Word.Selection selection)
