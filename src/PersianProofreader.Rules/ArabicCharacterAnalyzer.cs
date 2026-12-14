@@ -90,8 +90,8 @@ namespace PersianProofreader.Rules
 
         private static bool IsArabicPresentationForm(char value)
         {
-            return (value >= '\\uFB50' && value <= '\\uFDFF') ||
-                (value >= '\\uFE70' && value <= '\\uFEFF');
+            return (value >= '\uFB50' && value <= '\uFDFF') ||
+                (value >= '\uFE70' && value <= '\uFEFF');
         }
 
         private static bool IsTanwinOnPersianAlef(string text, int index)
