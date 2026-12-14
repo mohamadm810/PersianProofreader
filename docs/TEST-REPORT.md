@@ -1,3 +1,22 @@
+## Main branch verification after Ribbon theme synchronization — 2026-12-14
+
+- Commit: `617ca954d021219a14f2d1c208a0183187b218bb` (PR #30 merged to `main`).
+- Build + Release workflow: [#49239790308](https://github.com/mohamadm810/PersianProofreader/actions/runs/49239790308) — completed successfully on `main`.
+- NuGet SBOM workflow: [#49239790321](https://github.com/mohamadm810/PersianProofreader/actions/runs/49239790321) — completed successfully on the same commit.
+- Release host build and Add-in UI compile succeeded. The dynamic Ribbon theme label is visible (`showLabel="true"`) and its controller forwarding method is compiled.
+- Persian Typo Desktop upstream parity suite: **17,450 assertions, zero mismatches**.
+- Test results: Core 124/124, Rules 143/143, Corpus 2/2, Word Integration 13/13; **282/282 passed**, zero failures or skipped tests.
+- All dedicated Word safety guards passed: independent paragraph formatting commands, recovery from single-correction COM mutation failure, stale scan publication after Word document changes, paired-guillemet rollback, quote-only batch eligibility, and issue refresh after uncertain Word rollback.
+- Offline Word test bundle: 64,900,583 bytes; SHA-256 `74efbf9a4b7fc237a9d1b50fcfa96e3ba4afa40c6806a39b93900d3780b7101a`.
+- VSTO Release build artifact: 1,559,645 bytes; SHA-256 `ffa059e4d53cee77d54c3aae2a6662cbd612038a84d6830ee1b7c637e861af35`.
+- Lightweight update package: version `0.0.1227`, 61 manifest payload files, all paths and hashes validated; 12,349,634 bytes; SHA-256 `24932fc858d994b2179602aa3484fcf40a1b969f14fdef882ad6f6dbf01d97bc`.
+- Test-results ZIP: 61,797 bytes; SHA-256 `e40803f3f4e2d98ddaf1a6efda2de5bb17126fbde9cf270a062556b9a2bba354`.
+- The SBOM workflow completed successfully. Its generated artifact remains the dependency inventory for this exact commit.
+- Corpus limitation remains explicit: 532 rows are regression cases; 369 are controlled contextual variants derived from 131 base cases, not 532 independently sourced natural sentences.
+- This is Windows Server 2022 CI evidence. It does **not** prove interactive installation or runtime behavior inside the user's Windows 10 + Word 2021 x64 environment. Target-machine acceptance, production publisher signing, and final legal review remain release gates.
+
+---
+
 ## Main branch verification after engine integration — 2026-12-14
 
 - Commit: `d910c6ac1927851693e95b6addace77f69071346` (PR #29, squash merge).
