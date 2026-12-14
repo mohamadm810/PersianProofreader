@@ -32,7 +32,7 @@ namespace PersianProofreader.AddIn
           <button id=""btnCheckIndent"" label=""بررسی تورفتگی"" imageMso=""ParagraphDialog"" onAction=""CheckParagraphIndent""/>
         </group>
         <group id=""grpPreferences"" label=""تنظیمات سریع"">
-          <button id=""btnToggleTheme"" label=""پوسته شب و روز"" imageMso=""Sun"" showLabel=""false"" size=""large"" onAction=""ToggleTheme"" screentip=""تغییر پوسته شب و روز"" supertip=""برای جابه‌جایی بین پوسته روشن و تیره کلیک کنید."" />
+          <button id=""btnToggleTheme"" label=""پوسته شب و روز"" imageMso=""Sun"" getImage=""GetThemeImage"" getLabel=""GetThemeLabel"" showLabel=""false"" size=""large"" onAction=""ToggleTheme"" screentip=""تغییر پوسته شب و روز"" supertip=""برای جابه‌جایی بین پوسته روشن و تیره کلیک کنید."" />
         </group>
         <group id=""grpAbout"" label=""درباره و مجوز"">
           <button id=""btnAboutLicense"" label=""درباره ویراستار"" imageMso=""Info"" onAction=""ShowAboutLicense"" screentip=""اطلاعات نسخه و مجوزهای نرم‌افزار""/>
@@ -61,6 +61,17 @@ namespace PersianProofreader.AddIn
             ProofreaderAddInController controller = _controllerProvider();
             if (controller == null) throw new InvalidOperationException("The add-in is not initialized yet.");
             controller.ApplyParagraphJustification();
+        }
+        public string GetThemeLabel(Office.IRibbonControl control)
+        {
+            ProofreaderAddInController controller = _controllerProvider();
+            return controller == null ? "پوسته شب و روز" : controller.GetThemeRibbonLabel();
+        }
+        public stdole.IPictureDisp GetThemeImage(Office.IRibbonControl control)
+        {
+            // Office imageMso is selected by the current theme state in the XML callback.
+            // Returning null keeps the Office built-in fallback if a host cannot resolve it.
+            return null;
         }
         public void ToggleTheme(Office.IRibbonControl control)
         {
