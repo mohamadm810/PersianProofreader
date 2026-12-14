@@ -26,11 +26,11 @@ namespace PersianProofreader.Rules.Tests
         [TestMethod]
         public void BomRemainsAnInvisibleControlInsteadOfBeingTreatedAsPresentationForm()
         {
-            const string source = "متن\\uFEFF";
+            const string source = "متن\uFEFF";
             var issue = _analyzer.Analyze(source).Single();
 
             Assert.AreEqual("CHAR-INVISIBLE", issue.RuleId);
-            Assert.AreEqual("\\uFEFF", issue.OriginalText);
+            Assert.AreEqual("\uFEFF", issue.OriginalText);
             Assert.IsFalse(issue.CanAutoReplace);
         }
 
