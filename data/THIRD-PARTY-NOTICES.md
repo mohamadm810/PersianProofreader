@@ -48,6 +48,14 @@ The application’s own source code and third-party components are separately li
 - Files reused: Keyboard.cs, KeyboardConfig.cs, and KeyboardKey.cs from StringDistance/StringDistance.Lib. In the local Keyboard.cs copy, only the helper class/constructor name is changed to PersianKeyboardKeyDistance to avoid a collision with the original DLL; the algorithm and layout data are unchanged.
 - License: GNU GPL version 3 (GPL-3.0-only). The README describes Virastyar as a Microsoft Word add-in, but the explicit GPLv3 section 7 additional-permission notice appears in certain spell-checker source files, not in these keyboard helper files. The keyboard helper is therefore treated as GPL-3.0-only without relying on that separate exception. The upstream COPYING and source attribution are retained in data/upstream/virastyar.
 
+## Virastyar Persian character-filter source
+
+- Source: https://github.com/alishakiba/virastyar; pinned snapshot: `3100fd7c8be9506164c21294cb6eb6ae05533d14`.
+- Files adapted: `ICharFilter.cs`, `PersianCharFilter.cs`, `StandardCharacters.cs`, `StringUtil.cs`, and `FilterResultsWithStats.cs`. Original source headers and author attributions are retained; the local `StringUtil` adaptation keeps the required `StringFromCodes` helper.
+- Use: `ArabicCharacterAnalyzer` calls the upstream `PersianCharFilter.FilterChar` for Arabic presentation forms that have no dedicated category. Arabic Kaf/Yeh, digits, diacritics, and half-space categories are deliberately left to the project's specialized analyzers; the legacy zero-width space receives a review-only ZWNJ suggestion only between Persian letters.
+- All findings remain manual review suggestions (`CanAutoReplace=false`). Regression tests cover presentation-form mapping, legacy half-space handling, and BOM preservation.
+- License: GPL-3.0-only. The full upstream `COPYING` and attribution are preserved in `data/upstream/virastyar`; no section 7 additional permission is claimed for these files.
+
 ## Virastyar morphology-aware Persian spell checker
 - Source: https://github.com/alishakiba/virastyar
 - Pinned source commit: `3100fd7c8be9506164c21294cb6eb6ae05533d14`.

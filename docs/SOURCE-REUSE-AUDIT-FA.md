@@ -111,11 +111,19 @@
 - آزمون رگرسیون: برای واژهٔ «شلام»، دو نامزد هم‌فاصله «سلام» و «کلام» با ترتیب اولیهٔ معکوس داده می‌شوند؛ مجاورت کلیدهای «ش» و «س» باید «سلام» را بالاتر ببرد، در حالی که CanAutoReplace=false باقی می‌ماند.
 
 
+## Virastyar — Persian character filter
+
+- مخزن و snapshot: https://github.com/alishakiba/virastyar ، commit `3100fd7c8be9506164c21294cb6eb6ae05533d14`.
+- فایل‌های اقتباس‌شده: `ICharFilter.cs`، `PersianCharFilter.cs`، `StandardCharacters.cs`، `StringUtil.cs` و `FilterResultsWithStats.cs`؛ منبع هر فایل و نویسندگان اصلی در سربرگ حفظ شده‌اند. `StringUtil` فقط helper موردنیاز `StringFromCodes` را نگه می‌دارد.
+- کاربرد واقعی: `ArabicCharacterAnalyzer` از `PersianCharFilter.FilterChar` برای تبدیل صورت‌های نمایشی عربی مانند U+FE8D به نویسه پایه استفاده می‌کند. دسته‌های کاف/یاء، رقم، نیم‌فاصله و اعراب در این فراخوانی عمداً نادیده گرفته می‌شوند تا تحلیل‌گرهای اختصاصی پروژه مالک آن‌ها باقی بمانند؛ فاصلهٔ مجازی قدیمی فقط در بافت میان دو حرف فارسی به نیم‌فاصله پیشنهاد می‌شود.
+- این مسیر صرفاً پیشنهاد بازبینی می‌سازد و `CanAutoReplace=false` باقی می‌ماند. آزمون‌ها نگاشت صورت نمایشی، فاصلهٔ مجازی قدیمی و حفظ BOM را پوشش می‌دهند.
+- مجوز: GPL-3.0-only؛ متن `COPYING` و انتساب در `data/upstream/virastyar` حفظ شده است. اجازهٔ تکمیلی بند ۷ در سربرگ این فایل‌های فیلتر وجود ندارد و به آن استناد نمی‌شود.
+
 ## Virastyar — original morphology-aware spell-checker
 
 - Source: https://github.com/alishakiba/virastyar
 - Pinned source commit: `3100fd7c8be9506164c21294cb6eb6ae05533d14`.
-- The existing three keyboard-geometry files remain reused unchanged. In addition, the original spell-checker assemblies and dictionary/stem data are taken from the upstream sample distribution at `Examples/Virastyar_SpellCheck_Sample1/Virastyar_SpellCheck_Sample1/`.
+- The three keyboard-geometry files, the PersianCharFilter source adaptation, and the original spell-checker assemblies/dictionary/stem data are reused from the pinned upstream snapshot and sample distribution.
 - Adapter: `src/PersianProofreader.Rules/VirastyarSpellCheckerAdapter.cs`. It invokes the original `PersianSpellChecker` API; it does not reimplement the upstream morphology or suggestion engine.
 - The eight unmodified SCICT assemblies and `Dic.dat`/`Stem.dat` are checked by CI and copied into the offline Add-in output. The full pinned upstream repository is tracked as `vendor/virastyar` and explicitly included in the corresponding-source archive because `git archive` does not include submodule contents.
 - Integration is deliberately secondary: Hunspell remains the primary dictionary; Virastyar supplies additional recognition and suggestions. A suggestion must be accepted by at least one of the loaded dictionaries and pass the existing edit-distance filter. The adapter serializes access to the legacy engine because its thread-safety is not assumed.

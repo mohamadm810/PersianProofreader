@@ -1,7 +1,7 @@
 # مجوزها و وابستگی‌ها
 
 ## مجوز کد پروژه
-کد ترکیبی PersianProofreader تحت **GNU GPL-3.0-only** منتشر می‌شود؛ انتخاب این مجوز به‌دلیل ادغام مستقیم کد صفحه‌کلید فارسی Virastyar با مجوز GPL-3.0 انجام شده است. متن کامل مجوز در فایل `LICENSE` ریشه مخزن قرار دارد. بسته‌های اجرایی باید همراه Corresponding Source متناظر و اعلان‌های قانونی لازم توزیع شوند.
+کد ترکیبی PersianProofreader تحت **GNU GPL-3.0-only** منتشر می‌شود؛ انتخاب این مجوز به‌دلیل ادغام مستقیم کد صفحه‌کلید فارسی و فیلتر نویسهٔ Virastyar با مجوز GPL-3.0 انجام شده است. متن کامل مجوز در فایل `LICENSE` ریشه مخزن قرار دارد. بسته‌های اجرایی باید همراه Corresponding Source متناظر و اعلان‌های قانونی لازم توزیع شوند.
 
 ## وابستگی‌های زمان ساخت و آزمون
 - Microsoft.NETFramework.ReferenceAssemblies 1.0.3 — بستهٔ مرجع برای Build پروژه‌های net48 خارج از ماشین دارای .NET Framework Developer Pack؛ با `PrivateAssets=all` و خارج از وابستگی زمان اجرای افزونه.
@@ -62,6 +62,7 @@
 - Source: https://github.com/alishakiba/virastyar
 - Pinned upstream commit: `3100fd7c8be9506164c21294cb6eb6ae05533d14`.
 - The original spell-checker API is consumed through `VirastyarSpellCheckerAdapter`; the legacy engine is not reimplemented. Eight unmodified SCICT assemblies and the matching `Dic.dat`/`Stem.dat` are taken from the upstream sample distribution.
+- The GPL-3.0-only character-filter source adaptation (`ICharFilter.cs`, `PersianCharFilter.cs`, `StandardCharacters.cs`, `StringUtil.cs`, and `FilterResultsWithStats.cs`) is also used. The production analyzer consumes `PersianCharFilter.FilterChar` only for unclassified Arabic presentation-form mappings; dedicated character, digit, half-space, and diacritic analyzers retain ownership of their categories. Source headers, author attribution, and the full `COPYING` are preserved.
 - The full pinned upstream repository is tracked in `vendor/virastyar` and included in the exact corresponding-source archive. The binaries are the unmodified upstream sample assemblies; this project does not claim to rebuild those legacy DLLs.
 - License: GNU GPL version 3. The combined project remains GPL-3.0-only. The full `COPYING` text and upstream copyright/author attributions are preserved in `data/upstream/virastyar/`.
 - Use is offline and secondary to Hunspell. Suggestions must be validated against the combined dictionaries and remain manual-only. No upstream Word UI, keyboard hook, clipboard, or network code is included.
