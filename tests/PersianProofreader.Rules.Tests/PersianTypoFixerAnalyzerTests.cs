@@ -39,6 +39,14 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void ReviewOnlyRuntimeDoesNotNormalizeZwnjSpacing()
+        {
+            const string source = "سلام  \u200C\u200C  دانش";
+            Assert.AreEqual(0, _analyzer.Analyze(source).Count(),
+                "The review-only typo adapter must leave spacing and ZWNJ decisions to dedicated analyzers.");
+        }
+
+        [TestMethod]
         public void NormalizesZwnjSpacingIndependentlyWhenZwnjWordCorrectionIsDisabled()
         {
             const string source = "سلام  \u200C\u200C  دانش";
