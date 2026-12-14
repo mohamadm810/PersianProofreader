@@ -97,8 +97,20 @@ if (!(Test-Path -LiteralPath $certificatePath)) {
     throw 'گواهی امضای نسخه جدید در بسته وجود ندارد.'
 }
 
-# Keep the new certificate ready; do not modify trusted stores until payload verification passes.
+# Keep both certificate identities before touching the installation. The old
+# certificate is removed only by thumbprint; a subject name is not unique.
 $activeCertificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certificatePath)
+$previousCertificateThumbprint = $null
+$previousCertificatePath = Join-Path $installDirectory 'PersianProofreader-CI.cer'
+if (Test-Path -LiteralPath $previousCertificatePath -PathType Leaf) {
+    try {
+        $previousCertificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($previousCertificatePath)
+        $previousCertificateThumbprint = $previousCertificate.Thumbprint
+    }
+    catch {
+        throw 'گواهی نسخه نصب‌شده قابل‌خواندن نیست؛ برای جلوگیری از تغییر مخزن اعتماد، به‌روزرسانی متوقف شد.'
+    }
+}
 
 $backupRoot = Join-Path $userDataRoot ('backups\word-update-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
@@ -136,20 +148,23 @@ try {
     Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
     Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\CurrentUser\TrustedPublisher' | Out-Null
 
-    # Remove obsolete self-signed CI certificates from older builds.
-    foreach ($storeName in @('Root','TrustedPublisher')) {
-        $store = [System.Security.Cryptography.X509Certificates.X509Store]::new($storeName,'CurrentUser')
-        $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
-        try {
-            $staleCertificates = @($store.Certificates | Where-Object {
-                $_.Subject -eq 'CN=PersianProofreader CI Build' -and
-                $_.Thumbprint -ne $activeCertificate.Thumbprint
-            })
-            foreach ($staleCertificate in $staleCertificates) {
-                $store.Remove($staleCertificate)
+    # Remove only the certificate belonging to the immediately previous install.
+    # Other certificates with the same subject are unrelated trust identities.
+    if ($previousCertificateThumbprint -and
+        $previousCertificateThumbprint -ne $activeCertificate.Thumbprint) {
+        foreach ($storeName in @('Root','TrustedPublisher')) {
+            $store = [System.Security.Cryptography.X509Certificates.X509Store]::new($storeName,'CurrentUser')
+            $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+            try {
+                $previousCertificates = @($store.Certificates | Where-Object {
+                    $_.Thumbprint -eq $previousCertificateThumbprint
+                })
+                foreach ($previousCertificate in $previousCertificates) {
+                    $store.Remove($previousCertificate)
+                }
             }
+            finally { $store.Close() }
         }
-        finally { $store.Close() }
     }
 }
 catch {
