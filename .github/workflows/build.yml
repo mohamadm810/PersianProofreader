@@ -71,6 +71,13 @@ jobs:
               $uninstall -match "\.Subject\s+-eq\s+'CN=PersianProofreader CI Build'") {
             throw 'Uninstall must remove only the exact installed certificate by thumbprint.'
           }
+          $install = Get-Content 'scripts/Install-WordAddIn.ps1' -Raw
+          $update = Get-Content 'scripts/Apply-WordAddInUpdate.ps1' -Raw
+          if ($install -match "\.Subject\s+-eq\s+'CN=PersianProofreader CI Build'" -or
+              $update -match "\.Subject\s+-eq\s+'CN=PersianProofreader CI Build'" -or
+              $update -notmatch '\.Thumbprint\s+-eq\s+\$previousCertificateThumbprint') {
+            throw 'Install/update must not delete unrelated certificates by shared subject name.'
+          }
       - name: Validate Najafi knowledge base and regression cases
         shell: pwsh
         run: ./scripts/Validate-NajafiKnowledgeBase.ps1
