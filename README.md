@@ -61,39 +61,24 @@ powershell -ExecutionPolicy Bypass -File scripts/Test-WordVstoEnvironment.ps1 -R
 
 ساخت میزبان واقعی VSTO در CI با `scripts/Build-WordVstoHost.ps1` و قالب رسمی تولیدشده توسط Office Developer Tools انجام می‌شود. برای ساخت دستی یا تغییر میزبان، Word PIA و Office Core PIA فقط در پروژه VSTO واقعی و از نصب Office Developer Tools ارجاع داده می‌شوند؛ آن‌ها را به Core یا WordIntegration اضافه نکنید. دستورالعمل در [راهنمای اتصال VSTO](docs/VSTO-INTEGRATION-FA.md) است.
 
-## آخرین اجراهای تأییدشده
+## آخرین اجرای تأییدشده روی main
 
-| [#888](https://github.com/mohamadm810/PersianProofreader/actions/runs/48994351447) | `22c3dc53c8b9cf6c25741f77c2c9b5136f59c1f7` | 108/108 | 85/85 | 1/1 | 13/13 | **207/207** |
-| اجرا | Commit | Core | Rules | Corpus | Word Integration | مجموع |
-|---|---|---:|---:|---:|---:|---:|
-| [#665](https://github.com/mohamadm810/PersianProofreader/actions/runs/48961934529) | `109720626270e217e24110059d65ea880d6d64f6` | 105/105 | 61/61 | 1/1 | 13/13 | **180/180** |
-| [#664](https://github.com/mohamadm810/PersianProofreader/actions/runs/48961571260) | `b8d5b36272253b00f0daa001b8fa8b31537116f4` | 105/105 | 61/61 | 1/1 | 13/13 | **180/180** |
-| [#612](https://github.com/mohamadm810/PersianProofreader/actions/runs/48943412037) | `6503675614132116fb09b684bdcda3dc53f1aae5` | 105/105 | 55/55 | 1/1 | 13/13 | **174/174** |
-| [#611](https://github.com/mohamadm810/PersianProofreader/actions/runs/48943191146) | `801df7077ddce270d4d6eb19d6aeb464febdaf18` | 105/105 | 55/55 | 1/1 | 13/13 | **174/174** |
-| [#610](https://github.com/mohamadm810/PersianProofreader/actions/runs/48942927814) | `683c6cf5709e1ee1d0d7b55e4e35218247885e93` | 105/105 | 55/55 | 1/1 | 13/13 | **174/174** |
-| [#577](https://github.com/mohamadm810/PersianProofreader/actions/runs/48811982056) | `b1fc3f3bc4c0c3e99057ac6c405caff53a3ad6e8` | 104/104 | 52/52 | 1/1 | 12/12 | **169/169** |
-| [#576](https://github.com/mohamadm810/PersianProofreader/actions/runs/48811274477) | `ab93450eaa4401772ac9e417a2f0a434f25a896a` | 104/104 | 52/52 | 1/1 | 12/12 | **169/169** |
-| [#572](https://github.com/mohamadm810/PersianProofreader/actions/runs/48809248995) | `e28354bc36a5aaa631e2d0d075759a56bfbdaab9` | 104/104 | 49/49 | 1/1 | 12/12 | **166/166** |
-| [#571](https://github.com/mohamadm810/PersianProofreader/actions/runs/48808735417) | `a0b18ba4f24dc66cc46e8257a45f2056b4712807` | 104/104 | 49/49 | 1/1 | 12/12 | **166/166** |
-| [#570](https://github.com/mohamadm810/PersianProofreader/actions/runs/48808516630) | `ba9f8904142963f88e1623ee36e5dfa6dfab6f2a` | 104/104 | 48/48 | 1/1 | 12/12 | **165/165** |
-| [#569](https://github.com/mohamadm810/PersianProofreader/actions/runs/48791303422) | `55f1e8a01b008a8a26051ec8149bd592919bdca8` | 104/104 | 48/48 | 1/1 | 12/12 | **165/165** |
-| [#566](https://github.com/mohamadm810/PersianProofreader/actions/runs/48790550639) | `8bbec3aac6e89aea81424a588405cc684a0cb43e` | 103/103 | 47/47 | 1/1 | 12/12 | **163/163** |
-| [#565](https://github.com/mohamadm810/PersianProofreader/actions/runs/48790058556) | `cdfa2d2700e3cebdb57e0224b93d2be6b890a3bd` | 102/102 | 47/47 | 1/1 | 12/12 | **162/162** |
-| [#564](https://github.com/mohamadm810/PersianProofreader/actions/runs/48789309400) | `fc3006b940583cdb3db04eebc39b21402a74096a` | 102/102 | 47/47 | 1/1 | 12/12 | **162/162** |
-| [#560](https://github.com/mohamadm810/PersianProofreader/actions/runs/48785614874) | `557eff86631cc0e1e892f0afcdba4546706ec544` | 102/102 | 45/45 | 1/1 | 12/12 | **160/160** |
-| [#559](https://github.com/mohamadm810/PersianProofreader/actions/runs/48784370896) | `13f1e77a5115951f729894ba641a63cca37e28c6` | 102/102 | 45/45 | 1/1 | 12/12 | **160/160** |
+| مورد | نتیجه |
+|---|---|
+| Commit | `617ca954d021219a14f2d1c208a0183187b218bb` |
+| Build + Release | [اجرای #49239790308](https://github.com/mohamadm810/PersianProofreader/actions/runs/49239790308) — موفق |
+| SBOM | [اجرای #49239790321](https://github.com/mohamadm810/PersianProofreader/actions/runs/49239790321) — موفق |
+| آزمون Core | 124/124 |
+| آزمون Rules | 143/143 |
+| آزمون Corpus | 2/2 |
+| آزمون Word Integration | 13/13 |
+| مجموع آزمون‌ها | **282/282؛ بدون شکست یا تست ردشده** |
+| تطبیق موتور Persian Typo Desktop | **17,450 assertion؛ صفر مغایرت** |
+| نسخه بسته به‌روزرسانی | `0.0.1227`؛ 61 فایل، همه مسیرها و SHA-256 معتبر |
 
-نتایج تعداد تست‌ها از فایل‌های TRX اجراها مستقیماً بررسی شده‌اند. دو اجرای کامل متوالی #664 و #665 هر دو ساخت میزبان واقعی VSTO، Build Release، کامپایل UI، بسته‌بندی و اعتبارسنجی به‌روزرسان را با موفقیت گذرانده‌اند. در هر اجرا ۱۸۰ آزمون از ۱۸۰ آزمون موفق بوده‌اند: Core (105)، Rules (61)، Corpus (1) و Word Integration (13)، بدون شکست، خطا، timeout، abort یا تست اجرا‌نشده. این اجرا صورت‌های مثبت و منفی «می‌باشد/می‌بایست» را در شکل‌های پیوسته و نیم‌فاصله‌دار در برابر گزارش غلط املایی محافظت می‌کند؛ همچنین «بعضا/بعضاً» را به‌عنوان صورت‌های واژگانی معتبر می‌پذیرد تا کمبود پوشش واژه‌نامه به پیشنهاد املایی گمراه‌کننده تبدیل نشود.
+ساخت میزبان واقعی VSTO، Build Release، کامپایل UI، آزمون‌های حفاظتی Word، ساخت بسته آفلاین و اعتبارسنجی بسته به‌روزرسانی با Windows PowerShell 5.1 موفق شدند. گزارش دقیق و هش artifactها در [گزارش آزمون](docs/TEST-REPORT.md) ثبت شده است.
 
-موتور پیشنهاد املایی اکنون از BK-tree برای جست‌وجوی محدود فاصلهٔ ویرایشی استفاده می‌کند؛ به‌جای اسکن ده‌ها هزار واژهٔ هم‌طول برای هر واژهٔ ناشناخته، ابتدا نامزدهای نزدیک بازیابی و سپس با فاصلهٔ Damerau–Levenshtein دقیق پالایش می‌شوند. آزمون واژه‌نامهٔ کامل نیز بازیابی جابه‌جایی حروف و نامزدهای دوویرایشی را تأیید می‌کند.
-
-ساخت میزبان واقعی VSTO، Restore و Build Release، کامپایل رابط، بسته‌بندی واژه‌نامه و تولید بسته‌های آزمون و به‌روزرسانی در #664 و #665 موفق بوده‌اند. بستهٔ به‌روزرسانی شامل ۱۷ فایل است و اعتبارسنجی manifest، مسیرها و SHA-256 بدون فایل اضافی، مفقود یا hash نامعتبر موفق شده است.
-
-تکرار واژه اکنون فقط با سطح اطلاعاتی و اطمینان مشکوک گزارش می‌شود؛ پیشنهاد حذف صراحتاً مشروط به سهوی بودن تکرار است و هرگز برای اصلاح گروهی امن علامت‌گذاری نمی‌شود. ساخت‌های تکراری رایج مانند «خیلی خیلی»، «یکی یکی»، «تکه تکه» و «قطره قطره» محافظت شده‌اند. دو تبدیل وابسته به بافت «در رابطه با» به «درباره» و «به وسیله» به «با» نیز حذف شدند تا تفاوت رابطه، عامل یا ابزار به پیشنهاد گمراه‌کننده تبدیل نشود.
-
-Workflow برای tagهای `v*` پیکربندی شده، اما تا اجرای واقعی یک tag، مسیر انتشار مبتنی بر tag تأییدشده محسوب نمی‌شود. این اجرا جایگزین دو Release نهایی از commitهای tagشده و اعتبارسنجی امضای تولیدی نیست. گواهی `PersianProofreader CI Build` موقت و صرفاً آزمایشی است؛ آن را گواهی ناشر نهایی تلقی نکنید.
-
-**محدودیت باقی‌مانده:** اجرای تعاملی روی Word 2021 x64 در Windows 10، آزمون نصب/حذف/به‌روزرسانی روی رایانه مقصد و امضای تولیدی هنوز لازم‌اند. گزارش تفصیلی در [TEST-REPORT](docs/TEST-REPORT.md) نگهداری می‌شود.
+**محدودیت پذیرش:** این نتایج از runner ویندوزی CI هستند و اجرای تعاملی افزونه داخل Word 2021 x64 روی Windows 10 مقصد را ثابت نمی‌کنند. نصب، بررسی Ribbon و پنل، اعمال/Undo اصلاح، کارکرد کاملاً آفلاین و حذف افزونه روی رایانه مقصد همچنان باید انجام شوند. گواهی CI خودامضا و آزمایشی است؛ امضای ناشر تولیدی و بازبینی حقوقی نهایی نیز باز هستند.
 
 ## بازاستفاده از منابع متن‌باز و حقوق مؤلفان
 
