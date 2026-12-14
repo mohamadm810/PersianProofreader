@@ -168,7 +168,7 @@ namespace PersianProofreader.Rules
                 string[] unmodeledPrefixes = { "نمی\u200C", "می\u200C", "هم\u200C" };
                 foreach (string prefix in unmodeledPrefixes)
                     if (word.StartsWith(prefix, StringComparison.Ordinal) &&
-                        _dictionary.Contains(word.Substring(prefix.Length)))
+                        ContainsKnownWord(word.Substring(prefix.Length)))
                         return true;
                 return false;
             }
@@ -176,7 +176,7 @@ namespace PersianProofreader.Rules
             string zwnj = "\u200C";
             string[] prefixes = { "نمی" + zwnj, "می" + zwnj, "بی" + zwnj, "هم" + zwnj };
             foreach (string prefix in prefixes)
-                if (word.StartsWith(prefix, StringComparison.Ordinal) && _dictionary.Contains(word.Substring(prefix.Length)))
+                if (word.StartsWith(prefix, StringComparison.Ordinal) && ContainsKnownWord(word.Substring(prefix.Length)))
                     return true;
 
             string[] suffixes =
@@ -193,12 +193,18 @@ namespace PersianProofreader.Rules
             string[] unseparatedSuffixes = { "هایی", "های", "ها", "ترین", "تر" };
             foreach (string suffix in unseparatedSuffixes)
                 if (word.EndsWith(suffix, StringComparison.Ordinal) &&
-                    _dictionary.Contains(word.Substring(0, word.Length - suffix.Length)))
+                    ContainsKnownWord(word.Substring(0, word.Length - suffix.Length)))
                     return true;
             foreach (string suffix in suffixes)
-                if (word.EndsWith(suffix, StringComparison.Ordinal) && _dictionary.Contains(word.Substring(0, word.Length - suffix.Length)))
+                if (word.EndsWith(suffix, StringComparison.Ordinal) && ContainsKnownWord(word.Substring(0, word.Length - suffix.Length)))
                     return true;
             return false;
+        }
+
+        private bool ContainsKnownWord(string word)
+        {
+            return _dictionary.Contains(word) ||
+                (_fallbackDictionary != null && _fallbackDictionary.Contains(word));
         }
 
         private static string Normalize(string value)
