@@ -611,15 +611,13 @@ namespace PersianProofreader.AddIn
             }
             catch (Exception ex)
             {
+                // If Word cannot prove that the old snapshot still belongs to the active
+                // document, fail closed: stale findings must not remain actionable.
+                ClearDocumentFindings();
                 if (HasNoOpenDocuments())
-                {
-                    ClearDocumentFindings();
                     _status.Text = "سند فعالی وجود ندارد.";
-                }
                 else
-                {
-                    _status.Text = "تشخیص تغییر سند انجام نشد: " + ex.Message;
-                }
+                    _status.Text = "هویت سند تأیید نشد؛ نتایج قبلی پاک شد. دوباره بررسی کنید. " + ex.Message;
             }
             finally
             {
