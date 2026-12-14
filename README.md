@@ -61,24 +61,22 @@ powershell -ExecutionPolicy Bypass -File scripts/Test-WordVstoEnvironment.ps1 -R
 
 ساخت میزبان واقعی VSTO در CI با `scripts/Build-WordVstoHost.ps1` و قالب رسمی تولیدشده توسط Office Developer Tools انجام می‌شود. برای ساخت دستی یا تغییر میزبان، Word PIA و Office Core PIA فقط در پروژه VSTO واقعی و از نصب Office Developer Tools ارجاع داده می‌شوند؛ آن‌ها را به Core یا WordIntegration اضافه نکنید. دستورالعمل در [راهنمای اتصال VSTO](docs/VSTO-INTEGRATION-FA.md) است.
 
-## آخرین اجرای تأییدشده روی main
+## آخرین وضعیت تأییدشده روی main
 
 | مورد | نتیجه |
 |---|---|
-| Commit | `617ca954d021219a14f2d1c208a0183187b218bb` |
-| Build + Release | [اجرای #49239790308](https://github.com/mohamadm810/PersianProofreader/actions/runs/49239790308) — موفق |
-| SBOM | [اجرای #49239790321](https://github.com/mohamadm810/PersianProofreader/actions/runs/49239790321) — موفق |
-| آزمون Core | 124/124 |
-| آزمون Rules | 143/143 |
-| آزمون Corpus | 2/2 |
-| آزمون Word Integration | 13/13 |
+| کد ادغام‌شده | `7c27b222fd094063ab35c60ffdf8ec721630de7b` |
+| Build + Release دور اول | [اجرای #49242117682](https://github.com/mohamadm810/PersianProofreader/actions/runs/49242117682) — موفق |
+| Build + Release دور دوم | [اجرای #49242694528](https://github.com/mohamadm810/PersianProofreader/actions/runs/49242694528) — موفق |
+| SBOM | [اجرای #49242117743](https://github.com/mohamadm810/PersianProofreader/actions/runs/49242117743) و [#49242694600](https://github.com/mohamadm810/PersianProofreader/actions/runs/49242694600) — موفق |
+| Core / Rules / Corpus / Word Integration | 124/124 · 143/143 · 2/2 · 13/13 |
 | مجموع آزمون‌ها | **282/282؛ بدون شکست یا تست ردشده** |
 | تطبیق موتور Persian Typo Desktop | **17,450 assertion؛ صفر مغایرت** |
-| نسخه بسته به‌روزرسانی | `0.0.1227`؛ 61 فایل، همه مسیرها و SHA-256 معتبر |
+| نسخه بسته به‌روزرسانی دور دوم | `0.0.1258`؛ 61 فایل، همه مسیرها و SHA-256 معتبر |
 
-ساخت میزبان واقعی VSTO، Build Release، کامپایل UI، آزمون‌های حفاظتی Word، ساخت بسته آفلاین و اعتبارسنجی بسته به‌روزرسانی با Windows PowerShell 5.1 موفق شدند. گزارش دقیق و هش artifactها در [گزارش آزمون](docs/TEST-REPORT.md) ثبت شده است.
+قابلیت نادیده‌گرفتن موقت یافته‌ها با اعتبارسنجی زنده اضافه شده است؛ تغییر سند، حتی با خاموش‌بودن بازبینی خودکار، یافته‌های قدیمی را پاک می‌کند. ساخت VSTO واقعی، Release، guardهای Word، بسته آفلاین و اعتبارسنجی بسته به‌روزرسانی در دو دور متوالی موفق بوده‌اند. جزئیات و هش artifactها در [گزارش آزمون](docs/TEST-REPORT.md) ثبت شده است.
 
-**محدودیت پذیرش:** این نتایج از runner ویندوزی CI هستند و اجرای تعاملی افزونه داخل Word 2021 x64 روی Windows 10 مقصد را ثابت نمی‌کنند. نصب، بررسی Ribbon و پنل، اعمال/Undo اصلاح، کارکرد کاملاً آفلاین و حذف افزونه روی رایانه مقصد همچنان باید انجام شوند. گواهی CI خودامضا و آزمایشی است؛ امضای ناشر تولیدی و بازبینی حقوقی نهایی نیز باز هستند.
+**محدودیت پذیرش:** CI اجرای تعاملی افزونه در Word 2021 x64 روی Windows 10 مقصد را ثابت نمی‌کند. نصب و آزمون واقعی Ribbon/پنل، اصلاح و Undo، کارکرد آفلاین و حذف افزونه روی رایانه مقصد همچنان لازم است. گواهی CI خودامضا و آزمایشی است؛ امضای ناشر تولیدی و بازبینی حقوقی نهایی نیز باز هستند.
 
 ## بازاستفاده از منابع متن‌باز و حقوق مؤلفان
 
