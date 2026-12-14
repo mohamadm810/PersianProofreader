@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text;
 using PersianProofreader.Core.Analysis;
 using PersianProofreader.Core.Text;
 
@@ -18,7 +19,26 @@ namespace PersianProofreader.Rules
                 string id = null;
                 string replacement = null;
                 string message = null;
-                if (c == PersianCharacterUtility.ArabicYeh)
+                if (IsArabicPresentationForm(c))
+                {
+                    string normalized = c.ToString().Normalize(NormalizationForm.FormKC);
+                    if (!string.Equals(normalized, c.ToString(), System.StringComparison.Ordinal))
+                    {
+                        id = "CHAR-ARABIC-PRESENTATION";
+                        replacement = normalized;
+                        message = "صورت نمایشی عربی به‌جای نویسه پایه";
+                    }
+                }
+                else if (c == PersianCharacterUtility.ZeroWidthSpace &&
+                    i > 0 && i + 1 < text.Length &&
+                    PersianCharacterUtility.IsPersianLetter(text[i - 1]) &&
+                    PersianCharacterUtility.IsPersianLetter(text[i + 1]))
+                {
+                    id = "CHAR-LEGACY-HALFSPACE";
+                    replacement = PersianCharacterUtility.Zwnj.ToString();
+                    message = "فاصله مجازی قدیمی به‌جای نیم‌فاصله معیار";
+                }
+                else if (c == PersianCharacterUtility.ArabicYeh)
                 {
                     id = "CHAR-ARABIC-YEH"; replacement = PersianCharacterUtility.PersianYeh.ToString();
                     message = "ی عربی به‌جای ی فارسی";
@@ -66,6 +86,12 @@ namespace PersianProofreader.Rules
                     CanAutoReplace = false
                 };
             }
+        }
+
+        private static bool IsArabicPresentationForm(char value)
+        {
+            return (value >= '\\uFB50' && value <= '\\uFDFF') ||
+                (value >= '\\uFE70' && value <= '\\uFEFF');
         }
 
         private static bool IsTanwinOnPersianAlef(string text, int index)
