@@ -9,8 +9,6 @@ namespace PersianProofreader.Rules
         private static readonly Upstream.Virastyar.PersianCharFilter UpstreamCharacterFilter =
             new Upstream.Virastyar.PersianCharFilter();
         private const Upstream.Virastyar.FilteringCharacterCategory PreserveDedicatedMappings =
-            Upstream.Virastyar.FilteringCharacterCategory.Kaaf |
-            Upstream.Virastyar.FilteringCharacterCategory.Yaa |
             Upstream.Virastyar.FilteringCharacterCategory.HalfSpace |
             Upstream.Virastyar.FilteringCharacterCategory.ArabicDigit |
             Upstream.Virastyar.FilteringCharacterCategory.Erab;
@@ -27,7 +25,12 @@ namespace PersianProofreader.Rules
                 string id = null;
                 string replacement = null;
                 string message = null;
-                string upstreamReplacement = UpstreamCharacterFilter.FilterChar(c, PreserveDedicatedMappings);
+                string upstreamReplacement =
+                    c == PersianCharacterUtility.ArabicYeh ||
+                    c == PersianCharacterUtility.ArabicKaf ||
+                    c == PersianCharacterUtility.AlefMaksura
+                        ? c.ToString()
+                        : UpstreamCharacterFilter.FilterChar(c, PreserveDedicatedMappings);
                 if (!string.Equals(upstreamReplacement, c.ToString(), System.StringComparison.Ordinal))
                 {
                     id = "CHAR-ARABIC-PRESENTATION";
