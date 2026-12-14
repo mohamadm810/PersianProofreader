@@ -231,6 +231,43 @@ jobs:
               $snapshotValidator -notmatch '_snapshotDocumentStart') {
             throw "Analysis and selected-range corrections must be guarded by the full captured Word document before results are published or applied."
           }
+      - name: Guard session-scoped ignore and manual-only document switching
+        shell: pwsh
+        run: |
+          $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
+          $ignoreStart = $pane.IndexOf("private void IgnoreSelectedIssue_Click")
+          $ignoreEnd = $pane.IndexOf("private void AddToPersonalDictionary_Click", $ignoreStart)
+          $documentStart = $pane.IndexOf("private void Word_DocumentChange()")
+          $documentEnd = $pane.IndexOf("private void Word_WindowSelectionChange", $documentStart)
+          if ($ignoreStart -lt 0 -or $ignoreEnd -le $ignoreStart -or
+              $documentStart -lt 0 -or $documentEnd -le $documentStart) {
+            throw "Could not locate ignore or document-switch handlers."
+          }
+          $ignoreHandler = $pane.Substring($ignoreStart, $ignoreEnd - $ignoreStart)
+          $documentHandler = $pane.Substring($documentStart, $documentEnd - $documentStart)
+          $keyStart = $pane.IndexOf("private string IgnoredIssueKey")
+          $keyEnd = $pane.IndexOf("private IEnumerable<TextIssue> FilterIgnoredIssues", $keyStart)
+          if ($keyStart -lt 0 -or $keyEnd -le $keyStart) {
+            throw "Could not locate the ignored-issue fingerprint."
+          }
+          $keyBuilder = $pane.Substring($keyStart, $keyEnd - $keyStart)
+          if ($ignoreHandler -notmatch 'IsSnapshotCurrent\(document\)' -or
+              $ignoreHandler -notmatch 'TryGetCurrentIssueRange' -or
+              $ignoreHandler -notmatch '_ignoredIssueKeys\.Add' -or
+              $ignoreHandler -notmatch 'FilterIgnoredIssues' -or
+              $ignoreHandler -match '\.Text\s*=') {
+            throw "Ignoring a finding must revalidate the live document/range and must not mutate document text."
+          }
+          if ($keyBuilder -notmatch 'issue\.RuleId' -or
+              $keyBuilder -notmatch 'absoluteStart' -or
+              $keyBuilder -notmatch 'issue\.OriginalText') {
+            throw "Ignored findings must be scoped by rule, absolute location, and exact original text."
+          }
+          if ($documentHandler -notmatch 'ClearDocumentFindings' -or
+              $documentHandler -match '!\s*_autoAnalysisEnabled' -or
+              $documentHandler -notmatch '(?s)if \(resumeAutomaticAnalysis\)\s*AnalyzeAsync\(false\)') {
+            throw "Document switches must clear stale findings even when automatic rechecking is disabled."
+          }
       - name: Guard verified paired-guillemet rollback
         shell: pwsh
         run: |
