@@ -338,6 +338,9 @@ jobs:
               throw "A required Virastyar offline spelling data file is missing or unexpectedly small: $name"
             }
           }
+          if (!(Test-Path "$assemblyOutput/DiffPlex.dll")) {
+            throw "The DiffPlex offset-mapping dependency is missing from the offline Add-in output."
+          }
           $output = Join-Path $assemblyOutput "data"
           if (!(Test-Path "$output/fa-IR.dic") -or !(Test-Path "$output/fa-IR.aff")) {
             throw "Bundled Hunspell dictionary and affix files are missing from the Add-in output directory."
@@ -364,6 +367,9 @@ jobs:
             'upstream/persian-typo-fixer/SOURCE.md',
             'upstream/persian-typo-desktop/LICENSE',
             'upstream/persian-typo-desktop/SOURCE.md',
+            'upstream/persian-typo-desktop/README.md',
+            'upstream/diffplex/LICENSE.txt',
+            'upstream/dotnet-runtime/LICENSE.TXT',
             'upstream/wecantspell-hunspell/LICENSE.txt',
             'upstream/wecantspell-hunspell/LGPL-2.1.txt',
             'upstream/wecantspell-hunspell/SOURCE.md',
@@ -388,6 +394,9 @@ jobs:
             throw "The real VSTO output is missing the managed Hunspell engine assembly."
           }
           $hostOutput = "src/PersianProofreader.WordAddIn/bin/Release"
+          if (!(Test-Path (Join-Path $hostOutput "DiffPlex.dll"))) {
+            throw "The real VSTO output is missing DiffPlex required for source-offset mapping."
+          }
           foreach ($name in @('SCICT.NLP.TextProofing.SpellChecker.dll','SCICT.NLP.Morphology.Inflection.dll','SCICT.NLP.Morphology.Inflection.Conjugation.dll','SCICT.NLP.Utility.StringDistance.dll','SCICT.NLP.Utility.WordContainer.dll','SCICT.NLP.Utility.WordGenerator.dll','SCICT.PersianTools.dll','SCICT.Utility.dll')) {
             if (!(Test-Path (Join-Path $hostOutput $name))) {
               throw "The real VSTO output is missing a Virastyar spell-checker assembly: $name"
