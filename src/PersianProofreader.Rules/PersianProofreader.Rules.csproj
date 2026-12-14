@@ -36,4 +36,7 @@
     <None Include="..\..\data\upstream\virastyar\README.md" Link="data\upstream\virastyar\README.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\wecantspell-hunspell\LICENSE.txt" Link="data\upstream\wecantspell-hunspell\LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PersianProofreader.Rules.Tests" />
+  </ItemGroup>
 </Project>
