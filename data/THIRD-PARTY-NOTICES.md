@@ -52,7 +52,7 @@ The application’s own source code and third-party components are separately li
 
 - Source: https://github.com/alishakiba/virastyar; pinned snapshot: `3100fd7c8be9506164c21294cb6eb6ae05533d14`.
 - Files adapted: `ICharFilter.cs`, `PersianCharFilter.cs`, `StandardCharacters.cs`, `StringUtil.cs`, and `FilterResultsWithStats.cs`. Original source headers and author attributions are retained; the local `StringUtil` adaptation keeps the required `StringFromCodes` helper.
-- Use: `ArabicCharacterAnalyzer` calls the upstream `PersianCharFilter.FilterChar` for Arabic presentation forms that have no dedicated category. Arabic Kaf/Yeh, digits, diacritics, and half-space categories are deliberately left to the project's specialized analyzers; the legacy zero-width space receives a review-only ZWNJ suggestion only between Persian letters.
+- Use: `ArabicCharacterAnalyzer` calls the upstream `PersianCharFilter.FilterChar` for additional Kaf/Yeh variants and Arabic presentation forms. Base Arabic Kaf/Yeh retain their stable dedicated rule IDs; digits, diacritics, and half-space categories remain owned by specialized analyzers. The legacy zero-width space receives a review-only ZWNJ suggestion only between Persian letters.
 - All findings remain manual review suggestions (`CanAutoReplace=false`). Regression tests cover presentation-form mapping, legacy half-space handling, and BOM preservation.
 - License: GPL-3.0-only. The full upstream `COPYING` and attribution are preserved in `data/upstream/virastyar`; no section 7 additional permission is claimed for these files.
 
