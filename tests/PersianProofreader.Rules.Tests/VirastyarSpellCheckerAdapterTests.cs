@@ -43,6 +43,37 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void PrefersStableInstallDataWhenVstoAssemblyMayBeShadowLoaded()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "VirastyarPath-" + Guid.NewGuid().ToString("N"));
+            string install = Path.Combine(root, "install");
+            string assembly = Path.Combine(root, "shadow-cache");
+            string installedData = Path.Combine(install, "data", "upstream", "virastyar");
+            string bundledData = Path.Combine(assembly, "data", "upstream", "virastyar");
+            try
+            {
+                Directory.CreateDirectory(installedData);
+                Directory.CreateDirectory(bundledData);
+                File.WriteAllText(Path.Combine(installedData, "Dic.dat"), "installed");
+                File.WriteAllText(Path.Combine(installedData, "Stem.dat"), "installed");
+                File.WriteAllText(Path.Combine(bundledData, "Dic.dat"), "shadow");
+                File.WriteAllText(Path.Combine(bundledData, "Stem.dat"), "shadow");
+
+                Assert.AreEqual(installedData,
+                    VirastyarSpellCheckerAdapter.ResolveDataDirectory(assembly, install));
+
+                File.Delete(Path.Combine(installedData, "Dic.dat"));
+                File.Delete(Path.Combine(installedData, "Stem.dat"));
+                Assert.AreEqual(bundledData,
+                    VirastyarSpellCheckerAdapter.ResolveDataDirectory(assembly, install));
+            }
+            finally
+            {
+                if (Directory.Exists(root)) Directory.Delete(root, true);
+            }
+        }
+
+        [TestMethod]
         public void MissingOriginalEngineDataFailsExplicitlyInsteadOfSilentlyDowngrading()
         {
             string missingDictionary = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "Dic.dat");
