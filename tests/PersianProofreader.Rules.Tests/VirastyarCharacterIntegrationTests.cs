@@ -35,6 +35,20 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void UsesUpstreamMapForAdditionalArabicKafAndYehForms()
+        {
+            const string source = "\\u06AA \\uFEDA \\uFEF1";
+            var issues = _analyzer.Analyze(source).OrderBy(x => x.StartOffset).ToArray();
+
+            Assert.AreEqual(3, issues.Length);
+            CollectionAssert.AreEqual(new[] { "\\u06AA", "\\uFEDA", "\\uFEF1" },
+                issues.Select(x => x.OriginalText).ToArray());
+            CollectionAssert.AreEqual(new[] { "ک", "ک", "ی" },
+                issues.Select(x => x.Suggestions.Single().Replacement).ToArray());
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source) && !x.CanAutoReplace));
+        }
+
+        [TestMethod]
         public void ReplacesLegacyAlternativeHalfSpacesButDoesNotRewriteStandardZwnj()
         {
             const string source = "می​روم و می‌روم";
