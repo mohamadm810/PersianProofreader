@@ -5,6 +5,7 @@
 - NuGet SBOM workflow: [#49211041794](https://github.com/mohamadm810/PersianProofreader/actions/runs/49211041794) — completed successfully.
 - Independently downloaded and parsed all TRX files: Core 124/124, Rules 143/143, Corpus 2/2, Word Integration 13/13; **282/282 passed**, zero failures, errors, timeouts, aborts or skipped tests.
 - Persian Typo Desktop upstream parity suite: **17,450 assertions, zero mismatches**.
+- Corpus interpretation: the 532 unique rows are regression cases, not 532 independent naturally sourced sentences; 369 are controlled contextual variants derived from 131 base cases. Broader human-reviewed Persian coverage remains a quality-improvement task.
 - Actual Word VSTO host build, Release build, Add-in UI compile, verification of bundled Hunspell/Virastyar/DiffPlex data, offline Word test bundle, lightweight update package and Windows PowerShell 5.1 updater validation all succeeded.
 - Update package: version `0.0.1220`; 61 manifest payload files; all 61 payload hashes verified against the nested archive. DiffPlex and both Virastyar data files (`Dic.dat`, `Stem.dat`) are present. ZIP integrity passed; 12,348,711 bytes; SHA-256 `aaf3d4537fe96c478d42d0480d7103dc92580b95f6d47924e86617483dc5b8dd`.
 - Offline Word test bundle: 64,898,825 bytes; outer and nested ZIP integrity passed; 1,562 nested entries; includes VSTO Runtime installer, Word install/environment scripts and the exact corresponding-source archive. SHA-256 `b312e0d78474328e539c8de7e4f3f9d49e6f20fd52e86e2eb35cf0d8cff113ea`.
