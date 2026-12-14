@@ -5,6 +5,7 @@
 
 ## وابستگی‌های زمان ساخت و آزمون
 - Microsoft.NETFramework.ReferenceAssemblies 1.0.3 — بستهٔ مرجع برای Build پروژه‌های net48 خارج از ماشین دارای .NET Framework Developer Pack؛ با `PrivateAssets=all` و خارج از وابستگی زمان اجرای افزونه.
+- DiffPlex 1.9.0 — مجوز Apache-2.0؛ برای محاسبهٔ تفاوت متن خروجی موتور upstream و نگاشت دقیق محدوده‌ها به متن اصلی استفاده می‌شود. متن مجوز در `data/upstream/diffplex/LICENSE.txt` و اعلان MIT مربوط به اجزای .NET در `data/upstream/dotnet-runtime/LICENSE.TXT` حفظ شده است.
 - بسته‌های زیر در نسخه‌های دقیق قیدشده، از پیوند «License Info» در صفحهٔ رسمی همان بسته در NuGet Gallery به مجوز MIT مخزن upstream ارجاع می‌دهند: `Microsoft.NETFramework.ReferenceAssemblies 1.0.3`، `Microsoft.NETFramework.ReferenceAssemblies.net48 1.0.3` (مخزن [Microsoft/dotnet](https://github.com/microsoft/dotnet/blob/main/LICENSE))؛ `System.Buffers 4.5.1`، `System.Collections.Immutable 1.5.0`، `System.Memory 4.5.4`، `System.Numerics.Vectors 4.5.0` و `System.Reflection.Metadata 1.6.0` (مخزن [dotnet/corefx](https://github.com/dotnet/corefx/blob/master/LICENSE.TXT)). این نگاشت نسخه‌محور در تولید SBOM ثبت می‌شود؛ `licenseConcluded` همچنان `NOASSERTION` می‌ماند، چون تولید SBOM تحلیل مجوز در سطح فایل/باینری انجام نمی‌دهد.
 - Microsoft.NET.Test.Sdk 17.14.1، MSTest.TestAdapter 3.6.4 و MSTest.TestFramework 3.6.4 — وابستگی‌های آزمون؛ در خروجی زمان اجرای Word نباید لازم باشند.
 - پس از Restore، گردش‌کار مستقل `nuget-sbom` فایل SPDX 2.3 را از `project.assets.json` همه پروژه‌های solution تولید و به‌عنوان artifact با نام `nuget-sbom-spdx` منتشر می‌کند. اسکریپت `scripts/Generate-NuGetSbom.ps1` نسخهٔ دقیق تمام بسته‌های NuGet مستقیم/انتقالی، PURL و SHA-256 فایل nupkg موجود در cache را ثبت می‌کند؛ مجوز فقط وقتی به‌صورت expression اعلام می‌شود که nuspec همان نسخه آن را صریحاً ارائه کند، در غیر این صورت `NOASSERTION` می‌ماند. این SBOM صرفاً inventory بسته‌های NuGet است و جایگزین فهرست مجوز/انتساب اجزای vendored، DLLهای Virastyar، واژه‌نامه‌ها و داده‌ها در همین سند و `THIRD-PARTY-NOTICES.md` نیست.
@@ -40,7 +41,8 @@
 - منبع: https://github.com/TheGreatAzizi/Persian-Typo-Desktop
 - snapshot بررسی‌شده: commit `31f14010b5b8a75147699f6d62db6352af3d9911`.
 - مجوز: MIT؛ حق مؤلف TheAzizi (2026)، طبق ممیزی منبع.
-- زوج‌های منتخب از `Dictionaries.cs` پس از مقایسه با قواعد موجود به تحلیل‌گرهای مرتبط افزوده شده‌اند؛ الگوی `BareDomain` برای دامنهٔ بدون پروتکل و الگوهای `EllipsisRe` و `PercentRe` از `Fixer.cs` اقتباس شده‌اند. محافظت پروتکل/ایمیل پیش از این در پروژه وجود داشت؛ pipeline اصلاح خودکار دسکتاپ کپی نشده است.
+- فایل‌های اصلی `Fixer.cs`، `Dictionaries.cs` و `FixOptions.cs` با حفظ مجوز MIT در مسیر `src/PersianProofreader.Rules/Upstream/PersianTypoDesktop/` نگهداری و در موتور بازبینی‌محور استفاده می‌شوند. فقط گزینه‌های غلط‌های رایج و ترکیب‌ها فعال‌اند؛ تبدیل نویسه، فاصله، نیم‌فاصله، اعداد، علائم و گیومه به تحلیل‌گرهای مستقل پروژه واگذار شده‌اند.
+- خروجی موتور با DiffPlex به متن اصلی نگاشت می‌شود و هر یافته `CanAutoReplace=false` دارد؛ هیچ تغییر خودکاری در سند Word انجام نمی‌شود. تطبیق رفتار موتور با fixtureهای upstream در مجموعهٔ مستقل ۱۷٬۴۵۰ assertion آزموده می‌شود.
 - انتساب و متن مجوز MIT باید همراه خروجی حفظ شود.
 
 ## منابع بررسی‌شده ولی ادغام‌نشده

@@ -18,12 +18,18 @@ This offline application uses or incorporates the following third-party software
 - Local adaptation: the `ایشالا` target in `iwords.dat` is normalized to the canonical `ان‌شاءالله` form; the upstream MIT license and attribution remain unchanged.
 - License text: `upstream/hazm/LICENSE`.
 
-## Persian Typo Fixer rule data
+## Persian Typo Fixer and Persian Typo Desktop
 - Sources: https://github.com/TheGreatAzizi/Persian-Typo-Fixer and https://github.com/TheGreatAzizi/Persian-Typo-Desktop
 - Copyright 2026 TheAzizi.
 - License: MIT.
-- Use: selected rule tables, lexical pairs and punctuation patterns are adapted into review-only analyzers; the upstream bulk automatic rewriting engine is not included.
+- Use: the C# engine files `Fixer.cs`, `Dictionaries.cs` and `FixOptions.cs` are integrated through a review-only analyzer. Only common-typo and compound rules are enabled; character, spacing, ZWNJ, punctuation, digit and quote transformations remain disabled in this adapter.
+- Output is diff-mapped to original document offsets. Every finding is non-automatic (`CanAutoReplace=false`); the Word document changes only after an explicit user action.
 - License and provenance: `upstream/persian-typo-fixer/` and `upstream/persian-typo-desktop/`.
+
+## DiffPlex
+- NuGet version: 1.9.0; license: Apache-2.0.
+- Use: computes character-level diffs for exact source-offset mapping of review suggestions.
+- License text: `upstream/diffplex/LICENSE.txt`; .NET Foundation MIT notice: `upstream/dotnet-runtime/LICENSE.TXT`.
 
 ## WeCantSpell.Hunspell
 - Source: https://github.com/aarondandy/WeCantSpell.Hunspell
