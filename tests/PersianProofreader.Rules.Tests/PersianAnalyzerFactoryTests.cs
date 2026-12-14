@@ -1,4 +1,5 @@
-using System;
+using System.Linq;
+using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PersianProofreader.Rules;
 
@@ -8,20 +9,33 @@ namespace PersianProofreader.Rules.Tests
     public sealed class PersianAnalyzerFactoryTests
     {
         [TestMethod]
-        public void MissingOptionalVirastyarEngineDoesNotEscapeFactoryFallback()
+        public void FactoryRegistersFullUpstreamTypoEngineInsteadOfLegacySubset()
         {
-            var result = PersianAnalyzerFactory.TryLoadOptionalVirastyar(
-                () => throw new InvalidOperationException("Simulated missing/corrupt offline Virastyar data."));
+            var analyzers = PersianAnalyzerFactory.Create();
 
-            Assert.IsNull(result,
-                "The optional upstream engine must fail closed so the primary Hunspell analyzer can continue.");
+            Assert.IsTrue(analyzers.Any(analyzer => analyzer is PersianTypoFixerAnalyzer),
+                "The full upstream review-only typo engine must be part of the production pipeline.");
+            Assert.IsFalse(analyzers.Any(analyzer => analyzer is UpstreamPersianLexiconAnalyzer),
+                "The old curated subset must not run beside the full engine and duplicate findings.");
         }
 
         [TestMethod]
-        public void OptionalVirastyarLoaderRejectsNullDelegate()
+        public void FactoryWiresOriginalVirastyarAsRequiredDictionaryAndSuggestionFallback()
         {
-            Assert.ThrowsException<ArgumentNullException>(
-                () => PersianAnalyzerFactory.TryLoadOptionalVirastyar(null));
+            var spellAnalyzer = PersianAnalyzerFactory.Create()
+                .OfType<SpellAnalyzer>()
+                .Single();
+            var fallbackDictionary = typeof(SpellAnalyzer).GetField("_fallbackDictionary",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            var fallbackSuggestions = typeof(SpellAnalyzer).GetField("_fallbackSuggestions",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+
+            Assert.IsNotNull(fallbackDictionary);
+            Assert.IsNotNull(fallbackSuggestions);
+            Assert.IsInstanceOfType(fallbackDictionary.GetValue(spellAnalyzer),
+                typeof(VirastyarSpellCheckerAdapter));
+            Assert.IsInstanceOfType(fallbackSuggestions.GetValue(spellAnalyzer),
+                typeof(VirastyarSpellCheckerAdapter));
         }
     }
 }
