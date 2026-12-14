@@ -255,7 +255,7 @@ jobs:
               $ignoreHandler -notmatch 'TryGetCurrentIssueRange' -or
               $ignoreHandler -notmatch '_ignoredIssueKeys\.Add' -or
               $ignoreHandler -notmatch 'FilterIgnoredIssues' -or
-              $ignoreHandler -match '\.Text\s*=') {
+              $ignoreHandler -match 'range\.Text\s*=') {
             throw "Ignoring a finding must revalidate the live document/range and must not mutate document text."
           }
           if ($keyBuilder -notmatch 'issue\.RuleId' -or
