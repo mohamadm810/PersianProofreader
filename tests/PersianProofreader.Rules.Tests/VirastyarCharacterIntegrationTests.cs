@@ -1,0 +1,51 @@
+using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using PersianProofreader.Rules;
+
+namespace PersianProofreader.Rules.Tests
+{
+    [TestClass]
+    public sealed class VirastyarCharacterIntegrationTests
+    {
+        private readonly ArabicCharacterAnalyzer _analyzer = new ArabicCharacterAnalyzer();
+
+        [TestMethod]
+        public void UsesUpstreamMapForArabicKafYehAndArabicPresentationForms()
+        {
+            const string source = "ك ي ﺍ";
+            var issues = _analyzer.Analyze(source).ToArray();
+
+            Assert.IsTrue(issues.Any(x => x.OriginalText == "ك" && x.Suggestions.Any(s => s.Replacement == "ک")));
+            Assert.IsTrue(issues.Any(x => x.OriginalText == "ي" && x.Suggestions.Any(s => s.Replacement == "ی")));
+            Assert.IsTrue(issues.Any(x => x.OriginalText == "ﺍ" && x.Suggestions.Any(s => s.Replacement == "ا")));
+            Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
+        }
+
+        [TestMethod]
+        public void ReplacesLegacyAlternativeHalfSpacesButDoesNotRewriteStandardZwnj()
+        {
+            const string source = "می​روم و می‌روم";
+            var issues = _analyzer.Analyze(source).ToArray();
+
+            Assert.AreEqual(1, issues.Count(x => x.OriginalText == "​" &&
+                x.Suggestions.Any(s => s.Replacement == "‌")));
+            Assert.IsFalse(issues.Any(x => x.OriginalText == "‌"));
+        }
+
+        [TestMethod]
+        public void ArabicDigitsRemainOwnedByNumberStyleAnalyzer()
+        {
+            const string source = "سال ١٤٠٥";
+            Assert.AreEqual(0, _analyzer.Analyze(source).Count());
+            var numberIssues = new NumberStyleAnalyzer().Analyze(source).ToArray();
+            Assert.IsTrue(numberIssues.Any(x => x.RuleId == "NUM-ARABIC-DIGITS-IN-PERSIAN"));
+        }
+
+        [TestMethod]
+        public void DoesNotFlagAlreadyStandardPersianText()
+        {
+            const string source = "این یک متن فارسی با ک و ی و نیم‌فاصله است.";
+            Assert.AreEqual(0, _analyzer.Analyze(source).Count());
+        }
+    }
+}
