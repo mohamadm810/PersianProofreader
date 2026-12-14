@@ -19,7 +19,7 @@ namespace PersianProofreader.Rules
             return Create(dictionary, personalVocabulary, virastyar, virastyar);
         }
 
-        public static IReadOnlyList<ITextAnalyzer> Create(
+        internal static IReadOnlyList<ITextAnalyzer> Create(
             IWordDictionary dictionary, IPersonalVocabulary personalVocabulary,
             IWordDictionary fallbackDictionary, ISpellingSuggestionService fallbackSuggestions)
         {
