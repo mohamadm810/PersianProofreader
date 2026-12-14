@@ -66,6 +66,11 @@ jobs:
           $null = [scriptblock]::Create((Get-Content 'scripts/Uninstall-WordAddIn.ps1' -Raw))
           $null = [scriptblock]::Create((Get-Content 'scripts/Apply-WordAddInUpdate.ps1' -Raw))
           $null = [scriptblock]::Create((Get-Content 'scripts/Test-WordUpdatePackage.ps1' -Raw))
+          $uninstall = Get-Content 'scripts/Uninstall-WordAddIn.ps1' -Raw
+          if ($uninstall -notmatch '\.Thumbprint\s+-eq\s+\$installedCertificateThumbprint' -or
+              $uninstall -match "\.Subject\s+-eq\s+'CN=PersianProofreader CI Build'") {
+            throw 'Uninstall must remove only the exact installed certificate by thumbprint.'
+          }
       - name: Validate Najafi knowledge base and regression cases
         shell: pwsh
         run: ./scripts/Validate-NajafiKnowledgeBase.ps1
