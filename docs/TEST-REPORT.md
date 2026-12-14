@@ -2,8 +2,9 @@
 
 - PR #31, “Add safe session-scoped ignore action for findings”, merged to `main`.
 - Main commit: `7c27b222fd094063ab35c60ffdf8ec721630de7b`.
-- Build + Release: [workflow #49242117682](https://github.com/mohamadm810/PersianProofreader/actions/runs/49242117682) — successful on the merged main commit.
-- NuGet SBOM: [workflow #49242117743](https://github.com/mohamadm810/PersianProofreader/actions/runs/49242117743) — successful on the same commit.
+- Build + Release round 1: [workflow #49242117682](https://github.com/mohamadm810/PersianProofreader/actions/runs/49242117682) — successful on the merged main commit.
+- Build + Release round 2: [workflow #49242694528](https://github.com/mohamadm810/PersianProofreader/actions/runs/49242694528) — successful on the documentation-only follow-up commit; code was unchanged from the merged main commit. This second full Release round again passed the 17,450 parity assertions and all 282 regression tests; update package version `0.0.1258` was generated and its 61 manifest files validated.
+- NuGet SBOM: [workflow #49242117743](https://github.com/mohamadm810/PersianProofreader/actions/runs/49242117743) and [workflow #49242694600](https://github.com/mohamadm810/PersianProofreader/actions/runs/49242694600) — both successful.
 - Persian Typo Desktop parity: **17,450 assertions, zero mismatches**.
 - Regression tests independently parsed from the uploaded TRX files: Core 124/124, Rules 143/143, Corpus 2/2, Word Integration 13/13; **282/282 passed**, zero failed, errors, timeouts, aborts or not-executed tests.
 - The new CI source guard passed: ignore action revalidates the live document/range and cannot write Word text; ignored keys are scoped to rule, absolute location and exact source text; document activation compares the full snapshot and clears stale findings even when automatic rechecking is disabled or identity inspection fails.
