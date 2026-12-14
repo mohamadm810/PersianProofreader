@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-queue-v2
   # Superseded commits should not occupy the Windows VSTO runner or block the latest build.
   cancel-in-progress: true
 
