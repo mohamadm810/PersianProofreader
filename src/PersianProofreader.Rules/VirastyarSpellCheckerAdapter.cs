@@ -77,11 +77,41 @@ namespace PersianProofreader.Rules
 
         private static VirastyarSpellCheckerAdapter CreateFromApplicationDirectory()
         {
-            string baseDirectory = Path.GetDirectoryName(typeof(VirastyarSpellCheckerAdapter).Assembly.Location);
-            string dataDirectory = Path.Combine(baseDirectory, "data", "upstream", "virastyar");
+            string assemblyDirectory = Path.GetDirectoryName(typeof(VirastyarSpellCheckerAdapter).Assembly.Location);
+            string installDirectory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Programs", "PersianProofreader");
+            string dataDirectory = ResolveDataDirectory(assemblyDirectory, installDirectory);
             return new VirastyarSpellCheckerAdapter(
                 Path.Combine(dataDirectory, "Dic.dat"),
                 Path.Combine(dataDirectory, "Stem.dat"));
+        }
+
+        internal static string ResolveDataDirectory(string assemblyDirectory, string installDirectory)
+        {
+            if (string.IsNullOrWhiteSpace(assemblyDirectory))
+                throw new ArgumentException("An assembly directory is required.", nameof(assemblyDirectory));
+            if (string.IsNullOrWhiteSpace(installDirectory))
+                throw new ArgumentException("An install directory is required.", nameof(installDirectory));
+
+            string installedData = Path.Combine(installDirectory, "data", "upstream", "virastyar");
+            if (HasRequiredData(installedData)) return installedData;
+
+            // VSTO may shadow-load the add-in assembly from its deployment cache.
+            // Prefer the stable installer location, but retain the adjacent data
+            // directory for test hosts and portable development builds.
+            string bundledData = Path.Combine(assemblyDirectory, "data", "upstream", "virastyar");
+            if (HasRequiredData(bundledData)) return bundledData;
+
+            // Return the primary deployment path so the constructor reports the
+            // missing Dic.dat/Stem.dat files with their expected installed paths.
+            return installedData;
+        }
+
+        private static bool HasRequiredData(string directory)
+        {
+            return File.Exists(Path.Combine(directory, "Dic.dat")) &&
+                File.Exists(Path.Combine(directory, "Stem.dat"));
         }
     }
 }
