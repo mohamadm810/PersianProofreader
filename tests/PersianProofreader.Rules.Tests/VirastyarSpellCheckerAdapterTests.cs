@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PersianProofreader.Rules;
 
@@ -65,6 +66,31 @@ namespace PersianProofreader.Rules.Tests
             Assert.IsTrue(adapter.Count > 10000, "The original Virastyar dictionary should load a substantial lexicon.");
             Assert.IsTrue(adapter.Contains("کتاب"));
             Assert.IsTrue(adapter.Contains("خانه"));
+        }
+
+        [TestMethod]
+        public void PropagatesUnderlyingEngineFailuresInsteadOfSilentlyDowngrading()
+        {
+            string data = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
+                "data", "upstream", "virastyar");
+            var adapter = new VirastyarSpellCheckerAdapter(
+                System.IO.Path.Combine(data, "Dic.dat"),
+                System.IO.Path.Combine(data, "Stem.dat"));
+            FieldInfo checkerField = typeof(VirastyarSpellCheckerAdapter).GetField(
+                "_checker", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(checkerField);
+            object originalChecker = checkerField.GetValue(adapter);
+
+            try
+            {
+                checkerField.SetValue(adapter, null);
+                Assert.ThrowsException<NullReferenceException>(() => adapter.Contains("کتاب"));
+                Assert.ThrowsException<NullReferenceException>(() => adapter.Suggest("کتبا", 3));
+            }
+            finally
+            {
+                checkerField.SetValue(adapter, originalChecker);
+            }
         }
 
         [TestMethod]

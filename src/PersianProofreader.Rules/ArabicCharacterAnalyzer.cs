@@ -6,6 +6,13 @@ namespace PersianProofreader.Rules
 {
     public sealed class ArabicCharacterAnalyzer : TextAnalyzerBase
     {
+        private static readonly Upstream.Virastyar.PersianCharFilter UpstreamCharacterFilter =
+            new Upstream.Virastyar.PersianCharFilter();
+        private const Upstream.Virastyar.FilteringCharacterCategory PreserveDedicatedMappings =
+            Upstream.Virastyar.FilteringCharacterCategory.HalfSpace |
+            Upstream.Virastyar.FilteringCharacterCategory.ArabicDigit |
+            Upstream.Virastyar.FilteringCharacterCategory.Erab;
+
         public override string AnalyzerId { get { return "CHAR"; } }
         public override IssueCategory Category { get { return IssueCategory.Character; } }
 
@@ -18,7 +25,28 @@ namespace PersianProofreader.Rules
                 string id = null;
                 string replacement = null;
                 string message = null;
-                if (c == PersianCharacterUtility.ArabicYeh)
+                string upstreamReplacement =
+                    c == PersianCharacterUtility.ArabicYeh ||
+                    c == PersianCharacterUtility.ArabicKaf ||
+                    c == PersianCharacterUtility.AlefMaksura
+                        ? c.ToString()
+                        : UpstreamCharacterFilter.FilterChar(c, PreserveDedicatedMappings);
+                if (!string.Equals(upstreamReplacement, c.ToString(), System.StringComparison.Ordinal))
+                {
+                    id = "CHAR-ARABIC-PRESENTATION";
+                    replacement = upstreamReplacement;
+                    message = "صورت نمایشی عربی به‌جای نویسه پایه";
+                }
+                else if (c == PersianCharacterUtility.ZeroWidthSpace &&
+                    i > 0 && i + 1 < text.Length &&
+                    PersianCharacterUtility.IsPersianLetter(text[i - 1]) &&
+                    PersianCharacterUtility.IsPersianLetter(text[i + 1]))
+                {
+                    id = "CHAR-LEGACY-HALFSPACE";
+                    replacement = PersianCharacterUtility.Zwnj.ToString();
+                    message = "فاصله مجازی قدیمی به‌جای نیم‌فاصله معیار";
+                }
+                else if (c == PersianCharacterUtility.ArabicYeh)
                 {
                     id = "CHAR-ARABIC-YEH"; replacement = PersianCharacterUtility.PersianYeh.ToString();
                     message = "ی عربی به‌جای ی فارسی";

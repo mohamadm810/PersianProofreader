@@ -11,9 +11,11 @@
     <Reference Include="SCICT.PersianTools"><HintPath>..\..\vendor\virastyar\Examples\Virastyar_SpellCheck_Sample1\Virastyar_SpellCheck_Sample1\Lib\SCICT.PersianTools.dll</HintPath><Private>true</Private></Reference>
     <Reference Include="SCICT.Utility"><HintPath>..\..\vendor\virastyar\Examples\Virastyar_SpellCheck_Sample1\Virastyar_SpellCheck_Sample1\Lib\SCICT.Utility.dll</HintPath><Private>true</Private></Reference>
   </ItemGroup>
-  <ItemGroup><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" /></ItemGroup>
+  <ItemGroup><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="DiffPlex" Version="1.9.0" /></ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="PersianProofreader.Rules.Tests" />
+    <InternalsVisibleTo Include="PersianProofreader.Corpus.Tests" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\data\THIRD-PARTY-NOTICES.md" Link="data\THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
@@ -30,6 +32,10 @@
     <None Include="..\..\data\upstream\persian-typo-fixer\LICENSE" Link="data\upstream\persian-typo-fixer\LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\persian-typo-fixer\SOURCE.md" Link="data\upstream\persian-typo-fixer\SOURCE.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\persian-typo-desktop\LICENSE" Link="data\upstream\persian-typo-desktop\LICENSE" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\upstream\diffplex\LICENSE.txt" Link="data\upstream\diffplex\LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\upstream\dotnet-runtime\LICENSE.TXT" Link="data\upstream\dotnet-runtime\LICENSE.TXT" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\upstream\persian-typo-desktop\README.md" Link="data\upstream\persian-typo-desktop\README.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\upstream\virastyar\README.md" Link="data\upstream\virastyar\README.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\persian-typo-desktop\SOURCE.md" Link="data\upstream\persian-typo-desktop\SOURCE.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\wecantspell-hunspell\LICENSE.txt" Link="data\upstream\wecantspell-hunspell\LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\upstream\wecantspell-hunspell\LGPL-2.1.txt" Link="data\upstream\wecantspell-hunspell\LGPL-2.1.txt" CopyToOutputDirectory="PreserveNewest" />

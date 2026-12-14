@@ -18,12 +18,18 @@ This offline application uses or incorporates the following third-party software
 - Local adaptation: the `ایشالا` target in `iwords.dat` is normalized to the canonical `ان‌شاءالله` form; the upstream MIT license and attribution remain unchanged.
 - License text: `upstream/hazm/LICENSE`.
 
-## Persian Typo Fixer rule data
+## Persian Typo Fixer and Persian Typo Desktop
 - Sources: https://github.com/TheGreatAzizi/Persian-Typo-Fixer and https://github.com/TheGreatAzizi/Persian-Typo-Desktop
 - Copyright 2026 TheAzizi.
 - License: MIT.
-- Use: selected rule tables, lexical pairs and punctuation patterns are adapted into review-only analyzers; the upstream bulk automatic rewriting engine is not included.
+- Use: the C# engine files `Fixer.cs`, `Dictionaries.cs` and `FixOptions.cs` are integrated through a review-only analyzer. Only common-typo and compound rules are enabled; character, spacing, ZWNJ, punctuation, digit and quote transformations remain disabled in this adapter.
+- Output is diff-mapped to original document offsets. Every finding is non-automatic (`CanAutoReplace=false`); the Word document changes only after an explicit user action.
 - License and provenance: `upstream/persian-typo-fixer/` and `upstream/persian-typo-desktop/`.
+
+## DiffPlex
+- NuGet version: 1.9.0; license: Apache-2.0.
+- Use: computes character-level diffs for exact source-offset mapping of review suggestions.
+- License text: `upstream/diffplex/LICENSE.txt`; .NET Foundation MIT notice: `upstream/dotnet-runtime/LICENSE.TXT`.
 
 ## WeCantSpell.Hunspell
 - Source: https://github.com/aarondandy/WeCantSpell.Hunspell
@@ -41,6 +47,14 @@ The application’s own source code and third-party components are separately li
 - Copyright: Omid Kashefi and Mitra Nasri; Virastyar project copyright 2011 SCICT.
 - Files reused: Keyboard.cs, KeyboardConfig.cs, and KeyboardKey.cs from StringDistance/StringDistance.Lib. In the local Keyboard.cs copy, only the helper class/constructor name is changed to PersianKeyboardKeyDistance to avoid a collision with the original DLL; the algorithm and layout data are unchanged.
 - License: GNU GPL version 3 (GPL-3.0-only). The README describes Virastyar as a Microsoft Word add-in, but the explicit GPLv3 section 7 additional-permission notice appears in certain spell-checker source files, not in these keyboard helper files. The keyboard helper is therefore treated as GPL-3.0-only without relying on that separate exception. The upstream COPYING and source attribution are retained in data/upstream/virastyar.
+
+## Virastyar Persian character-filter source
+
+- Source: https://github.com/alishakiba/virastyar; pinned snapshot: `3100fd7c8be9506164c21294cb6eb6ae05533d14`.
+- Files adapted: `ICharFilter.cs`, `PersianCharFilter.cs`, `StandardCharacters.cs`, `StringUtil.cs`, and `FilterResultsWithStats.cs`. Original source headers and author attributions are retained; the local `StringUtil` adaptation keeps the required `StringFromCodes` helper.
+- Use: `ArabicCharacterAnalyzer` calls the upstream `PersianCharFilter.FilterChar` for additional Kaf/Yeh variants and Arabic presentation forms. Base Arabic Kaf/Yeh retain their stable dedicated rule IDs; digits, diacritics, and half-space categories remain owned by specialized analyzers. The legacy zero-width space receives a review-only ZWNJ suggestion only between Persian letters.
+- All findings remain manual review suggestions (`CanAutoReplace=false`). Regression tests cover presentation-form mapping, legacy half-space handling, and BOM preservation.
+- License: GPL-3.0-only. The full upstream `COPYING` and attribution are preserved in `data/upstream/virastyar`; no section 7 additional permission is claimed for these files.
 
 ## Virastyar morphology-aware Persian spell checker
 - Source: https://github.com/alishakiba/virastyar

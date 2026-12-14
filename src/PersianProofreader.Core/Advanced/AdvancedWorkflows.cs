@@ -250,6 +250,30 @@ namespace PersianProofreader.Core.Advanced
             }
         }
 
+        public bool Remove(string source, string domain = null)
+        {
+            if (string.IsNullOrWhiteSpace(source))
+                throw new ArgumentException("A source term is required.", nameof(source));
+            string normalizedSource = source.Trim();
+            string normalizedDomain = (domain ?? string.Empty).Trim();
+
+            lock (_gate)
+            {
+                var next = _entries.Select(Clone).ToList();
+                int index = next.FindIndex(x =>
+                    string.Equals(x.Source, normalizedSource, StringComparison.Ordinal) &&
+                    string.Equals(x.Domain ?? string.Empty, normalizedDomain, StringComparison.OrdinalIgnoreCase));
+                if (index < 0) return false;
+
+                next.RemoveAt(index);
+                // Keep the live collection unchanged if persistence fails.
+                Persist(next);
+                _entries.Clear();
+                _entries.AddRange(next.Select(Clone));
+                return true;
+            }
+        }
+
         public IReadOnlyList<TerminologyMatch> FindMatches(string text)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
