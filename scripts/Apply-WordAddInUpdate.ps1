@@ -108,7 +108,7 @@ if (!(Test-Path -LiteralPath $certificatePath)) {
 
 # Keep the new certificate ready; do not modify trusted stores until payload verification passes.
 $activeCertificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certificatePath)
-$ekuRaw = $activeCertificate.Extensions.Find([System.Security.Cryptography.Oid]::new('2.5.29.37'), $false) | Select-Object -First 1
+$ekuRaw = @($activeCertificate.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.37' }) | Select-Object -First 1
 $hasCodeSigningEku = $false
 if ($ekuRaw) {
     $codeSigningExtension = [System.Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension]::new(
