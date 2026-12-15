@@ -38,7 +38,7 @@ begin
   begin
     PackageRoot := ExpandConstant('{tmp}\PersianProofreader-{#SetupVersion}');
     CommandLine := '/D /C ""' + PackageRoot + '\Install.bat""';
-    if not Exec(ExpandConstant('{cmd}'), CommandLine, PackageRoot, SW_SHOW, ewWaitUntilTerminated, ResultCode) then
+    if not Exec(ExpandConstant('{sys}\cmd.exe'), CommandLine, PackageRoot, SW_SHOW, ewWaitUntilTerminated, ResultCode) then
       RaiseException('اجرای نصب‌کننده افزونه آغاز نشد. بسته را دوباره دانلود و استخراج کنید.');
     if ResultCode <> 0 then
       RaiseException(Format('نصب افزونه ناموفق بود (کد %d). پنجره نصب را بررسی کنید و در صورت نیاز گزارش خطا را ارسال کنید.', [ResultCode]));
