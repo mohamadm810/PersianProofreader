@@ -98,7 +98,7 @@ if (!(Test-Path $certificatePath) -or !(Test-Path $manifestSource)) {
 }
 
 $activeCertificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certificatePath)
-$ekuRaw = $activeCertificate.Extensions['2.5.29.37']
+$ekuRaw = $activeCertificate.Extensions.Find([System.Security.Cryptography.Oid]::new('2.5.29.37'), $false) | Select-Object -First 1
 $hasCodeSigningEku = $false
 if ($ekuRaw) {
     $codeSigningExtension = [System.Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension]::new(
