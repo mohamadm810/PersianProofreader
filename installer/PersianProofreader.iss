@@ -1,4 +1,4 @@
-#ifndef SetupVersion
+﻿#ifndef SetupVersion
   #define SetupVersion "0.0.0"
 #endif
 
