@@ -569,6 +569,30 @@ jobs:
           $zip = Join-Path $PWD 'dist/PersianProofreader-Word-Test-Bundle.zip'
           Compress-Archive -Path (Join-Path $bundleRoot '*') -DestinationPath $zip -CompressionLevel Optimal -Force
           if ((Get-Item $zip).Length -lt 30000000) { throw 'The offline test bundle is unexpectedly small; VSTO Runtime may be missing.' }
+      - name: Install Inno Setup compiler
+        shell: powershell
+        run: choco install innosetup --yes --no-progress
+      - name: Build single-file Windows installer
+        shell: powershell
+        run: |
+          $version = "0.0.$env:GITHUB_RUN_NUMBER"
+          $compiler = "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path -LiteralPath $compiler)) {
+            throw "Inno Setup compiler was not installed at the expected path: $compiler"
+          }
+          & $compiler "/DSetupVersion=$version" "installer/PersianProofreader.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE." }
+          $setup = "dist/PersianProofreader-Word-Setup.exe"
+          if (!(Test-Path -LiteralPath $setup) -or (Get-Item $setup).Length -lt 30000000) {
+            throw "The standalone setup executable is missing or unexpectedly small."
+          }
+      - name: Upload single-file Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: word-setup-exe
+          path: dist/PersianProofreader-Word-Setup.exe
+          retention-days: 30
+          if-no-files-found: error
       - name: Upload offline Word test bundle
         uses: actions/upload-artifact@v4
         with:
