@@ -576,7 +576,7 @@ jobs:
         shell: powershell
         run: |
           $version = "0.0.$env:GITHUB_RUN_NUMBER"
-          $compiler = "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe"
+          $compiler = Join-Path ([Environment]::GetEnvironmentVariable('ProgramFiles(x86)')) 'Inno Setup 6\ISCC.exe'
           if (!(Test-Path -LiteralPath $compiler)) {
             throw "Inno Setup compiler was not installed at the expected path: $compiler"
           }
