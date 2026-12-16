@@ -614,10 +614,16 @@ jobs:
           $packageRoot = Join-Path $PWD 'dist/PersianProofreader-Word-Update'
           $app = Join-Path $packageRoot 'app'
           $scripts = Join-Path $packageRoot 'scripts'
-          New-Item -ItemType Directory -Path $app,$scripts -Force | Out-Null
+          $prerequisites = Join-Path $packageRoot 'prerequisites'
+          New-Item -ItemType Directory -Path $app,$scripts,$prerequisites -Force | Out-Null
           Copy-Item 'src/PersianProofreader.WordAddIn/bin/Release/*' $app -Recurse -Force
           Copy-Item 'scripts/Apply-WordAddInUpdate.ps1' $scripts
           Copy-Item 'ApplyUpdate.bat' $packageRoot
+          Invoke-WebRequest -Uri 'https://download.microsoft.com/download/c/0/e/c0e39fdf-68c9-4332-b745-5268ed69cb54/vstor_redist.exe' -OutFile (Join-Path $prerequisites 'vstor_redist.exe')
+          $runtime = Get-AuthenticodeSignature (Join-Path $prerequisites 'vstor_redist.exe')
+          if ($runtime.Status -ne 'Valid' -or $runtime.SignerCertificate.Subject -notmatch 'Microsoft Corporation') {
+            throw 'The downloaded VSTO Runtime installer did not pass Microsoft Authenticode validation.'
+          }
 
           $sourceArchive = Join-Path $PWD 'dist/PersianProofreader-Word-Test-Bundle/corresponding-source.zip'
           if (!(Test-Path -LiteralPath $sourceArchive -PathType Leaf)) {
@@ -643,13 +649,10 @@ jobs:
           }
           $manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $packageRoot 'manifest.json') -Encoding UTF8
 
-          if (Test-Path (Join-Path $packageRoot 'prerequisites/vstor_redist.exe')) {
-            throw 'The lightweight update package must not contain the VSTO Runtime installer.'
-          }
           $zip = Join-Path $PWD 'dist/PersianProofreader-Word-Update.zip'
           Compress-Archive -Path (Join-Path $packageRoot '*') -DestinationPath $zip -CompressionLevel Optimal -Force
           if ((Get-Item $zip).Length -gt 50000000) {
-            throw 'The update package is larger than 50 MB; check that the VSTO Runtime was not included.'
+            throw 'The update package is larger than 50 MB; investigate unexpected payload growth.'
           }
           ./scripts/Test-WordUpdatePackage.ps1 -PackagePath $zip
       - name: Validate packaged updater under Windows PowerShell 5.1
