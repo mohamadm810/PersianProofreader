@@ -20,14 +20,12 @@ OutputBaseFilename=PersianProofreader-Word-Setup
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
-WizardResizable=yes
-RightToLeftLayout=yes
-
-[LangOptions]
-RightToLeft=yes
 CloseApplications=yes
 RestartApplications=no
 SetupLogging=yes
+
+[LangOptions]
+RightToLeft=yes
 
 [Files]
 Source: "..\dist\PersianProofreader-Word-Test-Bundle\*"; DestDir: "{tmp}\PersianProofreader-{#SetupVersion}"; Flags: recursesubdirs createallsubdirs
