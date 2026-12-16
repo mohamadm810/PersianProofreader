@@ -157,6 +157,9 @@ jobs:
       - name: Build actual Word VSTO host
         shell: pwsh
         run: ./scripts/Build-WordVstoHost.ps1
+      - name: Validate Word Ribbon XML and callbacks
+        shell: pwsh
+        run: ./scripts/Test-WordRibbonXml.ps1
       - name: Restore
         run: dotnet restore PersianProofreader.Headless.sln
       - name: Build Release
