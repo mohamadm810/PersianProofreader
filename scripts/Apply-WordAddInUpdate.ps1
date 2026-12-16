@@ -12,6 +12,24 @@ if (Get-Process WINWORD -ErrorAction SilentlyContinue) {
     throw 'لطفاً تمام پنجره‌های Microsoft Word را ببندید و به‌روزرسانی را دوباره اجرا کنید.'
 }
 
+
+if (!(Test-Path $installDirectory)) {
+    throw 'نصب قبلی ویراستار فارسی پیدا نشد؛ برای نصب نخستین‌بار از بسته کامل استفاده کنید.'
+}
+if (!(Test-Path $manifestPath) -or !(Test-Path $appSource)) {
+    throw 'بسته به‌روزرسانی ناقص است؛ فایل manifest.json یا پوشه app وجود ندارد.'
+}
+
+# Reject reparse points before hashing or copying any package payload. A junction or
+# symbolic link could otherwise make a path appear contained while resolving elsewhere.
+$appItems = @((Get-Item -LiteralPath $appSource -Force)) + @(Get-ChildItem -LiteralPath $appSource -Force -Recurse)
+$reparsePoints = @($appItems | Where-Object {
+    ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0
+})
+if ($reparsePoints.Count -gt 0) {
+    throw ("بسته شامل مسیر پیوندی/ناامن است: " + $reparsePoints[0].FullName)
+}
+
 function Test-VstoRuntime64 {
     $baseKey = [Microsoft.Win32.RegistryKey]::OpenBaseKey(
         [Microsoft.Win32.RegistryHive]::LocalMachine,
@@ -59,22 +77,6 @@ if (!(Test-VstoRuntime64)) {
     if (!(Test-VstoRuntime64)) {
         throw 'پس از نصب، VSTO Runtime نسخه ۶۴بیتی تأیید نشد؛ فایل‌های افزونه هنوز به‌روزرسانی نشده‌اند.'
     }
-}
-if (!(Test-Path $installDirectory)) {
-    throw 'نصب قبلی ویراستار فارسی پیدا نشد؛ برای نصب نخستین‌بار از بسته کامل استفاده کنید.'
-}
-if (!(Test-Path $manifestPath) -or !(Test-Path $appSource)) {
-    throw 'بسته به‌روزرسانی ناقص است؛ فایل manifest.json یا پوشه app وجود ندارد.'
-}
-
-# Reject reparse points before hashing or copying any package payload. A junction or
-# symbolic link could otherwise make a path appear contained while resolving elsewhere.
-$appItems = @((Get-Item -LiteralPath $appSource -Force)) + @(Get-ChildItem -LiteralPath $appSource -Force -Recurse)
-$reparsePoints = @($appItems | Where-Object {
-    ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0
-})
-if ($reparsePoints.Count -gt 0) {
-    throw ("بسته شامل مسیر پیوندی/ناامن است: " + $reparsePoints[0].FullName)
 }
 
 $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
