@@ -12,7 +12,7 @@ if (Get-Process WINWORD -ErrorAction SilentlyContinue) {
     throw 'لطفاً تمام پنجره‌های Microsoft Word را ببندید و به‌روزرسانی را دوباره اجرا کنید.'
 }
 if (!(Test-Path $installDirectory)) {
-    throw 'نصب قبلی ویراستار فارسی پیدا نشد؛ برای نصب نخستین‌بار از بسته کامل استفاده کنید.'
+    throw 'نصب قبلی نویسا پیدا نشد؛ برای نصب نخستین‌بار از بسته کامل استفاده کنید.'
 }
 if (!(Test-Path $manifestPath) -or !(Test-Path $appSource)) {
     throw 'بسته به‌روزرسانی ناقص است؛ فایل manifest.json یا پوشه app وجود ندارد.'
@@ -169,6 +169,12 @@ try {
     # Trust the current build only after all installed files pass SHA-256 verification.
     Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
     Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\CurrentUser\TrustedPublisher' | Out-Null
+    $addinId = 'PersianProofreader.AddIn'
+    $registryPath = "HKCU:\Software\Microsoft\Office\Word\Addins\$addinId"
+    if (Test-Path -LiteralPath $registryPath) {
+        Set-ItemProperty -LiteralPath $registryPath -Name 'FriendlyName' -Value 'نویسا | NEVISA' -ErrorAction Stop
+        Set-ItemProperty -LiteralPath $registryPath -Name 'Description' -Value 'دستیار هوشمند نگارش فارسی برای Microsoft Word' -ErrorAction Stop
+    }
 
     # Remove obsolete self-signed CI certificates from older builds.
     foreach ($storeName in @('Root','TrustedPublisher')) {
@@ -210,7 +216,7 @@ catch {
 }
 
 Write-Host ''
-Write-Host ('به‌روزرسانی ویراستار فارسی به نسخه ' + $manifest.version + ' انجام شد.')
+Write-Host ('به‌روزرسانی نویسا | NEVISA به نسخه ' + $manifest.version + ' انجام شد.')
 Write-Host ('نسخه پشتیبان قبلی: ' + $backupRoot)
 Write-Host 'واژه‌نامه شخصی و تنظیمات کاربر در مسیر داده‌ها دست‌نخورده باقی مانده‌اند.'
 Write-Host 'Word را دوباره باز کنید.'
