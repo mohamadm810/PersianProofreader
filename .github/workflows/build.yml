@@ -441,6 +441,14 @@ jobs:
             throw "The real VSTO output is missing the managed Hunspell engine assembly."
           }
           $hostOutput = "src/PersianProofreader.WordAddIn/bin/Release"
+          $brandSource = "src/PersianProofreader.AddIn/Assets/Brand"
+          $brandDestination = Join-Path $hostOutput "Assets/Brand"
+          if (!(Test-Path (Join-Path $brandSource "nevisa-wordmark.svg")) -or
+              !(Test-Path (Join-Path $brandSource "nevisa-mark.svg"))) {
+            throw "The Nevisa vector brand assets are missing from the source tree."
+          }
+          New-Item -ItemType Directory -Path $brandDestination -Force | Out-Null
+          Copy-Item (Join-Path $brandSource "*") $brandDestination -Recurse -Force
           if (!(Test-Path (Join-Path $hostOutput "DiffPlex.dll"))) {
             throw "The real VSTO output is missing DiffPlex required for source-offset mapping."
           }
@@ -478,8 +486,7 @@ jobs:
           Copy-Item 'scripts/Install-WordAddIn.ps1','scripts/Uninstall-WordAddIn.ps1','scripts/WordArchitecture.ps1','scripts/Test-WordVstoEnvironment.ps1' $scripts
           Copy-Item 'Install.bat','Uninstall.bat' $bundleRoot
           Copy-Item 'docs/WORD-TEST-BUNDLE-FA.md' (Join-Path $bundleRoot 'README.md')
-
-          # GPL/LGPL-covered binaries ship with the exact corresponding project and library source.
+                    # GPL/LGPL-covered binaries ship with the exact corresponding project and library source.
           $sourceRoot = Join-Path $bundleRoot 'source'
           New-Item -ItemType Directory -Path $sourceRoot -Force | Out-Null
           $sourceTar = Join-Path $env:RUNNER_TEMP 'persianproofreader-source.tar'
@@ -549,13 +556,13 @@ jobs:
           Compress-Archive -Path (Join-Path $sourceRoot '*') -DestinationPath $sourceArchive -CompressionLevel Optimal -Force
           if (!(Test-Path $sourceArchive)) { throw 'Could not create the corresponding-source ZIP.' }
           Set-Content -LiteralPath (Join-Path $bundleRoot 'SOURCE-REVISION.txt') -Value $sourceRevision -Encoding ASCII
-          $zip = Join-Path $PWD 'dist/PersianProofreader-Word-Test-Bundle.zip'
+          $zip = Join-Path $PWD 'dist/NEVISA-Word-Installer.zip'
           Compress-Archive -Path (Join-Path $bundleRoot '*') -DestinationPath $zip -CompressionLevel Optimal -Force
           if ((Get-Item $zip).Length -lt 30000000) { throw 'The offline test bundle is unexpectedly small; VSTO Runtime may be missing.' }
       - name: Upload offline Word test bundle
         uses: actions/upload-artifact@v4
         with:
-          name: word-test-bundle
+          name: nevisa-word-installer
           path: dist/PersianProofreader-Word-Test-Bundle.zip
           if-no-files-found: error
       - name: Test Core
@@ -605,7 +612,7 @@ jobs:
           if (Test-Path (Join-Path $packageRoot 'prerequisites/vstor_redist.exe')) {
             throw 'The lightweight update package must not contain the VSTO Runtime installer.'
           }
-          $zip = Join-Path $PWD 'dist/PersianProofreader-Word-Update.zip'
+          $zip = Join-Path $PWD 'dist/NEVISA-Word-Update.zip'
           Compress-Archive -Path (Join-Path $packageRoot '*') -DestinationPath $zip -CompressionLevel Optimal -Force
           if ((Get-Item $zip).Length -gt 50000000) {
             throw 'The update package is larger than 50 MB; check that the VSTO Runtime was not included.'
@@ -614,7 +621,7 @@ jobs:
       - name: Validate packaged updater under Windows PowerShell 5.1
         shell: powershell
         run: |
-          $archive = Join-Path $PWD 'dist/PersianProofreader-Word-Update.zip'
+          $archive = Join-Path $PWD 'dist/NEVISA-Word-Update.zip'
           $temporaryRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('PersianProofreader-PackagedUpdater-' + [Guid]::NewGuid().ToString('N'))
           try {
             Expand-Archive -LiteralPath $archive -DestinationPath $temporaryRoot
@@ -639,7 +646,7 @@ jobs:
       - name: Upload lightweight update package
         uses: actions/upload-artifact@v4
         with:
-          name: word-update-package
+          name: nevisa-word-update
           path: dist/PersianProofreader-Word-Update.zip
           retention-days: 30
           if-no-files-found: error
