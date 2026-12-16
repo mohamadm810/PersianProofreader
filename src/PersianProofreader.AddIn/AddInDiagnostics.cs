@@ -6,8 +6,9 @@ using System.Windows.Forms;
 namespace PersianProofreader.AddIn
 {
     /// <summary>
-    /// Local, privacy-preserving diagnostics for VSTO activation.
-    /// No document text, selections, or user content is ever written.
+    /// Local diagnostics for VSTO activation.
+    /// Logs exception types, HRESULTs and stack locations only; never exception messages,
+    /// document text, selections, or other user content.
     /// </summary>
     internal static class AddInDiagnostics
     {
@@ -34,13 +35,27 @@ namespace PersianProofreader.AddIn
                 var message = new StringBuilder();
                 message.Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"));
                 message.Append(" [").Append(stage).Append("]");
-                if (exception != null)
+
+                // Exception messages can accidentally include user-provided text.
+                // Keep only structural diagnostics needed to identify the failing code path.
+                Exception current = exception;
+                int depth = 0;
+                while (current != null && depth < 8)
                 {
                     message.AppendLine();
-                    message.Append(exception.ToString());
+                    message.Append("Exception[").Append(depth).Append("]: ");
+                    message.Append(current.GetType().FullName);
+                    message.Append(" HRESULT=0x").Append(current.HResult.ToString("X8"));
+                    if (!string.IsNullOrEmpty(current.StackTrace))
+                    {
+                        message.AppendLine();
+                        message.Append(current.StackTrace);
+                    }
+                    current = current.InnerException;
+                    depth++;
                 }
-                message.AppendLine();
 
+                message.AppendLine();
                 lock (Gate) File.AppendAllText(LogPath, message.ToString(), new UTF8Encoding(false));
             }
             catch
