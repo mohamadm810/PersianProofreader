@@ -575,7 +575,7 @@ jobs:
           # the same offline payload can safely update or repair an existing install.
           $bundleFiles = @(Get-ChildItem -LiteralPath $app -File -Recurse | ForEach-Object {
             [PSCustomObject]@{
-              path = $_.FullName.Substring($app.Length + 1).Replace('\\','/')
+              path = $_.FullName.Substring($app.Length + 1).Replace('\','/')
               sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
             }
           })
