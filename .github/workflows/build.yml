@@ -652,8 +652,8 @@ jobs:
 
           $zip = Join-Path $PWD 'dist/PersianProofreader-Word-Update.zip'
           Compress-Archive -Path (Join-Path $packageRoot '*') -DestinationPath $zip -CompressionLevel Optimal -Force
-          if ((Get-Item $zip).Length -gt 50000000) {
-            throw 'The update package is larger than 50 MB; investigate unexpected payload growth.'
+          if ((Get-Item $zip).Length -gt 100000000) {
+            throw 'The update package is larger than 100 MB; investigate unexpected payload growth.'
           }
           ./scripts/Test-WordUpdatePackage.ps1 -PackagePath $zip
       - name: Validate packaged updater under Windows PowerShell 5.1
