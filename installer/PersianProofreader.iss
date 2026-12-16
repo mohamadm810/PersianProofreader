@@ -113,15 +113,6 @@ end;
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
-  if CurPageID = ActionPage.ID then
-  begin
-    if (SelectedAction <> ActionRemove) and
-       (SelectedAction <> ActionModify) and
-       (GetSystemMetrics(0) = 0) then
-    begin
-      Result := False;
-    end;
-  end;
 end;
 
 procedure RunBundledCommand(const BatchName: String; const PackageRoot: String);
@@ -143,6 +134,7 @@ var
   InstallDirectory: String;
   DataDirectory: String;
   RegistryPath: String;
+  ResultCode: Integer;
 begin
   if CurStep <> ssPostInstall then Exit;
 
