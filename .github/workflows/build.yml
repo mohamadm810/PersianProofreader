@@ -449,6 +449,10 @@ jobs:
           }
           New-Item -ItemType Directory -Path $brandDestination -Force | Out-Null
           Copy-Item (Join-Path $brandSource "*") $brandDestination -Recurse -Force
+          if (!(Test-Path (Join-Path $brandDestination "nevisa-wordmark.svg")) -or
+              !(Test-Path (Join-Path $brandDestination "nevisa-mark.svg"))) {
+            throw "The Nevisa logo assets were not staged into the actual Word VSTO output."
+          }
           if (!(Test-Path (Join-Path $hostOutput "DiffPlex.dll"))) {
             throw "The real VSTO output is missing DiffPlex required for source-offset mapping."
           }
