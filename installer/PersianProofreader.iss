@@ -21,10 +21,10 @@ Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
 WizardResizable=yes
+RightToLeftLayout=yes
+
 [LangOptions]
 RightToLeft=yes
-
-RightToLeftLayout=yes
 CloseApplications=yes
 RestartApplications=no
 SetupLogging=yes
