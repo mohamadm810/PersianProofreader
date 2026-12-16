@@ -571,6 +571,7 @@ jobs:
           if (!(Test-Path $sourceArchive)) { throw 'Could not create the corresponding-source ZIP.' }
           Set-Content -LiteralPath (Join-Path $bundleRoot 'SOURCE-REVISION.txt') -Value $sourceRevision -Encoding ASCII
 
+          # Keep the standalone installer and lightweight updater on the same verified payload contract.
           # Include a verified updater manifest in the full installer bundle so
           # the same offline payload can safely update or repair an existing install.
           $bundleFiles = @(Get-ChildItem -LiteralPath $app -File -Recurse | ForEach-Object {
