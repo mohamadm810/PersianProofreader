@@ -496,8 +496,8 @@ jobs:
           }
           $scripts = Join-Path $bundleRoot 'scripts'
           New-Item -ItemType Directory -Path $scripts -Force | Out-Null
-          Copy-Item 'scripts/Install-WordAddIn.ps1','scripts/Uninstall-WordAddIn.ps1','scripts/WordArchitecture.ps1','scripts/Test-WordVstoEnvironment.ps1' $scripts
-          Copy-Item 'Install.bat','Uninstall.bat' $bundleRoot
+          Copy-Item 'scripts/Install-WordAddIn.ps1','scripts/Uninstall-WordAddIn.ps1','scripts/Apply-WordAddInUpdate.ps1','scripts/WordArchitecture.ps1','scripts/Test-WordVstoEnvironment.ps1' $scripts
+          Copy-Item 'Install.bat','Uninstall.bat','ApplyUpdate.bat' $bundleRoot
           Copy-Item 'docs/WORD-TEST-BUNDLE-FA.md' (Join-Path $bundleRoot 'README.md')
 
           # GPL/LGPL-covered binaries ship with the exact corresponding project and library source.
@@ -570,6 +570,26 @@ jobs:
           Compress-Archive -Path (Join-Path $sourceRoot '*') -DestinationPath $sourceArchive -CompressionLevel Optimal -Force
           if (!(Test-Path $sourceArchive)) { throw 'Could not create the corresponding-source ZIP.' }
           Set-Content -LiteralPath (Join-Path $bundleRoot 'SOURCE-REVISION.txt') -Value $sourceRevision -Encoding ASCII
+
+          # Include a verified updater manifest in the full installer bundle so
+          # the same offline payload can safely update or repair an existing install.
+          $bundleFiles = @(Get-ChildItem -LiteralPath $app -File -Recurse | ForEach-Object {
+            [PSCustomObject]@{
+              path = $_.FullName.Substring($app.Length + 1).Replace('\\','/')
+              sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
+            }
+          })
+          $bundleManifest = [ordered]@{
+            schemaVersion = 1
+            version = "0.0.$env:GITHUB_RUN_NUMBER"
+            files = $bundleFiles
+            sourceArchive = [ordered]@{
+              path = 'corresponding-source.zip'
+              sha256 = (Get-FileHash -LiteralPath $sourceArchive -Algorithm SHA256).Hash
+            }
+          }
+          $bundleManifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $bundleRoot 'manifest.json') -Encoding UTF8
+
           $zip = Join-Path $PWD 'dist/PersianProofreader-Word-Test-Bundle.zip'
           Compress-Archive -Path (Join-Path $bundleRoot '*') -DestinationPath $zip -CompressionLevel Optimal -Force
           if ((Get-Item $zip).Length -lt 30000000) { throw 'The offline test bundle is unexpectedly small; VSTO Runtime may be missing.' }
