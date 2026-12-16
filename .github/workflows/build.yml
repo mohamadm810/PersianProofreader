@@ -651,7 +651,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: nevisa-word-update
-          path: dist/PersianProofreader-Word-Update.zip
+          path: dist/NEVISA-Word-Update.zip
           retention-days: 30
           if-no-files-found: error
 
