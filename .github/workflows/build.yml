@@ -9,6 +9,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-queue-v2
+  # New PR commits supersede stale queued attempts for the same ref.
   # Superseded commits should not occupy the Windows VSTO runner or block the latest build.
   cancel-in-progress: true
 
