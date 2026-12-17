@@ -25,13 +25,14 @@ namespace NEVISA.Manager
         private readonly Button updateButton;
         private readonly Button removeButton;
         private readonly Button refreshButton;
+        private readonly Button offlineUpdateButton;
         private readonly string workRoot = Path.Combine(Path.GetTempPath(), "NEVISA-Manager");
 
         internal MainForm()
         {
             Text = "مدیریت نویسا | NEVISA";
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(720, 500);
+            ClientSize = new Size(720, 520);
             MinimumSize = new Size(680, 470);
             BackColor = Color.FromArgb(245, 247, 250);
             Font = new Font("Segoe UI", 10F);
@@ -66,14 +67,16 @@ namespace NEVISA.Manager
             installButton = MakeButton("نصب نویسا", Color.FromArgb(30, 136, 229), new Point(36, 316), 150);
             updateButton = MakeButton("بررسی / نصب به‌روزرسانی", Color.FromArgb(11, 45, 107), new Point(202, 316), 230);
             removeButton = MakeButton("حذف نویسا", Color.FromArgb(190, 65, 65), new Point(448, 316), 150);
-            refreshButton = MakeButton("بازخوانی وضعیت", Color.FromArgb(95, 108, 128), new Point(36, 374), 150);
-            Controls.AddRange(new Control[] { installButton, updateButton, removeButton, refreshButton });
+            offlineUpdateButton = MakeButton("نصب بستهٔ آفلاین", Color.FromArgb(30, 136, 110), new Point(202, 374), 230);
+            refreshButton = MakeButton("بازخوانی وضعیت", Color.FromArgb(95, 108, 128), new Point(448, 374), 150);
+            Controls.AddRange(new Control[] { installButton, updateButton, removeButton, offlineUpdateButton, refreshButton });
 
-            message = new Label { Text = "برای نصب یا مدیریت افزونه، یکی از عملیات بالا را انتخاب کنید.", AutoSize = false, Location = new Point(36, 430), Size = new Size(650, 34), ForeColor = Color.FromArgb(90, 101, 120), TextAlign = ContentAlignment.MiddleRight };
+            message = new Label { Text = "برای نصب یا مدیریت افزونه، یکی از عملیات بالا را انتخاب کنید.", AutoSize = false, Location = new Point(36, 438), Size = new Size(650, 34), ForeColor = Color.FromArgb(90, 101, 120), TextAlign = ContentAlignment.MiddleRight };
             Controls.Add(message);
 
             installButton.Click += async (s, e) => await InstallAsync();
             updateButton.Click += async (s, e) => await UpdateAsync();
+            offlineUpdateButton.Click += async (s, e) => await OfflineUpdateAsync();
             removeButton.Click += async (s, e) => await RemoveAsync();
             refreshButton.Click += (s, e) => RefreshStatus();
             RefreshStatus();
@@ -163,26 +166,124 @@ namespace NEVISA.Manager
                     var root = serializer.Deserialize<Dictionary<string, object>>(json);
                     var artifacts = (object[])root["artifacts"];
                     var candidates = artifacts.Cast<Dictionary<string, object>>()
-                        .Where(a => string.Equals(Convert.ToString(a["name"]), "word-update-package", StringComparison.OrdinalIgnoreCase)
+                        .Where(a => (string.Equals(Convert.ToString(a["name"]), "NEVISA-Offline-Update-Package", StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(Convert.ToString(a["name"]), "word-update-package", StringComparison.OrdinalIgnoreCase))
                             && !Convert.ToBoolean(a["expired"]))
                         .OrderByDescending(a => DateTime.Parse(Convert.ToString(a["created_at"]))).ToList();
                     if (candidates.Count == 0) throw new InvalidOperationException("بستهٔ به‌روزرسانی در مخزن پیدا نشد.");
                     string id = Convert.ToString(candidates[0]["id"]);
                     byte[] archiveBytes = await client.GetByteArrayAsync("https://api.github.com/repos/" + Repo + "/actions/artifacts/" + id + "/zip");
-                    string rootDir = Path.Combine(workRoot, "update-" + id);
-                    if (Directory.Exists(rootDir)) Directory.Delete(rootDir, true);
+                    string rootDir = Path.Combine(workRoot, "online-update-" + id);
                     Directory.CreateDirectory(rootDir);
                     string outer = Path.Combine(rootDir, "artifact.zip");
                     File.WriteAllBytes(outer, archiveBytes);
-                    ZipFile.ExtractToDirectory(outer, rootDir);
-                    string updateZip = Directory.GetFiles(rootDir, "*.zip", SearchOption.AllDirectories)
-                        .FirstOrDefault(f => !string.Equals(f, outer, StringComparison.OrdinalIgnoreCase));
-                    if (updateZip == null) throw new InvalidDataException("فایل بستهٔ به‌روزرسانی داخل خروجی پیدا نشد.");
-                    string package = Path.Combine(rootDir, "package");
-                    ZipFile.ExtractToDirectory(updateZip, package);
+                    string package = PrepareUpdatePackage(outer, Path.Combine(rootDir, "prepared"));
                     await RunPowerShellAsync(Path.Combine(package, "scripts", "Apply-WordAddInUpdate.ps1"));
                 }
             });
+        }
+
+        private async Task OfflineUpdateAsync()
+        {
+            using (var dialog = new OpenFileDialog())
+            {
+                dialog.Title = "انتخاب بستهٔ به‌روزرسانی آفلاین نویسا";
+                dialog.Filter = "بستهٔ به‌روزرسانی نویسا (*.zip)|*.zip|همهٔ فایل‌ها (*.*)|*.*";
+                dialog.CheckFileExists = true;
+                dialog.Multiselect = false;
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+                await RunBusyAsync("در حال بررسی بستهٔ آفلاین...", async () =>
+                {
+                    if (!IsInstalled())
+                        throw new InvalidOperationException("برای به‌روزرسانی آفلاین، ابتدا باید نویسا نصب شده باشد.");
+                    string package = PrepareUpdatePackage(dialog.FileName,
+                        Path.Combine(workRoot, "offline-update-" + Guid.NewGuid().ToString("N")));
+                    await RunPowerShellAsync(Path.Combine(package, "scripts", "Apply-WordAddInUpdate.ps1"));
+                });
+            }
+        }
+
+        private static string PrepareUpdatePackage(string archivePath, string destinationRoot)
+        {
+            if (Directory.Exists(destinationRoot)) Directory.Delete(destinationRoot, true);
+            Directory.CreateDirectory(destinationRoot);
+            string extracted = Path.Combine(destinationRoot, "artifact");
+            ExtractZipSafely(archivePath, extracted);
+            string packageRoot = FindUpdatePackageRoot(extracted);
+            if (packageRoot != null) return packageRoot;
+
+            string[] nestedArchives = Directory.GetFiles(extracted, "*.zip", SearchOption.AllDirectories);
+            int index = 0;
+            foreach (string nested in nestedArchives)
+            {
+                string nestedRoot = Path.Combine(destinationRoot, "nested-" + (++index).ToString());
+                try
+                {
+                    ExtractZipSafely(nested, nestedRoot);
+                    packageRoot = FindUpdatePackageRoot(nestedRoot);
+                    if (packageRoot != null) return packageRoot;
+                }
+                catch (InvalidDataException)
+                {
+                    // Ignore unrelated nested ZIP files; continue looking for the update payload.
+                }
+            }
+            throw new InvalidDataException("این فایل، بستهٔ به‌روزرسانی معتبر نویسا نیست. بسته باید شامل manifest.json، پوشه app و اسکریپت Apply-WordAddInUpdate.ps1 باشد.");
+        }
+
+        private static string FindUpdatePackageRoot(string root)
+        {
+            if (IsUpdatePackageRoot(root)) return root;
+            foreach (string directory in Directory.GetDirectories(root, "*", SearchOption.AllDirectories))
+                if (IsUpdatePackageRoot(directory)) return directory;
+            return null;
+        }
+
+        private static bool IsUpdatePackageRoot(string path)
+        {
+            return File.Exists(Path.Combine(path, "manifest.json"))
+                && Directory.Exists(Path.Combine(path, "app"))
+                && File.Exists(Path.Combine(path, "scripts", "Apply-WordAddInUpdate.ps1"));
+        }
+
+        private static void ExtractZipSafely(string archivePath, string destination)
+        {
+            Directory.CreateDirectory(destination);
+            string root = Path.GetFullPath(destination).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            using (var file = File.OpenRead(archivePath))
+            using (var archive = new ZipArchive(file, ZipArchiveMode.Read, false))
+            {
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (ZipArchiveEntry entry in archive.Entries)
+                {
+                    string relative = entry.FullName.Replace('\\', '/').TrimEnd('/');
+                    string[] segments = relative.Split('/');
+                    if (string.IsNullOrWhiteSpace(relative) || relative.StartsWith("/", StringComparison.Ordinal)
+                        || Path.IsPathRooted(relative) || segments.Any(part => part == ".." || part == "." || part == ""))
+                        throw new InvalidDataException("بسته شامل مسیر فایل ناامن است.");
+
+                    int unixType = (entry.ExternalAttributes >> 16) & 0xF000;
+                    if (unixType == 0xA000)
+                        throw new InvalidDataException("بسته شامل پیوند نمادین غیرمجاز است.");
+
+                    string target = Path.GetFullPath(Path.Combine(destination, relative.Replace('/', Path.DirectorySeparatorChar)));
+                    if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException("مسیر یکی از فایل‌های بسته از پوشهٔ استخراج خارج می‌شود.");
+                    if (!seen.Add(target))
+                        throw new InvalidDataException("بسته شامل مسیر تکراری است.");
+
+                    if (string.IsNullOrEmpty(entry.Name))
+                    {
+                        Directory.CreateDirectory(target);
+                        continue;
+                    }
+                    Directory.CreateDirectory(Path.GetDirectoryName(target));
+                    using (Stream input = entry.Open())
+                    using (FileStream output = File.Create(target))
+                        input.CopyTo(output);
+                }
+            }
         }
 
         private async Task RunBusyAsync(string text, Func<Task> action)

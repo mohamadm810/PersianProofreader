@@ -608,6 +608,28 @@ jobs:
           path: dist/PersianProofreader-Word-Test-Bundle.zip
           if-no-files-found: error
 
+      - name: Guard offline update package import
+        shell: pwsh
+        run: |
+          $manager = Get-Content 'tools/NEVISA.Manager/MainForm.cs' -Raw
+          foreach ($required in @(
+            'نصب بستهٔ آفلاین',
+            'OpenFileDialog',
+            'PrepareUpdatePackage',
+            'Apply-WordAddInUpdate.ps1',
+            'manifest.json',
+            'ExtractZipSafely'
+          )) {
+            if ($manager -notmatch [regex]::Escape($required)) {
+              throw "NEVISA manager is missing offline update support: $required"
+            }
+          }
+          if ($manager -notmatch 'segments\.Any\(part => part == "\.\."') {
+            throw 'Offline update ZIP extraction must reject parent-directory traversal.'
+          }
+          if ($manager -notmatch '0xA000') {
+            throw 'Offline update ZIP extraction must reject symbolic links.'
+          }
       - name: Build single-file NEVISA manager
         shell: pwsh
         run: |
@@ -707,12 +729,12 @@ jobs:
               Remove-Item -LiteralPath $temporaryRoot -Recurse -Force
             }
           }
-      - name: Upload lightweight update package
+      - name: Upload lightweight update package for online and offline use
         uses: actions/upload-artifact@v4
         with:
-          name: word-update-package
+          name: NEVISA-Offline-Update-Package
           path: dist/PersianProofreader-Word-Update.zip
-          retention-days: 30
+          retention-days: 90
           if-no-files-found: error
 
       - name: Upload test results
