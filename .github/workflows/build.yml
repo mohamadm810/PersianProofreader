@@ -618,7 +618,7 @@ jobs:
             'PrepareUpdatePackage',
             'Apply-WordAddInUpdate.ps1',
             'manifest.json',
-            'ExtractZipSafely',
+            'ExtractZipSafely'
           )) {
             if ($manager -notmatch [regex]::Escape($required)) {
               throw "NEVISA manager is missing offline update support: $required"
