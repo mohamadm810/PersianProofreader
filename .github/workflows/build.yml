@@ -99,7 +99,9 @@ jobs:
           if ($installScript -match 'Read-Host .*TRUST' -or
               $installScript -notmatch 'System\.Windows\.Forms\.MessageBox' -or
               $installScript -notmatch 'DialogResult\]::Yes' -or
-              $updateScript -notmatch 'Read-Host .*TRUST' -or
+              $updateScript -match 'Read-Host .*TRUST' -or
+              $updateScript -notmatch 'System\.Windows\.Forms\.MessageBox' -or
+              $updateScript -notmatch 'DialogResult\]::Yes' -or
               $installScript -notmatch '1\.3\.6\.1\.5\.5\.7\.3\.3' -or
               $updateScript -notmatch '1\.3\.6\.1\.5\.5\.7\.3\.3') {
             throw "The full installer must use a clear Yes/No trust dialog (not typed TRUST) and validate the Code Signing EKU."
@@ -606,11 +608,25 @@ jobs:
           path: dist/PersianProofreader-Word-Test-Bundle.zip
           if-no-files-found: error
 
-      - name: Publish complete NEVISA installer
+      - name: Build single-file NEVISA manager
+        shell: pwsh
+        run: |
+          $payload = (Resolve-Path 'dist/PersianProofreader-Word-Test-Bundle.zip').Path
+          dotnet msbuild 'tools/NEVISA.Manager/NEVISA.Manager.csproj' /t:Rebuild /p:Configuration=Release "/p:InstallerPayloadPath=$payload" /verbosity:minimal
+          if ($LASTEXITCODE -ne 0) { throw 'ساخت فایل اجرایی مدیریت نویسا ناموفق بود.' }
+          $manager = 'tools/NEVISA.Manager/bin/Release/NEVISA-Setup.exe'
+          if (!(Test-Path -LiteralPath $manager)) { throw 'فایل NEVISA-Setup.exe ساخته نشد.' }
+          & $manager --verify-payload
+          if ($LASTEXITCODE -ne 0) { throw 'محتوای جاسازی‌شده در فایل اجرایی تأیید نشد.' }
+          Copy-Item -LiteralPath $manager -Destination 'dist/NEVISA-Setup.exe' -Force
+          if ((Get-Item 'dist/NEVISA-Setup.exe').Length -lt 30000000) {
+            throw 'فایل اجرایی غیرمنتظره کوچک است؛ احتمالاً پیش‌نیاز آفلاین VSTO جاسازی نشده است.'
+          }
+      - name: Publish single-file NEVISA installer (EXE)
         uses: actions/upload-artifact@v4
         with:
-          name: nevisa-full-installer
-          path: dist/PersianProofreader-Word-Test-Bundle.zip
+          name: NEVISA-Setup-EXE
+          path: dist/NEVISA-Setup.exe
           retention-days: 30
           if-no-files-found: error
       - name: Test Core

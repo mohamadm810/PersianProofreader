@@ -121,16 +121,26 @@ if ($activeCertificate.Subject -ne 'CN=PersianProofreader CI Build' -or
     !$hasCodeSigningEku) {
     throw 'گواهی موقت امضای نسخه جدید معتبر، منقضی‌نشده یا دارای کاربرد Code Signing نیست.'
 }
-Write-Host ''
-Write-Host 'هشدار امنیتی: بسته به‌روزرسانی با گواهی موقت CI امضا شده است، نه گواهی عمومی ناشر.'
-Write-Host 'هشدار: manifest و هش‌های داخل بسته امضای مستقل ندارند؛ هش‌ها به‌تنهایی اصالت ناشر را اثبات نمی‌کنند.'
-Write-Host 'فقط بسته‌ای را اجرا کنید که از مخزن/مسیر مورد اعتماد گرفته‌اید و اثر انگشت گواهی را از کانالی مستقل تطبیق داده‌اید.'
-Write-Host ('ناشر: ' + $activeCertificate.Subject)
-Write-Host ('اثر انگشت SHA-1 گواهی: ' + $activeCertificate.Thumbprint)
-Write-Host ('هش SHA-256 فایل گواهی: ' + (Get-FileHash -LiteralPath $certificatePath -Algorithm SHA256).Hash)
-Write-Host 'با تأیید، گواهی جدید در مخازن اعتماد کاربر فعلی Windows ثبت می‌شود.'
-$trustConfirmation = Read-Host 'برای اعتماد به این بسته، عبارت TRUST را دقیقاً وارد کنید'
-if ($trustConfirmation -cne 'TRUST') {
+Add-Type -AssemblyName System.Windows.Forms
+$publisherMessage = @"
+بسته به‌روزرسانی با گواهی موقت و خودامضای CI امضا شده است؛ این گواهی، گواهی عمومی ناشر نیست.
+
+ناشر: $($activeCertificate.Subject)
+اثر انگشت: $($activeCertificate.Thumbprint)
+هش SHA-256 گواهی: $((Get-FileHash -LiteralPath $certificatePath -Algorithm SHA256).Hash)
+
+با تأیید، گواهی در مخازن اعتماد حساب فعلی Windows ثبت می‌شود.
+فقط در صورتی ادامه دهید که بسته را از منبع رسمی نویسا دریافت کرده‌اید.
+
+آیا اعتماد و به‌روزرسانی را تأیید می‌کنید؟
+"@
+$trustChoice = [System.Windows.Forms.MessageBox]::Show(
+    $publisherMessage,
+    'NEVISA - تأیید به‌روزرسانی',
+    [System.Windows.Forms.MessageBoxButtons]::YesNo,
+    [System.Windows.Forms.MessageBoxIcon]::Warning
+)
+if ($trustChoice -ne [System.Windows.Forms.DialogResult]::Yes) {
     throw 'کاربر اعتماد به گواهی موقت را تأیید نکرد؛ به‌روزرسانی متوقف شد.'
 }
 
