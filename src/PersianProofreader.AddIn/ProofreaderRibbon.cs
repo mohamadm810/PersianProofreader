@@ -19,10 +19,13 @@ namespace PersianProofreader.AddIn
 
         public string GetCustomUI(string ribbonId)
         {
+            // Keep the markup deliberately conservative: one static label per control and
+            // well-known Office imageMso identifiers. A RibbonX schema error can suppress
+            // the entire custom tab while leaving the COM add-in checked in Word.
             return @"<customUI xmlns=""http://schemas.microsoft.com/office/2009/07/customui"" onLoad=""Ribbon_Load"">
   <ribbon>
     <tabs>
-      <tab id=""tabPersianProofreader"" label=""نویسا"" insertAfterMso=""TabReview"">
+      <tab id=""tabNevisa"" label=""نویسا"" insertAfterMso=""TabReview"">
         <group id=""grpProofreader"" label=""ابزارهای نویسا"">
           <button id=""btnToggleProofreader"" label=""پنل نویسا"" imageMso=""SpellingAndGrammar"" size=""large"" onAction=""TogglePane"" screentip=""نمایش ابزار بازبینی فارسی""/>
         </group>
@@ -32,7 +35,7 @@ namespace PersianProofreader.AddIn
           <button id=""btnCheckIndent"" label=""بررسی تورفتگی"" imageMso=""ParagraphDialog"" onAction=""CheckParagraphIndent""/>
         </group>
         <group id=""grpPreferences"" label=""ظاهر"">
-          <button id=""btnToggleTheme"" label=""پوسته شب و روز"" imageMso=""Sun"" getLabel=""GetThemeLabel"" showLabel=""true"" size=""large"" onAction=""ToggleTheme"" screentip=""تغییر پوسته شب و روز"" supertip=""برای جابه‌جایی بین پوسته روشن و تیره کلیک کنید."" />
+          <button id=""btnToggleTheme"" label=""پوسته شب و روز"" imageMso=""HappyFace"" showLabel=""true"" size=""large"" onAction=""ToggleTheme"" screentip=""تغییر پوسته شب و روز"" supertip=""برای جابه‌جایی بین پوسته روشن و تیره کلیک کنید."" />
         </group>
         <group id=""grpAbout"" label=""درباره نویسا"">
           <button id=""btnAboutLicense"" label=""درباره ویراستار"" imageMso=""Info"" onAction=""ShowAboutLicense"" screentip=""اطلاعات نسخه و مجوزهای نرم‌افزار""/>
