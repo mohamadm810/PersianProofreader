@@ -257,7 +257,7 @@ namespace NEVISA.Manager
                 var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (ZipArchiveEntry entry in archive.Entries)
                 {
-                    string relative = entry.FullName.Replace('\\', '/');
+                    string relative = entry.FullName.Replace('\\', '/').TrimEnd('/');
                     string[] segments = relative.Split('/');
                     if (string.IsNullOrWhiteSpace(relative) || relative.StartsWith("/", StringComparison.Ordinal)
                         || Path.IsPathRooted(relative) || segments.Any(part => part == ".." || part == "." || part == ""))
