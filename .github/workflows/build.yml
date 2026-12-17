@@ -178,12 +178,12 @@ jobs:
               throw "RibbonX control '$($control.GetAttribute('id'))' cannot define both label and getLabel."
             }
             $callback = $control.GetAttribute("onAction")
-            if (!$callback -or $source -notmatch ("public void " + [regex]::Escape($callback) + "\(")) {
+            if (!$callback -or !$source.Contains("public void $callback(")) {
               throw "RibbonX onAction callback '$callback' is missing from ProofreaderRibbon."
             }
           }
           $loadCallback = $ribbonXml.DocumentElement.GetAttribute("onLoad")
-          if ($source -notmatch ("public void " + [regex]::Escape($loadCallback) + "\(")) {
+          if (!$source.Contains("public void $loadCallback(")) {
             throw "RibbonX onLoad callback '$loadCallback' is missing from ProofreaderRibbon."
           }
           Write-Host "NEVISA RibbonX XML and all callbacks validated."
