@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Nevisa feather mark</title>
+  <defs>
+    <linearGradient id="feather" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#26D2FF"/><stop offset=".48" stop-color="#1E88E5"/><stop offset="1" stop-color="#0B2D6B"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#F6D77B"/><stop offset="1" stop-color="#B88620"/></linearGradient>
+  </defs>
+  <path d="M22 107C5 74 31 22 103 8C99 53 73 91 22 107Z" fill="url(#feather)"/>
+  <path d="M22 107C48 76 74 42 102 9" fill="none" stroke="#EAF8FF" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M42 84C43 66 57 51 77 40M56 68C63 51 79 38 94 29M28 98C37 81 48 73 63 67" fill="none" stroke="#B8E9FF" stroke-width="2" stroke-linecap="round"/>
+  <path d="M22 107L13 123L34 111L29 102Z" fill="url(#gold)"/>
+  <path d="M6 116C36 105 74 106 120 89" fill="none" stroke="url(#gold)" stroke-width="4" stroke-linecap="round"/>
+</svg>

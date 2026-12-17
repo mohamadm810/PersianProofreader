@@ -146,8 +146,8 @@ try {
     Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\CurrentUser\TrustedPublisher' | Out-Null
     $manifestUri = ([System.Uri]$manifestPath).AbsoluteUri + '|vstolocal'
     New-Item -Path $registryPath -Force | Out-Null
-    New-ItemProperty -Path $registryPath -Name 'Description' -Value 'ویراستار فارسی آفلاین برای Microsoft Word' -PropertyType String -Force | Out-Null
-    New-ItemProperty -Path $registryPath -Name 'FriendlyName' -Value 'ویراستار فارسی' -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $registryPath -Name 'Description' -Value 'نویسا | NEVISA — دستیار هوشمند نگارش فارسی' -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $registryPath -Name 'FriendlyName' -Value 'نویسا | NEVISA' -PropertyType String -Force | Out-Null
     New-ItemProperty -Path $registryPath -Name 'LoadBehavior' -Value 3 -PropertyType DWord -Force | Out-Null
     New-ItemProperty -Path $registryPath -Name 'Manifest' -Value $manifestUri -PropertyType String -Force | Out-Null
     New-ItemProperty -Path $registryPath -Name 'CommandLineSafe' -Value 0 -PropertyType DWord -Force | Out-Null
@@ -178,8 +178,8 @@ try {
     
     
     Write-Host ''
-    Write-Host 'نصب ویراستار فارسی انجام شد.'
-    Write-Host 'Word را باز کنید؛ تب «ویراستار فارسی» باید در نوار ابزار ظاهر شود.'
+    Write-Host 'نصب نویسا | NEVISA انجام شد.'
+    Write-Host 'Word را باز کنید؛ تب «نویسا» باید در نوار ابزار ظاهر شود.'
     Write-Host 'این نسخه آزمایشی با گواهی موقت CI امضا شده است.'
 }
 catch {

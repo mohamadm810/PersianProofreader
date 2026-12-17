@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Linq;
 using System.IO;
 using System.Reflection;
@@ -73,7 +74,7 @@ namespace PersianProofreader.AddIn
             _incrementalTimer.Tick += IncrementalTimer_Tick;
             RightToLeft = RightToLeft.Yes;
             BackColor = Color.White;
-            Font = new Font("Tahoma", 9F);
+            Font = new Font("Segoe UI", 9F);
 
             _analyzeButton = new Button { Text = "بررسی کامل سند", Height = 48, Enabled = true };
             _analyzeSelectionButton = new Button { Text = "بررسی متن انتخاب‌شده", Height = 48 };
@@ -95,7 +96,7 @@ namespace PersianProofreader.AddIn
                 ForeColor = Color.FromArgb(30, 45, 62),
                 DrawMode = DrawMode.OwnerDrawFixed,
                 ItemHeight = 38,
-                Font = new Font("Tahoma", 8.5F)
+                Font = new Font("Segoe UI", 9F)
             };
             _details = new TextBox
             {
@@ -121,7 +122,7 @@ namespace PersianProofreader.AddIn
             _terminologyButton = new Button { Text = "مدیریت واژه‌نامه تخصصی" };
             _settingsButton = new Button { Text = "تنظیمات ویراستاری" };
             _personalDictionaryButton = new Button { Text = "مدیریت واژه‌نامه شخصی" };
-            _categoryFilter = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 132, Font = new Font("Tahoma", 8F) };
+            _categoryFilter = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 132, Font = new Font("Segoe UI", 8.5F) };
             _categoryFilter.Items.Add(new CategoryFilterItem(null, "همه دسته‌ها"));
             foreach (IssueCategory category in Enum.GetValues(typeof(IssueCategory)))
                 _categoryFilter.Items.Add(new CategoryFilterItem(category, FriendlyCategoryName(category)));
@@ -132,7 +133,7 @@ namespace PersianProofreader.AddIn
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleRight,
                 ForeColor = Color.FromArgb(91, 108, 126),
-                Font = new Font("Tahoma", 8F, FontStyle.Bold)
+                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold)
             };
             _suggestionHeading = new Label
             {
@@ -140,7 +141,7 @@ namespace PersianProofreader.AddIn
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleRight,
                 ForeColor = Color.FromArgb(36, 54, 74),
-                Font = new Font("Tahoma", 8.5F, FontStyle.Bold)
+                Font = new Font("Segoe UI", 9F, FontStyle.Bold)
             };
 
             StyleButton(_analyzeButton, Color.FromArgb(14, 116, 144), Color.White);
@@ -1578,53 +1579,82 @@ namespace PersianProofreader.AddIn
 
         private void BuildProfessionalLayout()
         {
-            BackColor = Color.FromArgb(244, 247, 250);
+            BackColor = Color.FromArgb(245, 247, 250);
             _layout = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 1,
-                RowCount = 10,
-                BackColor = Color.FromArgb(244, 247, 250),
-                Padding = new Padding(8),
+                RowCount = 9,
+                BackColor = Color.FromArgb(245, 247, 250),
+                Padding = new Padding(9),
                 RightToLeft = RightToLeft.Yes
             };
             _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
 
             var header = new Panel
             {
+                Name = "ppHeader",
                 Dock = DockStyle.Fill,
-                BackColor = Color.FromArgb(24, 48, 73),
-                Padding = new Padding(10, 5, 10, 4)
+                BackColor = Color.FromArgb(11, 45, 107),
+                Padding = new Padding(13, 7, 13, 6),
+                Margin = new Padding(0, 0, 0, 5)
+            };
+            header.Paint += (sender, args) =>
+            {
+                Graphics g = args.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                using (var background = new LinearGradientBrush(header.ClientRectangle,
+                    _colorTheme == "Dark" ? Color.FromArgb(8, 20, 45) : Color.FromArgb(11, 45, 107),
+                    Color.FromArgb(30, 136, 229), LinearGradientMode.ForwardDiagonal))
+                    g.FillRectangle(background, header.ClientRectangle);
+
+                // A compact feather mark inspired by the approved Nevisa identity.
+                using (var feather = new GraphicsPath())
+                {
+                    feather.AddBezier(18, 49, 3, 34, 15, 8, 45, 4);
+                    feather.AddBezier(45, 4, 42, 24, 33, 39, 18, 49);
+                    feather.CloseFigure();
+                    using (var fill = new LinearGradientBrush(new Rectangle(10, 3, 38, 48),
+                        Color.FromArgb(31, 205, 255), Color.FromArgb(11, 45, 107), 35F))
+                        g.FillPath(fill, feather);
+                    using (var pen = new Pen(Color.FromArgb(230, 245, 255), 1.5F))
+                        g.DrawBezier(pen, 18, 47, 28, 33, 36, 20, 44, 6);
+                    using (var gold = new Pen(Color.FromArgb(212, 175, 55), 2.2F))
+                        g.DrawLine(gold, 18, 47, 12, 57);
+                }
             };
             var title = new Label
             {
-                Text = "ویراستار فارسی",
+                Text = "نویسا  |  NEVISA",
                 Dock = DockStyle.Top,
-                Height = 25,
+                Height = 29,
                 ForeColor = Color.White,
-                Font = new Font("Tahoma", 12F, FontStyle.Bold),
+                Font = new Font("Segoe UI", 14F, FontStyle.Bold),
                 TextAlign = ContentAlignment.MiddleRight
             };
             var subtitle = new Label
             {
-                Text = "بازبینی هوشمند املا، رسم‌الخط و نگارش",
+                Text = "دستیار هوشمند نگارش فارسی",
                 Dock = DockStyle.Fill,
-                ForeColor = Color.FromArgb(190, 211, 227),
-                Font = new Font("Tahoma", 8F),
+                ForeColor = Color.FromArgb(220, 235, 250),
+                Font = new Font("Segoe UI", 8.5F),
                 TextAlign = ContentAlignment.MiddleRight
             };
-            header.Name = "ppHeader";
             header.Controls.Add(subtitle);
             header.Controls.Add(title);
 
             var actions = CreateTwoColumnPanel(_analyzeButton, _analyzeSelectionButton);
+            _analyzeButton.Text = "بررسی کل سند";
+            _analyzeSelectionButton.Text = "بررسی متن انتخابی";
+
             var issueHeader = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 2,
                 RowCount = 1,
                 BackColor = Color.Transparent,
-                RightToLeft = RightToLeft.Yes
+                RightToLeft = RightToLeft.Yes,
+                Margin = new Padding(0, 3, 0, 2)
             };
             issueHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             issueHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 135F));
@@ -1636,14 +1666,15 @@ namespace PersianProofreader.AddIn
                 Dock = DockStyle.Right,
                 Width = 112,
                 TextAlign = ContentAlignment.MiddleRight,
-                ForeColor = Color.FromArgb(36, 54, 74),
-                Font = new Font("Tahoma", 8.5F, FontStyle.Bold)
+                ForeColor = Color.FromArgb(11, 45, 107),
+                Font = new Font("Segoe UI", 9F, FontStyle.Bold)
             };
             issueTitlePanel.Controls.Add(issueTitle);
             issueHeader.Controls.Add(issueTitlePanel, 0, 0);
             issueHeader.Controls.Add(_categoryFilter, 1, 0);
 
-            var suggestionHeader = new Panel { Dock = DockStyle.Fill };
+            var suggestionHeader = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
+            _suggestionHeading.Text = "پیشنهادهای اصلاح";
             suggestionHeader.Controls.Add(_suggestionHeading);
 
             var footer = new FlowLayoutPanel
@@ -1655,27 +1686,22 @@ namespace PersianProofreader.AddIn
                 Padding = new Padding(0),
                 BackColor = Color.Transparent
             };
-            _applyButton.Height = 27;
-            _applyRuleButton.Height = 27;
-            _addToDictionaryButton.Height = 27;
-            _ignoreIssueButton.Height = 27;
-            _settingsButton.Height = 27;
-            _settingsButton.Width = 320;
-            _personalDictionaryButton.Height = 27;
-            _personalDictionaryButton.Width = 320;
-            _applyButton.Width = 320;
-            _applyRuleButton.Width = 320;
-            _addToDictionaryButton.Width = 320;
-            _ignoreIssueButton.Width = 320;
-            _terminologyButton.Height = 27;
-            _terminologyButton.Width = 320;
-            _applyButton.Margin = new Padding(0, 1, 0, 1);
-            _applyRuleButton.Margin = new Padding(0, 1, 0, 1);
-            _addToDictionaryButton.Margin = new Padding(0, 1, 0, 1);
-            _ignoreIssueButton.Margin = new Padding(0, 1, 0, 1);
-            _terminologyButton.Margin = new Padding(0, 1, 0, 1);
-            _settingsButton.Margin = new Padding(0, 1, 0, 1);
-            _personalDictionaryButton.Margin = new Padding(0, 1, 0, 1);
+            _applyButton.Height = 30;
+            _applyRuleButton.Height = 30;
+            _addToDictionaryButton.Height = 30;
+            _ignoreIssueButton.Height = 30;
+            _settingsButton.Height = 30;
+            _personalDictionaryButton.Height = 30;
+            _terminologyButton.Height = 30;
+            foreach (Control child in new Control[] { _applyButton, _applyRuleButton, _addToDictionaryButton,
+                _ignoreIssueButton, _terminologyButton, _settingsButton, _personalDictionaryButton })
+            {
+                child.Width = 320;
+                child.Margin = new Padding(0, 2, 0, 2);
+            }
+            _applyButton.Text = "اعمال پیشنهاد انتخاب‌شده";
+            _applyRuleButton.Text = "اصلاح گروهی موارد قطعی و امن";
+            _ignoreIssueButton.Text = "نادیده گرفتن این مورد";
             footer.Controls.Add(_applyButton);
             footer.Controls.Add(_applyRuleButton);
             footer.Controls.Add(_addToDictionaryButton);
@@ -1683,6 +1709,7 @@ namespace PersianProofreader.AddIn
             footer.Controls.Add(_terminologyButton);
             footer.Controls.Add(_settingsButton);
             footer.Controls.Add(_personalDictionaryButton);
+
             Action resizeFooter = () =>
             {
                 int availableWidth = Math.Max(170, footer.ClientSize.Width -
@@ -1692,15 +1719,15 @@ namespace PersianProofreader.AddIn
             footer.Resize += (sender, args) => resizeFooter();
             Resize += (sender, args) => resizeFooter();
 
-            AddLayoutRow(header, 54F, SizeType.Absolute);
-            AddLayoutRow(actions, 56F, SizeType.Absolute);
-            AddLayoutRow(_status, 30F, SizeType.Absolute);
-            AddLayoutRow(issueHeader, 28F, SizeType.Absolute);
-            AddLayoutRow(_issues, 42F, SizeType.Percent);
-            AddLayoutRow(_details, 23F, SizeType.Percent);
-            AddLayoutRow(suggestionHeader, 24F, SizeType.Absolute);
-            AddLayoutRow(_suggestions, 19F, SizeType.Percent);
-            AddLayoutRow(footer, 186F, SizeType.Absolute);
+            AddLayoutRow(header, 66F, SizeType.Absolute);
+            AddLayoutRow(actions, 54F, SizeType.Absolute);
+            AddLayoutRow(_status, 31F, SizeType.Absolute);
+            AddLayoutRow(issueHeader, 31F, SizeType.Absolute);
+            AddLayoutRow(_issues, 38F, SizeType.Percent);
+            AddLayoutRow(_details, 22F, SizeType.Percent);
+            AddLayoutRow(suggestionHeader, 25F, SizeType.Absolute);
+            AddLayoutRow(_suggestions, 18F, SizeType.Percent);
+            AddLayoutRow(footer, 174F, SizeType.Absolute);
             Controls.Add(_layout);
         }
 
@@ -1884,18 +1911,18 @@ namespace PersianProofreader.AddIn
             if (_layout == null) return;
             bool dark = _colorTheme == "Dark";
             bool classic = false;
-            Color page = dark ? Color.FromArgb(22, 30, 41) : Color.FromArgb(244, 247, 250);
-            Color surface = dark ? Color.FromArgb(31, 43, 57) : Color.White;
-            Color raised = dark ? Color.FromArgb(40, 54, 70) : Color.FromArgb(248, 250, 252);
-            Color text = dark ? Color.FromArgb(232, 239, 246) : Color.FromArgb(37, 52, 69);
-            Color muted = dark ? Color.FromArgb(177, 193, 208) : Color.FromArgb(91, 108, 126);
-            Color accent = dark ? Color.FromArgb(36, 166, 157) : Color.FromArgb(14, 116, 144);
+            Color page = dark ? Color.FromArgb(16, 26, 45) : Color.FromArgb(245, 247, 250);
+            Color surface = dark ? Color.FromArgb(24, 43, 73) : Color.White;
+            Color raised = dark ? Color.FromArgb(33, 58, 92) : Color.FromArgb(237, 243, 250);
+            Color text = dark ? Color.FromArgb(240, 245, 252) : Color.FromArgb(35, 54, 82);
+            Color muted = dark ? Color.FromArgb(182, 199, 220) : Color.FromArgb(91, 108, 126);
+            Color accent = Color.FromArgb(30, 136, 229);
             Color accentText = Color.White;
             BackColor = page; _layout.BackColor = page;
             ApplyControlPalette(_layout, page, surface, raised, text, muted, accent, accentText, classic);
             StyleButton(_analyzeButton, accent, accentText);
             StyleButton(_applyButton, accent, accentText);
-            StyleButton(_applyRuleButton, dark ? Color.FromArgb(53, 87, 119) : Color.FromArgb(37, 77, 117), Color.White);
+            StyleButton(_applyRuleButton, dark ? Color.FromArgb(11, 45, 107) : Color.FromArgb(11, 45, 107), Color.White);
             StyleButton(_analyzeSelectionButton, raised, text);
             StyleButton(_paragraphCheckButton, raised, text);
             StyleButton(_paragraphFixButton, raised, text);
@@ -1907,6 +1934,8 @@ namespace PersianProofreader.AddIn
             if (classic) SetClassicButtonBorders(_layout);
             else SetModernButtonStyles(_layout, dark);
             _issues.Invalidate();
+            Control header = _layout.Controls.Cast<Control>().FirstOrDefault(c => c.Name == "ppHeader");
+            if (header != null) header.Invalidate();
         }
 
         private static void SetModernButtonStyles(Control parent, bool dark)
@@ -1948,7 +1977,7 @@ namespace PersianProofreader.AddIn
             {
                 if (control.Name == "ppHeader")
                 {
-                    control.BackColor = _colorTheme == "Dark" ? Color.FromArgb(13, 23, 35) : (classic ? Color.FromArgb(47, 65, 84) : Color.FromArgb(24, 48, 73));
+                    control.BackColor = _colorTheme == "Dark" ? Color.FromArgb(8, 20, 45) : Color.FromArgb(11, 45, 107);
                     foreach (Control child in control.Controls) child.ForeColor = Color.White;
                     continue;
                 }
