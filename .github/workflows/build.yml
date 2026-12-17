@@ -153,6 +153,40 @@ jobs:
       - name: Validate Najafi knowledge base and regression cases
         shell: pwsh
         run: ./scripts/Validate-NajafiKnowledgeBase.ps1
+      - name: Validate Word RibbonX XML and callbacks
+        shell: pwsh
+        run: |
+          $ribbonPath = "src/PersianProofreader.AddIn/ProofreaderRibbon.cs"
+          $source = Get-Content $ribbonPath -Raw
+          $match = [regex]::Match($source, 'return @"(?<xml>[\s\S]*?)";')
+          if (!$match.Success) { throw "Could not extract the RibbonX XML returned by GetCustomUI." }
+          $xmlText = $match.Groups["xml"].Value.Replace('""','"')
+          try { [xml]$ribbonXml = $xmlText }
+          catch { throw "The NEVISA RibbonX XML is malformed: $($_.Exception.Message)" }
+          if ($ribbonXml.DocumentElement.LocalName -ne "customUI" -or
+              $ribbonXml.DocumentElement.NamespaceURI -ne "http://schemas.microsoft.com/office/2009/07/customui") {
+            throw "The RibbonX document has an unexpected root element or namespace."
+          }
+          if (!$ribbonXml.SelectSingleNode("//*[local-name()='tab' and @id='tabNevisa' and @label='نویسا']")) {
+            throw "The custom NEVISA tab is missing from RibbonX."
+          }
+          if (!$ribbonXml.DocumentElement.GetAttribute("onLoad")) {
+            throw "RibbonX onLoad callback is missing."
+          }
+          foreach ($control in $ribbonXml.SelectNodes("//*[local-name()='button']")) {
+            if ($control.HasAttribute("label") -and $control.HasAttribute("getLabel")) {
+              throw "RibbonX control '$($control.GetAttribute('id'))' cannot define both label and getLabel."
+            }
+            $callback = $control.GetAttribute("onAction")
+            if (!$callback -or $source -notmatch ("public void " + [regex]::Escape($callback) + "\\(")) {
+              throw "RibbonX onAction callback '$callback' is missing from ProofreaderRibbon."
+            }
+          }
+          $loadCallback = $ribbonXml.DocumentElement.GetAttribute("onLoad")
+          if ($source -notmatch ("public void " + [regex]::Escape($loadCallback) + "\\(")) {
+            throw "RibbonX onLoad callback '$loadCallback' is missing from ProofreaderRibbon."
+          }
+          Write-Host "NEVISA RibbonX XML and all callbacks validated."
       - name: Build actual Word VSTO host
         shell: pwsh
         run: ./scripts/Build-WordVstoHost.ps1
