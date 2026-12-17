@@ -395,13 +395,13 @@ jobs:
             foreach ($attribute in @("onAction", "getLabel", "getImage", "getScreentip", "getSupertip", "getEnabled", "getVisible")) {
               if (!$button.HasAttribute($attribute)) { continue }
               $callback = $button.GetAttribute($attribute)
-              if ($source -notmatch ("\\b" + [regex]::Escape($callback) + "\\s*\\(")) {
+              if ($source -notmatch ("\b" + [regex]::Escape($callback) + "\s*\(")) {
                 throw "Ribbon callback '$callback' for '$id' is not implemented in ProofreaderRibbon."
               }
             }
           }
           $onLoad = $ribbonXml.DocumentElement.GetAttribute("onLoad")
-          if ($onLoad -and $source -notmatch ("\\b" + [regex]::Escape($onLoad) + "\\s*\\(")) {
+          if ($onLoad -and $source -notmatch ("\b" + [regex]::Escape($onLoad) + "\s*\(")) {
             throw "Ribbon onLoad callback '$onLoad' is not implemented."
           }
       - name: Build Add-in UI compile surface
