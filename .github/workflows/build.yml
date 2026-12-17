@@ -365,6 +365,45 @@ jobs:
           if ($ribbon -notmatch 'onAction=""ShowAboutLicense""') {
             throw "The About/license notice is not reachable from the Word Ribbon."
           }
+      - name: Validate Office Ribbon XML and callback attributes
+        shell: pwsh
+        run: |
+          $source = Get-Content "src/PersianProofreader.AddIn/ProofreaderRibbon.cs" -Raw
+          $match = [regex]::Match($source, 'return\s+@"(?<xml>[\s\S]*?)";')
+          if (!$match.Success) {
+            throw "Could not extract the Ribbon XML returned by GetCustomUI."
+          }
+          $xmlText = $match.Groups["xml"].Value -replace '""', '"'
+          try {
+            [xml]$ribbonXml = $xmlText
+          }
+          catch {
+            throw "The Office Ribbon XML is not well-formed: $($_.Exception.Message)"
+          }
+          if ($ribbonXml.DocumentElement.LocalName -ne "customUI") {
+            throw "The Ribbon XML root must be customUI."
+          }
+          $buttons = $ribbonXml.SelectNodes("//*[local-name()='button']")
+          if (!$buttons -or $buttons.Count -eq 0) {
+            throw "The Ribbon XML does not contain any buttons."
+          }
+          foreach ($button in $buttons) {
+            $id = $button.GetAttribute("id")
+            if ($button.HasAttribute("label") -and $button.HasAttribute("getLabel")) {
+              throw "Ribbon control '$id' cannot declare both label and getLabel."
+            }
+            foreach ($attribute in @("onAction", "getLabel", "getImage", "getScreentip", "getSupertip", "getEnabled", "getVisible")) {
+              if (!$button.HasAttribute($attribute)) { continue }
+              $callback = $button.GetAttribute($attribute)
+              if ($source -notmatch ("\\b" + [regex]::Escape($callback) + "\\s*\\(")) {
+                throw "Ribbon callback '$callback' for '$id' is not implemented in ProofreaderRibbon."
+              }
+            }
+          }
+          $onLoad = $ribbonXml.DocumentElement.GetAttribute("onLoad")
+          if ($onLoad -and $source -notmatch ("\\b" + [regex]::Escape($onLoad) + "\\s*\\(")) {
+            throw "Ribbon onLoad callback '$onLoad' is not implemented."
+          }
       - name: Build Add-in UI compile surface
         run: dotnet build src/PersianProofreader.AddIn/PersianProofreader.AddIn.UI.csproj -c Release --no-restore
       - name: Verify bundled spelling data in Add-in output
