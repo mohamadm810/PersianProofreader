@@ -155,24 +155,23 @@ foreach ($storeName in @('Root','TrustedPublisher')) {
     finally { $store.Close() }
 }
 
+$previousRegistryValues = $null
+if (Test-Path -LiteralPath $registryPath) {
+    $previousRegistryValues = Get-ItemProperty -LiteralPath $registryPath
+}
+$backupInstallDirectory = $installDirectory + '.rollback-' + [guid]::NewGuid().ToString('N')
+$previousInstallMoved = $false
 $installDirectoryCreated = $false
 try {
-    # Remove only the previous executable deployment; keep user dictionaries and settings.
+    # Keep a reversible copy of the previous executable deployment until the new
+    # add-in is registered and verified. User data is stored elsewhere and untouched.
     if ($previousInstallDetected) {
         if (Test-Path -LiteralPath $registryPath) {
             Remove-Item -LiteralPath $registryPath -Recurse -Force
         }
         if (Test-Path -LiteralPath $installDirectory) {
-            Remove-Item -LiteralPath $installDirectory -Recurse -Force
-        }
-        foreach ($storeName in @('Root','TrustedPublisher')) {
-            $oldStore = [System.Security.Cryptography.X509Certificates.X509Store]::new($storeName,'CurrentUser')
-            $oldStore.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
-            try {
-                $oldCertificates = @($oldStore.Certificates | Where-Object { $_.Subject -eq 'CN=PersianProofreader CI Build' })
-                foreach ($oldCertificate in $oldCertificates) { $oldStore.Remove($oldCertificate) }
-            }
-            finally { $oldStore.Close() }
+            Move-Item -LiteralPath $installDirectory -Destination $backupInstallDirectory -ErrorAction Stop
+            $previousInstallMoved = $true
         }
     }
 
@@ -216,7 +215,12 @@ try {
     }
 
     
-    
+    # The new deployment is now registered. Only now discard the rollback copy.
+    if ($previousInstallMoved -and (Test-Path -LiteralPath $backupInstallDirectory)) {
+        try { Remove-Item -LiteralPath $backupInstallDirectory -Recurse -Force -ErrorAction Stop }
+        catch { Write-Warning ("حذف نسخه پشتیبان موقت ناموفق بود؛ مسیر آن: " + $backupInstallDirectory) }
+    }
+
     Write-Host ''
     Write-Host 'نصب ویراستار فارسی انجام شد.'
     Write-Host 'Word را باز کنید؛ تب «ویراستار فارسی» باید در نوار ابزار ظاهر شود.'
@@ -250,6 +254,30 @@ catch {
     if ($installDirectoryCreated -and (Test-Path -LiteralPath $installDirectory)) {
         try { Remove-Item -LiteralPath $installDirectory -Recurse -Force -ErrorAction Stop }
         catch { Write-Warning ("پاک‌سازی پوشه نصب ناموفق بود: " + $_.Exception.Message) }
+    }
+
+    # Restore the previous executable directory and COM registration on failure.
+    if ($previousInstallMoved -and (Test-Path -LiteralPath $backupInstallDirectory)) {
+        try {
+            if (Test-Path -LiteralPath $installDirectory) {
+                Remove-Item -LiteralPath $installDirectory -Recurse -Force -ErrorAction Stop
+            }
+            Move-Item -LiteralPath $backupInstallDirectory -Destination $installDirectory -ErrorAction Stop
+        }
+        catch { Write-Warning ("بازگردانی پوشه نسخه قبلی ناموفق بود: " + $_.Exception.Message) }
+    }
+    if ($null -ne $previousRegistryValues) {
+        try {
+            New-Item -Path $registryPath -Force | Out-Null
+            foreach ($propertyName in @('Description','FriendlyName','LoadBehavior','Manifest','CommandLineSafe')) {
+                $propertyValue = $previousRegistryValues.$propertyName
+                if ($null -ne $propertyValue) {
+                    $propertyType = if ($propertyName -in @('LoadBehavior','CommandLineSafe')) { 'DWord' } else { 'String' }
+                    New-ItemProperty -Path $registryPath -Name $propertyName -Value $propertyValue -PropertyType $propertyType -Force | Out-Null
+                }
+            }
+        }
+        catch { Write-Warning ("بازگردانی ثبت قبلی Word ناموفق بود: " + $_.Exception.Message) }
     }
     throw $primaryError
 }
