@@ -23,11 +23,8 @@ $installDirectory = Join-Path ([Environment]::GetFolderPath('LocalApplicationDat
 $addinId = 'PersianProofreader.AddIn'
 $registryPath = "HKCU:\Software\Microsoft\Office\Word\Addins\$addinId"
 
-# A first-time install must not overwrite an existing deployment. Use the
-# verified update package for upgrades, or uninstall the previous build first.
-if ((Test-Path -LiteralPath $installDirectory) -or (Test-Path -LiteralPath $registryPath)) {
-    throw 'نصب قبلی یا ثبت افزونه پیدا شد؛ برای جلوگیری از بازنویسی ناخواسته، ابتدا نسخه قبلی را حذف کنید یا از بسته به‌روزرسانی استفاده کنید.'
-}
+# A full installer can replace an older NEVISA deployment after explicit confirmation.
+$previousInstallDetected = (Test-Path -LiteralPath $installDirectory) -or (Test-Path -LiteralPath $registryPath)
 
 function Test-VstoRuntime {
     $paths = @(
@@ -111,17 +108,41 @@ if ($activeCertificate.Subject -ne 'CN=PersianProofreader CI Build' -or
     !$hasCodeSigningEku) {
     throw 'گواهی موقت امضای افزونه معتبر، منقضی‌نشده یا دارای کاربرد Code Signing نیست.'
 }
-Write-Host ''
-Write-Host 'هشدار امنیتی: این نسخه با گواهی موقت CI امضا شده است، نه گواهی عمومی ناشر.'
-Write-Host 'هشدار: manifest و هش‌های داخل بسته امضای مستقل ندارند؛ هش‌ها به‌تنهایی اصالت ناشر را اثبات نمی‌کنند.'
-Write-Host 'فقط بسته‌ای را نصب کنید که از مخزن/مسیر مورد اعتماد گرفته‌اید و اثر انگشت گواهی را از کانالی مستقل تطبیق داده‌اید.'
-Write-Host ('ناشر: ' + $activeCertificate.Subject)
-Write-Host ('اثر انگشت SHA-1 گواهی: ' + $activeCertificate.Thumbprint)
-Write-Host ('هش SHA-256 فایل گواهی: ' + (Get-FileHash -LiteralPath $certificatePath -Algorithm SHA256).Hash)
-Write-Host 'با تأیید، این گواهی در مخازن اعتماد کاربر فعلی Windows ثبت می‌شود.'
-$trustConfirmation = Read-Host 'برای اعتماد به این بسته، عبارت TRUST را دقیقاً وارد کنید'
-if ($trustConfirmation -cne 'TRUST') {
-    throw 'کاربر اعتماد به گواهی موقت را تأیید نکرد؛ نصب متوقف شد.'
+Add-Type -AssemblyName System.Windows.Forms
+$publisherMessage = @"
+گواهی این نسخه موقت و خودامضاست و گواهی عمومی ناشر نیست.
+
+ناشر: $($activeCertificate.Subject)
+اثر انگشت: $($activeCertificate.Thumbprint)
+
+برای اجرای افزونه، این گواهی در مخزن اعتماد حساب فعلی Windows ثبت می‌شود.
+فقط در صورتی ادامه دهید که بسته را از منبع رسمی نویسا دریافت کرده‌اید.
+
+آیا اعتماد و نصب را تأیید می‌کنید؟
+"@
+$trustChoice = [System.Windows.Forms.MessageBox]::Show(
+    $publisherMessage,
+    'NEVISA - تأیید ناشر',
+    [System.Windows.Forms.MessageBoxButtons]::YesNo,
+    [System.Windows.Forms.MessageBoxIcon]::Warning
+)
+if ($trustChoice -ne [System.Windows.Forms.DialogResult]::Yes) {
+    throw 'نصب به درخواست کاربر لغو شد.'
+}
+
+if ($previousInstallDetected) {
+    $replaceChoice = [System.Windows.Forms.MessageBox]::Show(
+        "نسخه قبلی نویسا پیدا شد." + [Environment]::NewLine + [Environment]::NewLine +
+        "نسخه قبلی و ثبت آن از Word حذف و نسخه جدید جایگزین می‌شود." + [Environment]::NewLine +
+        "واژه‌نامه شخصی و تنظیمات کاربر حفظ می‌شوند." + [Environment]::NewLine + [Environment]::NewLine +
+        "ادامه می‌دهید؟",
+        'NEVISA - جایگزینی نسخه قبلی',
+        [System.Windows.Forms.MessageBoxButtons]::YesNo,
+        [System.Windows.Forms.MessageBoxIcon]::Question
+    )
+    if ($replaceChoice -ne [System.Windows.Forms.DialogResult]::Yes) {
+        throw 'جایگزینی نسخه قبلی لغو شد.'
+    }
 }
 
 $trustedThumbprintsBefore = @{}
@@ -136,6 +157,25 @@ foreach ($storeName in @('Root','TrustedPublisher')) {
 
 $installDirectoryCreated = $false
 try {
+    # Remove only the previous executable deployment; keep user dictionaries and settings.
+    if ($previousInstallDetected) {
+        if (Test-Path -LiteralPath $registryPath) {
+            Remove-Item -LiteralPath $registryPath -Recurse -Force
+        }
+        if (Test-Path -LiteralPath $installDirectory) {
+            Remove-Item -LiteralPath $installDirectory -Recurse -Force
+        }
+        foreach ($storeName in @('Root','TrustedPublisher')) {
+            $oldStore = [System.Security.Cryptography.X509Certificates.X509Store]::new($storeName,'CurrentUser')
+            $oldStore.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+            try {
+                $oldCertificates = @($oldStore.Certificates | Where-Object { $_.Subject -eq 'CN=PersianProofreader CI Build' })
+                foreach ($oldCertificate in $oldCertificates) { $oldStore.Remove($oldCertificate) }
+            }
+            finally { $oldStore.Close() }
+        }
+    }
+
     New-Item -ItemType Directory -Path $installDirectory -Force | Out-Null
     $installDirectoryCreated = $true
     Copy-Item -Path (Join-Path $appSource '*') -Destination $installDirectory -Recurse -Force
@@ -180,7 +220,7 @@ try {
     Write-Host ''
     Write-Host 'نصب ویراستار فارسی انجام شد.'
     Write-Host 'Word را باز کنید؛ تب «ویراستار فارسی» باید در نوار ابزار ظاهر شود.'
-    Write-Host 'این نسخه آزمایشی با گواهی موقت CI امضا شده است.'
+    Write-Host 'گواهی موقت نویسا با تأیید شما در حساب فعلی Windows ثبت شد.'
 }
 catch {
     $primaryError = $_
