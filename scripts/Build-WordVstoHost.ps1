@@ -52,6 +52,17 @@ $sourceItems = @'
     <ProjectReference Include="..\PersianProofreader.WordIntegration\PersianProofreader.WordIntegration.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="..\..\vendor\virastyar\Examples\Virastyar_SpellCheck_Sample1\Virastyar_SpellCheck_Sample1\Lib\SCICT.NLP.TextProofing.SpellChecker.dll"><Link>SCICT.NLP.TextProofing.SpellChecker.dll</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+    <Content Include="..\..\vendor\virastyar\Examples\Virastyar_SpellCheck_Sample1\Virastyar_SpellCheck_Sample1\Lib\SCICT.NLP.Morphology.Inflection.dll"><Link>SCICT.NLP.Morphology.Inflection.dll</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+    <Content Include="..\..\vendor\virastyar\Examples\Virastyar_SpellCheck_Sample1\Virastyar_SpellCheck_Sample1\Lib\SCICT.NLP.Morphology.Inflection.Conjugation.dll"><Link>SCICT.NLP.Morphology.Inflection.Conjugation.dll</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+    <Content Include="..\..\vendor\virastyar\Examples\Virastyar_SpellCheck_Sample1\Virastyar_SpellCheck_Sample1\Lib\SCICT.NLP.Utility.StringDistance.dll"><Link>SCICT.NLP.Utility.StringDistance.dll</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+    <Content Include="..\..\vendor\virastyar\Examples\Virastyar_SpellCheck_Sample1\Virastyar_SpellCheck_Sample1\Lib\SCICT.NLP.Utility.WordContainer.dll"><Link>SCICT.NLP.Utility.WordContainer.dll</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+    <Content Include="..\..\vendor\virastyar\Examples\Virastyar_SpellCheck_Sample1\Virastyar_SpellCheck_Sample1\Lib\SCICT.NLP.Utility.WordGenerator.dll"><Link>SCICT.NLP.Utility.WordGenerator.dll</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+    <Content Include="..\..\vendor\virastyar\Examples\Virastyar_SpellCheck_Sample1\Virastyar_SpellCheck_Sample1\Lib\SCICT.PersianTools.dll"><Link>SCICT.PersianTools.dll</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+    <Content Include="..\..\vendor\virastyar\Examples\Virastyar_SpellCheck_Sample1\Virastyar_SpellCheck_Sample1\Lib\SCICT.Utility.dll"><Link>SCICT.Utility.dll</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+  </ItemGroup>
+
 '@
 $project = [regex]::Replace($project, $sourceGroupPattern, $sourceItems, 1)
 if ($project -notmatch 'PersianProofreader\.WordIntegration\.csproj') {
