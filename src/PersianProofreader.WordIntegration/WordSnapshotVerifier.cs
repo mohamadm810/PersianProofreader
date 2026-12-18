@@ -6,6 +6,7 @@ namespace PersianProofreader.WordIntegration
 {
     /// <summary>
     /// Verifies only the paragraphs that an incremental analysis actually read.
+    /// The planner's full-scan fallback is preserved when dirty paragraph coverage is high.
     /// The delegate is invoked on Word's STA thread and must return the live range text.
     /// </summary>
     public static class WordSnapshotVerifier
