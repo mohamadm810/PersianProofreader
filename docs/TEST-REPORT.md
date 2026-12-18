@@ -474,3 +474,14 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - The chunk reader now records a metadata-only diagnostic when Word's returned `Range.Text.Length` differs from the corresponding Word range span. A document-level length mismatch is also recorded if capture completes with a different total length.
 - This instrumentation is diagnostic only: it does not change range mapping, discard text, or claim to fix fields, tables, footnotes, endnotes or TOC offsets. The actual thesis-like sample is still required to identify the failing structure safely.
 - Only raw VSTO build output, the official VSTO template snapshot and test results were uploaded. Installer EXE, offline Word test bundle and update ZIP remained skipped by the explicit opt-in packaging gate.
+
+## NEVISA product branding and stable Word add-in identity — 2026-12-19
+
+- Tested commit: `c255a5883c0c7b32077652c6c56d06560f18188f`.
+- Windows Build + Release run: [50392679171](https://github.com/mohamadm810/PersianProofreader/actions/runs/50392679171) — successful.
+- Actual Word VSTO host and Release builds succeeded.
+- Tests: Core 131/131, Rules 154/154, Corpus 2/2, Word Integration 33/33; **320/320 passed**, zero failed or skipped.
+- The branding guard passed: Ribbon/About, task pane, installer registry FriendlyName/Description, uninstall/update messages, preflight heading, README and assembly metadata use NEVISA.
+- Existing COM add-in identity `PersianProofreader.AddIn`, namespaces, assembly filenames, installation directory and user-data paths were deliberately preserved for upgrade compatibility.
+- The installer manager already displayed NEVISA; its identity is now included in the branding guard.
+- No installer, offline test bundle or update ZIP was generated. Packaging remains explicitly opt-in.
