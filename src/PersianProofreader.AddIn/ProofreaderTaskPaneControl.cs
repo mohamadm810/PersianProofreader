@@ -22,6 +22,7 @@ namespace PersianProofreader.AddIn
         private readonly Func<WordDocumentBridge> _bridgeFactory;
         private WordDocumentBridge _bridge;
         private Task<WordDocumentBridge> _bridgeInitializationTask;
+        private int _bridgeGeneration;
         private LocalLearningStore _learningStore;
         private TerminologyDictionary _terminologyDictionary;
         private readonly Button _terminologyButton;
@@ -32,6 +33,7 @@ namespace PersianProofreader.AddIn
         private readonly Button _analyzeButton;
         private readonly Button _analyzeSelectionButton;
         private readonly Label _status;
+        private readonly ProgressBar _captureProgress;
         private readonly ListBox _issues;
         private readonly TextBox _details;
         private readonly ListBox _suggestions;
@@ -62,6 +64,10 @@ namespace PersianProofreader.AddIn
         private int _incrementalRevision;
         private bool _autoAnalysisEnabled;
         private bool _refreshingAfterEdit;
+        private bool _snapshotCaptureInProgress;
+        private CancellationTokenSource _mutationRefreshCancellation;
+        private WordTextSnapshot _mutationRefreshSnapshot;
+        private string _mutationRefreshDocumentName;
 
         public ProofreaderTaskPaneControl(Word.Application word, Func<WordDocumentBridge> bridgeFactory)
         {
@@ -89,6 +95,16 @@ namespace PersianProofreader.AddIn
                 ForeColor = Color.FromArgb(44, 69, 92),
                 Padding = new Padding(9, 0, 9, 0),
                 AutoEllipsis = true
+            };
+            _captureProgress = new ProgressBar
+            {
+                Dock = DockStyle.Fill,
+                Height = 8,
+                Minimum = 0,
+                Maximum = 100,
+                Value = 0,
+                Style = ProgressBarStyle.Continuous,
+                Visible = false
             };
             _issues = new ListBox
             {
@@ -216,8 +232,6 @@ namespace PersianProofreader.AddIn
                 return;
             }
 
-            // A manual scan supersedes any in-flight incremental revision. Only a
-            // successful full-document scan re-enables automatic incremental updates.
             _incrementalTimer.Stop();
             _autoAnalysisEnabled = false;
             _incrementalRevision++;
@@ -227,65 +241,90 @@ namespace PersianProofreader.AddIn
             Word.Range sourceRange = null;
             Word.Range fullDocumentRange = null;
             Word.Document document = null;
+            _cancellation = new CancellationTokenSource();
+            CancellationToken token = _cancellation.Token;
+            _snapshotCaptureInProgress = true;
+            _captureProgress.Value = 0;
+            _captureProgress.Visible = true;
+            _analyzeButton.Text = "توقف بررسی";
+            _analyzeSelectionButton.Enabled = false;
+
             try
             {
                 document = _word.ActiveDocument;
                 if (document == null) { _status.Text = "سند فعالی وجود ندارد."; return; }
 
-                // Capture only on Word's UI/STA thread. The worker receives plain text only.
+                string activeDocumentFullName = document.FullName;
+                int fullDocumentStart;
+                int fullDocumentEnd;
+                int analysisStart;
+                string capturedAnalysisText = null;
+
                 if (selectionOnly)
                 {
                     selection = _word.Selection;
                     sourceRange = selection.Range;
-                    if (sourceRange.Start == sourceRange.End)
+                    analysisStart = sourceRange.Start;
+                    if (analysisStart == sourceRange.End)
                     {
                         _status.Text = "ابتدا بخشی از متن را در Word انتخاب کنید.";
                         return;
                     }
+
+                    capturedAnalysisText = sourceRange.Text ?? string.Empty;
+                    fullDocumentRange = document.Content;
                 }
                 else
-                {
-                    sourceRange = document.Content;
-                }
-
-                // Keep both the selected analysis range and a full-document guard.
-                // The latter prevents a duplicate phrase at a shifted offset from making
-                // an old selection result appear current after edits elsewhere in Word.
-                string capturedAnalysisText = sourceRange.Text ?? string.Empty;
-                if (selectionOnly)
                 {
                     fullDocumentRange = document.Content;
-                    _snapshotDocumentText = fullDocumentRange.Text ?? string.Empty;
-                    _snapshotDocumentStart = fullDocumentRange.Start;
-                }
-                else
-                {
-                    // Reuse the same immutable string for analysis and stale-snapshot checks.
-                    _snapshotDocumentText = capturedAnalysisText;
-                    _snapshotDocumentStart = sourceRange.Start;
-                }
-                _snapshot = new WordTextSnapshot(capturedAnalysisText, sourceRange.Start);
-                if (fullDocumentRange != null)
-                {
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(fullDocumentRange);
-                    fullDocumentRange = null;
-                }
-                System.Runtime.InteropServices.Marshal.ReleaseComObject(sourceRange);
-                sourceRange = null;
-                if (selection != null)
-                {
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(selection);
-                    selection = null;
+                    analysisStart = fullDocumentRange.Start;
                 }
 
-                string activeDocumentFullName = document.FullName;
+                fullDocumentStart = fullDocumentRange.Start;
+                fullDocumentEnd = fullDocumentRange.End;
+
+                SafeReleaseComObject(sourceRange);
+                sourceRange = null;
+                SafeReleaseComObject(selection);
+                selection = null;
+                SafeReleaseComObject(fullDocumentRange);
+                fullDocumentRange = null;
+
+                _status.Text = selectionOnly
+                    ? "در حال دریافت متن سند برای بررسی انتخاب…"
+                    : "در حال دریافت متن سند…";
+                _status.Refresh();
+
+                _snapshotDocumentText = await ReadWordTextInChunksAsync(document,
+                    activeDocumentFullName, fullDocumentStart, fullDocumentEnd, token);
+                int expectedDocumentLength = Math.Max(0, fullDocumentEnd - fullDocumentStart);
+                if (_snapshotDocumentText.Length != expectedDocumentLength)
+                    WordAnalysisDiagnosticLog.Write("document-range-length-mismatch",
+                        fullDocumentStart, fullDocumentEnd, _snapshotDocumentText.Length);
+
+                if (IsDisposed || token.IsCancellationRequested) return;
+                if (!IsCaptureDocumentCurrent(document, activeDocumentFullName,
+                    fullDocumentStart, fullDocumentEnd))
+                    throw new OperationCanceledException(token);
+
+                _snapshotDocumentStart = fullDocumentStart;
+                _snapshotDocumentFullName = activeDocumentFullName;
+                if (!selectionOnly)
+                    capturedAnalysisText = _snapshotDocumentText;
+
+                if (capturedAnalysisText == null)
+                    capturedAnalysisText = string.Empty;
+                _snapshot = new WordTextSnapshot(capturedAnalysisText, analysisStart);
+                _snapshotCaptureInProgress = false;
+                _captureProgress.Visible = false;
+
                 if (!string.Equals(_ignoredDocumentFullName, activeDocumentFullName, StringComparison.Ordinal))
                 {
                     _ignoredIssueKeys.Clear();
                     _ignoredDocumentFullName = activeDocumentFullName;
                 }
-                _snapshotDocumentFullName = activeDocumentFullName;
-                System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+
+                SafeReleaseComObject(document);
                 document = null;
                 _currentIssues = new TextIssue[0];
                 _ignoreIssueButton.Visible = false;
@@ -297,10 +336,6 @@ namespace PersianProofreader.AddIn
                 _suggestions.Items.Clear();
                 _applyButton.Enabled = false;
                 _applyRuleButton.Enabled = false;
-                _cancellation = new CancellationTokenSource();
-                CancellationToken token = _cancellation.Token;
-                _analyzeButton.Text = "توقف بررسی";
-                _analyzeSelectionButton.Enabled = false;
 
                 if (_bridge == null)
                     _status.Text = "در حال بارگذاری موتور و واژه‌نامه آفلاین…";
@@ -318,14 +353,17 @@ namespace PersianProofreader.AddIn
                     return;
                 }
 
-                // A document can be switched or edited while the immutable snapshot is
-                // being analyzed. Never publish stale findings into the active Word pane.
                 Word.Document verifyDocument = null;
                 try
                 {
                     verifyDocument = _word.ActiveDocument;
-                    if (verifyDocument == null || !IsSnapshotCurrent(verifyDocument))
+                    if (!IsCaptureDocumentCurrent(verifyDocument, _snapshotDocumentFullName,
+                        _snapshotDocumentStart, checked(_snapshotDocumentStart + _snapshotDocumentText.Length)))
                     {
+                        WordAnalysisDiagnosticLog.Write("snapshot-stale-before-publish",
+                            _snapshotDocumentStart,
+                            checked(_snapshotDocumentStart + _snapshotDocumentText.Length),
+                            _snapshotDocumentText == null ? 0 : _snapshotDocumentText.Length);
                         _status.Text = "سند یا متن هنگام بررسی تغییر کرده است؛ نتایج قدیمی نمایش داده نشد. دوباره بررسی کنید.";
                         return;
                     }
@@ -343,8 +381,6 @@ namespace PersianProofreader.AddIn
                     if (_preferences.AutomaticRecheck)
                     {
                         _autoAnalysisEnabled = true;
-                        // Re-capture after the manual scan: the document may have changed
-                        // while analysis was running, even though its worker used a snapshot.
                         _incrementalTimer.Start();
                     }
                     else
@@ -367,18 +403,20 @@ namespace PersianProofreader.AddIn
             }
             catch (Exception ex)
             {
+                WordAnalysisDiagnosticLog.Write("manual-analysis-failed",
+                    _snapshot == null ? 0 : _snapshot.WordStart,
+                    _snapshot == null ? 0 : _snapshot.WordEnd,
+                    _snapshot == null || _snapshot.Text == null ? 0 : _snapshot.Text.Length, ex);
                 if (!IsDisposed) _status.Text = "بررسی انجام نشد: " + ex.Message;
             }
             finally
             {
-                if (sourceRange != null)
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(sourceRange);
-                if (fullDocumentRange != null)
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(fullDocumentRange);
-                if (selection != null)
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(selection);
-                if (document != null)
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+                _snapshotCaptureInProgress = false;
+                _captureProgress.Visible = false;
+                SafeReleaseComObject(sourceRange);
+                SafeReleaseComObject(fullDocumentRange);
+                SafeReleaseComObject(selection);
+                SafeReleaseComObject(document);
                 if (_cancellation != null)
                 {
                     _cancellation.Dispose();
@@ -389,6 +427,81 @@ namespace PersianProofreader.AddIn
                     _analyzeButton.Text = "بررسی دوباره";
                     _analyzeSelectionButton.Enabled = true;
                 }
+            }
+        }
+
+        private async Task<string> ReadWordTextInChunksAsync(Word.Document document,
+            string expectedDocumentName, int start, int end, CancellationToken token)
+        {
+            const int chunkSize = 32768;
+            return await WordTextChunkReader.ReadAsync(start, end, chunkSize,
+                (chunkStart, chunkEnd) =>
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (!IsCaptureDocumentCurrent(document, expectedDocumentName, start, end))
+                        throw new OperationCanceledException(token);
+
+                    object rangeStart = chunkStart;
+                    object rangeEnd = chunkEnd;
+                    Word.Range chunk = null;
+                    try
+                    {
+                        chunk = document.Range(ref rangeStart, ref rangeEnd);
+                        string chunkText = chunk.Text ?? string.Empty;
+                        int rangeLength = Math.Max(0, chunk.End - chunk.Start);
+                        if (chunkText.Length != rangeLength)
+                            WordAnalysisDiagnosticLog.Write("word-range-text-length-mismatch",
+                                chunk.Start, chunk.End, chunkText.Length);
+                        return chunkText;
+                    }
+                    catch (Exception ex)
+                    {
+                        WordAnalysisDiagnosticLog.Write("word-range-read-failed",
+                            chunkStart, chunkEnd, Math.Max(0, chunkEnd - chunkStart), ex);
+                        throw;
+                    }
+                    finally
+                    {
+                        SafeReleaseComObject(chunk);
+                    }
+                },
+                token,
+                (completed, total) =>
+                {
+                    int percent = total == 0 ? 100 : (int)Math.Min(100L, (long)completed * 100L / total);
+                    _captureProgress.Value = percent;
+                    _status.Text = "در حال دریافت متن سند… " + percent.ToString() + "٪";
+                    _status.Refresh();
+                });
+        }
+
+        private bool IsCaptureDocumentCurrent(Word.Document document, string expectedDocumentName,
+            int expectedStart, int expectedEnd)
+        {
+            if (document == null) return false;
+            Word.Document activeDocument = null;
+            Word.Range content = null;
+            try
+            {
+                if (!string.Equals(document.FullName, expectedDocumentName, StringComparison.Ordinal))
+                    return false;
+                activeDocument = _word.ActiveDocument;
+                if (activeDocument == null ||
+                    !string.Equals(activeDocument.FullName, expectedDocumentName, StringComparison.Ordinal))
+                    return false;
+                content = activeDocument.Content;
+                return content.Start == expectedStart && content.End == expectedEnd;
+            }
+            catch (Exception ex)
+            {
+                WordAnalysisDiagnosticLog.Write("document-snapshot-check-failed",
+                    expectedStart, expectedEnd, Math.Max(0, expectedEnd - expectedStart), ex);
+                return false;
+            }
+            finally
+            {
+                SafeReleaseComObject(content);
+                SafeReleaseComObject(activeDocument);
             }
         }
 
@@ -555,6 +668,7 @@ namespace PersianProofreader.AddIn
         private async Task<WordDocumentBridge> EnsureBridgeAsync()
         {
             if (_bridge != null) return _bridge;
+            int requestedGeneration = _bridgeGeneration;
             if (_bridgeInitializationTask == null)
                 _bridgeInitializationTask = Task.Run(_bridgeFactory);
 
@@ -564,6 +678,17 @@ namespace PersianProofreader.AddIn
                 WordDocumentBridge bridge = await initialization;
                 if (bridge == null)
                     throw new InvalidOperationException("The proofreading engine factory returned no engine.");
+
+                // A personal-dictionary edit can invalidate a bridge while its
+                // factory is still running. Never publish that older dictionary;
+                // transparently join/create the initialization for the new generation.
+                if (requestedGeneration != _bridgeGeneration)
+                {
+                    if (ReferenceEquals(_bridgeInitializationTask, initialization))
+                        _bridgeInitializationTask = null;
+                    return await EnsureBridgeAsync();
+                }
+
                 if (_bridge == null) _bridge = bridge;
                 return _bridge;
             }
@@ -577,7 +702,10 @@ namespace PersianProofreader.AddIn
 
         private void Word_DocumentChange()
         {
-            if (IsDisposed || _snapshot == null || _refreshingAfterEdit) return;
+            if (_mutationRefreshCancellation != null) _mutationRefreshCancellation.Cancel();
+            if (_cancellation != null) _cancellation.Cancel();
+            if (_incrementalCancellation != null) _incrementalCancellation.Cancel();
+            if (IsDisposed || _snapshot == null) return;
 
             // A document switch must invalidate the old issue list even when the user
             // has disabled automatic rechecking. The event runs on Word's STA, so COM
@@ -596,7 +724,8 @@ namespace PersianProofreader.AddIn
                     {
                         activeContent = activeDocument.Content;
                         sameSnapshot = activeContent.Start == _snapshotDocumentStart &&
-                            string.Equals(activeContent.Text ?? string.Empty, _snapshotDocumentText, StringComparison.Ordinal);
+                            _snapshotDocumentText != null &&
+                            activeContent.End == checked(_snapshotDocumentStart + _snapshotDocumentText.Length);
                     }
                 }
                 finally
@@ -616,7 +745,7 @@ namespace PersianProofreader.AddIn
                     ? "سند فعال تغییر کرد؛ بررسی سند جدید آغاز می‌شود…"
                     : "سند فعال تغییر کرد؛ نتایج سند قبلی پاک شد. برای بررسی سند جدید، فرمان بررسی را اجرا کنید.";
                 if (resumeAutomaticAnalysis)
-                    AnalyzeAsync(false);
+                    _ = AnalyzeAsync(false);
             }
             catch (Exception ex)
             {
@@ -636,11 +765,80 @@ namespace PersianProofreader.AddIn
 
         private void Word_WindowSelectionChange(Word.Selection selection)
         {
-            if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null || _refreshingAfterEdit) return;
-            // Word raises this event for caret movement as well as edits. Delay the COM
-            // snapshot until the user pauses, avoiding a full-document read on every key.
+            if (IsDisposed) return;
+
+            if (_refreshingAfterEdit)
+            {
+                if (_mutationRefreshCancellation != null &&
+                    (_mutationRefreshSnapshot == null ||
+                     !IsSelectionParagraphUnchanged(selection, _mutationRefreshSnapshot,
+                         _mutationRefreshDocumentName)))
+                    _mutationRefreshCancellation.Cancel();
+                return;
+            }
+
+            if (_snapshotCaptureInProgress || (_cancellation != null && _snapshot != null))
+            {
+                if (!IsSelectionParagraphUnchanged(selection) && _cancellation != null)
+                    _cancellation.Cancel();
+                return;
+            }
+
+            if (!_autoAnalysisEnabled || _snapshot == null) return;
+            if (IsSelectionParagraphUnchanged(selection)) return;
+
+            _incrementalRevision++;
+            if (_incrementalCancellation != null)
+            {
+                _incrementalCancellation.Cancel();
+                _captureProgress.Visible = false;
+                _status.Text = "تغییر تازه‌ای شناسایی شد؛ بررسی افزایشی از نو آغاز می‌شود…";
+            }
             _incrementalTimer.Stop();
             _incrementalTimer.Start();
+        }
+
+        private bool IsSelectionParagraphUnchanged(Word.Selection selection)
+        {
+            return IsSelectionParagraphUnchanged(selection, _snapshot, _snapshotDocumentFullName);
+        }
+
+        private bool IsSelectionParagraphUnchanged(Word.Selection selection,
+            WordTextSnapshot snapshot, string expectedDocumentName)
+        {
+            Word.Document activeDocument = null;
+            Word.Range selectionRange = null;
+            Word.Range paragraphRange = null;
+            try
+            {
+                if (snapshot == null || selection == null ||
+                    string.IsNullOrEmpty(expectedDocumentName)) return false;
+                activeDocument = _word.ActiveDocument;
+                if (activeDocument == null ||
+                    !string.Equals(activeDocument.FullName, expectedDocumentName, StringComparison.Ordinal))
+                    return false;
+
+                selectionRange = selection.Range;
+                TextRange previousParagraph = WordParagraphChangeDetector.GetParagraphRange(
+                    snapshot, selectionRange.Start);
+                if (previousParagraph == null) return false;
+
+                object paragraphStart = checked(snapshot.WordStart + previousParagraph.Start);
+                object paragraphEnd = checked(snapshot.WordStart + previousParagraph.End);
+                paragraphRange = activeDocument.Range(ref paragraphStart, ref paragraphEnd);
+                return WordParagraphChangeDetector.IsUnchanged(snapshot,
+                    (int)paragraphStart, paragraphRange.Text ?? string.Empty);
+            }
+            catch
+            {
+                return false;
+            }
+            finally
+            {
+                SafeReleaseComObject(paragraphRange);
+                SafeReleaseComObject(selectionRange);
+                SafeReleaseComObject(activeDocument);
+            }
         }
 
         private void QueueIncrementalRefresh()
@@ -713,11 +911,20 @@ namespace PersianProofreader.AddIn
                 return;
             }
 
+            int revision = ++_incrementalRevision;
+            if (_incrementalCancellation != null) _incrementalCancellation.Cancel();
+            var cancellation = new CancellationTokenSource();
+            _incrementalCancellation = cancellation;
+            CancellationToken token = cancellation.Token;
+
             Word.Document document = null;
             Word.Range content = null;
             WordTextSnapshot currentSnapshot = null;
             string documentName = null;
             bool documentChanged = false;
+            int documentStart = 0;
+            int documentEnd = 0;
+
             try
             {
                 document = _word.ActiveDocument;
@@ -727,88 +934,126 @@ namespace PersianProofreader.AddIn
                     _status.Text = "سند فعالی وجود ندارد.";
                     return;
                 }
+
                 documentName = document.FullName;
-                documentChanged = !string.Equals(documentName, _snapshotDocumentFullName, StringComparison.Ordinal);
+                documentChanged = !string.Equals(documentName,
+                    _snapshotDocumentFullName, StringComparison.Ordinal);
 
                 content = document.Content;
-                currentSnapshot = new WordTextSnapshot(content.Text ?? string.Empty, content.Start);
-            }
-            catch (Exception ex)
-            {
-                // Word may throw COMException from ActiveDocument when the final
-                // document has just been closed. Detect the empty Documents collection
-                // and clear stale, no-longer-actionable findings instead of leaving them
-                // visible until another document is opened.
-                if (HasNoOpenDocuments())
+                documentStart = content.Start;
+                documentEnd = content.End;
+                SafeReleaseComObject(content);
+                content = null;
+
+                _captureProgress.Value = 0;
+                _captureProgress.Visible = true;
+                _status.Text = "در حال دریافت تغییرات سند…";
+                _status.Refresh();
+
+                string currentText = await ReadWordTextInChunksAsync(document,
+                    documentName, documentStart, documentEnd, token);
+
+                if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision)
+                    return;
+                if (!IsCaptureDocumentCurrent(document, documentName, documentStart, documentEnd))
                 {
-                    ClearDocumentFindings();
-                    if (!IsDisposed) _status.Text = "سند فعالی وجود ندارد.";
+                    QueueIncrementalRefresh();
+                    return;
                 }
-                else if (!IsDisposed)
+
+                currentSnapshot = new WordTextSnapshot(currentText, documentStart);
+                SafeReleaseComObject(document);
+                document = null;
+
+                if (documentChanged)
                 {
-                    _status.Text = "به‌روزرسانی خودکار انجام نشد: " + ex.Message;
+                    // A different active document must never inherit findings or offsets
+                    // from the previous document. Start a fresh full scan after releasing
+                    // all COM objects; the incremental merger is valid only within one document.
+                    _autoAnalysisEnabled = false;
+                    _ignoredIssueKeys.Clear();
+                    _ignoredDocumentFullName = null;
+                    _snapshot = null;
+                    _snapshotDocumentText = null;
+                    _snapshotDocumentFullName = null;
+                    _snapshotDocumentStart = 0;
+                    _currentIssues = new TextIssue[0];
+                    _issues.Items.Clear();
+                    _suggestions.Items.Clear();
+                    _details.Clear();
+                    _applyButton.Enabled = false;
+                    _applyRuleButton.Enabled = false;
+                    _addToDictionaryButton.Visible = false;
+                    _ignoreIssueButton.Visible = false;
+                    _ignoreRulePhraseButton.Visible = false;
+                    _ignoreRulePhraseButton.Enabled = false;
+                    _ignoreIssueButton.Enabled = false;
+                    _status.Text = "سند فعال تغییر کرد؛ بررسی کامل سند جدید آغاز می‌شود…";
+                    await AnalyzeAsync(false);
+                    return;
                 }
-                return;
-            }
-            finally
-            {
-                if (content != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(content);
-                if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
-            }
 
-            // A different active document must never inherit findings or offsets from
-            // the previous document. Start a fresh full scan after releasing all COM
-            // objects; the incremental merger is valid only within one document.
-            if (documentChanged)
-            {
-                _autoAnalysisEnabled = false;
-                _ignoredIssueKeys.Clear();
-                _ignoredDocumentFullName = null;
-                _snapshot = null;
-                _snapshotDocumentText = null;
-                _snapshotDocumentFullName = null;
-                _snapshotDocumentStart = 0;
-                _currentIssues = new TextIssue[0];
-                _issues.Items.Clear();
-                _suggestions.Items.Clear();
-                _details.Clear();
-                _applyButton.Enabled = false;
-                _applyRuleButton.Enabled = false;
-                _addToDictionaryButton.Visible = false;
-                _ignoreIssueButton.Visible = false;
-                _ignoreRulePhraseButton.Visible = false;
-                _ignoreRulePhraseButton.Enabled = false;
-                _ignoreIssueButton.Enabled = false;
-                _status.Text = "سند فعال تغییر کرد؛ بررسی کامل سند جدید آغاز می‌شود…";
-                await AnalyzeAsync(false);
-                return;
-            }
+                if (currentSnapshot == null) return;
+                if (currentSnapshot.WordStart == _snapshot.WordStart &&
+                    string.Equals(currentSnapshot.Text, _snapshot.Text, StringComparison.Ordinal))
+                {
+                    _status.Text = "سند تغییری نکرده است.";
+                    return;
+                }
 
-            if (currentSnapshot == null || string.Equals(currentSnapshot.Text, _snapshot.Text, StringComparison.Ordinal))
-                return;
+                WordTextSnapshot baseSnapshot = _snapshot;
+                IReadOnlyList<TextIssue> baseIssues = _currentIssues
+                    .Where(issue => issue.RuleId != "TERMINOLOGY").ToArray();
 
-            WordTextSnapshot baseSnapshot = _snapshot;
-            IReadOnlyList<TextIssue> baseIssues = _currentIssues
-                .Where(issue => issue.RuleId != "TERMINOLOGY").ToArray();
-            int revision = ++_incrementalRevision;
-            if (_incrementalCancellation != null)
-            {
-                _incrementalCancellation.Cancel();
-            }
-            var cancellation = new CancellationTokenSource();
-            _incrementalCancellation = cancellation;
-            CancellationToken token = cancellation.Token;
-
-            try
-            {
                 await EnsureBridgeAsync();
-                if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision) return;
+                if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision)
+                    return;
 
+                _status.Text = "در حال تحلیل پاراگراف‌های تغییرکرده…";
                 AnalysisResult result = await _bridge.AnalyzeChangedParagraphsAsync(
                     baseSnapshot, currentSnapshot, CreateAnalysisOptions(), token);
 
                 if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision ||
                     result.IsCancelled) return;
+
+                // Analysis runs asynchronously while Word remains editable. Recheck the
+                // live document identity and only the paragraphs that were reanalyzed.
+                // The selection event invalidates this revision when another paragraph changes.
+                Word.Document verifyDocument = null;
+                Word.Range verifyContent = null;
+                bool snapshotStillCurrent = false;
+                try
+                {
+                    verifyDocument = _word.ActiveDocument;
+                    if (verifyDocument != null &&
+                        string.Equals(verifyDocument.FullName, documentName, StringComparison.Ordinal))
+                    {
+                        verifyContent = verifyDocument.Content;
+                        if (verifyContent.Start == currentSnapshot.WordStart)
+                        {
+                            snapshotStillCurrent = WordSnapshotVerifier.VerifyChangedParagraphs(
+                                baseSnapshot, currentSnapshot,
+                                (absoluteStart, absoluteEnd) =>
+                                    ReadWordRangeText(verifyDocument, absoluteStart, absoluteEnd));
+                        }
+                    }
+                }
+                finally
+                {
+                    SafeReleaseComObject(verifyContent);
+                    SafeReleaseComObject(verifyDocument);
+                }
+
+                if (!snapshotStillCurrent)
+                {
+                    WordAnalysisDiagnosticLog.Write("incremental-range-stale",
+                        currentSnapshot.WordStart, currentSnapshot.WordEnd, currentSnapshot.Text.Length);
+                    if (!IsDisposed && revision == _incrementalRevision)
+                        QueueIncrementalRefresh();
+                    return;
+                }
+                if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision)
+                    return;
 
                 ApplyLearningPreferences(result.Issues);
                 _currentIssues = FilterIgnoredIssues(AddTerminologyIssues(currentSnapshot.Text,
@@ -822,19 +1067,28 @@ namespace PersianProofreader.AddIn
             }
             catch (OperationCanceledException)
             {
-                // A newer document revision superseded this analysis.
+                // A newer document revision superseded this chunked capture or analysis.
             }
             catch (Exception ex)
             {
-                if (!IsDisposed && revision == _incrementalRevision)
+                if (HasNoOpenDocuments())
+                {
+                    ClearDocumentFindings();
+                    if (!IsDisposed) _status.Text = "سند فعالی وجود ندارد.";
+                }
+                else if (!IsDisposed && revision == _incrementalRevision)
+                {
                     _status.Text = "تحلیل افزایشی انجام نشد: " + ex.Message;
+                }
             }
             finally
             {
+                if (revision == _incrementalRevision)
+                    _captureProgress.Visible = false;
+                SafeReleaseComObject(content);
+                SafeReleaseComObject(document);
                 if (ReferenceEquals(_incrementalCancellation, cancellation))
                     _incrementalCancellation = null;
-                // Each revision owns its source until its worker completes, even if a
-                // newer edit has already replaced the active source.
                 cancellation.Dispose();
             }
         }
@@ -961,10 +1215,11 @@ namespace PersianProofreader.AddIn
 
         private bool IsSnapshotCurrent(Word.Document document)
         {
-            // Do not retain a Word.Document RCW across scans: Word owns the COM lifetime.
-            // Compare the full main-story snapshot and its origin, not only the selected
-            // phrase, so repeated text at a shifted offset cannot validate stale findings.
-            if (!string.Equals(document.FullName, _snapshotDocumentFullName, StringComparison.Ordinal))
+            // User-triggered mutations require a strict whole-document snapshot match.
+            // This is intentionally conservative: equal-length edits elsewhere must not
+            // let repeated text at a stale offset validate the wrong occurrence.
+            if (document == null ||
+                !string.Equals(document.FullName, _snapshotDocumentFullName, StringComparison.Ordinal))
                 return false;
 
             Word.Range liveContent = null;
@@ -972,7 +1227,8 @@ namespace PersianProofreader.AddIn
             {
                 liveContent = document.Content;
                 return liveContent.Start == _snapshotDocumentStart &&
-                    string.Equals(liveContent.Text ?? string.Empty, _snapshotDocumentText, StringComparison.Ordinal);
+                    string.Equals(liveContent.Text ?? string.Empty,
+                        _snapshotDocumentText, StringComparison.Ordinal);
             }
             finally
             {
@@ -1129,7 +1385,7 @@ namespace PersianProofreader.AddIn
                 }
 
                 undoRecord = _word.UndoRecord;
-                undoRecord.StartCustomRecord("ویراستار فارسی - اصلاح جفت گیومه");
+                undoRecord.StartCustomRecord("نویسا - اصلاح جفت گیومه");
                 undoStarted = true;
 
                 // Both edits are one-character substitutions. Apply the later range first
@@ -1239,6 +1495,15 @@ namespace PersianProofreader.AddIn
                 if (!string.IsNullOrEmpty(pairFailureStatus)) _status.Text = pairFailureStatus + " فهرست بر اساس متن فعلی سند بازسازی شد.";
             }
             return true;
+        }
+
+        private static string ReadWordRangeText(Word.Document document, int absoluteStart, int absoluteEnd)
+        {
+            object start = absoluteStart;
+            object end = absoluteEnd;
+            Word.Range range = document.Range(ref start, ref end);
+            try { return range.Text ?? string.Empty; }
+            finally { SafeReleaseComObject(range); }
         }
 
         private static void SafeReleaseComObject(object value)
@@ -1366,7 +1631,20 @@ namespace PersianProofreader.AddIn
             _suggestions.Enabled = false;
             _applyButton.Enabled = false;
             _applyRuleButton.Enabled = false;
-            _status.Text = "اصلاح انجام شد؛ فهرست ایرادها بدون بستن پنل در حال بازسازی است…";
+            _analyzeButton.Enabled = false;
+            _analyzeSelectionButton.Enabled = false;
+            _captureProgress.Value = 0;
+            _captureProgress.Visible = true;
+            _status.Text = "اصلاح انجام شد؛ فهرست ایرادها در حال به‌روزرسانی است…";
+
+            WordTextSnapshot baseSnapshot = _snapshot;
+            string baseDocumentName = _snapshotDocumentFullName;
+            bool canRefreshIncrementally = baseSnapshot != null &&
+                !string.IsNullOrEmpty(baseDocumentName) &&
+                string.Equals(_snapshotDocumentText, baseSnapshot.Text, StringComparison.Ordinal) &&
+                _snapshotDocumentStart == baseSnapshot.WordStart;
+            IReadOnlyList<TextIssue> baseIssues = (_currentIssues ?? new TextIssue[0])
+                .Where(issue => issue.RuleId != "TERMINOLOGY").ToArray();
 
             bool committed = false;
             try
@@ -1376,8 +1654,17 @@ namespace PersianProofreader.AddIn
                 {
                     Word.Document document = null;
                     Word.Range content = null;
+                    Word.Document verifyDocument = null;
                     WordTextSnapshot freshSnapshot = null;
                     string documentName = null;
+                    int documentStart = 0;
+                    int documentEnd = 0;
+                    var attemptCancellation = new CancellationTokenSource();
+                    CancellationToken token = attemptCancellation.Token;
+                    _mutationRefreshCancellation = attemptCancellation;
+                    _mutationRefreshSnapshot = null;
+                    _mutationRefreshDocumentName = null;
+
                     try
                     {
                         document = _word.ActiveDocument;
@@ -1387,59 +1674,100 @@ namespace PersianProofreader.AddIn
                             _status.Text = "سند فعالی وجود ندارد.";
                             return;
                         }
+
                         documentName = document.FullName;
                         content = document.Content;
-                        freshSnapshot = new WordTextSnapshot(content.Text ?? string.Empty, content.Start);
-                    }
-                    finally
-                    {
-                        if (content != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(content);
-                        if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
-                    }
+                        documentStart = content.Start;
+                        documentEnd = content.End;
+                        SafeReleaseComObject(content);
+                        content = null;
+                        _mutationRefreshDocumentName = documentName;
 
-                    AnalysisResult result = await _bridge.AnalyzeAsync(freshSnapshot, CreateAnalysisOptions(), CancellationToken.None);
-                    if (IsDisposed || result.IsCancelled) return;
+                        _captureProgress.Value = 0;
+                        _captureProgress.Visible = true;
+                        _status.Text = "در حال دریافت متن سند برای به‌روزرسانی…";
+                        string freshText = await ReadWordTextInChunksAsync(document,
+                            documentName, documentStart, documentEnd, token);
 
-                    // Do not publish offsets if the user edited or switched documents during analysis.
-                    Word.Document verifyDocument = null;
-                    Word.Range verifyContent = null;
-                    bool stillCurrent = false;
-                    try
-                    {
+                        if (IsDisposed || token.IsCancellationRequested) continue;
+                        if (!IsCaptureDocumentCurrent(document, documentName, documentStart, documentEnd))
+                            continue;
+
+                        freshSnapshot = new WordTextSnapshot(freshText, documentStart);
+                        _mutationRefreshSnapshot = freshSnapshot;
+                        SafeReleaseComObject(document);
+                        document = null;
+
+                        bool useIncremental = canRefreshIncrementally &&
+                            string.Equals(documentName, baseDocumentName, StringComparison.Ordinal);
+                        _status.Text = useIncremental
+                            ? "در حال تحلیل پاراگراف‌های اصلاح‌شده…"
+                            : "در حال بررسی کامل سند فعال…";
+
+                        AnalysisResult result = useIncremental
+                            ? await _bridge.AnalyzeChangedParagraphsAsync(baseSnapshot, freshSnapshot,
+                                CreateAnalysisOptions(), token)
+                            : await _bridge.AnalyzeAsync(freshSnapshot, CreateAnalysisOptions(), token);
+                        if (IsDisposed || token.IsCancellationRequested || result.IsCancelled)
+                            continue;
+
+                        // Re-read in bounded chunks after the worker finishes. The selection
+                        // handler cancels this attempt if a changed/ambiguous paragraph is
+                        // observed while either capture or analysis is yielding to Word's UI.
                         verifyDocument = _word.ActiveDocument;
-                        if (verifyDocument != null &&
-                            string.Equals(verifyDocument.FullName, documentName, StringComparison.Ordinal))
-                        {
-                            verifyContent = verifyDocument.Content;
-                            stillCurrent = string.Equals(verifyContent.Text ?? string.Empty,
-                                freshSnapshot.Text, StringComparison.Ordinal);
-                        }
+                        if (!IsCaptureDocumentCurrent(verifyDocument, documentName,
+                            documentStart, documentEnd))
+                            continue;
+
+                        _status.Text = "در حال اعتبارسنجی متن نهایی…";
+                        _captureProgress.Value = 0;
+                        string verifiedText = await ReadWordTextInChunksAsync(verifyDocument,
+                            documentName, documentStart, documentEnd, token);
+                        if (IsDisposed || token.IsCancellationRequested ||
+                            !string.Equals(verifiedText, freshSnapshot.Text, StringComparison.Ordinal))
+                            continue;
+
+                        ApplyLearningPreferences(result.Issues);
+                        IReadOnlyList<TextIssue> refreshedIssues = useIncremental
+                            ? IncrementalIssueMerger.Merge(baseSnapshot, freshSnapshot, baseIssues,
+                                result.Issues, 55)
+                            : result.Issues;
+                        _snapshot = freshSnapshot;
+                        _snapshotDocumentFullName = documentName;
+                        _snapshotDocumentText = freshSnapshot.Text;
+                        _snapshotDocumentStart = freshSnapshot.WordStart;
+                        _currentIssues = FilterIgnoredIssues(AddTerminologyIssues(
+                            freshSnapshot.Text, refreshedIssues)).ToList();
+                        _refreshingAfterEdit = false;
+                        _issues.Enabled = true;
+                        _suggestions.Enabled = true;
+                        RefreshIssueList(true);
+                        _status.Text = string.Format(useIncremental
+                            ? "اصلاح ثبت شد • پاراگراف‌های تغییرکرده بررسی شدند • {0} مورد"
+                            : "اصلاح ثبت شد • بررسی کامل انجام شد • {0} مورد",
+                            _currentIssues.Count);
+                        committed = true;
+                        break;
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        // A newer selection/document revision superseded this attempt.
                     }
                     finally
                     {
-                        if (verifyContent != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(verifyContent);
-                        if (verifyDocument != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(verifyDocument);
+                        SafeReleaseComObject(verifyDocument);
+                        SafeReleaseComObject(content);
+                        SafeReleaseComObject(document);
+                        if (ReferenceEquals(_mutationRefreshCancellation, attemptCancellation))
+                            _mutationRefreshCancellation = null;
+                        attemptCancellation.Dispose();
+                        _mutationRefreshSnapshot = null;
+                        _mutationRefreshDocumentName = null;
                     }
-                    if (!stillCurrent) continue;
-
-                    ApplyLearningPreferences(result.Issues);
-                    _snapshot = freshSnapshot;
-                    _snapshotDocumentFullName = documentName;
-                    _snapshotDocumentText = freshSnapshot.Text;
-                    _snapshotDocumentStart = freshSnapshot.WordStart;
-                    _currentIssues = FilterIgnoredIssues(AddTerminologyIssues(freshSnapshot.Text, result.Issues)).ToList();
-                    _refreshingAfterEdit = false;
-                    _issues.Enabled = true;
-                    _suggestions.Enabled = true;
-                    RefreshIssueList(true);
-                    _status.Text = string.Format("اصلاح ثبت شد • بررسی تازه کامل شد • {0} مورد",
-                        _currentIssues.Count);
-                    committed = true;
-                    break;
                 }
 
                 if (!committed && !IsDisposed)
-                    _status.Text = "متن سند هنگام بررسی تغییر می‌کند؛ فهرست قبلی حفظ شد. چند لحظه بعد به‌روزرسانی خودکار دوباره تلاش می‌کند.";
+                    _status.Text = "متن سند هنگام بررسی تغییر می‌کند؛ فهرست قبلی حفظ شد. چند لحظه بعد دوباره تلاش کنید.";
             }
             catch (Exception ex)
             {
@@ -1448,10 +1776,21 @@ namespace PersianProofreader.AddIn
             finally
             {
                 _refreshingAfterEdit = false;
+                _mutationRefreshSnapshot = null;
+                _mutationRefreshDocumentName = null;
+                _captureProgress.Visible = false;
+                if (_mutationRefreshCancellation != null)
+                {
+                    _mutationRefreshCancellation.Cancel();
+                    _mutationRefreshCancellation.Dispose();
+                    _mutationRefreshCancellation = null;
+                }
                 if (!IsDisposed)
                 {
                     _issues.Enabled = true;
                     _suggestions.Enabled = true;
+                    _analyzeButton.Enabled = true;
+                    _analyzeSelectionButton.Enabled = true;
                     if (_snapshot != null && _preferences.AutomaticRecheck)
                     {
                         _autoAnalysisEnabled = true;
@@ -1621,7 +1960,7 @@ namespace PersianProofreader.AddIn
             };
             var title = new Label
             {
-                Text = "ویراستار فارسی",
+                Text = "نویسا",
                 Dock = DockStyle.Top,
                 Height = 25,
                 ForeColor = Color.White,
@@ -1722,6 +2061,7 @@ namespace PersianProofreader.AddIn
             AddLayoutRow(header, 54F, SizeType.Absolute);
             AddLayoutRow(actions, 56F, SizeType.Absolute);
             AddLayoutRow(_status, 30F, SizeType.Absolute);
+            AddLayoutRow(_captureProgress, 8F, SizeType.Absolute);
             AddLayoutRow(issueHeader, 28F, SizeType.Absolute);
             AddLayoutRow(_issues, 42F, SizeType.Percent);
             AddLayoutRow(_details, 23F, SizeType.Percent);
@@ -1868,7 +2208,7 @@ namespace PersianProofreader.AddIn
         {
             using (var dialog = new Form
             {
-                Text = "تنظیمات ظاهر ویراستار فارسی",
+                Text = "تنظیمات ظاهر نویسا",
                 Width = 330,
                 Height = 175,
                 FormBorderStyle = FormBorderStyle.FixedDialog,
@@ -2181,6 +2521,11 @@ namespace PersianProofreader.AddIn
         {
             var selected = _issues.SelectedItem as IssueListItem;
             if (selected == null || selected.Issue.Category != IssueCategory.Spelling) return;
+            if (_cancellation != null)
+            {
+                _status.Text = "ابتدا بررسی جاری را تمام یا متوقف کنید؛ سپس واژه را به واژه‌نامه بیفزایید.";
+                return;
+            }
 
             Word.Document document = null;
             Word.Range range = null;
@@ -2196,31 +2541,35 @@ namespace PersianProofreader.AddIn
 
                 string path = PersianProofreader.Core.Spelling.ApplicationPaths.PersonalVocabularyPath;
                 var vocabulary = PersianProofreader.Core.Spelling.PersonalVocabulary.Load(path);
-                bool added = vocabulary.Add(selected.Issue.OriginalText);
+                string acceptedWord = selected.Issue.OriginalText;
+                bool added = vocabulary.Add(acceptedWord);
                 if (added) vocabulary.Save(path);
+
                 foreach (CorrectionSuggestion suggestion in selected.Issue.Suggestions ?? new CorrectionSuggestion[0])
                     if (suggestion != null)
                         RecordLearningFeedback(selected.Issue.RuleId, suggestion.Replacement, UserDecision.Rejected);
 
-                _bridge = null; // Rebuild the analyser with the updated personal dictionary.
+                // Invalidate in-flight incremental work before replacing the engine.
+                // The revision owns/disposes its token source; cancellation is cooperative.
+                _incrementalRevision++;
+                if (_incrementalCancellation != null)
+                    _incrementalCancellation.Cancel();
+
+                // The generation check in EnsureBridgeAsync prevents an older factory
+                // task from publishing a bridge that was built before this dictionary save.
+                _bridgeGeneration++;
+                _bridge = null;
                 _bridgeInitializationTask = null;
-                _snapshot = null;
-                _snapshotDocumentText = null;
-                _snapshotDocumentFullName = null;
-                _currentIssues = new TextIssue[0];
-                _issues.Items.Clear();
-                _suggestions.Items.Clear();
-                _details.Clear();
-                _applyButton.Enabled = false;
-                _applyRuleButton.Enabled = false;
-                _addToDictionaryButton.Visible = false;
-                _ignoreIssueButton.Visible = false;
-                _ignoreRulePhraseButton.Visible = false;
-                _ignoreRulePhraseButton.Enabled = false;
-                _ignoreIssueButton.Enabled = false;
+
+                // Remove every occurrence now, without a costly full-document rescan.
+                // Unrelated spelling, grammar, punctuation and half-space findings remain.
+                _currentIssues = PersonalVocabularyIssueFilter
+                    .RemoveKnownSpellingIssues(_currentIssues, vocabulary).ToList();
+                RefreshIssueList(true);
+
                 _status.Text = added
-                    ? "واژه «" + selected.Issue.OriginalText + "» به واژه‌نامه شخصی افزوده شد؛ دوباره بررسی کنید."
-                    : "این واژه از قبل در واژه‌نامه شخصی ثبت شده است.";
+                    ? "واژه «" + acceptedWord + "» ذخیره شد؛ همه موارد همین واژه از فهرست حذف شدند. بررسی بعدی از واژه‌نامه به‌روز استفاده می‌کند."
+                    : "این واژه از قبل در واژه‌نامه بود؛ موارد آن از فهرست حذف شدند.";
             }
             catch (Exception ex)
             {
@@ -2384,6 +2733,10 @@ namespace PersianProofreader.AddIn
 
             if (changed)
             {
+                _incrementalRevision++;
+                if (_incrementalCancellation != null)
+                    _incrementalCancellation.Cancel();
+                _bridgeGeneration++;
                 _bridge = null;
                 _bridgeInitializationTask = null;
                 ClearDocumentFindings();
@@ -2459,7 +2812,7 @@ namespace PersianProofreader.AddIn
 
                 // Word groups the entire batch into one Undo operation.
                 undoRecord = _word.UndoRecord;
-                undoRecord.StartCustomRecord("ویراستار فارسی - اصلاح گروهی");
+                undoRecord.StartCustomRecord("نویسا - اصلاح گروهی");
                 customUndoStarted = true;
 
                 foreach (var target in validatedRanges)

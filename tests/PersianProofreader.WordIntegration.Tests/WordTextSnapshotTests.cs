@@ -173,6 +173,90 @@ namespace PersianProofreader.WordIntegration.Tests
             Assert.AreEqual(0, afterSplit.Count);
         }
 
+        [TestMethod]
+        public async Task IncrementalBridgeAndMergerRestoreFindingsWhenUndoRevertsCorrection()
+        {
+            var bridge = new WordDocumentBridge(
+                new AnalysisEngine(new ITextAnalyzer[] { new MarkerAnalyzer() }));
+            string originalText = "first paragraph\r\nbad word\r\nlast paragraph";
+            string correctedText = "first paragraph\r\ngood word\r\nlast paragraph";
+            var originalSnapshot = new WordTextSnapshot(originalText, 0);
+            var correctedSnapshot = new WordTextSnapshot(correctedText, 0);
+
+            AnalysisResult beforeCorrection = await bridge.AnalyzeAsync(originalSnapshot,
+                new AnalysisOptions(), CancellationToken.None);
+            Assert.AreEqual(1, beforeCorrection.Issues.Count);
+
+            AnalysisResult afterCorrection = await bridge.AnalyzeChangedParagraphsAsync(
+                originalSnapshot, correctedSnapshot, new AnalysisOptions(), CancellationToken.None);
+            IReadOnlyList<TextIssue> correctedIssues = IncrementalIssueMerger.Merge(
+                originalSnapshot, correctedSnapshot, beforeCorrection.Issues, afterCorrection.Issues);
+            Assert.AreEqual(0, correctedIssues.Count,
+                "The corrected paragraph must no longer retain the original spelling finding.");
+
+            // Word Ctrl+Z restores the original text. The next incremental snapshot must
+            // analyze the reverted paragraph and make the original finding actionable again.
+            AnalysisResult afterUndo = await bridge.AnalyzeChangedParagraphsAsync(
+                correctedSnapshot, originalSnapshot, new AnalysisOptions(), CancellationToken.None);
+            IReadOnlyList<TextIssue> restoredIssues = IncrementalIssueMerger.Merge(
+                correctedSnapshot, originalSnapshot, correctedIssues, afterUndo.Issues);
+
+            Assert.AreEqual(1, restoredIssues.Count);
+            Assert.AreEqual("bad", restoredIssues[0].OriginalText);
+            Assert.AreEqual(17, restoredIssues[0].StartOffset);
+            Assert.IsTrue(restoredIssues[0].IsValidFor(originalText));
+        }
+
+        [TestMethod]
+        public async Task IncrementalUndoRestoresFollowingIssueOffsetsAfterLengthChangingCorrection()
+        {
+            var bridge = new WordDocumentBridge(
+                new AnalysisEngine(new ITextAnalyzer[] { new AllMarkerAnalyzer() }));
+            string originalText = "bad first\r\nbad last";
+            string correctedText = "good first\r\nbad last";
+            var originalSnapshot = new WordTextSnapshot(originalText, 0);
+            var correctedSnapshot = new WordTextSnapshot(correctedText, 0);
+
+            AnalysisResult originalResult = await bridge.AnalyzeAsync(originalSnapshot,
+                new AnalysisOptions(), CancellationToken.None);
+            Assert.AreEqual(2, originalResult.Issues.Count);
+
+            AnalysisResult correctedResult = await bridge.AnalyzeChangedParagraphsAsync(
+                originalSnapshot, correctedSnapshot, new AnalysisOptions(), CancellationToken.None);
+            IReadOnlyList<TextIssue> afterCorrection = IncrementalIssueMerger.Merge(
+                originalSnapshot, correctedSnapshot, originalResult.Issues, correctedResult.Issues);
+            Assert.AreEqual(1, afterCorrection.Count);
+            Assert.AreEqual(12, afterCorrection[0].StartOffset);
+
+            AnalysisResult undoResult = await bridge.AnalyzeChangedParagraphsAsync(
+                correctedSnapshot, originalSnapshot, new AnalysisOptions(), CancellationToken.None);
+            IReadOnlyList<TextIssue> afterUndo = IncrementalIssueMerger.Merge(
+                correctedSnapshot, originalSnapshot, afterCorrection, undoResult.Issues);
+
+            Assert.AreEqual(2, afterUndo.Count);
+            CollectionAssert.AreEqual(new[] { 0, 11 },
+                afterUndo.Select(issue => issue.StartOffset).ToArray());
+            Assert.IsTrue(afterUndo.All(issue => issue.IsValidFor(originalText)));
+        }
+
+        private sealed class AllMarkerAnalyzer : TextAnalyzerBase
+        {
+            public override string AnalyzerId { get { return "TEST_MARKER_ALL"; } }
+            public override IssueCategory Category { get { return IssueCategory.Spelling; } }
+
+            public override IEnumerable<TextIssue> Analyze(string text)
+            {
+                int index = 0;
+                while ((index = text.IndexOf("bad", index, StringComparison.Ordinal)) >= 0)
+                {
+                    yield return TextIssueFactory.Create(text, AnalyzerId, Category,
+                        IssueSeverity.Warning, IssueConfidence.ProbableError,
+                        index, 3, "marker", "test marker");
+                    index += 3;
+                }
+            }
+        }
+
         private sealed class MarkerAnalyzer : TextAnalyzerBase
         {
             public override string AnalyzerId { get { return "TEST_MARKER"; } }

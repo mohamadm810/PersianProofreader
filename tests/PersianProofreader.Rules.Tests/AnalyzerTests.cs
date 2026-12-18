@@ -521,6 +521,25 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void NumberStyleAnalyzerDistinguishesPersianDigitsFromLatinStoredNumbers()
+        {
+            var analyzer = new NumberStyleAnalyzer();
+
+            Assert.IsFalse(analyzer.Analyze("۱۰ سال").Any(),
+                "Persian digits must not be reported as Latin digits.");
+            var decimalIssues = analyzer.Analyze("۱.۶۲ میکرومتر")
+                .Where(issue => issue.RuleId == "NUM-DECIMAL-SEPARATOR").ToArray();
+            Assert.AreEqual(1, decimalIssues.Length,
+                "A Persian-digit decimal with an ASCII full stop should only receive the decimal-separator suggestion.");
+            Assert.AreEqual("۱٫۶۲", decimalIssues[0].Suggestions[0].Replacement);
+            Assert.IsFalse(analyzer.Analyze("2026").Any(),
+                "A standalone Latin number without Persian-language context cannot be classified as a Persian-style violation.");
+            Assert.IsTrue(analyzer.Analyze("سال 2026")
+                .Any(issue => issue.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN"),
+                "Latin digits embedded in Persian prose remain eligible for normalization.");
+        }
+
+        [TestMethod]
         public void NumberStyleAnalyzerSeparatesMixedDigitsAndStyleSuggestions()
         {
             var issues = new NumberStyleAnalyzer().Analyze("سال 2026 و عدد ۱۲3 و مقدار 1.5").ToArray();

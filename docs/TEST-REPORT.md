@@ -354,3 +354,135 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - Test-results ZIP: 56,781 bytes; ZIP integrity passed; SHA-256: `68c060e012751a14f9ceb14c3fff445cb6bc8bc041141c84b93d9f5511a87cad`.
 - Release ZIP: 1,515,853 bytes, 56 entries; ZIP integrity passed; SHA-256: `18bfc9389a02288a671cefb7294832affcaafc414117a79643305f6d3d279371`. The archive contains the Add-in/Core/Rules assemblies, Hunspell runtime and license texts, project license, combined license inventory and third-party notices.
 - This confirms another successful Windows CI Build + Release and artifact-integrity pass. It does not replace interactive installation and acceptance in Microsoft Word 2021 x64, production signing/trust, or the remaining manual dependency-license and LGPL relinkability review.
+
+
+## Phase 3 verification — 2026-12-18
+
+- Tested commit: `bd1b932be852527bbdb250b556bcdad00f94899d` (incremental analysis now verifies the live Word document snapshot on the Word STA before publishing offsets).
+- GitHub Actions Build + Release run: [50347652069](https://github.com/mohamadm810/PersianProofreader/actions/runs/50347652069) — completed successfully.
+- Separate NuGet SBOM workflow: [50347652152](https://github.com/mohamadm810/PersianProofreader/actions/runs/50347652152) — completed successfully.
+- Actual Word VSTO host build, Release build, Add-in UI compile, Office Ribbon XML/callback validation, GPL notice validation, offline dictionary staging, updater security guards and upstream parity checks all succeeded.
+- Automated test results: Core 130/130, Rules 153/153, Corpus 2/2, Word Integration 15/15; **300/300 passed**, zero failed or skipped.
+- The run uploaded only the raw `word-vsto-release-build` artifact (61 files; 1,564,340 bytes), `test-results` and `vsto-template-snapshot`. Installer EXE, offline Word test bundle and update ZIP steps were skipped by the explicit opt-in packaging gate; no installer/update package was produced.
+- The separate SBOM workflow completed successfully. This statement does not imply a manual approval of every third-party license or remove the need for legal review.
+- This is automated Windows CI verification, not interactive acceptance in Microsoft Word 2021 x64 on the target Windows installation. Real Word 2021 GUI checks, installation/upgrade/uninstall acceptance, production signing/trust and remaining manual dependency-license review remain release gates.
+
+## Phase 1/2 branch synchronization — 2026-12-18
+
+- Phase 2 was synchronized with the latest Phase 1 Home-tab Ribbon and safe-callback changes using merge commit `beb15333824159bd261e05d57087c67662bc53af`; the Phase 2 pull request now has a clean merge path and remains Draft.
+- Post-synchronization Build + Release run: [50349073140](https://github.com/mohamadm810/PersianProofreader/actions/runs/50349073140) — successful. Actual Word VSTO host, Release build, Home-tab Ribbon validation, callback validation and visible GPL notice checks passed.
+- Post-synchronization tests: Core 128/128, Rules 153/153, Corpus 2/2, Word Integration 13/13; **296/296 passed**.
+- Installer EXE, offline Word test bundle and update ZIP steps were skipped by the explicit opt-in packaging gate.
+- Phase 3's two independent prior Build + Release runs each passed 300/300 tests. Phase 3 is now based on the synchronized Phase 2 branch; a fresh CI run on the combined branch chain is required before this report can be treated as final for the updated base.
+
+## Phase 3 final verification after branch synchronization and null-entry guard — 2026-12-18
+
+- Tested commit: `51b705f808ffa1cbfa358113caa5235fb6190176`.
+- Build + Release run: [50349759352](https://github.com/mohamadm810/PersianProofreader/actions/runs/50349759352) — completed successfully on the synchronized Phase 1 → Phase 2 → Phase 3 branch chain.
+- Separate NuGet SBOM run: [50349759318](https://github.com/mohamadm810/PersianProofreader/actions/runs/50349759318) — completed successfully.
+- Actual Word VSTO host and Release builds succeeded. Home-tab Ribbon XML, required callbacks, visible GPL notice, updater safety checks and upstream parity checks passed.
+- Tests: Core 131/131, Rules 153/153, Corpus 2/2, Word Integration 15/15; **301/301 passed**, zero failed or skipped.
+- Added a defensive Core regression: the personal-vocabulary filter now discards invalid null issue entries rather than allowing them to reach UI consumers; valid unrelated findings remain unchanged.
+- Only raw VSTO output and test results were uploaded. Installer EXE, offline Word test bundle and update ZIP steps remained skipped by the explicit opt-in packaging gate.
+- This remains automated Windows CI verification. Interactive Microsoft Word 2021 x64 acceptance, production signing/trust and remaining manual dependency-license review remain release gates.
+
+## Phase 3 performance verification — 2026-12-18
+
+- Tested commit: `1f83abaec2c2c97eaa7cfb180c6cd018aa11f292`.
+- Build + Release run: [50353793035](https://github.com/mohamadm810/PersianProofreader/actions/runs/50353793035) — successful; separate NuGet SBOM run [50353792865](https://github.com/mohamadm810/PersianProofreader/actions/runs/50353792865) — successful.
+- Tests: Core 131/131, Rules 153/153, Corpus 2/2, Word Integration 26/26; **312/312 passed**, zero failed or skipped.
+- Incremental refresh now skips the full-document debounce when the caret moves inside a uniquely mapped unchanged paragraph. Ambiguous/repeated paragraphs and COM probe failures deliberately fail closed and request a fresh snapshot.
+- Before publishing an incremental result, Word is rechecked on its STA using only the dirty paragraph ranges; the full-document verification remains in place for post-correction refreshes where user edits can occur during the operation.
+- Added tests for changed-paragraph-only verification, absolute Word offsets, high-coverage fallback, paragraph mapping, duplicate-paragraph ambiguity and short unique paragraphs.
+- Actual Word VSTO host and Release builds succeeded. Installer EXE, offline Word test bundle and update ZIP steps remained skipped by the explicit opt-in packaging gate.
+- This remains automated Windows CI verification, not interactive Word 2021 x64 acceptance.
+
+## Phase 3 performance and warning cleanup — 2026-12-18
+
+- Tested commit: `3f8261cae2f50dcabf733a49e2c336a0ee3f797b`.
+- Build + Release run: [50356001962](https://github.com/mohamadm810/PersianProofreader/actions/runs/50356001962) — successful; separate NuGet SBOM run [50356001886](https://github.com/mohamadm810/PersianProofreader/actions/runs/50356001886) — successful.
+- Actual Word VSTO host and Release builds succeeded. The upstream Persian Typo Desktop parity suite passed **17,450 assertions with zero mismatches**.
+- Tests: Core 131/131, Rules 153/153, Corpus 2/2, Word Integration 26/26; **312/312 passed**, zero failed or skipped.
+- Removed the remaining CS4014 fire-and-forget compiler warning by explicitly discarding the returned analysis Task. The method handles its own cancellation and exceptions; the CI source guard was updated to accept this explicit task discard.
+- The previous CI failure on commit `7ed0477` was a stale source-guard pattern expecting the old call syntax; the guard now accepts both direct invocation and explicit discard. The corrected run passed all checks.
+- Only raw VSTO output, test results and the VSTO template snapshot were uploaded. Installer EXE, offline Word test bundle and update ZIP remained skipped by the explicit opt-in packaging gate.
+- This is automated Windows CI verification, not interactive acceptance in Microsoft Word 2021 x64. Real-machine install/upgrade/uninstall, ribbon and task-pane behavior, correction/Undo, offline operation, production signing/trust and remaining manual dependency-license review remain release gates.
+
+## Phase 3 responsive chunked document capture — 2026-12-18
+
+- Tested commit: `3dde51527ee94d8ad55f6c097a3a5e2e9d5cf05f`.
+- Build + Release run: [50358626137](https://github.com/mohamadm810/PersianProofreader/actions/runs/50358626137) — successful; separate NuGet SBOM run [50358626127](https://github.com/mohamadm810/PersianProofreader/actions/runs/50358626127) — successful.
+- Actual Word VSTO host and Release builds succeeded. The upstream Persian Typo Desktop parity suite passed **17,450 assertions with zero mismatches**.
+- Tests: Core 131/131, Rules 153/153, Corpus 2/2, Word Integration 31/31; **317/317 passed**, zero failed or skipped.
+- Full-document text capture now reads bounded 32,768-character Word ranges on Word's main STA and yields between chunks so the task pane can repaint and process Stop/selection events. A visible percentage progress bar reports capture progress.
+- Each chunk validates active-document identity and document-range bounds. A selection/content event that cannot be mapped to an unchanged captured paragraph cancels the capture/analysis token; ambiguous repeated paragraphs and COM probe failures fail closed. Selected-text analysis still reads the selected range directly and captures the full-document stale-result guard in chunks.
+- Chunk reader tests cover absolute range boundaries, ordered reassembly, progress values, cancellation between COM reads, empty ranges, invalid inputs and fail-closed length mismatches.
+- The initial chunk-reader CI attempt exposed a test-fixture typo (the supposedly short fixture had exactly the expected length); the fixture was corrected and the complete run passed.
+- Only raw VSTO output, test results and the VSTO template snapshot were uploaded. Installer EXE, offline Word test bundle and update ZIP remained skipped by the explicit opt-in packaging gate.
+- The automated checks cannot exercise actual Word COM behavior, rendering or user-driven Undo on the target installation. Interactive Word 2021 x64 acceptance remains required before release.
+
+## Phase 3 incremental capture completion — 2026-12-18
+
+- Tested commit: `ae7ff05e8abc94f5c2cab9df13b782b52897d969`.
+- Build + Release run: [50360425565](https://github.com/mohamadm810/PersianProofreader/actions/runs/50360425565) — successful; separate NuGet SBOM run [50360425562](https://github.com/mohamadm810/PersianProofreader/actions/runs/50360425562) — successful.
+- Both manual full-document scans and automatic incremental refreshes now capture the main Word story through bounded 32,768-character ranges, yielding between chunks on Word's main STA and updating the visible progress bar.
+- Newer edits cancel in-flight incremental capture/analysis revisions; the selection event clears stale progress and queues a fresh debounced pass. Document switches cancel both manual and incremental capture tokens. Incremental results still pass changed-paragraph verification before publication.
+- Actual Word VSTO host and Release builds succeeded. The upstream Persian Typo Desktop parity suite passed **17,450 assertions with zero mismatches**.
+- Tests: Core 131/131, Rules 153/153, Corpus 2/2, Word Integration 31/31; **317/317 passed**, zero failed or skipped.
+- The CI source guard now verifies incremental capture uses the cancellable chunk reader, checks changed-paragraph verification and requires document-switch cancellation.
+- Only raw VSTO output, test results and the VSTO template snapshot were uploaded. Installer EXE, offline Word test bundle and update ZIP remained skipped by the explicit opt-in packaging gate.
+- Automated Windows CI does not validate Word's actual COM range length semantics on real documents, UI responsiveness on the user's 350-page document, or live Ctrl+Z behavior. Those remain interactive Word 2021 x64 acceptance checks before release.
+
+## Incremental caret-probe optimization — 2026-12-19
+
+- Tested commit: `198b1297efe33f582fffcd2eb33e5c4a5bbc67c0`.
+- Manually dispatched Windows Build + Release run: [50389393053](https://github.com/mohamadm810/PersianProofreader/actions/runs/50389393053) — completed successfully.
+- Actual Word VSTO host build succeeded; Release build succeeded.
+- Tests: Core 131/131, Rules 153/153, Corpus 2/2, Word Integration 31/31; **317/317 passed**, zero failed or skipped.
+- Caret-only selection probes now use the absolute Word paragraph offset as the identity anchor and compare only that paragraph; duplicate paragraph text elsewhere no longer forces an O(document length) scan. The dirty-range verifier still rechecks changed paragraphs before publishing incremental issue offsets.
+- No warnings were emitted from the Add-in task-pane source in this run. Existing XML documentation / legacy warnings remain within the pinned upstream Virastyar dependencies.
+- Only raw VSTO build output, the official VSTO template snapshot and test results were uploaded. Installer EXE, offline Word test bundle and update ZIP remained skipped by the explicit opt-in packaging gate.
+- This remains automated Windows CI verification, not interactive acceptance in Microsoft Word 2021 x64. Installation/upgrade/uninstall, real-document Undo behavior, production signing/trust and remaining manual dependency-license review are still release gates.
+
+## Number-style regression coverage — 2026-12-19
+
+- Tested commit: `afade5e75940cba9061277cbf64a038c3abcdb99`.
+- Windows Build + Release run: [50390075184](https://github.com/mohamadm810/PersianProofreader/actions/runs/50390075184) — successful.
+- Actual Word VSTO host and Release builds succeeded.
+- Tests: Core 131/131, Rules 154/154, Corpus 2/2, Word Integration 31/31; **318/318 passed**, zero failed or skipped.
+- Added exact regression coverage for `۱۰ سال` (Persian digits must not be flagged), `۱.۶۲ میکرومتر` (only decimal separator normalization is suggested), standalone `2026` (no Persian context, so no classification), and `سال 2026` (Latin digits in Persian prose remain eligible for normalization).
+- No product rule change was made in this step: the current analyzer already distinguishes these cases. Whether Word displays Latin-stored digits using its numeral setting is a separate host/display question; source text alone cannot prove what Word visually rendered.
+- Only raw VSTO build output, the official VSTO template snapshot and test results were uploaded. Installer EXE, offline Word test bundle and update ZIP remained skipped by the explicit opt-in packaging gate.
+
+## Privacy-safe Word snapshot diagnostics — 2026-12-19
+
+- Tested commit: `4af428cdfc40524fa3da4f796effd906deb77dcf`.
+- Windows Build + Release run: [50390913559](https://github.com/mohamadm810/PersianProofreader/actions/runs/50390913559) — successful.
+- Actual Word VSTO host and Release builds succeeded.
+- Tests: Core 131/131, Rules 154/154, Corpus 2/2, Word Integration 33/33; **320/320 passed**, zero failed or skipped.
+- Added privacy-safe diagnostics under `%LOCALAPPDATA%\\Nevisa\\logs` for Word range-read failures, document snapshot verification failures, stale manual snapshots and stale incremental ranges.
+- Log records contain only UTC timestamp, fixed event code, numeric range metadata, exception type and HRESULT. They deliberately exclude document text, document path, exception message and stack trace. Logging failures are swallowed so they cannot interrupt editing.
+- Only raw VSTO build output, the official VSTO template snapshot and test results were uploaded. Installer EXE, offline Word test bundle and update ZIP remained skipped by the explicit opt-in packaging gate.
+- The diagnostics are intended to collect evidence for thesis-like documents; they do not prove or fix field, footnote, endnote or page-layout offset mapping. A representative document is still required before changing that mapping.
+
+## Word range-length mismatch instrumentation — 2026-12-19
+
+- Tested commit: `76eaeb4843b8e212a2afd4a132438c4f8d0b4a01`.
+- Windows Build + Release run: [50391475948](https://github.com/mohamadm810/PersianProofreader/actions/runs/50391475948) — successful.
+- Actual Word VSTO host and Release builds succeeded.
+- Tests: Core 131/131, Rules 154/154, Corpus 2/2, Word Integration 33/33; **320/320 passed**, zero failed or skipped.
+- The chunk reader now records a metadata-only diagnostic when Word's returned `Range.Text.Length` differs from the corresponding Word range span. A document-level length mismatch is also recorded if capture completes with a different total length.
+- This instrumentation is diagnostic only: it does not change range mapping, discard text, or claim to fix fields, tables, footnotes, endnotes or TOC offsets. The actual thesis-like sample is still required to identify the failing structure safely.
+- Only raw VSTO build output, the official VSTO template snapshot and test results were uploaded. Installer EXE, offline Word test bundle and update ZIP remained skipped by the explicit opt-in packaging gate.
+
+## NEVISA product branding and stable Word add-in identity — 2026-12-19
+
+- Tested commit: `c255a5883c0c7b32077652c6c56d06560f18188f`.
+- Windows Build + Release run: [50392679171](https://github.com/mohamadm810/PersianProofreader/actions/runs/50392679171) — successful.
+- Actual Word VSTO host and Release builds succeeded.
+- Tests: Core 131/131, Rules 154/154, Corpus 2/2, Word Integration 33/33; **320/320 passed**, zero failed or skipped.
+- The branding guard passed: Ribbon/About, task pane, installer registry FriendlyName/Description, uninstall/update messages, preflight heading, README and assembly metadata use NEVISA.
+- Existing COM add-in identity `PersianProofreader.AddIn`, namespaces, assembly filenames, installation directory and user-data paths were deliberately preserved for upgrade compatibility.
+- The installer manager already displayed NEVISA; its identity is now included in the branding guard.
+- No installer, offline test bundle or update ZIP was generated. Packaging remains explicitly opt-in.
+- Separate NuGet SBOM workflow: [50392679174](https://github.com/mohamadm810/PersianProofreader/actions/runs/50392679174) — successful on the same tested commit.

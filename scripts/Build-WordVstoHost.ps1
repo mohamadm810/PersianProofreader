@@ -76,10 +76,10 @@ $assemblyInfo = @'
 using System.Reflection;
 using System.Runtime.InteropServices;
 
-[assembly: AssemblyTitle("Persian Proofreader for Microsoft Word")]
-[assembly: AssemblyDescription("Offline Persian proofreading add-in for Microsoft Word")]
-[assembly: AssemblyCompany("PersianProofreader")]
-[assembly: AssemblyProduct("PersianProofreader")]
+[assembly: AssemblyTitle("NEVISA - Persian Proofreader for Microsoft Word")]
+[assembly: AssemblyDescription("NEVISA offline Persian proofreading add-in for Microsoft Word")]
+[assembly: AssemblyCompany("NEVISA")]
+[assembly: AssemblyProduct("NEVISA")]
 [assembly: ComVisible(false)]
 [assembly: Guid("8A75A36D-7F0D-4A6A-A3F1-5D94C4D24E1A")]
 [assembly: AssemblyVersion("1.0.0.0")]

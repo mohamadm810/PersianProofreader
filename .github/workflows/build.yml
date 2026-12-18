@@ -97,6 +97,7 @@ jobs:
           $null = [scriptblock]::Create((Get-Content 'scripts/Uninstall-WordAddIn.ps1' -Raw))
           $null = [scriptblock]::Create((Get-Content 'scripts/Apply-WordAddInUpdate.ps1' -Raw))
           $null = [scriptblock]::Create((Get-Content 'scripts/Test-WordUpdatePackage.ps1' -Raw))
+          $null = [scriptblock]::Create((Get-Content 'scripts/Test-NevisaBranding.ps1' -Raw))
           $installScript = Get-Content 'scripts/Install-WordAddIn.ps1' -Raw
           $updateScript = Get-Content 'scripts/Apply-WordAddInUpdate.ps1' -Raw
           if ($installScript -match 'Read-Host .*TRUST' -or
@@ -113,6 +114,9 @@ jobs:
               $updateScript.IndexOf('Read-Host') -gt $updateScript.IndexOf('Import-Certificate')) {
             throw "Publisher certificates must not be trusted before explicit user confirmation."
           }
+      - name: Validate NEVISA branding and preserve add-in identity
+        shell: pwsh
+        run: ./scripts/Test-NevisaBranding.ps1
       - name: Guard update package reparse-point rejection
         shell: pwsh
         run: |
@@ -237,6 +241,32 @@ jobs:
               $handler -notmatch 'SafeReleaseComObject\(document\)') {
             throw "Single correction must inspect live Word text after COM exceptions and refresh when a mutation occurred."
           }
+      - name: Guard post-correction refresh uses cancellable chunked snapshots
+        shell: pwsh
+        run: |
+          $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
+          $start = $pane.IndexOf("private async Task RefreshAfterMutationAsync")
+          $end = $pane.IndexOf("private static void SelectAndRevealRange", $start)
+          $selectionStart = $pane.IndexOf("private void Word_WindowSelectionChange")
+          $selectionEnd = $pane.IndexOf("private bool IsSelectionParagraphUnchanged", $selectionStart)
+          $documentStart = $pane.IndexOf("private void Word_DocumentChange")
+          $documentEnd = $pane.IndexOf("private void Word_WindowSelectionChange", $documentStart)
+          if ($start -lt 0 -or $end -le $start -or $selectionStart -lt 0 -or
+              $selectionEnd -le $selectionStart -or $documentStart -lt 0 -or $documentEnd -le $documentStart) {
+            throw "Could not locate post-correction refresh and event guards."
+          }
+          $refresh = $pane.Substring($start, $end - $start)
+          $selection = $pane.Substring($selectionStart, $selectionEnd - $selectionStart)
+          $document = $pane.Substring($documentStart, $documentEnd - $documentStart)
+          if ($refresh -notmatch 'ReadWordTextInChunksAsync\(document' -or
+              $refresh -notmatch 'ReadWordTextInChunksAsync\(verifyDocument' -or
+              $refresh -notmatch 'AnalyzeChangedParagraphsAsync' -or
+              $refresh -notmatch 'string\.Equals\(verifiedText, freshSnapshot\.Text' -or
+              $refresh -notmatch '_mutationRefreshCancellation = attemptCancellation' -or
+              $selection -notmatch 'IsSelectionParagraphUnchanged\(selection, _mutationRefreshSnapshot' -or
+              $document -notmatch '_mutationRefreshCancellation\.Cancel\(\)') {
+            throw "Post-correction refresh must use cancellable chunked captures, revalidate the final text, and cancel on changed selection/document events."
+          }
       - name: Guard stale scan publication after Word document changes
         shell: pwsh
         run: |
@@ -247,22 +277,50 @@ jobs:
             throw "Could not locate the main analysis workflow."
           }
           $analysis = $pane.Substring($start, $end - $start)
-          $snapshotGuard = $analysis.IndexOf("IsSnapshotCurrent(verifyDocument)")
+          $snapshotGuard = $analysis.IndexOf("IsCaptureDocumentCurrent(verifyDocument")
           $publish = $analysis.IndexOf("AddTerminologyIssues(_snapshot.Text, result.Issues)")
+          $selectionGuard = $pane.IndexOf("private bool IsSelectionParagraphUnchanged")
+          $selectionHandlerStart = $pane.IndexOf("private void Word_WindowSelectionChange")
+          $selectionHandlerEnd = $pane.IndexOf("private void QueueIncrementalRefresh", $selectionHandlerStart)
           $snapshotStart = $pane.IndexOf("private bool IsSnapshotCurrent")
           $snapshotEnd = $pane.IndexOf("private bool CanApplySelectedSuggestion", $snapshotStart)
-          if ($snapshotStart -lt 0 -or $snapshotEnd -le $snapshotStart) {
-            throw "Could not locate the full-document snapshot validator."
+          if ($snapshotStart -lt 0 -or $snapshotEnd -le $snapshotStart -or
+              $selectionGuard -lt 0 -or $selectionHandlerStart -lt 0 -or
+              $selectionHandlerEnd -le $selectionHandlerStart) {
+            throw "Could not locate the Word snapshot and selection-event guards."
           }
           $snapshotValidator = $pane.Substring($snapshotStart, $snapshotEnd - $snapshotStart)
+          $selectionHandler = $pane.Substring($selectionHandlerStart, $selectionHandlerEnd - $selectionHandlerStart)
           if ($snapshotGuard -lt 0 -or $publish -le $snapshotGuard -or
               $analysis -notmatch 'سند یا متن هنگام بررسی تغییر کرده است' -or
               $analysis -notmatch 'SafeReleaseComObject\(verifyDocument\)' -or
               $analysis -notmatch '(?s)if \(selectionOnly\).*?fullDocumentRange = document\.Content' -or
-              $snapshotValidator -notmatch 'liveContent = document\.Content' -or
-              $snapshotValidator -notmatch '_snapshotDocumentText' -or
-              $snapshotValidator -notmatch '_snapshotDocumentStart') {
-            throw "Analysis and selected-range corrections must be guarded by the full captured Word document before results are published or applied."
+              $selectionHandler -notmatch '_cancellation\.Cancel\(\)' -or
+              $pane -notmatch 'WordTextChunkReader\.ReadAsync' -or
+              $pane -notmatch '_snapshotDocumentText' -or
+              $pane -notmatch '_snapshotDocumentStart' -or
+              $snapshotValidator -notmatch 'liveContent = document\.Content') {
+            throw "Analysis must capture text in chunks and cancel stale results on document/paragraph changes before publishing; corrections must still validate the full document."
+          }
+      - name: Guard incremental scans use cancellable chunked Word capture
+        shell: pwsh
+        run: |
+          $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
+          $start = $pane.IndexOf("private async void IncrementalTimer_Tick")
+          $end = $pane.IndexOf("private void Issues_SelectedIndexChanged", $start)
+          $documentChangeStart = $pane.IndexOf("private void Word_DocumentChange")
+          $documentChangeEnd = $pane.IndexOf("private void Word_WindowSelectionChange", $documentChangeStart)
+          if ($start -lt 0 -or $end -le $start -or $documentChangeStart -lt 0 -or $documentChangeEnd -le $documentChangeStart) {
+            throw "Could not locate incremental capture and document-change handlers."
+          }
+          $incremental = $pane.Substring($start, $end - $start)
+          $documentChange = $pane.Substring($documentChangeStart, $documentChangeEnd - $documentChangeStart)
+          if ($incremental -notmatch 'ReadWordTextInChunksAsync\(document' -or
+              $incremental -notmatch 'CancellationToken token' -or
+              $incremental -notmatch 'WordSnapshotVerifier\.VerifyChangedParagraphs' -or
+              $documentChange -notmatch '_incrementalCancellation\.Cancel\(\)' -or
+              $pane -notmatch 'WordTextChunkReader\.ReadAsync') {
+            throw "Incremental Word scans must use bounded chunk reads, cancel stale revisions, and verify changed paragraph ranges before publishing."
           }
       - name: Guard session-scoped ignore and manual-only document switching
         shell: pwsh
@@ -307,7 +365,7 @@ jobs:
               $documentHandler -notmatch 'activeDocument\.Content' -or
               $documentHandler -notmatch '_snapshotDocumentText' -or
               $documentHandler -notmatch '_snapshotDocumentStart' -or
-              $documentHandler -notmatch '(?s)if \(resumeAutomaticAnalysis\)\s*AnalyzeAsync\(false\)' -or
+              $documentHandler -notmatch '(?s)if \(resumeAutomaticAnalysis\)\s*(?:_\s*=\s*)?AnalyzeAsync\(false\)' -or
               $identityFailureHandler -notmatch 'ClearDocumentFindings') {
             throw "Document switches must compare the complete snapshot and fail closed by clearing stale findings even when identity inspection fails."
           }
