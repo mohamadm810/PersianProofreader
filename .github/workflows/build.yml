@@ -48,6 +48,9 @@ jobs:
               Write-Host "$name does not expose a legacy ProcessorArchitecture flag; the 64-bit runtime smoke test below is authoritative."
             }
           }
+      - name: Patch and rebuild pinned Virastyar morphology engine
+        shell: pwsh
+        run: ./scripts/Build-Patched-VirastyarMorphology.ps1
       - name: Cache NuGet packages
         uses: actions/cache@v4
         with:
@@ -163,6 +166,26 @@ jobs:
       - name: Validate Najafi knowledge base and regression cases
         shell: pwsh
         run: ./scripts/Validate-NajafiKnowledgeBase.ps1
+      - name: Guard installer and update packaging is opt-in
+        shell: pwsh
+        run: |
+          $workflow = Get-Content '.github/workflows/build.yml' -Raw
+          $packagingSteps = @(
+            'Build offline Word test bundle',
+            'Upload offline Word test bundle',
+            'Build single-file NEVISA manager',
+            'Publish single-file NEVISA installer (EXE)',
+            'Build lightweight update package',
+            'Validate packaged updater under Windows PowerShell 5.1',
+            'Upload lightweight update package for online and offline use'
+          )
+          foreach ($stepName in $packagingSteps) {
+            $escaped = [regex]::Escape($stepName)
+            $pattern = "(?m)^      - name: $escaped\r?\n        if: .*NEVISA_ENABLE_PACKAGING"
+            if ($workflow -notmatch $pattern) {
+              throw "Packaging step is not protected by the opt-in gate: $stepName"
+            }
+          }
       - name: Build actual Word VSTO host
         shell: pwsh
         run: ./scripts/Build-WordVstoHost.ps1
@@ -375,29 +398,6 @@ jobs:
           if ($ribbon -notmatch 'onAction=""ShowAboutLicense""') {
             throw "The About/license notice is not reachable from the Word Ribbon."
           }
-      - name: Guard release packaging remains explicitly disabled by default
-        shell: pwsh
-        run: |
-          $lines = Get-Content ".github/workflows/build.yml"
-          $requiredSteps = @(
-            "Build offline Word test bundle",
-            "Upload offline Word test bundle",
-            "Build single-file NEVISA manager",
-            "Publish single-file NEVISA installer (EXE)",
-            "Build lightweight update package",
-            "Validate packaged updater under Windows PowerShell 5.1",
-            "Upload lightweight update package for online and offline use"
-          )
-          foreach ($step in $requiredSteps) {
-            $index = -1
-            for ($i = 0; $i -lt $lines.Count; $i++) {
-              if ($lines[$i].Trim() -eq "- name: $step") { $index = $i; break }
-            }
-            if ($index -lt 0 -or $index + 1 -ge $lines.Count -or
-                $lines[$index + 1].Trim() -ne "if: vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request'") {
-              throw "Release packaging step is not protected by the explicit opt-in gate: $step"
-            }
-          }
       - name: Validate Office Ribbon XML and callback attributes
         shell: pwsh
         run: |
@@ -553,7 +553,7 @@ jobs:
           path: src/PersianProofreader.WordAddIn/bin/Release
           if-no-files-found: error
       - name: Build offline Word test bundle
-        if: vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request'
+        if: ${{ vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request' }}
         shell: pwsh
         run: |
           $bundleRoot = Join-Path $PWD 'dist/PersianProofreader-Word-Test-Bundle'
@@ -646,7 +646,7 @@ jobs:
           Compress-Archive -Path (Join-Path $bundleRoot '*') -DestinationPath $zip -CompressionLevel Optimal -Force
           if ((Get-Item $zip).Length -lt 30000000) { throw 'The offline test bundle is unexpectedly small; VSTO Runtime may be missing.' }
       - name: Upload offline Word test bundle
-        if: vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request'
+        if: ${{ vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:
           name: word-test-bundle
@@ -676,7 +676,7 @@ jobs:
             throw 'Offline update ZIP extraction must reject symbolic links.'
           }
       - name: Build single-file NEVISA manager
-        if: vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request'
+        if: ${{ vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request' }}
         shell: pwsh
         run: |
           $payload = (Resolve-Path 'dist/PersianProofreader-Word-Test-Bundle.zip').Path
@@ -691,7 +691,7 @@ jobs:
             throw 'فایل اجرایی غیرمنتظره کوچک است؛ احتمالاً پیش‌نیاز آفلاین VSTO جاسازی نشده است.'
           }
       - name: Publish single-file NEVISA installer (EXE)
-        if: vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request'
+        if: ${{ vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:
           name: NEVISA-Setup-EXE
@@ -708,7 +708,7 @@ jobs:
         run: dotnet test tests/PersianProofreader.WordIntegration.Tests/PersianProofreader.WordIntegration.Tests.csproj -c Release --no-build --logger "trx;LogFileName=word-integration-results.trx" --results-directory test-results
 
       - name: Build lightweight update package
-        if: vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request'
+        if: ${{ vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request' }}
         shell: pwsh
         run: |
           $packageRoot = Join-Path $PWD 'dist/PersianProofreader-Word-Update'
@@ -753,7 +753,7 @@ jobs:
           }
           ./scripts/Test-WordUpdatePackage.ps1 -PackagePath $zip
       - name: Validate packaged updater under Windows PowerShell 5.1
-        if: vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request'
+        if: ${{ vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request' }}
         shell: powershell
         run: |
           $archive = Join-Path $PWD 'dist/PersianProofreader-Word-Update.zip'
@@ -779,7 +779,7 @@ jobs:
             }
           }
       - name: Upload lightweight update package for online and offline use
-        if: vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request'
+        if: ${{ vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:
           name: NEVISA-Offline-Update-Package

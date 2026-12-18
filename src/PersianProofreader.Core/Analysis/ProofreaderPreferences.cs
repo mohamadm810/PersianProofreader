@@ -15,6 +15,7 @@ namespace PersianProofreader.Core.Analysis
 
         public IssueConfidence MinimumConfidence { get; set; }
         public bool IncludeInformational { get; set; }
+        public bool EnableLongSentenceWarnings { get; set; }
         public bool AutomaticRecheck { get; set; }
         public int MaximumIssues { get; set; }
         public int MaximumSuggestions { get; set; }
@@ -25,6 +26,7 @@ namespace PersianProofreader.Core.Analysis
                 Enum.GetValues(typeof(IssueCategory)).Cast<IssueCategory>());
             MinimumConfidence = IssueConfidence.Suspicious;
             IncludeInformational = true;
+            EnableLongSentenceWarnings = false;
             AutomaticRecheck = true;
             MaximumIssues = 5000;
             MaximumSuggestions = 5;
@@ -55,6 +57,8 @@ namespace PersianProofreader.Core.Analysis
                 IncludeInformational = IncludeInformational,
                 ContinueOnAnalyzerError = true
             };
+            if (!EnableLongSentenceWarnings)
+                options.DisabledRuleIds.Add("STRUCT-LONG-SENTENCE");
             foreach (IssueCategory category in Enum.GetValues(typeof(IssueCategory)).Cast<IssueCategory>())
                 if (!_enabledCategories.Contains(category))
                     options.DisabledCategories.Add(category);
@@ -105,6 +109,9 @@ namespace PersianProofreader.Core.Analysis
                             break;
                         case "includeInformational":
                             if (bool.TryParse(value, out bool include)) preferences.IncludeInformational = include;
+                            break;
+                        case "enableLongSentenceWarnings":
+                            if (bool.TryParse(value, out bool longSentences)) preferences.EnableLongSentenceWarnings = longSentences;
                             break;
                         case "automaticRecheck":
                             if (bool.TryParse(value, out bool automatic)) preferences.AutomaticRecheck = automatic;
@@ -157,6 +164,7 @@ namespace PersianProofreader.Core.Analysis
                 "version=1",
                 "minimumConfidence=" + MinimumConfidence,
                 "includeInformational=" + IncludeInformational.ToString(CultureInfo.InvariantCulture),
+                "enableLongSentenceWarnings=" + EnableLongSentenceWarnings.ToString(CultureInfo.InvariantCulture),
                 "automaticRecheck=" + AutomaticRecheck.ToString(CultureInfo.InvariantCulture),
                 "maximumIssues=" + MaximumIssues.ToString(CultureInfo.InvariantCulture),
                 "maximumSuggestions=" + MaximumSuggestions.ToString(CultureInfo.InvariantCulture),
