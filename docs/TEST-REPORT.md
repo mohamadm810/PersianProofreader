@@ -374,3 +374,14 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - Post-synchronization tests: Core 128/128, Rules 153/153, Corpus 2/2, Word Integration 13/13; **296/296 passed**.
 - Installer EXE, offline Word test bundle and update ZIP steps were skipped by the explicit opt-in packaging gate.
 - Phase 3's two independent prior Build + Release runs each passed 300/300 tests. Phase 3 is now based on the synchronized Phase 2 branch; a fresh CI run on the combined branch chain is required before this report can be treated as final for the updated base.
+
+## Phase 3 final verification after branch synchronization and null-entry guard — 2026-12-18
+
+- Tested commit: `51b705f808ffa1cbfa358113caa5235fb6190176`.
+- Build + Release run: [50349759352](https://github.com/mohamadm810/PersianProofreader/actions/runs/50349759352) — completed successfully on the synchronized Phase 1 → Phase 2 → Phase 3 branch chain.
+- Separate NuGet SBOM run: [50349759318](https://github.com/mohamadm810/PersianProofreader/actions/runs/50349759318) — completed successfully.
+- Actual Word VSTO host and Release builds succeeded. Home-tab Ribbon XML, required callbacks, visible GPL notice, updater safety checks and upstream parity checks passed.
+- Tests: Core 131/131, Rules 153/153, Corpus 2/2, Word Integration 15/15; **301/301 passed**, zero failed or skipped.
+- Added a defensive Core regression: the personal-vocabulary filter now discards invalid null issue entries rather than allowing them to reach UI consumers; valid unrelated findings remain unchanged.
+- Only raw VSTO output and test results were uploaded. Installer EXE, offline Word test bundle and update ZIP steps remained skipped by the explicit opt-in packaging gate.
+- This remains automated Windows CI verification. Interactive Microsoft Word 2021 x64 acceptance, production signing/trust and remaining manual dependency-license review remain release gates.
