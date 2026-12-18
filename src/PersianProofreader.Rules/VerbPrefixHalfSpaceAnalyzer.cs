@@ -71,7 +71,8 @@ namespace PersianProofreader.Rules
                 string stem = match.Groups["stem"].Value;
                 // Do not infer a verb from a general-purpose word-list hit.
                 // The pinned Virastyar conjugation lexicon must recognize the complete inflected form.
-                if (IsLexicalException(whole) || _dictionary.Contains(whole) || !_isVerbForm(stem))
+                if (IsLexicalException(whole) || _dictionary.Contains(whole) ||
+                    !_dictionary.Contains(stem) || !_isVerbForm(stem))
                     continue;
 
                 OriginalTextRange range = normalized.MapToOriginal(match.Index, match.Length);
@@ -86,7 +87,7 @@ namespace PersianProofreader.Rules
             {
                 string prefix = match.Groups["prefix"].Value;
                 string stem = match.Groups["stem"].Value;
-                if (!_isVerbForm(stem)) continue;
+                if (!_dictionary.Contains(stem) || !_isVerbForm(stem)) continue;
 
                 OriginalTextRange range = normalized.MapToOriginal(match.Index, match.Length);
                 string replacement = prefix + "\u200C" + stem;
