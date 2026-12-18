@@ -1,0 +1,61 @@
+$ErrorActionPreference = 'Stop'
+
+$repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$vendorRoot = Join-Path $repositoryRoot 'vendor/virastyar'
+$expectedRevision = '3100fd7c8be9506164c21294cb6eb6ae05533d14'
+$actualRevision = (& git -C $vendorRoot rev-parse HEAD).Trim()
+if ($LASTEXITCODE -ne 0 -or $actualRevision -ne $expectedRevision) {
+    throw "Refusing to patch an unexpected Virastyar revision: $actualRevision"
+}
+
+$sourcePath = Join-Path $vendorRoot 'PersianVerb/PersianVerb.Lib/VSpellChecker.cs'
+$source = [System.IO.File]::ReadAllText($sourcePath)
+$broken = 'patternMaker.setNamingMode(ENUM_PATTERN_NAMING.UNNAMED);'
+$fixed = 'patternMaker.setNamingMode(ENUM_PATTERN_NAMING.NAMED);'
+
+if ($source.Contains($fixed)) {
+    Write-Host 'Virastyar named-capture fix is already applied.'
+}
+else {
+    $occurrences = ([regex]::Matches($source, [regex]::Escape($broken))).Count
+    if ($occurrences -ne 1) {
+        throw "Expected exactly one incompatible UNNAMED pattern mode call; found $occurrences."
+    }
+
+    $source = $source.Replace($broken, $fixed)
+    [System.IO.File]::WriteAllText(
+        $sourcePath,
+        $source,
+        [System.Text.UTF8Encoding]::new($true)
+    )
+    Write-Host 'Applied the minimal named-capture compatibility patch.'
+}
+
+$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+if (!(Test-Path $vswhere)) {
+    throw "Visual Studio locator was not found: $vswhere"
+}
+$msbuild = & $vswhere -latest -products '*' -requires Microsoft.Component.MSBuild -find 'MSBuild/**/Bin/MSBuild.exe' | Select-Object -First 1
+if ([string]::IsNullOrWhiteSpace($msbuild) -or !(Test-Path $msbuild)) {
+    throw 'Visual Studio MSBuild was not found.'
+}
+
+$project = Join-Path $vendorRoot 'PersianVerb/PersianVerb.Lib/PersianVerb.Lib.csproj'
+& $msbuild $project /t:Rebuild /p:Configuration=Release /p:Platform=AnyCPU /v:minimal
+if ($LASTEXITCODE -ne 0) {
+    throw "Patched Virastyar morphology build failed with exit code $LASTEXITCODE."
+}
+
+$builtAssembly = Join-Path $vendorRoot 'Lib/SCICT.NLP.Morphology.Inflection.Conjugation.dll'
+$targetDirectory = Join-Path $vendorRoot 'Examples/Virastyar_SpellCheck_Sample1/Virastyar_SpellCheck_Sample1/Lib'
+$targetAssembly = Join-Path $targetDirectory 'SCICT.NLP.Morphology.Inflection.Conjugation.dll'
+if (!(Test-Path $builtAssembly)) {
+    throw "The patched morphology assembly was not produced: $builtAssembly"
+}
+Copy-Item -LiteralPath $builtAssembly -Destination $targetAssembly -Force
+
+$builtName = [System.Reflection.AssemblyName]::GetAssemblyName($targetAssembly)
+if ($builtName.Name -ne 'SCICT.NLP.Morphology.Inflection.Conjugation') {
+    throw "Unexpected patched assembly identity: $($builtName.FullName)"
+}
+Write-Host "Patched assembly staged: $($builtName.FullName)"
