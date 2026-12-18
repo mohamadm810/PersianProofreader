@@ -651,16 +651,29 @@ namespace PersianProofreader.AddIn
         {
             if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null || _refreshingAfterEdit) return;
 
+            Word.Document activeDocument = null;
+            Word.Range selectionRange = null;
             Word.Range paragraphRange = null;
             bool paragraphUnchanged = false;
             try
             {
                 if (selection == null) throw new InvalidOperationException("Word did not provide the active selection.");
-                paragraphRange = selection.Range;
-                object paragraphUnit = Word.WdUnits.wdParagraph;
-                paragraphRange.Expand(ref paragraphUnit);
+                activeDocument = _word.ActiveDocument;
+                if (activeDocument == null ||
+                    !string.Equals(activeDocument.FullName, _snapshotDocumentFullName, StringComparison.Ordinal))
+                    throw new InvalidOperationException("The active Word document no longer matches the current snapshot.");
+
+                selectionRange = selection.Range;
+                TextRange previousParagraph = WordParagraphChangeDetector.GetParagraphRange(
+                    _snapshot, selectionRange.Start);
+                if (previousParagraph == null)
+                    throw new InvalidOperationException("The selection is outside the captured document story.");
+
+                object paragraphStart = checked(_snapshot.WordStart + previousParagraph.Start);
+                object paragraphEnd = checked(_snapshot.WordStart + previousParagraph.End);
+                paragraphRange = activeDocument.Range(ref paragraphStart, ref paragraphEnd);
                 paragraphUnchanged = WordParagraphChangeDetector.IsUnchanged(_snapshot,
-                    paragraphRange.Start, paragraphRange.Text ?? string.Empty);
+                    (int)paragraphStart, paragraphRange.Text ?? string.Empty);
             }
             catch
             {
@@ -671,6 +684,8 @@ namespace PersianProofreader.AddIn
             finally
             {
                 SafeReleaseComObject(paragraphRange);
+                SafeReleaseComObject(selectionRange);
+                SafeReleaseComObject(activeDocument);
             }
 
             // Caret navigation within a uniquely matched unchanged paragraph must not
