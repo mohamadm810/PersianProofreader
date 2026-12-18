@@ -375,6 +375,29 @@ jobs:
           if ($ribbon -notmatch 'onAction=""ShowAboutLicense""') {
             throw "The About/license notice is not reachable from the Word Ribbon."
           }
+      - name: Guard release packaging remains explicitly disabled by default
+        shell: pwsh
+        run: |
+          $lines = Get-Content ".github/workflows/build.yml"
+          $requiredSteps = @(
+            "Build offline Word test bundle",
+            "Upload offline Word test bundle",
+            "Build single-file NEVISA manager",
+            "Publish single-file NEVISA installer (EXE)",
+            "Build lightweight update package",
+            "Validate packaged updater under Windows PowerShell 5.1",
+            "Upload lightweight update package for online and offline use"
+          )
+          foreach ($step in $requiredSteps) {
+            $index = -1
+            for ($i = 0; $i -lt $lines.Count; $i++) {
+              if ($lines[$i].Trim() -eq "- name: $step") { $index = $i; break }
+            }
+            if ($index -lt 0 -or $index + 1 -ge $lines.Count -or
+                $lines[$index + 1].Trim() -ne "if: vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request'") {
+              throw "Release packaging step is not protected by the explicit opt-in gate: $step"
+            }
+          }
       - name: Validate Office Ribbon XML and callback attributes
         shell: pwsh
         run: |
@@ -392,6 +415,26 @@ jobs:
           }
           if ($ribbonXml.DocumentElement.LocalName -ne "customUI") {
             throw "The Ribbon XML root must be customUI."
+          }
+          $tabs = $ribbonXml.SelectNodes("//*[local-name()='tab']")
+          $homeTab = @($tabs | Where-Object { $_.GetAttribute("idMso") -eq "TabHome" })
+          if ($homeTab.Count -ne 1) {
+            throw "The custom Ribbon groups must be inserted into the built-in Home tab."
+          }
+          foreach ($tab in $homeTab) {
+            foreach ($forbidden in @("id", "label", "insertAfterMso")) {
+              if ($tab.HasAttribute($forbidden)) {
+                throw "A built-in TabHome declaration must not define '$forbidden'."
+              }
+            }
+          }
+          if ($source -match 'throw new InvalidOperationException\("The add-in is not initialized yet\."\)') {
+            throw "Ribbon callbacks must safely tolerate an uninitialized controller."
+          }
+          foreach ($callback in @("TogglePane", "FormatParagraphs", "JustifyParagraphs", "ToggleTheme", "CheckParagraphIndent")) {
+            if ($source -notmatch ("public void " + $callback + "\(")) {
+              throw "Required Ribbon callback is missing: $callback"
+            }
           }
           $buttons = $ribbonXml.SelectNodes("//*[local-name()='button']")
           if (!$buttons -or $buttons.Count -eq 0) {
@@ -510,6 +553,7 @@ jobs:
           path: src/PersianProofreader.WordAddIn/bin/Release
           if-no-files-found: error
       - name: Build offline Word test bundle
+        if: vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request'
         shell: pwsh
         run: |
           $bundleRoot = Join-Path $PWD 'dist/PersianProofreader-Word-Test-Bundle'
@@ -602,6 +646,7 @@ jobs:
           Compress-Archive -Path (Join-Path $bundleRoot '*') -DestinationPath $zip -CompressionLevel Optimal -Force
           if ((Get-Item $zip).Length -lt 30000000) { throw 'The offline test bundle is unexpectedly small; VSTO Runtime may be missing.' }
       - name: Upload offline Word test bundle
+        if: vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: word-test-bundle
@@ -631,6 +676,7 @@ jobs:
             throw 'Offline update ZIP extraction must reject symbolic links.'
           }
       - name: Build single-file NEVISA manager
+        if: vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request'
         shell: pwsh
         run: |
           $payload = (Resolve-Path 'dist/PersianProofreader-Word-Test-Bundle.zip').Path
@@ -645,6 +691,7 @@ jobs:
             throw 'فایل اجرایی غیرمنتظره کوچک است؛ احتمالاً پیش‌نیاز آفلاین VSTO جاسازی نشده است.'
           }
       - name: Publish single-file NEVISA installer (EXE)
+        if: vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: NEVISA-Setup-EXE
@@ -661,6 +708,7 @@ jobs:
         run: dotnet test tests/PersianProofreader.WordIntegration.Tests/PersianProofreader.WordIntegration.Tests.csproj -c Release --no-build --logger "trx;LogFileName=word-integration-results.trx" --results-directory test-results
 
       - name: Build lightweight update package
+        if: vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request'
         shell: pwsh
         run: |
           $packageRoot = Join-Path $PWD 'dist/PersianProofreader-Word-Update'
@@ -705,6 +753,7 @@ jobs:
           }
           ./scripts/Test-WordUpdatePackage.ps1 -PackagePath $zip
       - name: Validate packaged updater under Windows PowerShell 5.1
+        if: vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request'
         shell: powershell
         run: |
           $archive = Join-Path $PWD 'dist/PersianProofreader-Word-Update.zip'
@@ -730,6 +779,7 @@ jobs:
             }
           }
       - name: Upload lightweight update package for online and offline use
+        if: vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: NEVISA-Offline-Update-Package
