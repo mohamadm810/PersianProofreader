@@ -102,6 +102,8 @@ namespace PersianProofreader.Rules
             return c == '.' || c == '!' || c == '?' || c == '؟' || IsParagraphBoundary(c);
         }
 
+        // Word paragraph marks and plain-text line separators are all boundaries;
+        // CRLF is processed safely as two consecutive separators.
         private static bool IsParagraphBoundary(char c)
         {
             return c == '\r' || c == '\n' || c == '\u000B' || c == '\u000C';
