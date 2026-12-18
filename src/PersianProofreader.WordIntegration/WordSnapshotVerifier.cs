@@ -76,8 +76,7 @@ namespace PersianProofreader.WordIntegration
         public static bool IsUnchanged(WordTextSnapshot snapshot, int absoluteParagraphStart,
             string currentParagraphText)
         {
-            if (snapshot == null || string.IsNullOrEmpty(currentParagraphText) ||
-                currentParagraphText.Length < 4)
+            if (snapshot == null || string.IsNullOrEmpty(currentParagraphText))
                 return false;
 
             int relativeStart = absoluteParagraphStart - snapshot.WordStart;
