@@ -13,7 +13,7 @@ namespace PersianProofreader.Rules.Tests
         public void SuggestsMiAndNemiHalfSpacesOnlyWhenTheBaseFormIsInTheDictionary()
         {
             var dictionary = new DictionaryWordIndex(new[] { "خواستم", "روم" });
-            var analyzer = new VerbPrefixHalfSpaceAnalyzer(dictionary);
+            var analyzer = new VerbPrefixHalfSpaceAnalyzer(dictionary, new PersianProofreader.Core.Text.DefaultPersianTextNormalizer(), word => word == "خواستم" || word == "روم");
             const string source = "میخواستم و می خواستم و نمیخواستم و نمی خواستم";
             var issues = analyzer.Analyze(source).ToArray();
 
