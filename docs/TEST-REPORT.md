@@ -385,3 +385,14 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - Added a defensive Core regression: the personal-vocabulary filter now discards invalid null issue entries rather than allowing them to reach UI consumers; valid unrelated findings remain unchanged.
 - Only raw VSTO output and test results were uploaded. Installer EXE, offline Word test bundle and update ZIP steps remained skipped by the explicit opt-in packaging gate.
 - This remains automated Windows CI verification. Interactive Microsoft Word 2021 x64 acceptance, production signing/trust and remaining manual dependency-license review remain release gates.
+
+## Phase 3 performance verification — 2026-12-18
+
+- Tested commit: `1f83abaec2c2c97eaa7cfb180c6cd018aa11f292`.
+- Build + Release run: [50353793035](https://github.com/mohamadm810/PersianProofreader/actions/runs/50353793035) — successful; separate NuGet SBOM run [50353792865](https://github.com/mohamadm810/PersianProofreader/actions/runs/50353792865) — successful.
+- Tests: Core 131/131, Rules 153/153, Corpus 2/2, Word Integration 26/26; **312/312 passed**, zero failed or skipped.
+- Incremental refresh now skips the full-document debounce when the caret moves inside a uniquely mapped unchanged paragraph. Ambiguous/repeated paragraphs and COM probe failures deliberately fail closed and request a fresh snapshot.
+- Before publishing an incremental result, Word is rechecked on its STA using only the dirty paragraph ranges; the full-document verification remains in place for post-correction refreshes where user edits can occur during the operation.
+- Added tests for changed-paragraph-only verification, absolute Word offsets, high-coverage fallback, paragraph mapping, duplicate-paragraph ambiguity and short unique paragraphs.
+- Actual Word VSTO host and Release builds succeeded. Installer EXE, offline Word test bundle and update ZIP steps remained skipped by the explicit opt-in packaging gate.
+- This remains automated Windows CI verification, not interactive Word 2021 x64 acceptance.
