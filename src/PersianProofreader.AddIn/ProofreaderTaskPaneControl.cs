@@ -1522,15 +1522,9 @@ namespace PersianProofreader.AddIn
                             string.Equals(verifyDocument.FullName, documentName, StringComparison.Ordinal))
                         {
                             verifyContent = verifyDocument.Content;
-                            if (verifyContent.Start == freshSnapshot.WordStart)
-                            {
-                                stillCurrent = useIncremental
-                                    ? WordSnapshotVerifier.VerifyChangedParagraphs(baseSnapshot, freshSnapshot,
-                                        (absoluteStart, absoluteEnd) =>
-                                            ReadWordRangeText(verifyDocument, absoluteStart, absoluteEnd))
-                                    : string.Equals(verifyContent.Text ?? string.Empty,
-                                        freshSnapshot.Text, StringComparison.Ordinal);
-                            }
+                            stillCurrent = verifyContent.Start == freshSnapshot.WordStart &&
+                                string.Equals(verifyContent.Text ?? string.Empty,
+                                    freshSnapshot.Text, StringComparison.Ordinal);
                         }
                     }
                     finally
