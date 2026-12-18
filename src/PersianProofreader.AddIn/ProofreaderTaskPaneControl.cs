@@ -22,6 +22,7 @@ namespace PersianProofreader.AddIn
         private readonly Func<WordDocumentBridge> _bridgeFactory;
         private WordDocumentBridge _bridge;
         private Task<WordDocumentBridge> _bridgeInitializationTask;
+        private int _bridgeGeneration;
         private LocalLearningStore _learningStore;
         private TerminologyDictionary _terminologyDictionary;
         private readonly Button _terminologyButton;
@@ -555,6 +556,7 @@ namespace PersianProofreader.AddIn
         private async Task<WordDocumentBridge> EnsureBridgeAsync()
         {
             if (_bridge != null) return _bridge;
+            int requestedGeneration = _bridgeGeneration;
             if (_bridgeInitializationTask == null)
                 _bridgeInitializationTask = Task.Run(_bridgeFactory);
 
@@ -564,6 +566,17 @@ namespace PersianProofreader.AddIn
                 WordDocumentBridge bridge = await initialization;
                 if (bridge == null)
                     throw new InvalidOperationException("The proofreading engine factory returned no engine.");
+
+                // A personal-dictionary edit can invalidate a bridge while its
+                // factory is still running. Never publish that older dictionary;
+                // transparently join/create the initialization for the new generation.
+                if (requestedGeneration != _bridgeGeneration)
+                {
+                    if (ReferenceEquals(_bridgeInitializationTask, initialization))
+                        _bridgeInitializationTask = null;
+                    return await EnsureBridgeAsync();
+                }
+
                 if (_bridge == null) _bridge = bridge;
                 return _bridge;
             }
@@ -2181,6 +2194,11 @@ namespace PersianProofreader.AddIn
         {
             var selected = _issues.SelectedItem as IssueListItem;
             if (selected == null || selected.Issue.Category != IssueCategory.Spelling) return;
+            if (_cancellation != null)
+            {
+                _status.Text = "ابتدا بررسی جاری را تمام یا متوقف کنید؛ سپس واژه را به واژه‌نامه بیفزایید.";
+                return;
+            }
 
             Word.Document document = null;
             Word.Range range = null;
@@ -2196,31 +2214,35 @@ namespace PersianProofreader.AddIn
 
                 string path = PersianProofreader.Core.Spelling.ApplicationPaths.PersonalVocabularyPath;
                 var vocabulary = PersianProofreader.Core.Spelling.PersonalVocabulary.Load(path);
-                bool added = vocabulary.Add(selected.Issue.OriginalText);
+                string acceptedWord = selected.Issue.OriginalText;
+                bool added = vocabulary.Add(acceptedWord);
                 if (added) vocabulary.Save(path);
+
                 foreach (CorrectionSuggestion suggestion in selected.Issue.Suggestions ?? new CorrectionSuggestion[0])
                     if (suggestion != null)
                         RecordLearningFeedback(selected.Issue.RuleId, suggestion.Replacement, UserDecision.Rejected);
 
-                _bridge = null; // Rebuild the analyser with the updated personal dictionary.
+                // Invalidate in-flight incremental work before replacing the engine.
+                // The revision owns/disposes its token source; cancellation is cooperative.
+                _incrementalRevision++;
+                if (_incrementalCancellation != null)
+                    _incrementalCancellation.Cancel();
+
+                // The generation check in EnsureBridgeAsync prevents an older factory
+                // task from publishing a bridge that was built before this dictionary save.
+                _bridgeGeneration++;
+                _bridge = null;
                 _bridgeInitializationTask = null;
-                _snapshot = null;
-                _snapshotDocumentText = null;
-                _snapshotDocumentFullName = null;
-                _currentIssues = new TextIssue[0];
-                _issues.Items.Clear();
-                _suggestions.Items.Clear();
-                _details.Clear();
-                _applyButton.Enabled = false;
-                _applyRuleButton.Enabled = false;
-                _addToDictionaryButton.Visible = false;
-                _ignoreIssueButton.Visible = false;
-                _ignoreRulePhraseButton.Visible = false;
-                _ignoreRulePhraseButton.Enabled = false;
-                _ignoreIssueButton.Enabled = false;
+
+                // Remove every occurrence now, without a costly full-document rescan.
+                // Unrelated spelling, grammar, punctuation and half-space findings remain.
+                _currentIssues = PersonalVocabularyIssueFilter
+                    .RemoveKnownSpellingIssues(_currentIssues, vocabulary).ToList();
+                RefreshIssueList(true);
+
                 _status.Text = added
-                    ? "واژه «" + selected.Issue.OriginalText + "» به واژه‌نامه شخصی افزوده شد؛ دوباره بررسی کنید."
-                    : "این واژه از قبل در واژه‌نامه شخصی ثبت شده است.";
+                    ? "واژه «" + acceptedWord + "» ذخیره شد؛ همه موارد همین واژه از فهرست حذف شدند. بررسی بعدی از واژه‌نامه به‌روز استفاده می‌کند."
+                    : "این واژه از قبل در واژه‌نامه بود؛ موارد آن از فهرست حذف شدند.";
             }
             catch (Exception ex)
             {
@@ -2384,6 +2406,10 @@ namespace PersianProofreader.AddIn
 
             if (changed)
             {
+                _incrementalRevision++;
+                if (_incrementalCancellation != null)
+                    _incrementalCancellation.Cancel();
+                _bridgeGeneration++;
                 _bridge = null;
                 _bridgeInitializationTask = null;
                 ClearDocumentFindings();
