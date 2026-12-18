@@ -41,17 +41,17 @@ foreach ($path in $displayFiles) { Reject-Legacy-Display-Name -Path $path }
 
 Require-Text 'src/PersianProofreader.AddIn/ProofreaderRibbon.cs' 'idMso=""TabHome""'
 Require-Text 'src/PersianProofreader.AddIn/ProofreaderRibbon.cs' 'نویسا'
-Require-Text 'src/PersianProofreader.AddIn/ProofreaderAddInController.cs' 'panes.Add(_view, ""نویسا"")'
+Require-Text 'src/PersianProofreader.AddIn/ProofreaderAddInController.cs' 'panes.Add(_view, "نویسا")'
 Require-Text 'scripts/Install-WordAddIn.ps1' "Name 'FriendlyName' -Value 'نویسا'"
 Require-Text 'scripts/Install-WordAddIn.ps1' "Name 'Description' -Value 'افزونه ویراستاری فارسی نویسا برای Microsoft Word'"
 Require-Text 'scripts/Uninstall-WordAddIn.ps1' 'افزونه نویسا حذف شد'
 Require-Text 'scripts/Apply-WordAddInUpdate.ps1' 'به‌روزرسانی نویسا به نسخه'
-Require-Text 'scripts/Build-WordVstoHost.ps1' 'AssemblyTitle(""NEVISA - Persian Proofreader for Microsoft Word"")'
-Require-Text 'scripts/Build-WordVstoHost.ps1' 'AssemblyProduct(""NEVISA"")'
+Require-Text 'scripts/Build-WordVstoHost.ps1' 'AssemblyTitle("NEVISA - Persian Proofreader for Microsoft Word")'
+Require-Text 'scripts/Build-WordVstoHost.ps1' 'AssemblyProduct("NEVISA")'
 Require-Text 'README.md' 'نویسا (NEVISA)'
 
 # Preserve the existing COM add-in identity so upgrades do not orphan existing installs.
-Require-Text 'scripts/Install-WordAddIn.ps1' "$addinId = 'PersianProofreader.AddIn'"
+Require-Text 'scripts/Install-WordAddIn.ps1' '$addinId = ''PersianProofreader.AddIn'''
 Require-Text 'tools/NEVISA.Manager/MainForm.cs' 'PersianProofreader.AddIn'
 
 Write-Host 'NEVISA branding and backward-compatible add-in identity: PASS'
