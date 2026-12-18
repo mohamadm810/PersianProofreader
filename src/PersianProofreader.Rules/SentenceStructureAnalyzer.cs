@@ -25,6 +25,8 @@ namespace PersianProofreader.Rules
                 yield return Create("STRUCT-REPEATED-CONJUNCTION", text, m.Index, m.Length,
                     "تکرار حرف ربط", "حرف ربط «و» پشت سر هم تکرار شده است.", string.Empty);
 
+            // A paragraph boundary ends the current sentence for length analysis.
+            // CRLF is naturally handled as two boundaries; the second segment is empty.
             int sentenceStart = 0;
             for (int i = 0; i < text.Length; i++)
             {
@@ -93,8 +95,13 @@ namespace PersianProofreader.Rules
             };
         }
 
-        private static bool IsTerminator(char c) { return c == '.' || c == '!' || c == '?' || c == '؟'; }
-        private static bool IsClosing(char c) { return ")]}»”’\"'".IndexOf(c) >= 0; }
+        private static bool IsTerminator(char c)
+        {
+            return c == '.' || c == '!' || c == '?' || c == '؟' ||
+                   c == '\r' || c == '\n' || c == '\u000B' || c == '\u000C';
+        }
+
+        private static bool IsClosing(char c) { return ")]}»”’\\\"'".IndexOf(c) >= 0; }
         private static bool HasPersianText(string text)
         {
             for (int i = 0; i < text.Length; i++)
