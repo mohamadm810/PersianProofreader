@@ -44,7 +44,7 @@ namespace PersianProofreader.Rules
             {
                 // Fail closed, but preserve a diagnostic for automated validation.
                 // The exception message is never written to document logs.
-                _lastFailure = ex.GetType().FullName + ": " + ex.Message;
+                _lastFailure = ex.ToString();
                 return false;
             }
         }
