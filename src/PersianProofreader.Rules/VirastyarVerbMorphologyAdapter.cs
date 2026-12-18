@@ -22,6 +22,8 @@ namespace PersianProofreader.Rules
             }
         }
 
+        // Stem data is loaded once per process; all calls are serialized because
+        // the legacy Virastyar pattern checker is not assumed to be thread-safe.
         private static readonly Lazy<EngineState> Shared =
             new Lazy<EngineState>(Create, true);
 
