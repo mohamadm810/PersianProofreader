@@ -432,3 +432,14 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - The CI source guard now verifies incremental capture uses the cancellable chunk reader, checks changed-paragraph verification and requires document-switch cancellation.
 - Only raw VSTO output, test results and the VSTO template snapshot were uploaded. Installer EXE, offline Word test bundle and update ZIP remained skipped by the explicit opt-in packaging gate.
 - Automated Windows CI does not validate Word's actual COM range length semantics on real documents, UI responsiveness on the user's 350-page document, or live Ctrl+Z behavior. Those remain interactive Word 2021 x64 acceptance checks before release.
+
+## Incremental caret-probe optimization — 2026-12-19
+
+- Tested commit: `198b1297efe33f582fffcd2eb33e5c4a5bbc67c0`.
+- Manually dispatched Windows Build + Release run: [50389393053](https://github.com/mohamadm810/PersianProofreader/actions/runs/50389393053) — completed successfully.
+- Actual Word VSTO host build succeeded; Release build succeeded.
+- Tests: Core 131/131, Rules 153/153, Corpus 2/2, Word Integration 31/31; **317/317 passed**, zero failed or skipped.
+- Caret-only selection probes now use the absolute Word paragraph offset as the identity anchor and compare only that paragraph; duplicate paragraph text elsewhere no longer forces an O(document length) scan. The dirty-range verifier still rechecks changed paragraphs before publishing incremental issue offsets.
+- No warnings were emitted from the Add-in task-pane source in this run. Existing XML documentation / legacy warnings remain within the pinned upstream Virastyar dependencies.
+- Only raw VSTO build output, the official VSTO template snapshot and test results were uploaded. Installer EXE, offline Word test bundle and update ZIP remained skipped by the explicit opt-in packaging gate.
+- This remains automated Windows CI verification, not interactive acceptance in Microsoft Word 2021 x64. Installation/upgrade/uninstall, real-document Undo behavior, production signing/trust and remaining manual dependency-license review are still release gates.
