@@ -356,6 +356,10 @@ namespace PersianProofreader.AddIn
                     if (!IsCaptureDocumentCurrent(verifyDocument, _snapshotDocumentFullName,
                         _snapshotDocumentStart, checked(_snapshotDocumentStart + _snapshotDocumentText.Length)))
                     {
+                        WordAnalysisDiagnosticLog.Write("snapshot-stale-before-publish",
+                            _snapshotDocumentStart,
+                            checked(_snapshotDocumentStart + _snapshotDocumentText.Length),
+                            _snapshotDocumentText == null ? 0 : _snapshotDocumentText.Length);
                         _status.Text = "سند یا متن هنگام بررسی تغییر کرده است؛ نتایج قدیمی نمایش داده نشد. دوباره بررسی کنید.";
                         return;
                     }
@@ -395,6 +399,10 @@ namespace PersianProofreader.AddIn
             }
             catch (Exception ex)
             {
+                WordAnalysisDiagnosticLog.Write("manual-analysis-failed",
+                    _snapshot == null ? 0 : _snapshot.WordStart,
+                    _snapshot == null ? 0 : _snapshot.WordEnd,
+                    _snapshot == null || _snapshot.Text == null ? 0 : _snapshot.Text.Length, ex);
                 if (!IsDisposed) _status.Text = "بررسی انجام نشد: " + ex.Message;
             }
             finally
@@ -462,8 +470,10 @@ namespace PersianProofreader.AddIn
                 content = activeDocument.Content;
                 return content.Start == expectedStart && content.End == expectedEnd;
             }
-            catch
+            catch (Exception ex)
             {
+                WordAnalysisDiagnosticLog.Write("document-snapshot-check-failed",
+                    expectedStart, expectedEnd, Math.Max(0, expectedEnd - expectedStart), ex);
                 return false;
             }
             finally
