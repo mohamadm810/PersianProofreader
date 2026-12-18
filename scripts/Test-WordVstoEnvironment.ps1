@@ -183,7 +183,7 @@ else {
 }
 
 Write-Host ''
-Write-Host 'Persian Proofreader - Word/VSTO environment preflight' -ForegroundColor Cyan
+Write-Host 'NEVISA - Word/VSTO environment preflight' -ForegroundColor Cyan
 $checks | Format-Table -AutoSize -Wrap
 $failedRequired = @($checks | Where-Object { $_.Required -and $_.Status -eq 'FAIL' })
 if ($failedRequired.Count -gt 0) {
