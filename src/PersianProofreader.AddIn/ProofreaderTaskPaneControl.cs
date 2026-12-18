@@ -297,6 +297,10 @@ namespace PersianProofreader.AddIn
 
                 _snapshotDocumentText = await ReadWordTextInChunksAsync(document,
                     activeDocumentFullName, fullDocumentStart, fullDocumentEnd, token);
+                int expectedDocumentLength = Math.Max(0, fullDocumentEnd - fullDocumentStart);
+                if (_snapshotDocumentText.Length != expectedDocumentLength)
+                    WordAnalysisDiagnosticLog.Write("document-range-length-mismatch",
+                        fullDocumentStart, fullDocumentEnd, _snapshotDocumentText.Length);
 
                 if (IsDisposed || token.IsCancellationRequested) return;
                 if (!IsCaptureDocumentCurrent(document, activeDocumentFullName,
@@ -443,7 +447,12 @@ namespace PersianProofreader.AddIn
                     try
                     {
                         chunk = document.Range(ref rangeStart, ref rangeEnd);
-                        return chunk.Text ?? string.Empty;
+                        string chunkText = chunk.Text ?? string.Empty;
+                        int rangeLength = Math.Max(0, chunk.End - chunk.Start);
+                        if (chunkText.Length != rangeLength)
+                            WordAnalysisDiagnosticLog.Write("word-range-text-length-mismatch",
+                                chunk.Start, chunk.End, chunkText.Length);
+                        return chunkText;
                     }
                     catch (Exception ex)
                     {
