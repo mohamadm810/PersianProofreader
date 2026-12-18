@@ -44,6 +44,82 @@ else {
     Write-Host 'Applied the minimal named-capture compatibility patch.'
 }
 
+# Add fail-fast diagnostics around the legacy pattern loop. The original
+# NullReferenceException was swallowed by the adapter, so this identifies
+# whether the pattern list contains a null entry or a specific pattern fails.
+$diagnosticOriginal = @'
+public bool CheckSpell(string word)
+        {
+            List<VerbMatch> vmL = new List<VerbMatch>();
+            bool correct = false;
+
+            for (int i = 0; i < this.m_ptternList.Count; i++)
+            {
+                vmL = this.m_ptternList[i].findMe(word);
+                if(vmL.Count > 0)
+                {
+                    correct = true;
+                    break;
+                }
+            }
+            return correct;
+        }
+'@
+$diagnosticPatched = @'
+public bool CheckSpell(string word)
+        {
+            if (this.m_ptternList == null)
+                throw new InvalidOperationException("Virastyar pattern list is null.");
+            if (this.m_ptternList.Count == 0)
+                throw new InvalidOperationException("Virastyar pattern list is empty.");
+
+            List<VerbMatch> vmL = new List<VerbMatch>();
+            bool correct = false;
+
+            for (int i = 0; i < this.m_ptternList.Count; i++)
+            {
+                VerbPattern pattern = this.m_ptternList[i];
+                if (pattern == null)
+                    throw new InvalidOperationException("Virastyar pattern list contains a null entry at index " + i + ".");
+
+                try
+                {
+                    vmL = pattern.findMe(word);
+                }
+                catch (Exception ex)
+                {
+                    throw new InvalidOperationException(
+                        "Virastyar pattern execution failed at index " + i +
+                        "; count=" + pattern.count +
+                        "; tense=" + pattern.verbTime +
+                        "; passivity=" + pattern.verbPassivity +
+                        "; type=" + pattern.verbType + ".", ex);
+                }
+
+                if (vmL == null)
+                    throw new InvalidOperationException("Virastyar pattern returned a null match list at index " + i + ".");
+                if (vmL.Count > 0)
+                {
+                    correct = true;
+                    break;
+                }
+            }
+            return correct;
+        }
+'@
+if (!$source.Contains($diagnosticPatched)) {
+    if (!$source.Contains($diagnosticOriginal)) {
+        throw 'Unexpected VSpellChecker.CheckSpell implementation; diagnostic patch was not applied.'
+    }
+    $source = $source.Replace($diagnosticOriginal, $diagnosticPatched)
+    [System.IO.File]::WriteAllText(
+        $sourcePath,
+        $source,
+        [System.Text.UTF8Encoding]::new($true)
+    )
+    Write-Host 'Added fail-fast diagnostics to the Virastyar pattern loop.'
+}
+
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
 if (!(Test-Path $vswhere)) {
     throw "Visual Studio locator was not found: $vswhere"
