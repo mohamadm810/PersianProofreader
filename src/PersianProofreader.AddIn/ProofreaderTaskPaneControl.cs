@@ -1747,7 +1747,7 @@ namespace PersianProofreader.AddIn
                 MaximizeBox = false,
                 RightToLeft = RightToLeft.Yes,
                 RightToLeftLayout = true,
-                ClientSize = new Size(470, 520),
+                ClientSize = new Size(470, 540),
                 Font = new Font("Tahoma", 9F)
             })
             {
@@ -1774,10 +1774,12 @@ namespace PersianProofreader.AddIn
                 var maxSuggestions = new NumericUpDown { Left = 238, Top = 360, Width = 210, Minimum = 0, Maximum = 100, Value = _preferences.MaximumSuggestions };
                 var informational = new CheckBox { Text = "نمایش هشدارها و پیشنهادهای اطلاعاتی", Left = 18, Top = 398, Width = 430, Height = 25, Checked = _preferences.IncludeInformational, TextAlign = ContentAlignment.MiddleRight };
                 var automatic = new CheckBox { Text = "بازبینی خودکار پس از ویرایش متن", Left = 18, Top = 428, Width = 430, Height = 25, Checked = _preferences.AutomaticRecheck, TextAlign = ContentAlignment.MiddleRight };
-                var save = new Button { Text = "ذخیره تنظیمات", Left = 238, Top = 474, Width = 210, Height = 30, DialogResult = DialogResult.OK };
-                var cancel = new Button { Text = "انصراف", Left = 18, Top = 474, Width = 210, Height = 30, DialogResult = DialogResult.Cancel };
+                var longSentenceWarnings = new CheckBox { Text = "هشدار جمله‌های طولانی (پیش‌فرض خاموش)", Left = 18, Top = 458, Width = 430, Height = 25, Checked = _preferences.EnableLongSentenceWarnings, TextAlign = ContentAlignment.MiddleRight };
+                var save = new Button { Text = "ذخیره تنظیمات", Left = 238, Top = 496, Width = 210, Height = 30, DialogResult = DialogResult.OK };
+                var cancel = new Button { Text = "انصراف", Left = 18, Top = 496, Width = 210, Height = 30, DialogResult = DialogResult.Cancel };
                 dialog.Controls.AddRange(new Control[] { categoryLabel, categories, confidenceLabel, confidence,
-                    maxIssuesLabel, maxIssues, maxSuggestionsLabel, maxSuggestions, informational, automatic, save, cancel });
+                    maxIssuesLabel, maxIssues, maxSuggestionsLabel, maxSuggestions, informational, automatic,
+                    longSentenceWarnings, save, cancel });
                 dialog.AcceptButton = save;
                 dialog.CancelButton = cancel;
                 ApplyDialogPalette(dialog);
@@ -1785,6 +1787,7 @@ namespace PersianProofreader.AddIn
                 categories.ForeColor = dialog.ForeColor;
                 informational.ForeColor = dialog.ForeColor;
                 automatic.ForeColor = dialog.ForeColor;
+                longSentenceWarnings.ForeColor = dialog.ForeColor;
                 if (dialog.ShowDialog(this) != DialogResult.OK) return;
 
                 var updated = new ProofreaderPreferences
@@ -1792,6 +1795,7 @@ namespace PersianProofreader.AddIn
                     MinimumConfidence = (IssueConfidence)confidence.SelectedIndex,
                     IncludeInformational = informational.Checked,
                     AutomaticRecheck = automatic.Checked,
+                    EnableLongSentenceWarnings = longSentenceWarnings.Checked,
                     MaximumIssues = Decimal.ToInt32(maxIssues.Value),
                     MaximumSuggestions = Decimal.ToInt32(maxSuggestions.Value)
                 };
