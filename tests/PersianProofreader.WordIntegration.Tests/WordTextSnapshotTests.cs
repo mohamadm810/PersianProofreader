@@ -211,7 +211,7 @@ namespace PersianProofreader.WordIntegration.Tests
         public async Task IncrementalUndoRestoresFollowingIssueOffsetsAfterLengthChangingCorrection()
         {
             var bridge = new WordDocumentBridge(
-                new AnalysisEngine(new ITextAnalyzer[] { new MarkerAnalyzer() }));
+                new AnalysisEngine(new ITextAnalyzer[] { new AllMarkerAnalyzer() }));
             string originalText = "bad first\r\nbad last";
             string correctedText = "good first\r\nbad last";
             var originalSnapshot = new WordTextSnapshot(originalText, 0);
@@ -237,6 +237,24 @@ namespace PersianProofreader.WordIntegration.Tests
             CollectionAssert.AreEqual(new[] { 0, 11 },
                 afterUndo.Select(issue => issue.StartOffset).ToArray());
             Assert.IsTrue(afterUndo.All(issue => issue.IsValidFor(originalText)));
+        }
+
+        private sealed class AllMarkerAnalyzer : TextAnalyzerBase
+        {
+            public override string AnalyzerId { get { return "TEST_MARKER_ALL"; } }
+            public override IssueCategory Category { get { return IssueCategory.Spelling; } }
+
+            public override IEnumerable<TextIssue> Analyze(string text)
+            {
+                int index = 0;
+                while ((index = text.IndexOf("bad", index, StringComparison.Ordinal)) >= 0)
+                {
+                    yield return TextIssueFactory.Create(text, AnalyzerId, Category,
+                        IssueSeverity.Warning, IssueConfidence.ProbableError,
+                        index, 3, "marker", "test marker");
+                    index += 3;
+                }
+            }
         }
 
         private sealed class MarkerAnalyzer : TextAnalyzerBase
