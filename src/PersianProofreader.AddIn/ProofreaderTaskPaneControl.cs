@@ -1385,7 +1385,7 @@ namespace PersianProofreader.AddIn
                 }
 
                 undoRecord = _word.UndoRecord;
-                undoRecord.StartCustomRecord("ویراستار فارسی - اصلاح جفت گیومه");
+                undoRecord.StartCustomRecord("نویسا - اصلاح جفت گیومه");
                 undoStarted = true;
 
                 // Both edits are one-character substitutions. Apply the later range first
@@ -1960,7 +1960,7 @@ namespace PersianProofreader.AddIn
             };
             var title = new Label
             {
-                Text = "ویراستار فارسی",
+                Text = "نویسا",
                 Dock = DockStyle.Top,
                 Height = 25,
                 ForeColor = Color.White,
@@ -2208,7 +2208,7 @@ namespace PersianProofreader.AddIn
         {
             using (var dialog = new Form
             {
-                Text = "تنظیمات ظاهر ویراستار فارسی",
+                Text = "تنظیمات ظاهر نویسا",
                 Width = 330,
                 Height = 175,
                 FormBorderStyle = FormBorderStyle.FixedDialog,
@@ -2812,7 +2812,7 @@ namespace PersianProofreader.AddIn
 
                 // Word groups the entire batch into one Undo operation.
                 undoRecord = _word.UndoRecord;
-                undoRecord.StartCustomRecord("ویراستار فارسی - اصلاح گروهی");
+                undoRecord.StartCustomRecord("نویسا - اصلاح گروهی");
                 customUndoStarted = true;
 
                 foreach (var target in validatedRanges)
