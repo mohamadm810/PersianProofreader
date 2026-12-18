@@ -97,6 +97,7 @@ jobs:
           $null = [scriptblock]::Create((Get-Content 'scripts/Uninstall-WordAddIn.ps1' -Raw))
           $null = [scriptblock]::Create((Get-Content 'scripts/Apply-WordAddInUpdate.ps1' -Raw))
           $null = [scriptblock]::Create((Get-Content 'scripts/Test-WordUpdatePackage.ps1' -Raw))
+          $null = [scriptblock]::Create((Get-Content 'scripts/Test-NevisaBranding.ps1' -Raw))
           $installScript = Get-Content 'scripts/Install-WordAddIn.ps1' -Raw
           $updateScript = Get-Content 'scripts/Apply-WordAddInUpdate.ps1' -Raw
           if ($installScript -match 'Read-Host .*TRUST' -or
@@ -113,6 +114,9 @@ jobs:
               $updateScript.IndexOf('Read-Host') -gt $updateScript.IndexOf('Import-Certificate')) {
             throw "Publisher certificates must not be trusted before explicit user confirmation."
           }
+      - name: Validate NEVISA branding and preserve add-in identity
+        shell: pwsh
+        run: ./scripts/Test-NevisaBranding.ps1
       - name: Guard update package reparse-point rejection
         shell: pwsh
         run: |
