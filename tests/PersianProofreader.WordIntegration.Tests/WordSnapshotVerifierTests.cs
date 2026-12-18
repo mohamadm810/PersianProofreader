@@ -130,11 +130,12 @@ namespace PersianProofreader.WordIntegration.Tests
         }
 
         [TestMethod]
-        public void ParagraphChangeDetectorTreatsRepeatedParagraphsAsAmbiguous()
+        public void ParagraphChangeDetectorUsesAbsoluteOffsetEvenWhenTextRepeats()
         {
             var snapshot = new WordTextSnapshot("same\r\nsame\r\n", 100);
 
-            Assert.IsFalse(WordParagraphChangeDetector.IsUnchanged(snapshot, 106, "same\r\n"));
+            Assert.IsTrue(WordParagraphChangeDetector.IsUnchanged(snapshot, 106, "same\r\n"));
+            Assert.IsFalse(WordParagraphChangeDetector.IsUnchanged(snapshot, 107, "same\r\n"));
         }
 
         [TestMethod]
