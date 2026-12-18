@@ -247,22 +247,30 @@ jobs:
             throw "Could not locate the main analysis workflow."
           }
           $analysis = $pane.Substring($start, $end - $start)
-          $snapshotGuard = $analysis.IndexOf("IsSnapshotCurrent(verifyDocument)")
+          $snapshotGuard = $analysis.IndexOf("IsCaptureDocumentCurrent(verifyDocument")
           $publish = $analysis.IndexOf("AddTerminologyIssues(_snapshot.Text, result.Issues)")
+          $selectionGuard = $pane.IndexOf("private bool IsSelectionParagraphUnchanged")
+          $selectionHandlerStart = $pane.IndexOf("private void Word_WindowSelectionChange")
+          $selectionHandlerEnd = $pane.IndexOf("private void QueueIncrementalRefresh", $selectionHandlerStart)
           $snapshotStart = $pane.IndexOf("private bool IsSnapshotCurrent")
           $snapshotEnd = $pane.IndexOf("private bool CanApplySelectedSuggestion", $snapshotStart)
-          if ($snapshotStart -lt 0 -or $snapshotEnd -le $snapshotStart) {
-            throw "Could not locate the full-document snapshot validator."
+          if ($snapshotStart -lt 0 -or $snapshotEnd -le $snapshotStart -or
+              $selectionGuard -lt 0 -or $selectionHandlerStart -lt 0 -or
+              $selectionHandlerEnd -le $selectionHandlerStart) {
+            throw "Could not locate the Word snapshot and selection-event guards."
           }
           $snapshotValidator = $pane.Substring($snapshotStart, $snapshotEnd - $snapshotStart)
+          $selectionHandler = $pane.Substring($selectionHandlerStart, $selectionHandlerEnd - $selectionHandlerStart)
           if ($snapshotGuard -lt 0 -or $publish -le $snapshotGuard -or
               $analysis -notmatch 'سند یا متن هنگام بررسی تغییر کرده است' -or
               $analysis -notmatch 'SafeReleaseComObject\(verifyDocument\)' -or
               $analysis -notmatch '(?s)if \(selectionOnly\).*?fullDocumentRange = document\.Content' -or
-              $snapshotValidator -notmatch 'liveContent = document\.Content' -or
-              $snapshotValidator -notmatch '_snapshotDocumentText' -or
-              $snapshotValidator -notmatch '_snapshotDocumentStart') {
-            throw "Analysis and selected-range corrections must be guarded by the full captured Word document before results are published or applied."
+              $selectionHandler -notmatch '_cancellation\.Cancel\(\)' -or
+              $pane -notmatch 'WordTextChunkReader\.ReadAsync' -or
+              $pane -notmatch '_snapshotDocumentText' -or
+              $pane -notmatch '_snapshotDocumentStart' -or
+              $snapshotValidator -notmatch 'liveContent = document\.Content') {
+            throw "Analysis must capture text in chunks and cancel stale results on document/paragraph changes before publishing; corrections must still validate the full document."
           }
       - name: Guard session-scoped ignore and manual-only document switching
         shell: pwsh
