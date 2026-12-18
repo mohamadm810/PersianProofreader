@@ -1379,7 +1379,20 @@ namespace PersianProofreader.AddIn
             _suggestions.Enabled = false;
             _applyButton.Enabled = false;
             _applyRuleButton.Enabled = false;
-            _status.Text = "اصلاح انجام شد؛ فهرست ایرادها بدون بستن پنل در حال بازسازی است…";
+            _status.Text = "اصلاح انجام شد؛ فهرست ایرادها در حال به‌روزرسانی است…";
+
+            // A successful explicit correction changes only a local range. Reuse the
+            // previous full-document snapshot and findings, then reanalyze dirty
+            // paragraphs. Selection-only snapshots and document switches fail closed
+            // to a full scan because their offsets cannot safely be merged.
+            WordTextSnapshot baseSnapshot = _snapshot;
+            string baseDocumentName = _snapshotDocumentFullName;
+            bool canRefreshIncrementally = baseSnapshot != null &&
+                !string.IsNullOrEmpty(baseDocumentName) &&
+                string.Equals(_snapshotDocumentText, baseSnapshot.Text, StringComparison.Ordinal) &&
+                _snapshotDocumentStart == baseSnapshot.WordStart;
+            IReadOnlyList<TextIssue> baseIssues = (_currentIssues ?? new TextIssue[0])
+                .Where(issue => issue.RuleId != "TERMINOLOGY").ToArray();
 
             bool committed = false;
             try
@@ -1410,7 +1423,12 @@ namespace PersianProofreader.AddIn
                         if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
                     }
 
-                    AnalysisResult result = await _bridge.AnalyzeAsync(freshSnapshot, CreateAnalysisOptions(), CancellationToken.None);
+                    bool useIncremental = canRefreshIncrementally &&
+                        string.Equals(documentName, baseDocumentName, StringComparison.Ordinal);
+                    AnalysisResult result = useIncremental
+                        ? await _bridge.AnalyzeChangedParagraphsAsync(baseSnapshot, freshSnapshot,
+                            CreateAnalysisOptions(), CancellationToken.None)
+                        : await _bridge.AnalyzeAsync(freshSnapshot, CreateAnalysisOptions(), CancellationToken.None);
                     if (IsDisposed || result.IsCancelled) return;
 
                     // Do not publish offsets if the user edited or switched documents during analysis.
@@ -1424,8 +1442,9 @@ namespace PersianProofreader.AddIn
                             string.Equals(verifyDocument.FullName, documentName, StringComparison.Ordinal))
                         {
                             verifyContent = verifyDocument.Content;
-                            stillCurrent = string.Equals(verifyContent.Text ?? string.Empty,
-                                freshSnapshot.Text, StringComparison.Ordinal);
+                            stillCurrent = verifyContent.Start == freshSnapshot.WordStart &&
+                                string.Equals(verifyContent.Text ?? string.Empty,
+                                    freshSnapshot.Text, StringComparison.Ordinal);
                         }
                     }
                     finally
@@ -1436,16 +1455,23 @@ namespace PersianProofreader.AddIn
                     if (!stillCurrent) continue;
 
                     ApplyLearningPreferences(result.Issues);
+                    IReadOnlyList<TextIssue> refreshedIssues = useIncremental
+                        ? IncrementalIssueMerger.Merge(baseSnapshot, freshSnapshot, baseIssues,
+                            result.Issues, 55)
+                        : result.Issues;
                     _snapshot = freshSnapshot;
                     _snapshotDocumentFullName = documentName;
                     _snapshotDocumentText = freshSnapshot.Text;
                     _snapshotDocumentStart = freshSnapshot.WordStart;
-                    _currentIssues = FilterIgnoredIssues(AddTerminologyIssues(freshSnapshot.Text, result.Issues)).ToList();
+                    _currentIssues = FilterIgnoredIssues(AddTerminologyIssues(
+                        freshSnapshot.Text, refreshedIssues)).ToList();
                     _refreshingAfterEdit = false;
                     _issues.Enabled = true;
                     _suggestions.Enabled = true;
                     RefreshIssueList(true);
-                    _status.Text = string.Format("اصلاح ثبت شد • بررسی تازه کامل شد • {0} مورد",
+                    _status.Text = string.Format(useIncremental
+                        ? "اصلاح ثبت شد • پاراگراف‌های تغییرکرده بررسی شدند • {0} مورد"
+                        : "اصلاح ثبت شد • بررسی کامل انجام شد • {0} مورد",
                         _currentIssues.Count);
                     committed = true;
                     break;
