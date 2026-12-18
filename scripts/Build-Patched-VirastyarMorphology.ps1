@@ -110,6 +110,36 @@ else {
     Write-Host 'Added fail-fast diagnostics to the Virastyar pattern loop.'
 }
 
+# Fix the upstream primary verb-type bit mask. The enum's INVALID
+# sentinel (0x00010000) is not the storage mask for SADE/PISHVANDI/
+# PISHVANDI_MORAKKAB/MORAKKAB (bits 24-27). Using the sentinel as a mask
+# made getTenseType() return INVALID, so PatternMaker inserted null entries.
+$verbSourcePath = Join-Path $vendorRoot 'PersianVerb/PersianVerb.Lib/Verb.cs'
+$verbSource = [System.IO.File]::ReadAllText($verbSourcePath)
+$brokenGetMask = 'Int32 mask = Convert.ToInt32(ENUM_VERB_TYPE.INVALID);'
+$fixedGetMask = 'Int32 mask = 0x0F000000;'
+$brokenSetMask = 'this.ID = this.ID & ~Convert.ToInt32(ENUM_VERB_TYPE.INVALID);'
+$fixedSetMask = 'this.ID = this.ID & ~0x0F000000;'
+
+if ($verbSource.Contains($brokenGetMask)) {
+    $verbSource = $verbSource.Replace($brokenGetMask, $fixedGetMask)
+}
+elseif (!$verbSource.Contains($fixedGetMask)) {
+    throw 'Unexpected Verb.getTenseType bit-mask implementation.'
+}
+if ($verbSource.Contains($brokenSetMask)) {
+    $verbSource = $verbSource.Replace($brokenSetMask, $fixedSetMask)
+}
+elseif (!$verbSource.Contains($fixedSetMask)) {
+    throw 'Unexpected Verb.setTenseType bit-mask implementation.'
+}
+[System.IO.File]::WriteAllText(
+    $verbSourcePath,
+    $verbSource,
+    [System.Text.UTF8Encoding]::new($true)
+)
+Write-Host 'Fixed Virastyar primary verb-type bit mask (0x0F000000).'
+
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
 if (!(Test-Path $vswhere)) {
     throw "Visual Studio locator was not found: $vswhere"
