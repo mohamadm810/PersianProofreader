@@ -688,7 +688,8 @@ namespace PersianProofreader.AddIn
                     {
                         activeContent = activeDocument.Content;
                         sameSnapshot = activeContent.Start == _snapshotDocumentStart &&
-                            string.Equals(activeContent.Text ?? string.Empty, _snapshotDocumentText, StringComparison.Ordinal);
+                            _snapshotDocumentText != null &&
+                            activeContent.End == checked(_snapshotDocumentStart + _snapshotDocumentText.Length);
                     }
                 }
                 finally
@@ -1159,10 +1160,12 @@ namespace PersianProofreader.AddIn
 
         private bool IsSnapshotCurrent(Word.Document document)
         {
-            // Do not retain a Word.Document RCW across scans: Word owns the COM lifetime.
-            // Compare the full main-story snapshot and its origin, not only the selected
-            // phrase, so repeated text at a shifted offset cannot validate stale findings.
-            if (!string.Equals(document.FullName, _snapshotDocumentFullName, StringComparison.Ordinal))
+            // Keep the global guard cheap: document identity and story extent are enough
+            // here. Every actionable issue is then revalidated against its exact live
+            // Word.Range by TryGetCurrentIssueRange before selection, ignore or mutation.
+            if (document == null ||
+                !string.Equals(document.FullName, _snapshotDocumentFullName, StringComparison.Ordinal) ||
+                _snapshotDocumentText == null)
                 return false;
 
             Word.Range liveContent = null;
@@ -1170,7 +1173,7 @@ namespace PersianProofreader.AddIn
             {
                 liveContent = document.Content;
                 return liveContent.Start == _snapshotDocumentStart &&
-                    string.Equals(liveContent.Text ?? string.Empty, _snapshotDocumentText, StringComparison.Ordinal);
+                    liveContent.End == checked(_snapshotDocumentStart + _snapshotDocumentText.Length);
             }
             finally
             {
