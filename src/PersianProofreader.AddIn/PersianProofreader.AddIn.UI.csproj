@@ -12,6 +12,19 @@
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
+    <!-- These legacy Virastyar assemblies are loaded by the offline morphology adapter.
+         Copy them explicitly because reflection-based loading is not always discovered
+         as a transitive dependency by the SDK-style UI build. -->
+    <None Include="../../vendor/virastyar/Examples/Virastyar_SpellCheck_Sample1/Virastyar_SpellCheck_Sample1/Lib/SCICT.NLP.TextProofing.SpellChecker.dll" Link="SCICT.NLP.TextProofing.SpellChecker.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../vendor/virastyar/Examples/Virastyar_SpellCheck_Sample1/Virastyar_SpellCheck_Sample1/Lib/SCICT.NLP.Morphology.Inflection.dll" Link="SCICT.NLP.Morphology.Inflection.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../vendor/virastyar/Examples/Virastyar_SpellCheck_Sample1/Virastyar_SpellCheck_Sample1/Lib/SCICT.NLP.Morphology.Inflection.Conjugation.dll" Link="SCICT.NLP.Morphology.Inflection.Conjugation.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../vendor/virastyar/Examples/Virastyar_SpellCheck_Sample1/Virastyar_SpellCheck_Sample1/Lib/SCICT.NLP.Utility.StringDistance.dll" Link="SCICT.NLP.Utility.StringDistance.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../vendor/virastyar/Examples/Virastyar_SpellCheck_Sample1/Virastyar_SpellCheck_Sample1/Lib/SCICT.NLP.Utility.WordContainer.dll" Link="SCICT.NLP.Utility.WordContainer.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../vendor/virastyar/Examples/Virastyar_SpellCheck_Sample1/Virastyar_SpellCheck_Sample1/Lib/SCICT.NLP.Utility.WordGenerator.dll" Link="SCICT.NLP.Utility.WordGenerator.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../vendor/virastyar/Examples/Virastyar_SpellCheck_Sample1/Virastyar_SpellCheck_Sample1/Lib/SCICT.PersianTools.dll" Link="SCICT.PersianTools.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../vendor/virastyar/Examples/Virastyar_SpellCheck_Sample1/Virastyar_SpellCheck_Sample1/Lib/SCICT.Utility.dll" Link="SCICT.Utility.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../PersianProofreader.Core/PersianProofreader.Core.csproj" />
     <ProjectReference Include="../PersianProofreader.Rules/PersianProofreader.Rules.csproj" />
     <ProjectReference Include="../PersianProofreader.WordIntegration/PersianProofreader.WordIntegration.csproj" />

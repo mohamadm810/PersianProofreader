@@ -41,6 +41,7 @@ namespace PersianProofreader.AddIn
         private readonly Button _paragraphFixButton;
         private readonly Button _addToDictionaryButton;
         private readonly Button _ignoreIssueButton;
+        private readonly Button _ignoreRulePhraseButton;
         private TableLayoutPanel _layout;
         private ComboBox _categoryFilter;
         private Label _issueCount;
@@ -53,6 +54,7 @@ namespace PersianProofreader.AddIn
         private int _snapshotDocumentStart;
         private IReadOnlyList<TextIssue> _currentIssues = new TextIssue[0];
         private readonly HashSet<string> _ignoredIssueKeys = new HashSet<string>(StringComparer.Ordinal);
+        private readonly RulePhraseIgnoreStore _ignoredRulePhraseStore;
         private string _ignoredDocumentFullName;
         private readonly Word.ApplicationEvents4_Event _wordEvents;
         private readonly System.Windows.Forms.Timer _incrementalTimer;
@@ -66,6 +68,8 @@ namespace PersianProofreader.AddIn
             _word = word ?? throw new ArgumentNullException(nameof(word));
             _bridgeFactory = bridgeFactory ?? throw new ArgumentNullException(nameof(bridgeFactory));
             _preferences = ProofreaderPreferences.Load();
+            _ignoredRulePhraseStore = RulePhraseIgnoreStore.Load(System.IO.Path.Combine(
+                PersianProofreader.Core.Spelling.ApplicationPaths.RootDirectory, "ignored-rule-phrases.tsv"));
             _wordEvents = (Word.ApplicationEvents4_Event)_word;
             _wordEvents.WindowSelectionChange += Word_WindowSelectionChange;
             _wordEvents.DocumentChange += Word_DocumentChange;
@@ -118,6 +122,7 @@ namespace PersianProofreader.AddIn
             _paragraphFixButton = new Button { Text = "تنظیم تورفتگی پاراگراف‌ها" };
             _addToDictionaryButton = new Button { Text = "افزودن واژه به واژه‌نامه شخصی", Visible = false };
             _ignoreIssueButton = new Button { Text = "نادیده گرفتن این مورد", Visible = false, Enabled = false };
+            _ignoreRulePhraseButton = new Button { Text = "نادیده گرفتن این قاعده برای این عبارت", Visible = false, Enabled = false };
             _terminologyButton = new Button { Text = "مدیریت واژه‌نامه تخصصی" };
             _settingsButton = new Button { Text = "تنظیمات ویراستاری" };
             _personalDictionaryButton = new Button { Text = "مدیریت واژه‌نامه شخصی" };
@@ -151,6 +156,7 @@ namespace PersianProofreader.AddIn
             StyleButton(_applyRuleButton, Color.FromArgb(37, 77, 117), Color.White);
             StyleButton(_addToDictionaryButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             StyleButton(_ignoreIssueButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
+            StyleButton(_ignoreRulePhraseButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             StyleButton(_terminologyButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             StyleButton(_settingsButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             StyleButton(_personalDictionaryButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
@@ -169,6 +175,7 @@ namespace PersianProofreader.AddIn
             _paragraphFixButton.Click += FixParagraphIndent_Click;
             _addToDictionaryButton.Click += AddToPersonalDictionary_Click;
             _ignoreIssueButton.Click += IgnoreSelectedIssue_Click;
+            _ignoreRulePhraseButton.Click += IgnoreRuleForPhrase_Click;
             _terminologyButton.Click += TerminologyButton_Click;
             _settingsButton.Click += SettingsButton_Click;
             _personalDictionaryButton.Click += PersonalDictionaryButton_Click;
@@ -282,6 +289,8 @@ namespace PersianProofreader.AddIn
                 document = null;
                 _currentIssues = new TextIssue[0];
                 _ignoreIssueButton.Visible = false;
+                _ignoreRulePhraseButton.Visible = false;
+                _ignoreRulePhraseButton.Enabled = false;
                 _ignoreIssueButton.Enabled = false;
                 _issues.Items.Clear();
                 _details.Clear();
@@ -680,6 +689,8 @@ namespace PersianProofreader.AddIn
             _addToDictionaryButton.Visible = false;
             _ignoreIssueButton.Visible = false;
             _ignoreIssueButton.Enabled = false;
+            _ignoreRulePhraseButton.Visible = false;
+            _ignoreRulePhraseButton.Enabled = false;
             _analyzeButton.Text = "بررسی کامل سند";
             _analyzeSelectionButton.Enabled = true;
 
@@ -765,6 +776,8 @@ namespace PersianProofreader.AddIn
                 _applyRuleButton.Enabled = false;
                 _addToDictionaryButton.Visible = false;
                 _ignoreIssueButton.Visible = false;
+                _ignoreRulePhraseButton.Visible = false;
+                _ignoreRulePhraseButton.Enabled = false;
                 _ignoreIssueButton.Enabled = false;
                 _status.Text = "سند فعال تغییر کرد؛ بررسی کامل سند جدید آغاز می‌شود…";
                 await AnalyzeAsync(false);
@@ -829,7 +842,12 @@ namespace PersianProofreader.AddIn
         private void Issues_SelectedIndexChanged(object sender, EventArgs e)
         {
             var item = _issues.SelectedItem as IssueListItem;
-            if (item == null || _snapshot == null || _bridge == null) return;
+            if (item == null || _snapshot == null || _bridge == null)
+            {
+                _ignoreRulePhraseButton.Visible = false;
+                _ignoreRulePhraseButton.Enabled = false;
+                return;
+            }
             TextIssue issue = item.Issue;
             _details.Text = string.Format(
                 "نوع مورد: {0}\r\nعبارت در متن: «{1}»\r\nتوضیح: {2}",
@@ -843,6 +861,9 @@ namespace PersianProofreader.AddIn
             _applyRuleButton.Enabled = HasSafeBatchCandidates();
             _ignoreIssueButton.Visible = true;
             _ignoreIssueButton.Enabled = true;
+            _ignoreRulePhraseButton.Visible = issue.Category != IssueCategory.Spelling;
+            _ignoreRulePhraseButton.Enabled = issue.Category != IssueCategory.Spelling &&
+                !string.IsNullOrWhiteSpace(issue.RuleId) && !string.IsNullOrWhiteSpace(issue.OriginalText);
             _addToDictionaryButton.Visible = issue.Category == IssueCategory.Spelling;
             _addToDictionaryButton.Enabled = issue.Category == IssueCategory.Spelling;
 
@@ -1519,6 +1540,8 @@ namespace PersianProofreader.AddIn
                 _applyRuleButton.Enabled = false;
                 _addToDictionaryButton.Visible = false;
                 _ignoreIssueButton.Visible = false;
+                _ignoreRulePhraseButton.Visible = false;
+                _ignoreRulePhraseButton.Enabled = false;
                 _ignoreIssueButton.Enabled = false;
             }
         }
@@ -1659,6 +1682,7 @@ namespace PersianProofreader.AddIn
             _applyRuleButton.Height = 27;
             _addToDictionaryButton.Height = 27;
             _ignoreIssueButton.Height = 27;
+            _ignoreRulePhraseButton.Height = 27;
             _settingsButton.Height = 27;
             _settingsButton.Width = 320;
             _personalDictionaryButton.Height = 27;
@@ -1667,12 +1691,14 @@ namespace PersianProofreader.AddIn
             _applyRuleButton.Width = 320;
             _addToDictionaryButton.Width = 320;
             _ignoreIssueButton.Width = 320;
+            _ignoreRulePhraseButton.Width = 320;
             _terminologyButton.Height = 27;
             _terminologyButton.Width = 320;
             _applyButton.Margin = new Padding(0, 1, 0, 1);
             _applyRuleButton.Margin = new Padding(0, 1, 0, 1);
             _addToDictionaryButton.Margin = new Padding(0, 1, 0, 1);
             _ignoreIssueButton.Margin = new Padding(0, 1, 0, 1);
+            _ignoreRulePhraseButton.Margin = new Padding(0, 1, 0, 1);
             _terminologyButton.Margin = new Padding(0, 1, 0, 1);
             _settingsButton.Margin = new Padding(0, 1, 0, 1);
             _personalDictionaryButton.Margin = new Padding(0, 1, 0, 1);
@@ -1680,6 +1706,7 @@ namespace PersianProofreader.AddIn
             footer.Controls.Add(_applyRuleButton);
             footer.Controls.Add(_addToDictionaryButton);
             footer.Controls.Add(_ignoreIssueButton);
+            footer.Controls.Add(_ignoreRulePhraseButton);
             footer.Controls.Add(_terminologyButton);
             footer.Controls.Add(_settingsButton);
             footer.Controls.Add(_personalDictionaryButton);
@@ -1720,7 +1747,7 @@ namespace PersianProofreader.AddIn
                 MaximizeBox = false,
                 RightToLeft = RightToLeft.Yes,
                 RightToLeftLayout = true,
-                ClientSize = new Size(470, 520),
+                ClientSize = new Size(470, 540),
                 Font = new Font("Tahoma", 9F)
             })
             {
@@ -1747,10 +1774,12 @@ namespace PersianProofreader.AddIn
                 var maxSuggestions = new NumericUpDown { Left = 238, Top = 360, Width = 210, Minimum = 0, Maximum = 100, Value = _preferences.MaximumSuggestions };
                 var informational = new CheckBox { Text = "نمایش هشدارها و پیشنهادهای اطلاعاتی", Left = 18, Top = 398, Width = 430, Height = 25, Checked = _preferences.IncludeInformational, TextAlign = ContentAlignment.MiddleRight };
                 var automatic = new CheckBox { Text = "بازبینی خودکار پس از ویرایش متن", Left = 18, Top = 428, Width = 430, Height = 25, Checked = _preferences.AutomaticRecheck, TextAlign = ContentAlignment.MiddleRight };
-                var save = new Button { Text = "ذخیره تنظیمات", Left = 238, Top = 474, Width = 210, Height = 30, DialogResult = DialogResult.OK };
-                var cancel = new Button { Text = "انصراف", Left = 18, Top = 474, Width = 210, Height = 30, DialogResult = DialogResult.Cancel };
+                var longSentenceWarnings = new CheckBox { Text = "هشدار جمله‌های طولانی (پیش‌فرض خاموش)", Left = 18, Top = 458, Width = 430, Height = 25, Checked = _preferences.EnableLongSentenceWarnings, TextAlign = ContentAlignment.MiddleRight };
+                var save = new Button { Text = "ذخیره تنظیمات", Left = 238, Top = 496, Width = 210, Height = 30, DialogResult = DialogResult.OK };
+                var cancel = new Button { Text = "انصراف", Left = 18, Top = 496, Width = 210, Height = 30, DialogResult = DialogResult.Cancel };
                 dialog.Controls.AddRange(new Control[] { categoryLabel, categories, confidenceLabel, confidence,
-                    maxIssuesLabel, maxIssues, maxSuggestionsLabel, maxSuggestions, informational, automatic, save, cancel });
+                    maxIssuesLabel, maxIssues, maxSuggestionsLabel, maxSuggestions, informational, automatic,
+                    longSentenceWarnings, save, cancel });
                 dialog.AcceptButton = save;
                 dialog.CancelButton = cancel;
                 ApplyDialogPalette(dialog);
@@ -1758,6 +1787,7 @@ namespace PersianProofreader.AddIn
                 categories.ForeColor = dialog.ForeColor;
                 informational.ForeColor = dialog.ForeColor;
                 automatic.ForeColor = dialog.ForeColor;
+                longSentenceWarnings.ForeColor = dialog.ForeColor;
                 if (dialog.ShowDialog(this) != DialogResult.OK) return;
 
                 var updated = new ProofreaderPreferences
@@ -1765,6 +1795,7 @@ namespace PersianProofreader.AddIn
                     MinimumConfidence = (IssueConfidence)confidence.SelectedIndex,
                     IncludeInformational = informational.Checked,
                     AutomaticRecheck = automatic.Checked,
+                    EnableLongSentenceWarnings = longSentenceWarnings.Checked,
                     MaximumIssues = Decimal.ToInt32(maxIssues.Value),
                     MaximumSuggestions = Decimal.ToInt32(maxSuggestions.Value)
                 };
@@ -1901,6 +1932,7 @@ namespace PersianProofreader.AddIn
             StyleButton(_paragraphFixButton, raised, text);
             StyleButton(_addToDictionaryButton, raised, text);
             StyleButton(_ignoreIssueButton, raised, text);
+            StyleButton(_ignoreRulePhraseButton, raised, text);
             StyleButton(_terminologyButton, raised, text);
             StyleButton(_settingsButton, raised, text);
             StyleButton(_personalDictionaryButton, raised, text);
@@ -2049,8 +2081,9 @@ namespace PersianProofreader.AddIn
         private IEnumerable<TextIssue> FilterIgnoredIssues(IEnumerable<TextIssue> issues)
         {
             if (issues == null) return Enumerable.Empty<TextIssue>();
-            if (_ignoredIssueKeys.Count == 0 || _snapshot == null) return issues;
-            return issues.Where(issue => !_ignoredIssueKeys.Contains(IgnoredIssueKey(issue, _snapshot)));
+            return issues.Where(issue =>
+                !(_snapshot != null && _ignoredIssueKeys.Contains(IgnoredIssueKey(issue, _snapshot))) &&
+                !_ignoredRulePhraseStore.Contains(issue.RuleId, issue.OriginalText));
         }
 
         private void IgnoreSelectedIssue_Click(object sender, EventArgs e)
@@ -2083,6 +2116,59 @@ namespace PersianProofreader.AddIn
             catch (Exception ex)
             {
                 _status.Text = "نادیده گرفتن مورد انجام نشد: " + ex.Message;
+            }
+            finally
+            {
+                if (range != null) SafeReleaseComObject(range);
+                if (document != null) SafeReleaseComObject(document);
+            }
+        }
+
+        private void IgnoreRuleForPhrase_Click(object sender, EventArgs e)
+        {
+            var selected = _issues.SelectedItem as IssueListItem;
+            if (selected == null || selected.Issue == null || _snapshot == null ||
+                selected.Issue.Category == IssueCategory.Spelling ||
+                string.IsNullOrWhiteSpace(selected.Issue.RuleId) ||
+                string.IsNullOrWhiteSpace(selected.Issue.OriginalText)) return;
+
+            Word.Document document = null;
+            Word.Range range = null;
+            bool added = false;
+            try
+            {
+                document = _word.ActiveDocument;
+                if (document == null || !IsSnapshotCurrent(document) ||
+                    !TryGetCurrentIssueRange(document, _snapshot, selected.Issue, out range))
+                {
+                    _status.Text = "سند یا محل این مورد تغییر کرده است؛ ابتدا دوباره بررسی کنید.";
+                    return;
+                }
+
+                added = _ignoredRulePhraseStore.Add(selected.Issue.RuleId, selected.Issue.OriginalText);
+                if (added)
+                {
+                    try { _ignoredRulePhraseStore.Save(); }
+                    catch
+                    {
+                        _ignoredRulePhraseStore.Remove(selected.Issue.RuleId, selected.Issue.OriginalText);
+                        throw;
+                    }
+                }
+
+                foreach (CorrectionSuggestion suggestion in selected.Issue.Suggestions ?? new CorrectionSuggestion[0])
+                    if (suggestion != null)
+                        RecordLearningFeedback(selected.Issue.RuleId, suggestion.Replacement, UserDecision.Rejected);
+
+                _currentIssues = FilterIgnoredIssues(_currentIssues).ToList();
+                RefreshIssueList(true);
+                _status.Text = added
+                    ? "این قاعده برای عبارت «" + selected.Issue.OriginalText + "» به‌صورت دائمی نادیده گرفته می‌شود."
+                    : "این قاعده برای همین عبارت از قبل در فهرست نادیده‌گرفته‌شده‌ها ثبت شده است.";
+            }
+            catch (Exception ex)
+            {
+                _status.Text = "ثبت نادیده‌گرفتن دائمی انجام نشد: " + ex.Message;
             }
             finally
             {
@@ -2129,6 +2215,8 @@ namespace PersianProofreader.AddIn
                 _applyRuleButton.Enabled = false;
                 _addToDictionaryButton.Visible = false;
                 _ignoreIssueButton.Visible = false;
+                _ignoreRulePhraseButton.Visible = false;
+                _ignoreRulePhraseButton.Enabled = false;
                 _ignoreIssueButton.Enabled = false;
                 _status.Text = added
                     ? "واژه «" + selected.Issue.OriginalText + "» به واژه‌نامه شخصی افزوده شد؛ دوباره بررسی کنید."
