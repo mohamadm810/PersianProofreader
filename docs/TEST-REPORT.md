@@ -464,3 +464,13 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - Log records contain only UTC timestamp, fixed event code, numeric range metadata, exception type and HRESULT. They deliberately exclude document text, document path, exception message and stack trace. Logging failures are swallowed so they cannot interrupt editing.
 - Only raw VSTO build output, the official VSTO template snapshot and test results were uploaded. Installer EXE, offline Word test bundle and update ZIP remained skipped by the explicit opt-in packaging gate.
 - The diagnostics are intended to collect evidence for thesis-like documents; they do not prove or fix field, footnote, endnote or page-layout offset mapping. A representative document is still required before changing that mapping.
+
+## Word range-length mismatch instrumentation — 2026-12-19
+
+- Tested commit: `76eaeb4843b8e212a2afd4a132438c4f8d0b4a01`.
+- Windows Build + Release run: [50391475948](https://github.com/mohamadm810/PersianProofreader/actions/runs/50391475948) — successful.
+- Actual Word VSTO host and Release builds succeeded.
+- Tests: Core 131/131, Rules 154/154, Corpus 2/2, Word Integration 33/33; **320/320 passed**, zero failed or skipped.
+- The chunk reader now records a metadata-only diagnostic when Word's returned `Range.Text.Length` differs from the corresponding Word range span. A document-level length mismatch is also recorded if capture completes with a different total length.
+- This instrumentation is diagnostic only: it does not change range mapping, discard text, or claim to fix fields, tables, footnotes, endnotes or TOC offsets. The actual thesis-like sample is still required to identify the failing structure safely.
+- Only raw VSTO build output, the official VSTO template snapshot and test results were uploaded. Installer EXE, offline Word test bundle and update ZIP remained skipped by the explicit opt-in packaging gate.
