@@ -443,3 +443,13 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - No warnings were emitted from the Add-in task-pane source in this run. Existing XML documentation / legacy warnings remain within the pinned upstream Virastyar dependencies.
 - Only raw VSTO build output, the official VSTO template snapshot and test results were uploaded. Installer EXE, offline Word test bundle and update ZIP remained skipped by the explicit opt-in packaging gate.
 - This remains automated Windows CI verification, not interactive acceptance in Microsoft Word 2021 x64. Installation/upgrade/uninstall, real-document Undo behavior, production signing/trust and remaining manual dependency-license review are still release gates.
+
+## Number-style regression coverage — 2026-12-19
+
+- Tested commit: `afade5e75940cba9061277cbf64a038c3abcdb99`.
+- Windows Build + Release run: [50390075184](https://github.com/mohamadm810/PersianProofreader/actions/runs/50390075184) — successful.
+- Actual Word VSTO host and Release builds succeeded.
+- Tests: Core 131/131, Rules 154/154, Corpus 2/2, Word Integration 31/31; **318/318 passed**, zero failed or skipped.
+- Added exact regression coverage for `۱۰ سال` (Persian digits must not be flagged), `۱.۶۲ میکرومتر` (only decimal separator normalization is suggested), standalone `2026` (no Persian context, so no classification), and `سال 2026` (Latin digits in Persian prose remain eligible for normalization).
+- No product rule change was made in this step: the current analyzer already distinguishes these cases. Whether Word displays Latin-stored digits using its numeral setting is a separate host/display question; source text alone cannot prove what Word visually rendered.
+- Only raw VSTO build output, the official VSTO template snapshot and test results were uploaded. Installer EXE, offline Word test bundle and update ZIP remained skipped by the explicit opt-in packaging gate.
