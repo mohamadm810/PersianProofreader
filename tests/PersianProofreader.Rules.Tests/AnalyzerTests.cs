@@ -148,6 +148,18 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void CorrectlyHalfSpacedNesbatHaPhraseIsNotFlagged()
+        {
+            const string source = "بین نسبت‌های مختلف";
+            var issues = new HalfSpaceAnalyzer().Analyze(source).ToArray();
+
+            Assert.IsFalse(issues.Any(x =>
+                x.RuleId == "ZWNJ-MISSING-PLURAL-HA" ||
+                x.RuleId == "ZWNJ-MISSING-PLURAL-HAYE" ||
+                x.RuleId == "ZWNJ-EXTRA"));
+        }
+
+        [TestMethod]
         public void HalfSpaceAnalyzerCoversAcademySeparateOnlyPluralExamplesWithoutAutoReplace()
         {
             // APLL 1402, printed pp. 40-41: attached plural forms in these
