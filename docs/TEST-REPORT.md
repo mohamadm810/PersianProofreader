@@ -485,3 +485,4 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - Existing COM add-in identity `PersianProofreader.AddIn`, namespaces, assembly filenames, installation directory and user-data paths were deliberately preserved for upgrade compatibility.
 - The installer manager already displayed NEVISA; its identity is now included in the branding guard.
 - No installer, offline test bundle or update ZIP was generated. Packaging remains explicitly opt-in.
+- Separate NuGet SBOM workflow: [50392679174](https://github.com/mohamadm810/PersianProofreader/actions/runs/50392679174) — successful on the same tested commit.
