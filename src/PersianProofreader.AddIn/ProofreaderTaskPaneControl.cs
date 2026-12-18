@@ -823,6 +823,38 @@ namespace PersianProofreader.AddIn
                 if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision ||
                     result.IsCancelled) return;
 
+                // Analysis runs asynchronously while Word remains editable. Re-read the
+                // active document on the Word STA before publishing offsets; a newer edit
+                // may not have reached the debounce timer yet.
+                Word.Document verifyDocument = null;
+                Word.Range verifyContent = null;
+                bool snapshotStillCurrent = false;
+                try
+                {
+                    verifyDocument = _word.ActiveDocument;
+                    if (verifyDocument != null &&
+                        string.Equals(verifyDocument.FullName, documentName, StringComparison.Ordinal))
+                    {
+                        verifyContent = verifyDocument.Content;
+                        snapshotStillCurrent = verifyContent.Start == currentSnapshot.WordStart &&
+                            string.Equals(verifyContent.Text ?? string.Empty,
+                                currentSnapshot.Text, StringComparison.Ordinal);
+                    }
+                }
+                finally
+                {
+                    if (verifyContent != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(verifyContent);
+                    if (verifyDocument != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(verifyDocument);
+                }
+
+                if (!snapshotStillCurrent)
+                {
+                    if (!IsDisposed && revision == _incrementalRevision)
+                        QueueIncrementalRefresh();
+                    return;
+                }
+                if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision) return;
+
                 ApplyLearningPreferences(result.Issues);
                 _currentIssues = FilterIgnoredIssues(AddTerminologyIssues(currentSnapshot.Text,
                     IncrementalIssueMerger.Merge(baseSnapshot, currentSnapshot, baseIssues, result.Issues, 55))).ToList();
