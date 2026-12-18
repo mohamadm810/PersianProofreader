@@ -354,3 +354,15 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - Test-results ZIP: 56,781 bytes; ZIP integrity passed; SHA-256: `68c060e012751a14f9ceb14c3fff445cb6bc8bc041141c84b93d9f5511a87cad`.
 - Release ZIP: 1,515,853 bytes, 56 entries; ZIP integrity passed; SHA-256: `18bfc9389a02288a671cefb7294832affcaafc414117a79643305f6d3d279371`. The archive contains the Add-in/Core/Rules assemblies, Hunspell runtime and license texts, project license, combined license inventory and third-party notices.
 - This confirms another successful Windows CI Build + Release and artifact-integrity pass. It does not replace interactive installation and acceptance in Microsoft Word 2021 x64, production signing/trust, or the remaining manual dependency-license and LGPL relinkability review.
+
+
+## Phase 3 verification — 2026-12-18
+
+- Tested commit: `bd1b932be852527bbdb250b556bcdad00f94899d` (incremental analysis now verifies the live Word document snapshot on the Word STA before publishing offsets).
+- GitHub Actions Build + Release run: [50347652069](https://github.com/mohamadm810/PersianProofreader/actions/runs/50347652069) — completed successfully.
+- Separate NuGet SBOM workflow: [50347652152](https://github.com/mohamadm810/PersianProofreader/actions/runs/50347652152) — completed successfully.
+- Actual Word VSTO host build, Release build, Add-in UI compile, Office Ribbon XML/callback validation, GPL notice validation, offline dictionary staging, updater security guards and upstream parity checks all succeeded.
+- Automated test results: Core 130/130, Rules 153/153, Corpus 2/2, Word Integration 15/15; **300/300 passed**, zero failed or skipped.
+- The run uploaded only the raw `word-vsto-release-build` artifact (61 files; 1,564,340 bytes), `test-results` and `vsto-template-snapshot`. Installer EXE, offline Word test bundle and update ZIP steps were skipped by the explicit opt-in packaging gate; no installer/update package was produced.
+- The separate SBOM workflow completed successfully. This statement does not imply a manual approval of every third-party license or remove the need for legal review.
+- This is automated Windows CI verification, not interactive acceptance in Microsoft Word 2021 x64 on the target Windows installation. Real Word 2021 GUI checks, installation/upgrade/uninstall acceptance, production signing/trust and remaining manual dependency-license review remain release gates.
