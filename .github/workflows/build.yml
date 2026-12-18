@@ -378,8 +378,8 @@ jobs:
       - name: Guard release packaging remains explicitly disabled by default
         shell: pwsh
         run: |
-          $workflow = Get-Content ".github/workflows/build.yml" -Raw
-          foreach ($step in @(
+          $lines = Get-Content ".github/workflows/build.yml"
+          $requiredSteps = @(
             "Build offline Word test bundle",
             "Upload offline Word test bundle",
             "Build single-file NEVISA manager",
@@ -387,10 +387,14 @@ jobs:
             "Build lightweight update package",
             "Validate packaged updater under Windows PowerShell 5.1",
             "Upload lightweight update package for online and offline use"
-          )) {
-            $escaped = [regex]::Escape($step)
-            $pattern = "(?m)^      - name: $escaped\r?\n        if: vars\.NEVISA_ENABLE_PACKAGING == 'true' && github\.event_name != 'pull_request'$"
-            if ($workflow -notmatch $pattern) {
+          )
+          foreach ($step in $requiredSteps) {
+            $index = -1
+            for ($i = 0; $i -lt $lines.Count; $i++) {
+              if ($lines[$i].Trim() -eq "- name: $step") { $index = $i; break }
+            }
+            if ($index -lt 0 -or $index + 1 -ge $lines.Count -or
+                $lines[$index + 1].Trim() -ne "if: vars.NEVISA_ENABLE_PACKAGING == 'true' && github.event_name != 'pull_request'") {
               throw "Release packaging step is not protected by the explicit opt-in gate: $step"
             }
           }
