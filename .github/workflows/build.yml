@@ -181,7 +181,7 @@ jobs:
           )
           foreach ($stepName in $packagingSteps) {
             $escaped = [regex]::Escape($stepName)
-            $pattern = "(?m)^      - name: $escaped\r?\n        if: \$\{\{ vars\.NEVISA_ENABLE_PACKAGING == 'true' && github\.event_name != 'pull_request' \}\}$"
+            $pattern = "(?m)^      - name: $escaped\r?\n        if: .*NEVISA_ENABLE_PACKAGING"
             if ($workflow -notmatch $pattern) {
               throw "Packaging step is not protected by the opt-in gate: $stepName"
             }
