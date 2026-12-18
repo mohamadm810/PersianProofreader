@@ -272,6 +272,26 @@ jobs:
               $snapshotValidator -notmatch 'liveContent = document\.Content') {
             throw "Analysis must capture text in chunks and cancel stale results on document/paragraph changes before publishing; corrections must still validate the full document."
           }
+      - name: Guard incremental scans use cancellable chunked Word capture
+        shell: pwsh
+        run: |
+          $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
+          $start = $pane.IndexOf("private async void IncrementalTimer_Tick")
+          $end = $pane.IndexOf("private void Issues_SelectedIndexChanged", $start)
+          $documentChangeStart = $pane.IndexOf("private void Word_DocumentChange")
+          $documentChangeEnd = $pane.IndexOf("private void Word_WindowSelectionChange", $documentChangeStart)
+          if ($start -lt 0 -or $end -le $start -or $documentChangeStart -lt 0 -or $documentChangeEnd -le $documentChangeStart) {
+            throw "Could not locate incremental capture and document-change handlers."
+          }
+          $incremental = $pane.Substring($start, $end - $start)
+          $documentChange = $pane.Substring($documentChangeStart, $documentChangeEnd - $documentChangeStart)
+          if ($incremental -notmatch 'ReadWordTextInChunksAsync\(document' -or
+              $incremental -notmatch 'CancellationToken token' -or
+              $incremental -notmatch 'WordSnapshotVerifier\.VerifyChangedParagraphs' -or
+              $documentChange -notmatch '_incrementalCancellation\.Cancel\(\)' -or
+              $pane -notmatch 'WordTextChunkReader\.ReadAsync') {
+            throw "Incremental Word scans must use bounded chunk reads, cancel stale revisions, and verify changed paragraph ranges before publishing."
+          }
       - name: Guard session-scoped ignore and manual-only document switching
         shell: pwsh
         run: |
