@@ -651,7 +651,6 @@ namespace PersianProofreader.AddIn
         {
             if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null || _refreshingAfterEdit) return;
 
-            Word.Range selectionRange = null;
             Word.Paragraphs paragraphs = null;
             Word.Paragraph paragraph = null;
             Word.Range paragraphRange = null;
@@ -659,8 +658,7 @@ namespace PersianProofreader.AddIn
             try
             {
                 if (selection == null) throw new InvalidOperationException("Word did not provide the active selection.");
-                selectionRange = selection.Range;
-                paragraphs = selectionRange.Paragraphs;
+                paragraphs = selection.Paragraphs;
                 paragraph = paragraphs[1];
                 paragraphRange = paragraph.Range;
                 paragraphUnchanged = WordParagraphChangeDetector.IsUnchanged(_snapshot,
@@ -677,7 +675,6 @@ namespace PersianProofreader.AddIn
                 SafeReleaseComObject(paragraphRange);
                 SafeReleaseComObject(paragraph);
                 SafeReleaseComObject(paragraphs);
-                SafeReleaseComObject(selectionRange);
             }
 
             // Caret navigation within a uniquely matched unchanged paragraph must not
