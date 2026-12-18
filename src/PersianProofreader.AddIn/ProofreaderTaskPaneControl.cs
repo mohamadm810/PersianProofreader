@@ -432,14 +432,14 @@ namespace PersianProofreader.AddIn
                     try { return chunk.Text ?? string.Empty; }
                     finally { SafeReleaseComObject(chunk); }
                 },
+                token,
                 (completed, total) =>
                 {
                     int percent = total == 0 ? 100 : (int)Math.Min(100L, (long)completed * 100L / total);
                     _captureProgress.Value = percent;
                     _status.Text = "در حال دریافت متن سند… " + percent.ToString() + "٪";
                     _status.Refresh();
-                },
-                token);
+                });
         }
 
         private bool IsCaptureDocumentCurrent(Word.Document document, string expectedDocumentName,
