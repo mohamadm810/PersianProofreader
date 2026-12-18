@@ -38,10 +38,12 @@ namespace PersianProofreader.Rules
             AddLongSentenceIfNeeded(text, sentenceStart, text.Length, out TextIssue finalIssue);
             if (finalIssue != null) yield return finalIssue;
 
+            bool endsAtParagraphBoundary = HasTrailingParagraphBoundary(text);
             int last = text.Length - 1;
             while (last >= 0 && char.IsWhiteSpace(text[last])) last--;
             while (last >= 0 && IsClosing(text[last])) last--;
-            if (last >= 0 && HasPersianText(text) && Words.Matches(text).Count >= 3 && !IsTerminator(text[last]))
+            if (!endsAtParagraphBoundary && last >= 0 && HasPersianText(text) &&
+                Words.Matches(text).Count >= 3 && !IsTerminator(text[last]))
             {
                 yield return new TextIssue
                 {
@@ -97,8 +99,19 @@ namespace PersianProofreader.Rules
 
         private static bool IsTerminator(char c)
         {
-            return c == '.' || c == '!' || c == '?' || c == '؟' ||
-                   c == '\r' || c == '\n' || c == '\u000B' || c == '\u000C';
+            return c == '.' || c == '!' || c == '?' || c == '؟' || IsParagraphBoundary(c);
+        }
+
+        private static bool IsParagraphBoundary(char c)
+        {
+            return c == '\r' || c == '\n' || c == '\u000B' || c == '\u000C';
+        }
+
+        private static bool HasTrailingParagraphBoundary(string text)
+        {
+            for (int i = text.Length - 1; i >= 0 && char.IsWhiteSpace(text[i]); i--)
+                if (IsParagraphBoundary(text[i])) return true;
+            return false;
         }
 
         private static bool IsClosing(char c) { return ")]}»”’\\\"'".IndexOf(c) >= 0; }
