@@ -669,7 +669,6 @@ namespace PersianProofreader.AddIn
         {
             if (_cancellation != null) _cancellation.Cancel();
             if (_incrementalCancellation != null) _incrementalCancellation.Cancel();
-            if (_cancellation != null) _cancellation.Cancel();
             if (IsDisposed || _snapshot == null || _refreshingAfterEdit) return;
 
             // A document switch must invalidate the old issue list even when the user
@@ -937,7 +936,8 @@ namespace PersianProofreader.AddIn
                 }
 
                 if (currentSnapshot == null) return;
-                if (string.Equals(currentSnapshot.Text, _snapshot.Text, StringComparison.Ordinal))
+                if (currentSnapshot.WordStart == _snapshot.WordStart &&
+                    string.Equals(currentSnapshot.Text, _snapshot.Text, StringComparison.Ordinal))
                 {
                     _status.Text = "سند تغییری نکرده است.";
                     return;
