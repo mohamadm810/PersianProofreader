@@ -60,7 +60,7 @@ namespace PersianProofreader.Rules.Tests
             const string source = "میخواستم و می خواستم و میروم و میدان و میترا و میهن و میوه و میز و میکروسکوپی و میانگین و میلیمتر و میکروب";
             var issues = analyzer.Analyze(source).ToArray();
 
-            Assert.AreEqual(3, issues.Length);
+            Assert.AreEqual(3, issues.Length, VirastyarVerbMorphologyAdapter.LastFailure ?? "The morphology engine loaded but did not recognize the expected inflected verb forms.");
             Assert.AreEqual("می‌خواستم",
                 issues.Single(x => x.OriginalText == "میخواستم").Suggestions.Single().Replacement);
             Assert.AreEqual("می‌خواستم",
