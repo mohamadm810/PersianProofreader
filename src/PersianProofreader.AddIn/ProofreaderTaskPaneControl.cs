@@ -936,9 +936,12 @@ namespace PersianProofreader.AddIn
                     return;
                 }
 
-                if (currentSnapshot == null ||
-                    string.Equals(currentSnapshot.Text, _snapshot.Text, StringComparison.Ordinal))
+                if (currentSnapshot == null) return;
+                if (string.Equals(currentSnapshot.Text, _snapshot.Text, StringComparison.Ordinal))
+                {
+                    _status.Text = "سند تغییری نکرده است.";
                     return;
+                }
 
                 WordTextSnapshot baseSnapshot = _snapshot;
                 IReadOnlyList<TextIssue> baseIssues = _currentIssues
