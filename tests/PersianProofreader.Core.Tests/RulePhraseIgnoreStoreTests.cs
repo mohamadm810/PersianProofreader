@@ -11,7 +11,7 @@ namespace PersianProofreader.Core.Tests
         private static string NewPath()
         {
             return Path.Combine(Path.GetTempPath(),
-                "Nev​​isa-RulePhraseIgnore-" + Guid.NewGuid().ToString("N") + ".tsv");
+                "NEVISA-RulePhraseIgnore-" + Guid.NewGuid().ToString("N") + ".tsv");
         }
 
         private static void Cleanup(string path)
