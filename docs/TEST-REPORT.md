@@ -420,3 +420,15 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - The initial chunk-reader CI attempt exposed a test-fixture typo (the supposedly short fixture had exactly the expected length); the fixture was corrected and the complete run passed.
 - Only raw VSTO output, test results and the VSTO template snapshot were uploaded. Installer EXE, offline Word test bundle and update ZIP remained skipped by the explicit opt-in packaging gate.
 - The automated checks cannot exercise actual Word COM behavior, rendering or user-driven Undo on the target installation. Interactive Word 2021 x64 acceptance remains required before release.
+
+## Phase 3 incremental capture completion — 2026-12-18
+
+- Tested commit: `ae7ff05e8abc94f5c2cab9df13b782b52897d969`.
+- Build + Release run: [50360425565](https://github.com/mohamadm810/PersianProofreader/actions/runs/50360425565) — successful; separate NuGet SBOM run [50360425562](https://github.com/mohamadm810/PersianProofreader/actions/runs/50360425562) — successful.
+- Both manual full-document scans and automatic incremental refreshes now capture the main Word story through bounded 32,768-character ranges, yielding between chunks on Word's main STA and updating the visible progress bar.
+- Newer edits cancel in-flight incremental capture/analysis revisions; the selection event clears stale progress and queues a fresh debounced pass. Document switches cancel both manual and incremental capture tokens. Incremental results still pass changed-paragraph verification before publication.
+- Actual Word VSTO host and Release builds succeeded. The upstream Persian Typo Desktop parity suite passed **17,450 assertions with zero mismatches**.
+- Tests: Core 131/131, Rules 153/153, Corpus 2/2, Word Integration 31/31; **317/317 passed**, zero failed or skipped.
+- The CI source guard now verifies incremental capture uses the cancellable chunk reader, checks changed-paragraph verification and requires document-switch cancellation.
+- Only raw VSTO output, test results and the VSTO template snapshot were uploaded. Installer EXE, offline Word test bundle and update ZIP remained skipped by the explicit opt-in packaging gate.
+- Automated Windows CI does not validate Word's actual COM range length semantics on real documents, UI responsiveness on the user's 350-page document, or live Ctrl+Z behavior. Those remain interactive Word 2021 x64 acceptance checks before release.
