@@ -874,14 +874,9 @@ namespace PersianProofreader.AddIn
                         if (verifyContent.Start == currentSnapshot.WordStart)
                         {
                             snapshotStillCurrent = WordSnapshotVerifier.VerifyChangedParagraphs(
-                                baseSnapshot, currentSnapshot, (absoluteStart, absoluteEnd) =>
-                                {
-                                    object liveStart = absoluteStart;
-                                    object liveEnd = absoluteEnd;
-                                    Word.Range liveRange = verifyDocument.Range(ref liveStart, ref liveEnd);
-                                    try { return liveRange.Text ?? string.Empty; }
-                                    finally { SafeReleaseComObject(liveRange); }
-                                });
+                                baseSnapshot, currentSnapshot,
+                                (absoluteStart, absoluteEnd) =>
+                                    ReadWordRangeText(verifyDocument, absoluteStart, absoluteEnd));
                         }
                     }
                 }
@@ -1330,6 +1325,15 @@ namespace PersianProofreader.AddIn
             return true;
         }
 
+        private static string ReadWordRangeText(Word.Document document, int absoluteStart, int absoluteEnd)
+        {
+            object start = absoluteStart;
+            object end = absoluteEnd;
+            Word.Range range = document.Range(ref start, ref end);
+            try { return range.Text ?? string.Empty; }
+            finally { SafeReleaseComObject(range); }
+        }
+
         private static void SafeReleaseComObject(object value)
         {
             if (value == null || !System.Runtime.InteropServices.Marshal.IsComObject(value)) return;
@@ -1518,9 +1522,15 @@ namespace PersianProofreader.AddIn
                             string.Equals(verifyDocument.FullName, documentName, StringComparison.Ordinal))
                         {
                             verifyContent = verifyDocument.Content;
-                            stillCurrent = verifyContent.Start == freshSnapshot.WordStart &&
-                                string.Equals(verifyContent.Text ?? string.Empty,
-                                    freshSnapshot.Text, StringComparison.Ordinal);
+                            if (verifyContent.Start == freshSnapshot.WordStart)
+                            {
+                                stillCurrent = useIncremental
+                                    ? WordSnapshotVerifier.VerifyChangedParagraphs(baseSnapshot, freshSnapshot,
+                                        (absoluteStart, absoluteEnd) =>
+                                            ReadWordRangeText(verifyDocument, absoluteStart, absoluteEnd))
+                                    : string.Equals(verifyContent.Text ?? string.Empty,
+                                        freshSnapshot.Text, StringComparison.Ordinal);
+                            }
                         }
                     }
                     finally
