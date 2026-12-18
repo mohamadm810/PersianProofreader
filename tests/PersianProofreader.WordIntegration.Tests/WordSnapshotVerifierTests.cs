@@ -116,9 +116,9 @@ namespace PersianProofreader.WordIntegration.Tests
         [TestMethod]
         public void ParagraphChangeDetectorAcceptsUniqueShortParagraphs()
         {
-            var snapshot = new WordTextSnapshot("a\\r\\nlonger paragraph\\r\\n", 50);
+            var snapshot = new WordTextSnapshot("a\r\nlonger paragraph\r\n", 50);
 
-            Assert.IsTrue(WordParagraphChangeDetector.IsUnchanged(snapshot, 50, "a\\r\\n"));
+            Assert.IsTrue(WordParagraphChangeDetector.IsUnchanged(snapshot, 50, "a\r\n"));
         }
 
         [TestMethod]
