@@ -407,3 +407,16 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - The previous CI failure on commit `7ed0477` was a stale source-guard pattern expecting the old call syntax; the guard now accepts both direct invocation and explicit discard. The corrected run passed all checks.
 - Only raw VSTO output, test results and the VSTO template snapshot were uploaded. Installer EXE, offline Word test bundle and update ZIP remained skipped by the explicit opt-in packaging gate.
 - This is automated Windows CI verification, not interactive acceptance in Microsoft Word 2021 x64. Real-machine install/upgrade/uninstall, ribbon and task-pane behavior, correction/Undo, offline operation, production signing/trust and remaining manual dependency-license review remain release gates.
+
+## Phase 3 responsive chunked document capture — 2026-12-18
+
+- Tested commit: `3dde51527ee94d8ad55f6c097a3a5e2e9d5cf05f`.
+- Build + Release run: [50358626137](https://github.com/mohamadm810/PersianProofreader/actions/runs/50358626137) — successful; separate NuGet SBOM run [50358626127](https://github.com/mohamadm810/PersianProofreader/actions/runs/50358626127) — successful.
+- Actual Word VSTO host and Release builds succeeded. The upstream Persian Typo Desktop parity suite passed **17,450 assertions with zero mismatches**.
+- Tests: Core 131/131, Rules 153/153, Corpus 2/2, Word Integration 31/31; **317/317 passed**, zero failed or skipped.
+- Full-document text capture now reads bounded 32,768-character Word ranges on Word's main STA and yields between chunks so the task pane can repaint and process Stop/selection events. A visible percentage progress bar reports capture progress.
+- Each chunk validates active-document identity and document-range bounds. A selection/content event that cannot be mapped to an unchanged captured paragraph cancels the capture/analysis token; ambiguous repeated paragraphs and COM probe failures fail closed. Selected-text analysis still reads the selected range directly and captures the full-document stale-result guard in chunks.
+- Chunk reader tests cover absolute range boundaries, ordered reassembly, progress values, cancellation between COM reads, empty ranges, invalid inputs and fail-closed length mismatches.
+- The initial chunk-reader CI attempt exposed a test-fixture typo (the supposedly short fixture had exactly the expected length); the fixture was corrected and the complete run passed.
+- Only raw VSTO output, test results and the VSTO template snapshot were uploaded. Installer EXE, offline Word test bundle and update ZIP remained skipped by the explicit opt-in packaging gate.
+- The automated checks cannot exercise actual Word COM behavior, rendering or user-driven Undo on the target installation. Interactive Word 2021 x64 acceptance remains required before release.
