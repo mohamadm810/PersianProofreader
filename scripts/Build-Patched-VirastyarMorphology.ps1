@@ -8,6 +8,19 @@ if ($LASTEXITCODE -ne 0 -or $actualRevision -ne $expectedRevision) {
     throw "Refusing to patch an unexpected Virastyar revision: $actualRevision"
 }
 
+$assemblyInfoPath = Join-Path $vendorRoot 'PersianVerb/PersianVerb.Lib/Properties/AssemblyInfo.cs'
+$assemblyInfo = [System.IO.File]::ReadAllText($assemblyInfoPath)
+$wildcardVersion = '[assembly: AssemblyVersion("1.3.1.*")]'
+$fixedVersion = '[assembly: AssemblyVersion("1.3.1.23122")]'
+if ($assemblyInfo.Contains($wildcardVersion)) {
+    $assemblyInfo = $assemblyInfo.Replace($wildcardVersion, $fixedVersion)
+    [System.IO.File]::WriteAllText($assemblyInfoPath, $assemblyInfo, [System.Text.UTF8Encoding]::new($true))
+}
+elseif (!$assemblyInfo.Contains($fixedVersion)) {
+    throw 'Unexpected pinned Virastyar assembly version declaration.'
+}
+Write-Host 'Pinned conjugation assembly identity to the version required by the bundled spell-checker.'
+
 $sourcePath = Join-Path $vendorRoot 'PersianVerb/PersianVerb.Lib/VSpellChecker.cs'
 $source = [System.IO.File]::ReadAllText($sourcePath)
 $broken = 'patternMaker.setNamingMode(ENUM_PATTERN_NAMING.UNNAMED);'
