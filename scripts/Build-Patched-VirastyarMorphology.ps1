@@ -41,6 +41,17 @@ if ([string]::IsNullOrWhiteSpace($msbuild) -or !(Test-Path $msbuild)) {
 }
 
 $project = Join-Path $vendorRoot 'PersianVerb/PersianVerb.Lib/PersianVerb.Lib.csproj'
+# The pinned upstream project resolves SCICT.Utility from vendor/Lib, while
+# the repository stores the redistributable binary in the sample application's Lib folder.
+$sampleLibrary = Join-Path $vendorRoot 'Examples/Virastyar_SpellCheck_Sample1/Virastyar_SpellCheck_Sample1/Lib'
+$utilitySource = Join-Path $sampleLibrary 'SCICT.Utility.dll'
+$buildLibrary = Join-Path $vendorRoot 'Lib'
+if (!(Test-Path $utilitySource)) {
+    throw "Required upstream build reference is missing: $utilitySource"
+}
+New-Item -ItemType Directory -Path $buildLibrary -Force | Out-Null
+Copy-Item -LiteralPath $utilitySource -Destination (Join-Path $buildLibrary 'SCICT.Utility.dll') -Force
+Write-Host 'Staged SCICT.Utility.dll at the pinned upstream project HintPath.'
 & $msbuild $project /t:Rebuild /p:Configuration=Release /p:Platform=AnyCPU /v:minimal
 if ($LASTEXITCODE -ne 0) {
     throw "Patched Virastyar morphology build failed with exit code $LASTEXITCODE."
