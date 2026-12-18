@@ -32,6 +32,25 @@ namespace PersianProofreader.Core.Tests
                 vocabulary.Contains(x.OriginalText)));
         }
 
+
+        [TestMethod]
+        public void DiscardsNullEntriesWithoutLosingValidFindings()
+        {
+            var vocabulary = new PersonalVocabulary();
+            var validIssue = new TextIssue
+            {
+                Category = IssueCategory.Whitespace,
+                OriginalText = "  ",
+                StartOffset = 0
+            };
+
+            var remaining = PersonalVocabularyIssueFilter
+                .RemoveKnownSpellingIssues(new TextIssue[] { null, validIssue }, vocabulary).ToArray();
+
+            Assert.AreEqual(1, remaining.Length);
+            Assert.AreSame(validIssue, remaining[0]);
+        }
+
         [TestMethod]
         public void RejectsNullInputsInsteadOfSilentlyDroppingFindings()
         {
