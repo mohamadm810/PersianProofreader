@@ -396,3 +396,14 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - Added tests for changed-paragraph-only verification, absolute Word offsets, high-coverage fallback, paragraph mapping, duplicate-paragraph ambiguity and short unique paragraphs.
 - Actual Word VSTO host and Release builds succeeded. Installer EXE, offline Word test bundle and update ZIP steps remained skipped by the explicit opt-in packaging gate.
 - This remains automated Windows CI verification, not interactive Word 2021 x64 acceptance.
+
+## Phase 3 performance and warning cleanup — 2026-12-18
+
+- Tested commit: `3f8261cae2f50dcabf733a49e2c336a0ee3f797b`.
+- Build + Release run: [50356001962](https://github.com/mohamadm810/PersianProofreader/actions/runs/50356001962) — successful; separate NuGet SBOM run [50356001886](https://github.com/mohamadm810/PersianProofreader/actions/runs/50356001886) — successful.
+- Actual Word VSTO host and Release builds succeeded. The upstream Persian Typo Desktop parity suite passed **17,450 assertions with zero mismatches**.
+- Tests: Core 131/131, Rules 153/153, Corpus 2/2, Word Integration 26/26; **312/312 passed**, zero failed or skipped.
+- Removed the remaining CS4014 fire-and-forget compiler warning by explicitly discarding the returned analysis Task. The method handles its own cancellation and exceptions; the CI source guard was updated to accept this explicit task discard.
+- The previous CI failure on commit `7ed0477` was a stale source-guard pattern expecting the old call syntax; the guard now accepts both direct invocation and explicit discard. The corrected run passed all checks.
+- Only raw VSTO output, test results and the VSTO template snapshot were uploaded. Installer EXE, offline Word test bundle and update ZIP remained skipped by the explicit opt-in packaging gate.
+- This is automated Windows CI verification, not interactive acceptance in Microsoft Word 2021 x64. Real-machine install/upgrade/uninstall, ribbon and task-pane behavior, correction/Undo, offline operation, production signing/trust and remaining manual dependency-license review remain release gates.
