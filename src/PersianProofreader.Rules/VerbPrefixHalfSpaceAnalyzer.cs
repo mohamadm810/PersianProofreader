@@ -38,14 +38,22 @@ namespace PersianProofreader.Rules
 
         private readonly IWordDictionary _dictionary;
         private readonly IPersianTextNormalizer _normalizer;
+        private readonly Func<string, bool> _isVerbForm;
 
         public VerbPrefixHalfSpaceAnalyzer(IWordDictionary dictionary)
-            : this(dictionary, new DefaultPersianTextNormalizer()) { }
+            : this(dictionary, new DefaultPersianTextNormalizer(), VirastyarVerbMorphologyAdapter.IsVerbForm) { }
 
         public VerbPrefixHalfSpaceAnalyzer(IWordDictionary dictionary, IPersianTextNormalizer normalizer)
+            : this(dictionary, normalizer, VirastyarVerbMorphologyAdapter.IsVerbForm) { }
+
+        public VerbPrefixHalfSpaceAnalyzer(
+            IWordDictionary dictionary,
+            IPersianTextNormalizer normalizer,
+            Func<string, bool> isVerbForm)
         {
             _dictionary = dictionary ?? throw new ArgumentNullException(nameof(dictionary));
             _normalizer = normalizer ?? throw new ArgumentNullException(nameof(normalizer));
+            _isVerbForm = isVerbForm ?? throw new ArgumentNullException(nameof(isVerbForm));
         }
 
         public override string AnalyzerId { get { return "ZWNJ-VERBAL-PREFIX"; } }
@@ -61,7 +69,9 @@ namespace PersianProofreader.Rules
                 string whole = match.Value;
                 string prefix = match.Groups["prefix"].Value;
                 string stem = match.Groups["stem"].Value;
-                if (IsLexicalException(whole) || _dictionary.Contains(whole) || !_dictionary.Contains(stem))
+                // Do not infer a verb from a general-purpose word-list hit.
+                // The pinned Virastyar conjugation lexicon must recognize the complete inflected form.
+                if (IsLexicalException(whole) || _dictionary.Contains(whole) || !_isVerbForm(stem))
                     continue;
 
                 OriginalTextRange range = normalized.MapToOriginal(match.Index, match.Length);
@@ -76,7 +86,7 @@ namespace PersianProofreader.Rules
             {
                 string prefix = match.Groups["prefix"].Value;
                 string stem = match.Groups["stem"].Value;
-                if (!_dictionary.Contains(stem)) continue;
+                if (!_isVerbForm(stem)) continue;
 
                 OriginalTextRange range = normalized.MapToOriginal(match.Index, match.Length);
                 string replacement = prefix + "\u200C" + stem;
@@ -114,7 +124,7 @@ namespace PersianProofreader.Rules
                 Length = range.Length,
                 OriginalText = original,
                 Message = message,
-                Explanation = "این پیشنهاد فقط وقتی ساخته می‌شود که صورت پایه در واژه‌نامه فعال وجود داشته باشد و صورت چسبیده به‌عنوان واژه مستقل شناخته نشود. نام‌ها و واژه‌های مستقل شناخته‌شده محافظت می‌شوند؛ به‌دلیل امکان ابهام معنایی، پیشنهاد را با جمله بررسی کنید.",
+                Explanation = "این پیشنهاد فقط وقتی ساخته می‌شود که موتور صرفی آفلاین و واژه‌نامهٔ فعل‌های ویرایش‌شده، صورت کامل را به‌عنوان فعل صرف‌شده بشناسند. واژه‌های مستقل و نام‌های شناخته‌شده محافظت می‌شوند؛ پیشنهاد همچنان نیازمند بازبینی جمله است.",
                 Suggestions = new[] { new CorrectionSuggestion
                 {
                     Replacement = replacement,
