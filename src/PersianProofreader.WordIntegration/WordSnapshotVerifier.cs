@@ -54,6 +54,25 @@ namespace PersianProofreader.WordIntegration
     /// </summary>
     public static class WordParagraphChangeDetector
     {
+        public static TextRange GetParagraphRange(WordTextSnapshot snapshot, int absolutePosition)
+        {
+            if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
+            int position = absolutePosition - snapshot.WordStart;
+            if (position < 0 || position > snapshot.Text.Length) return null;
+
+            int start = position;
+            while (start > 0 && snapshot.Text[start - 1] != '\\r' && snapshot.Text[start - 1] != '\\n')
+                start--;
+
+            int end = position;
+            while (end < snapshot.Text.Length && snapshot.Text[end] != '\\r' && snapshot.Text[end] != '\\n')
+                end++;
+            if (end < snapshot.Text.Length && snapshot.Text[end] == '\\r') end++;
+            if (end < snapshot.Text.Length && snapshot.Text[end] == '\\n') end++;
+
+            return new TextRange { Start = start, Length = end - start };
+        }
+
         public static bool IsUnchanged(WordTextSnapshot snapshot, int absoluteParagraphStart,
             string currentParagraphText)
         {
