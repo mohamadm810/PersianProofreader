@@ -47,26 +47,8 @@ else {
 # Add fail-fast diagnostics around the legacy pattern loop. The original
 # NullReferenceException was swallowed by the adapter, so this identifies
 # whether the pattern list contains a null entry or a specific pattern fails.
-$diagnosticOriginal = @'
-public bool CheckSpell(string word)
-        {
-            List<VerbMatch> vmL = new List<VerbMatch>();
-            bool correct = false;
-
-            for (int i = 0; i < this.m_ptternList.Count; i++)
-            {
-                vmL = this.m_ptternList[i].findMe(word);
-                if(vmL.Count > 0)
-                {
-                    correct = true;
-                    break;
-                }
-            }
-            return correct;
-        }
-'@
 $diagnosticPatched = @'
-public bool CheckSpell(string word)
+        public bool CheckSpell(string word)
         {
             if (this.m_ptternList == null)
                 throw new InvalidOperationException("Virastyar pattern list is null.");
@@ -107,11 +89,19 @@ public bool CheckSpell(string word)
             return correct;
         }
 '@
-if (!$source.Contains($diagnosticPatched)) {
-    if (!$source.Contains($diagnosticOriginal)) {
-        throw 'Unexpected VSpellChecker.CheckSpell implementation; diagnostic patch was not applied.'
+if ($source.Contains('Virastyar pattern list is null.')) {
+    Write-Host 'Virastyar pattern diagnostics are already applied.'
+}
+else {
+    $diagnosticPattern = '(?ms)^        public bool CheckSpell\(string word\)\s*\{.*?^        \}'
+    $diagnosticRegex = [regex]::new($diagnosticPattern)
+    if ($diagnosticRegex.Matches($source).Count -ne 1) {
+        throw 'Expected exactly one VSpellChecker.CheckSpell method for diagnostic instrumentation.'
     }
-    $source = $source.Replace($diagnosticOriginal, $diagnosticPatched)
+    $source = $diagnosticRegex.Replace($source, [System.Text.RegularExpressions.MatchEvaluator]{
+        param($match)
+        $diagnosticPatched
+    }, 1)
     [System.IO.File]::WriteAllText(
         $sourcePath,
         $source,
