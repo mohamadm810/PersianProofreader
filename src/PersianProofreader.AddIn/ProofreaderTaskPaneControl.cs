@@ -668,6 +668,8 @@ namespace PersianProofreader.AddIn
         private void Word_DocumentChange()
         {
             if (_cancellation != null) _cancellation.Cancel();
+            if (_incrementalCancellation != null) _incrementalCancellation.Cancel();
+            if (_cancellation != null) _cancellation.Cancel();
             if (IsDisposed || _snapshot == null || _refreshingAfterEdit) return;
 
             // A document switch must invalidate the old issue list even when the user
@@ -852,11 +854,20 @@ namespace PersianProofreader.AddIn
                 return;
             }
 
+            int revision = ++_incrementalRevision;
+            if (_incrementalCancellation != null) _incrementalCancellation.Cancel();
+            var cancellation = new CancellationTokenSource();
+            _incrementalCancellation = cancellation;
+            CancellationToken token = cancellation.Token;
+
             Word.Document document = null;
             Word.Range content = null;
             WordTextSnapshot currentSnapshot = null;
             string documentName = null;
             bool documentChanged = false;
+            int documentStart = 0;
+            int documentEnd = 0;
+
             try
             {
                 document = _word.ActiveDocument;
@@ -866,83 +877,78 @@ namespace PersianProofreader.AddIn
                     _status.Text = "سند فعالی وجود ندارد.";
                     return;
                 }
+
                 documentName = document.FullName;
-                documentChanged = !string.Equals(documentName, _snapshotDocumentFullName, StringComparison.Ordinal);
+                documentChanged = !string.Equals(documentName,
+                    _snapshotDocumentFullName, StringComparison.Ordinal);
 
                 content = document.Content;
-                currentSnapshot = new WordTextSnapshot(content.Text ?? string.Empty, content.Start);
-            }
-            catch (Exception ex)
-            {
-                // Word may throw COMException from ActiveDocument when the final
-                // document has just been closed. Detect the empty Documents collection
-                // and clear stale, no-longer-actionable findings instead of leaving them
-                // visible until another document is opened.
-                if (HasNoOpenDocuments())
+                documentStart = content.Start;
+                documentEnd = content.End;
+                SafeReleaseComObject(content);
+                content = null;
+
+                _captureProgress.Value = 0;
+                _captureProgress.Visible = true;
+                _status.Text = "در حال دریافت تغییرات سند…";
+                _status.Refresh();
+
+                string currentText = await ReadWordTextInChunksAsync(document,
+                    documentName, documentStart, documentEnd, token);
+
+                if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision)
+                    return;
+                if (!IsCaptureDocumentCurrent(document, documentName, documentStart, documentEnd))
                 {
-                    ClearDocumentFindings();
-                    if (!IsDisposed) _status.Text = "سند فعالی وجود ندارد.";
+                    QueueIncrementalRefresh();
+                    return;
                 }
-                else if (!IsDisposed)
+
+                currentSnapshot = new WordTextSnapshot(currentText, documentStart);
+                SafeReleaseComObject(document);
+                document = null;
+
+                if (documentChanged)
                 {
-                    _status.Text = "به‌روزرسانی خودکار انجام نشد: " + ex.Message;
+                    // A different active document must never inherit findings or offsets
+                    // from the previous document. Start a fresh full scan after releasing
+                    // all COM objects; the incremental merger is valid only within one document.
+                    _autoAnalysisEnabled = false;
+                    _ignoredIssueKeys.Clear();
+                    _ignoredDocumentFullName = null;
+                    _snapshot = null;
+                    _snapshotDocumentText = null;
+                    _snapshotDocumentFullName = null;
+                    _snapshotDocumentStart = 0;
+                    _currentIssues = new TextIssue[0];
+                    _issues.Items.Clear();
+                    _suggestions.Items.Clear();
+                    _details.Clear();
+                    _applyButton.Enabled = false;
+                    _applyRuleButton.Enabled = false;
+                    _addToDictionaryButton.Visible = false;
+                    _ignoreIssueButton.Visible = false;
+                    _ignoreRulePhraseButton.Visible = false;
+                    _ignoreRulePhraseButton.Enabled = false;
+                    _ignoreIssueButton.Enabled = false;
+                    _status.Text = "سند فعال تغییر کرد؛ بررسی کامل سند جدید آغاز می‌شود…";
+                    await AnalyzeAsync(false);
+                    return;
                 }
-                return;
-            }
-            finally
-            {
-                if (content != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(content);
-                if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
-            }
 
-            // A different active document must never inherit findings or offsets from
-            // the previous document. Start a fresh full scan after releasing all COM
-            // objects; the incremental merger is valid only within one document.
-            if (documentChanged)
-            {
-                _autoAnalysisEnabled = false;
-                _ignoredIssueKeys.Clear();
-                _ignoredDocumentFullName = null;
-                _snapshot = null;
-                _snapshotDocumentText = null;
-                _snapshotDocumentFullName = null;
-                _snapshotDocumentStart = 0;
-                _currentIssues = new TextIssue[0];
-                _issues.Items.Clear();
-                _suggestions.Items.Clear();
-                _details.Clear();
-                _applyButton.Enabled = false;
-                _applyRuleButton.Enabled = false;
-                _addToDictionaryButton.Visible = false;
-                _ignoreIssueButton.Visible = false;
-                _ignoreRulePhraseButton.Visible = false;
-                _ignoreRulePhraseButton.Enabled = false;
-                _ignoreIssueButton.Enabled = false;
-                _status.Text = "سند فعال تغییر کرد؛ بررسی کامل سند جدید آغاز می‌شود…";
-                await AnalyzeAsync(false);
-                return;
-            }
+                if (currentSnapshot == null ||
+                    string.Equals(currentSnapshot.Text, _snapshot.Text, StringComparison.Ordinal))
+                    return;
 
-            if (currentSnapshot == null || string.Equals(currentSnapshot.Text, _snapshot.Text, StringComparison.Ordinal))
-                return;
+                WordTextSnapshot baseSnapshot = _snapshot;
+                IReadOnlyList<TextIssue> baseIssues = _currentIssues
+                    .Where(issue => issue.RuleId != "TERMINOLOGY").ToArray();
 
-            WordTextSnapshot baseSnapshot = _snapshot;
-            IReadOnlyList<TextIssue> baseIssues = _currentIssues
-                .Where(issue => issue.RuleId != "TERMINOLOGY").ToArray();
-            int revision = ++_incrementalRevision;
-            if (_incrementalCancellation != null)
-            {
-                _incrementalCancellation.Cancel();
-            }
-            var cancellation = new CancellationTokenSource();
-            _incrementalCancellation = cancellation;
-            CancellationToken token = cancellation.Token;
-
-            try
-            {
                 await EnsureBridgeAsync();
-                if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision) return;
+                if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision)
+                    return;
 
+                _status.Text = "در حال تحلیل پاراگراف‌های تغییرکرده…";
                 AnalysisResult result = await _bridge.AnalyzeChangedParagraphsAsync(
                     baseSnapshot, currentSnapshot, CreateAnalysisOptions(), token);
 
@@ -983,7 +989,8 @@ namespace PersianProofreader.AddIn
                         QueueIncrementalRefresh();
                     return;
                 }
-                if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision) return;
+                if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision)
+                    return;
 
                 ApplyLearningPreferences(result.Issues);
                 _currentIssues = FilterIgnoredIssues(AddTerminologyIssues(currentSnapshot.Text,
@@ -997,19 +1004,28 @@ namespace PersianProofreader.AddIn
             }
             catch (OperationCanceledException)
             {
-                // A newer document revision superseded this analysis.
+                // A newer document revision superseded this chunked capture or analysis.
             }
             catch (Exception ex)
             {
-                if (!IsDisposed && revision == _incrementalRevision)
+                if (HasNoOpenDocuments())
+                {
+                    ClearDocumentFindings();
+                    if (!IsDisposed) _status.Text = "سند فعالی وجود ندارد.";
+                }
+                else if (!IsDisposed && revision == _incrementalRevision)
+                {
                     _status.Text = "تحلیل افزایشی انجام نشد: " + ex.Message;
+                }
             }
             finally
             {
+                if (revision == _incrementalRevision)
+                    _captureProgress.Visible = false;
+                SafeReleaseComObject(content);
+                SafeReleaseComObject(document);
                 if (ReferenceEquals(_incrementalCancellation, cancellation))
                     _incrementalCancellation = null;
-                // Each revision owns its source until its worker completes, even if a
-                // newer edit has already replaced the active source.
                 cancellation.Dispose();
             }
         }
