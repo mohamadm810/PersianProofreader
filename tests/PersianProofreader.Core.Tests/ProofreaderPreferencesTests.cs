@@ -37,6 +37,8 @@ namespace PersianProofreader.Core.Tests
 
             Assert.AreEqual(IssueConfidence.Suspicious, preferences.MinimumConfidence);
             Assert.IsTrue(preferences.IncludeInformational);
+            Assert.IsFalse(preferences.EnableLongSentenceWarnings);
+            Assert.IsTrue(options.DisabledRuleIds.Contains("STRUCT-LONG-SENTENCE"));
             Assert.IsTrue(preferences.AutomaticRecheck);
             Assert.AreEqual(5000, preferences.MaximumIssues);
             Assert.AreEqual(5, preferences.MaximumSuggestions);
@@ -84,7 +86,8 @@ namespace PersianProofreader.Core.Tests
                     IncludeInformational = false,
                     AutomaticRecheck = false,
                     MaximumIssues = 12500,
-                    MaximumSuggestions = 9
+                    MaximumSuggestions = 9,
+                    EnableLongSentenceWarnings = true
                 };
                 original.SetCategoryEnabled(IssueCategory.Spelling, false);
                 original.SetCategoryEnabled(IssueCategory.NumberStyle, false);
@@ -97,6 +100,8 @@ namespace PersianProofreader.Core.Tests
                 Assert.IsFalse(loaded.AutomaticRecheck);
                 Assert.AreEqual(12500, loaded.MaximumIssues);
                 Assert.AreEqual(9, loaded.MaximumSuggestions);
+                Assert.IsTrue(loaded.EnableLongSentenceWarnings);
+                Assert.IsFalse(loaded.CreateAnalysisOptions().DisabledRuleIds.Contains("STRUCT-LONG-SENTENCE"));
                 Assert.IsFalse(loaded.IsCategoryEnabled(IssueCategory.Spelling));
                 Assert.IsFalse(loaded.IsCategoryEnabled(IssueCategory.NumberStyle));
                 Assert.IsTrue(loaded.IsCategoryEnabled(IssueCategory.Punctuation));
@@ -132,6 +137,7 @@ namespace PersianProofreader.Core.Tests
                 {
                     "minimumConfidence=not-a-confidence",
                     "includeInformational=perhaps",
+                    "enableLongSentenceWarnings=perhaps",
                     "automaticRecheck=maybe",
                     "maximumIssues=0",
                     "maximumSuggestions=101",
@@ -142,6 +148,8 @@ namespace PersianProofreader.Core.Tests
 
                 Assert.AreEqual(IssueConfidence.Suspicious, loaded.MinimumConfidence);
                 Assert.IsTrue(loaded.IncludeInformational);
+                Assert.IsFalse(loaded.EnableLongSentenceWarnings);
+                Assert.IsTrue(loaded.CreateAnalysisOptions().DisabledRuleIds.Contains("STRUCT-LONG-SENTENCE"));
                 Assert.IsTrue(loaded.AutomaticRecheck);
                 Assert.AreEqual(5000, loaded.MaximumIssues);
                 Assert.AreEqual(5, loaded.MaximumSuggestions);
