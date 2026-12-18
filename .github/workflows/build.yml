@@ -237,6 +237,32 @@ jobs:
               $handler -notmatch 'SafeReleaseComObject\(document\)') {
             throw "Single correction must inspect live Word text after COM exceptions and refresh when a mutation occurred."
           }
+      - name: Guard post-correction refresh uses cancellable chunked snapshots
+        shell: pwsh
+        run: |
+          $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
+          $start = $pane.IndexOf("private async Task RefreshAfterMutationAsync")
+          $end = $pane.IndexOf("private static void SelectAndRevealRange", $start)
+          $selectionStart = $pane.IndexOf("private void Word_WindowSelectionChange")
+          $selectionEnd = $pane.IndexOf("private bool IsSelectionParagraphUnchanged", $selectionStart)
+          $documentStart = $pane.IndexOf("private void Word_DocumentChange")
+          $documentEnd = $pane.IndexOf("private void Word_WindowSelectionChange", $documentStart)
+          if ($start -lt 0 -or $end -le $start -or $selectionStart -lt 0 -or
+              $selectionEnd -le $selectionStart -or $documentStart -lt 0 -or $documentEnd -le $documentStart) {
+            throw "Could not locate post-correction refresh and event guards."
+          }
+          $refresh = $pane.Substring($start, $end - $start)
+          $selection = $pane.Substring($selectionStart, $selectionEnd - $selectionStart)
+          $document = $pane.Substring($documentStart, $documentEnd - $documentStart)
+          if ($refresh -notmatch 'ReadWordTextInChunksAsync\(document' -or
+              $refresh -notmatch 'ReadWordTextInChunksAsync\(verifyDocument' -or
+              $refresh -notmatch 'AnalyzeChangedParagraphsAsync' -or
+              $refresh -notmatch 'string\.Equals\(verifiedText, freshSnapshot\.Text' -or
+              $refresh -notmatch '_mutationRefreshCancellation = attemptCancellation' -or
+              $selection -notmatch 'IsSelectionParagraphUnchanged\(selection, _mutationRefreshSnapshot' -or
+              $document -notmatch '_mutationRefreshCancellation\.Cancel\(\)') {
+            throw "Post-correction refresh must use cancellable chunked captures, revalidate the final text, and cancel on changed selection/document events."
+          }
       - name: Guard stale scan publication after Word document changes
         shell: pwsh
         run: |
