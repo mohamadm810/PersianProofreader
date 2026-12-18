@@ -1181,12 +1181,11 @@ namespace PersianProofreader.AddIn
 
         private bool IsSnapshotCurrent(Word.Document document)
         {
-            // Keep the global guard cheap: document identity and story extent are enough
-            // here. Every actionable issue is then revalidated against its exact live
-            // Word.Range by TryGetCurrentIssueRange before selection, ignore or mutation.
+            // User-triggered mutations require a strict whole-document snapshot match.
+            // This is intentionally conservative: equal-length edits elsewhere must not
+            // let repeated text at a stale offset validate the wrong occurrence.
             if (document == null ||
-                !string.Equals(document.FullName, _snapshotDocumentFullName, StringComparison.Ordinal) ||
-                _snapshotDocumentText == null)
+                !string.Equals(document.FullName, _snapshotDocumentFullName, StringComparison.Ordinal))
                 return false;
 
             Word.Range liveContent = null;
@@ -1194,7 +1193,8 @@ namespace PersianProofreader.AddIn
             {
                 liveContent = document.Content;
                 return liveContent.Start == _snapshotDocumentStart &&
-                    liveContent.End == checked(_snapshotDocumentStart + _snapshotDocumentText.Length);
+                    string.Equals(liveContent.Text ?? string.Empty,
+                        _snapshotDocumentText, StringComparison.Ordinal);
             }
             finally
             {
