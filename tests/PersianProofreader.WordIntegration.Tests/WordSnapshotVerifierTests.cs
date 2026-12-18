@@ -89,6 +89,29 @@ namespace PersianProofreader.WordIntegration.Tests
             Assert.AreEqual(0, reads);
         }
 
+
+        [TestMethod]
+        public void ParagraphRangeMapsCaretPositionToTheCapturedParagraph()
+        {
+            var snapshot = new WordTextSnapshot("first\\r\\nsecond\\r\\nthird\\r\\n", 100);
+
+            var range = WordParagraphChangeDetector.GetParagraphRange(snapshot, 108);
+
+            Assert.IsNotNull(range);
+            Assert.AreEqual(7, range.Start);
+            Assert.AreEqual(8, range.Length);
+            Assert.AreEqual("second\\r\\n", snapshot.Text.Substring(range.Start, range.Length));
+        }
+
+        [TestMethod]
+        public void ParagraphRangeRejectsPositionsOutsideTheSnapshot()
+        {
+            var snapshot = new WordTextSnapshot("first\\r\\nsecond", 100);
+
+            Assert.IsNull(WordParagraphChangeDetector.GetParagraphRange(snapshot, 99));
+            Assert.IsNull(WordParagraphChangeDetector.GetParagraphRange(snapshot, 200));
+        }
+
         [TestMethod]
         public void ParagraphChangeDetectorRecognizesAnUnambiguousUnchangedParagraph()
         {
