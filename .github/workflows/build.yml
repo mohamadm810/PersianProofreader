@@ -393,6 +393,26 @@ jobs:
           if ($ribbonXml.DocumentElement.LocalName -ne "customUI") {
             throw "The Ribbon XML root must be customUI."
           }
+          $tabs = $ribbonXml.SelectNodes("//*[local-name()='tab']")
+          $homeTab = @($tabs | Where-Object { $_.GetAttribute("idMso") -eq "TabHome" })
+          if ($homeTab.Count -ne 1) {
+            throw "The custom Ribbon groups must be inserted into the built-in Home tab."
+          }
+          foreach ($tab in $homeTab) {
+            foreach ($forbidden in @("id", "label", "insertAfterMso")) {
+              if ($tab.HasAttribute($forbidden)) {
+                throw "A built-in TabHome declaration must not define '$forbidden'."
+              }
+            }
+          }
+          if ($source -match 'throw new InvalidOperationException\("The add-in is not initialized yet\."\)') {
+            throw "Ribbon callbacks must safely tolerate an uninitialized controller."
+          }
+          foreach ($callback in @("TogglePane", "FormatParagraphs", "JustifyParagraphs", "ToggleTheme", "CheckParagraphIndent")) {
+            if ($source -notmatch ("public void " + $callback + "\(")) {
+              throw "Required Ribbon callback is missing: $callback"
+            }
+          }
           $buttons = $ribbonXml.SelectNodes("//*[local-name()='button']")
           if (!$buttons -or $buttons.Count -eq 0) {
             throw "The Ribbon XML does not contain any buttons."
