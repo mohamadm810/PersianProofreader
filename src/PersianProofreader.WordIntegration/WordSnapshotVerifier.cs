@@ -90,18 +90,9 @@ namespace PersianProofreader.WordIntegration
                 currentParagraphText, StringComparison.Ordinal))
                 return false;
 
-            int searchStart = 0;
-            while (searchStart <= snapshot.Text.Length - currentParagraphText.Length)
-            {
-                int match = snapshot.Text.IndexOf(currentParagraphText, searchStart, StringComparison.Ordinal);
-                if (match < 0) break;
-                bool paragraphBoundary = match == 0 || snapshot.Text[match - 1] == '\r' ||
-                    snapshot.Text[match - 1] == '\n';
-                if (paragraphBoundary && match != relativeStart)
-                    return false;
-                searchStart = match + Math.Max(1, currentParagraphText.Length);
-            }
-
+            // The absolute Word range start is already the identity anchor. Searching
+            // the entire snapshot for duplicate paragraph text is unnecessary and turns
+            // a caret-only probe into O(document length) work.
             return true;
         }
     }
