@@ -439,9 +439,22 @@ namespace PersianProofreader.AddIn
 
                     object rangeStart = chunkStart;
                     object rangeEnd = chunkEnd;
-                    Word.Range chunk = document.Range(ref rangeStart, ref rangeEnd);
-                    try { return chunk.Text ?? string.Empty; }
-                    finally { SafeReleaseComObject(chunk); }
+                    Word.Range chunk = null;
+                    try
+                    {
+                        chunk = document.Range(ref rangeStart, ref rangeEnd);
+                        return chunk.Text ?? string.Empty;
+                    }
+                    catch (Exception ex)
+                    {
+                        WordAnalysisDiagnosticLog.Write("word-range-read-failed",
+                            chunkStart, chunkEnd, Math.Max(0, chunkEnd - chunkStart), ex);
+                        throw;
+                    }
+                    finally
+                    {
+                        SafeReleaseComObject(chunk);
+                    }
                 },
                 token,
                 (completed, total) =>
@@ -1024,6 +1037,8 @@ namespace PersianProofreader.AddIn
 
                 if (!snapshotStillCurrent)
                 {
+                    WordAnalysisDiagnosticLog.Write("incremental-range-stale",
+                        currentSnapshot.WordStart, currentSnapshot.WordEnd, currentSnapshot.Text.Length);
                     if (!IsDisposed && revision == _incrementalRevision)
                         QueueIncrementalRefresh();
                     return;
