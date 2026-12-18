@@ -650,8 +650,43 @@ namespace PersianProofreader.AddIn
         private void Word_WindowSelectionChange(Word.Selection selection)
         {
             if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null || _refreshingAfterEdit) return;
-            // Word raises this event for caret movement as well as edits. Delay the COM
-            // snapshot until the user pauses, avoiding a full-document read on every key.
+
+            Word.Range selectionRange = null;
+            Word.Paragraphs paragraphs = null;
+            Word.Paragraph paragraph = null;
+            Word.Range paragraphRange = null;
+            bool paragraphUnchanged = false;
+            try
+            {
+                if (selection == null) throw new InvalidOperationException("Word did not provide the active selection.");
+                selectionRange = selection.Range;
+                paragraphs = selectionRange.Paragraphs;
+                paragraph = paragraphs[1];
+                paragraphRange = paragraph.Range;
+                paragraphUnchanged = WordParagraphChangeDetector.IsUnchanged(_snapshot,
+                    paragraphRange.Start, paragraphRange.Text ?? string.Empty);
+            }
+            catch
+            {
+                // A failed COM probe is not evidence that the document is unchanged.
+                // Invalidate in-flight offsets and let the debounced snapshot recover.
+                paragraphUnchanged = false;
+            }
+            finally
+            {
+                SafeReleaseComObject(paragraphRange);
+                SafeReleaseComObject(paragraph);
+                SafeReleaseComObject(paragraphs);
+                SafeReleaseComObject(selectionRange);
+            }
+
+            // Caret navigation within a uniquely matched unchanged paragraph must not
+            // trigger a full-document snapshot. Ambiguous or changed text fails closed.
+            if (paragraphUnchanged) return;
+
+            _incrementalRevision++;
+            if (_incrementalCancellation != null)
+                _incrementalCancellation.Cancel();
             _incrementalTimer.Stop();
             _incrementalTimer.Start();
         }
@@ -823,9 +858,9 @@ namespace PersianProofreader.AddIn
                 if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision ||
                     result.IsCancelled) return;
 
-                // Analysis runs asynchronously while Word remains editable. Re-read the
-                // active document on the Word STA before publishing offsets; a newer edit
-                // may not have reached the debounce timer yet.
+                // Analysis runs asynchronously while Word remains editable. Recheck the
+                // live document identity and only the paragraphs that were reanalyzed.
+                // The selection event invalidates this revision when another paragraph changes.
                 Word.Document verifyDocument = null;
                 Word.Range verifyContent = null;
                 bool snapshotStillCurrent = false;
@@ -836,15 +871,24 @@ namespace PersianProofreader.AddIn
                         string.Equals(verifyDocument.FullName, documentName, StringComparison.Ordinal))
                     {
                         verifyContent = verifyDocument.Content;
-                        snapshotStillCurrent = verifyContent.Start == currentSnapshot.WordStart &&
-                            string.Equals(verifyContent.Text ?? string.Empty,
-                                currentSnapshot.Text, StringComparison.Ordinal);
+                        if (verifyContent.Start == currentSnapshot.WordStart)
+                        {
+                            snapshotStillCurrent = WordSnapshotVerifier.VerifyChangedParagraphs(
+                                baseSnapshot, currentSnapshot, (absoluteStart, absoluteEnd) =>
+                                {
+                                    object liveStart = absoluteStart;
+                                    object liveEnd = absoluteEnd;
+                                    Word.Range liveRange = verifyDocument.Range(ref liveStart, ref liveEnd);
+                                    try { return liveRange.Text ?? string.Empty; }
+                                    finally { SafeReleaseComObject(liveRange); }
+                                });
+                        }
                     }
                 }
                 finally
                 {
-                    if (verifyContent != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(verifyContent);
-                    if (verifyDocument != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(verifyDocument);
+                    SafeReleaseComObject(verifyContent);
+                    SafeReleaseComObject(verifyDocument);
                 }
 
                 if (!snapshotStillCurrent)
