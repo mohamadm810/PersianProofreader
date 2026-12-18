@@ -70,16 +70,62 @@ if ($LASTEXITCODE -ne 0) {
     throw "Patched Virastyar morphology build failed with exit code $LASTEXITCODE."
 }
 
-$builtAssembly = Join-Path $vendorRoot 'Lib/SCICT.NLP.Morphology.Inflection.Conjugation.dll'
+$builtAssembly = Join-Path $buildLibrary 'SCICT.NLP.Morphology.Inflection.Conjugation.dll'
 $targetDirectory = Join-Path $vendorRoot 'Examples/Virastyar_SpellCheck_Sample1/Virastyar_SpellCheck_Sample1/Lib'
 $targetAssembly = Join-Path $targetDirectory 'SCICT.NLP.Morphology.Inflection.Conjugation.dll'
 if (!(Test-Path $builtAssembly)) {
     throw "The patched morphology assembly was not produced: $builtAssembly"
 }
-Copy-Item -LiteralPath $builtAssembly -Destination $targetAssembly -Force
 
-$builtName = [System.Reflection.AssemblyName]::GetAssemblyName($targetAssembly)
-if ($builtName.Name -ne 'SCICT.NLP.Morphology.Inflection.Conjugation') {
-    throw "Unexpected patched assembly identity: $($builtName.FullName)"
+# The checked-in sample SpellChecker binary was compiled against the old
+# public-key token (ff2cf56caa65669b). The pinned source tree contains the
+# matching private signing key, but rebuilding Conjugation with it produces
+# a different token (d824f80df75598a7). Rebuild SpellChecker against that
+# exact output instead of shipping an incompatible prebuilt SpellChecker DLL.
+$spellCheckerDependencies = @(
+    'SCICT.NLP.Morphology.Inflection.dll',
+    'SCICT.NLP.Utility.StringDistance.dll',
+    'SCICT.NLP.Utility.WordContainer.dll',
+    'SCICT.NLP.Utility.WordGenerator.dll',
+    'SCICT.PersianTools.dll'
+)
+foreach ($dependency in $spellCheckerDependencies) {
+    $source = Join-Path $sampleLibrary $dependency
+    if (!(Test-Path $source)) {
+        throw "Required upstream SpellChecker reference is missing: $source"
+    }
+    Copy-Item -LiteralPath $source -Destination (Join-Path $buildLibrary $dependency) -Force
 }
-Write-Host "Patched assembly staged: $($builtName.FullName)"
+Write-Host 'Staged the pinned SpellChecker reference set in the upstream build directory.'
+
+$spellCheckerProject = Join-Path $vendorRoot 'SpellChecker/SpellChecker.Lib/SpellChecker.Lib.csproj'
+& $msbuild $spellCheckerProject /t:Rebuild /p:Configuration=Release /p:Platform=AnyCPU /v:minimal
+if ($LASTEXITCODE -ne 0) {
+    throw "Rebuilding SpellChecker against the patched Conjugation assembly failed with exit code $LASTEXITCODE."
+}
+
+$spellCheckerAssembly = Join-Path $buildLibrary 'SCICT.NLP.TextProofing.SpellChecker.dll'
+if (!(Test-Path $spellCheckerAssembly)) {
+    throw "The rebuilt SpellChecker assembly was not produced: $spellCheckerAssembly"
+}
+$spellCheckerReferences = [System.Reflection.Assembly]::ReflectionOnlyLoadFrom($spellCheckerAssembly).GetReferencedAssemblies()
+$conjugationReference = $spellCheckerReferences | Where-Object {
+    $_.Name -eq 'SCICT.NLP.Morphology.Inflection.Conjugation'
+} | Select-Object -First 1
+if ($null -eq $conjugationReference) {
+    throw 'Rebuilt SpellChecker does not reference the expected Conjugation assembly.'
+}
+$builtName = [System.Reflection.AssemblyName]::GetAssemblyName($builtAssembly)
+$builtToken = [BitConverter]::ToString($builtName.GetPublicKeyToken()).Replace('-', '').ToLowerInvariant()
+$referenceToken = [BitConverter]::ToString($conjugationReference.GetPublicKeyToken()).Replace('-', '').ToLowerInvariant()
+if ($referenceToken -ne $builtToken) {
+    throw "Strong-name mismatch remains: SpellChecker expects $referenceToken but Conjugation provides $builtToken."
+}
+Write-Host "Verified rebuilt SpellChecker references Conjugation with public-key token $builtToken."
+
+Copy-Item -LiteralPath $builtAssembly -Destination $targetAssembly -Force
+Copy-Item -LiteralPath $spellCheckerAssembly -Destination (Join-Path $targetDirectory 'SCICT.NLP.TextProofing.SpellChecker.dll') -Force
+$stagedConjugationName = [System.Reflection.AssemblyName]::GetAssemblyName($targetAssembly)
+$stagedSpellCheckerName = [System.Reflection.AssemblyName]::GetAssemblyName((Join-Path $targetDirectory 'SCICT.NLP.TextProofing.SpellChecker.dll'))
+Write-Host "Patched assembly staged: $($stagedConjugationName.FullName)"
+Write-Host "Rebuilt SpellChecker staged: $($stagedSpellCheckerName.FullName)"
