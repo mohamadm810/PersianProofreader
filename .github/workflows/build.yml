@@ -48,6 +48,9 @@ jobs:
               Write-Host "$name does not expose a legacy ProcessorArchitecture flag; the 64-bit runtime smoke test below is authoritative."
             }
           }
+      - name: Patch and rebuild pinned Virastyar morphology engine
+        shell: pwsh
+        run: ./scripts/Build-Patched-VirastyarMorphology.ps1
       - name: Cache NuGet packages
         uses: actions/cache@v4
         with:
