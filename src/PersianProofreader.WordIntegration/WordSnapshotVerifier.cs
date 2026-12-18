@@ -61,14 +61,14 @@ namespace PersianProofreader.WordIntegration
             if (position < 0 || position > snapshot.Text.Length) return null;
 
             int start = position;
-            while (start > 0 && snapshot.Text[start - 1] != '\\r' && snapshot.Text[start - 1] != '\\n')
+            while (start > 0 && snapshot.Text[start - 1] != '\r' && snapshot.Text[start - 1] != '\n')
                 start--;
 
             int end = position;
-            while (end < snapshot.Text.Length && snapshot.Text[end] != '\\r' && snapshot.Text[end] != '\\n')
+            while (end < snapshot.Text.Length && snapshot.Text[end] != '\r' && snapshot.Text[end] != '\n')
                 end++;
-            if (end < snapshot.Text.Length && snapshot.Text[end] == '\\r') end++;
-            if (end < snapshot.Text.Length && snapshot.Text[end] == '\\n') end++;
+            if (end < snapshot.Text.Length && snapshot.Text[end] == '\r') end++;
+            if (end < snapshot.Text.Length && snapshot.Text[end] == '\n') end++;
 
             return new TextRange { Start = start, Length = end - start };
         }
