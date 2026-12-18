@@ -27,6 +27,17 @@ namespace PersianProofreader.Rules.Tests
                 "Two paragraphs below the 40-word threshold must not be merged into one long sentence.");
         }
 
+        [DataTestMethod]
+        [DataRow("\\r")]
+        [DataRow("\\n")]
+        [DataRow("\\r\\n")]
+        public void ParagraphEndingCountsAsSentenceEnding(string separator)
+        {
+            const string paragraph = "این یک جمله فارسی بدون نشانه پایانی است";
+            var issues = new SentenceStructureAnalyzer().Analyze(paragraph + separator);
+            Assert.IsFalse(issues.Any(x => x.RuleId == "STRUCT-MISSING-SENTENCE-END"));
+        }
+
         [TestMethod]
         public void LongSentenceWithinOneParagraphRemainsAnInformationOnlyNotice()
         {
