@@ -32,7 +32,8 @@ namespace PersianProofreader.WordIntegration
                 return string.Equals(liveText, currentSnapshot.Text, StringComparison.Ordinal);
             }
 
-            foreach (TextRange range in plan.Ranges ?? Enumerable.Empty<TextRange>())
+            if (plan.Ranges != null)
+            foreach (TextRange range in plan.Ranges)
             {
                 int absoluteStart = checked(currentSnapshot.WordStart + range.Start);
                 int absoluteEnd = checked(currentSnapshot.WordStart + range.End);
