@@ -742,7 +742,11 @@ namespace PersianProofreader.AddIn
 
             _incrementalRevision++;
             if (_incrementalCancellation != null)
+            {
                 _incrementalCancellation.Cancel();
+                _captureProgress.Visible = false;
+                _status.Text = "تغییر تازه‌ای شناسایی شد؛ بررسی افزایشی از نو آغاز می‌شود…";
+            }
             _incrementalTimer.Stop();
             _incrementalTimer.Start();
         }
