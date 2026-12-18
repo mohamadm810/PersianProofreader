@@ -18,9 +18,10 @@ namespace PersianProofreader.Core.Analysis
             if (issues == null) throw new ArgumentNullException(nameof(issues));
             if (vocabulary == null) throw new ArgumentNullException(nameof(vocabulary));
 
-            return issues.Where(issue => issue == null ||
-                issue.Category != IssueCategory.Spelling ||
-                !vocabulary.Contains(issue.OriginalText)).ToArray();
+            // Null entries are not actionable findings and must not reach UI consumers.
+            return issues.Where(issue => issue != null &&
+                (issue.Category != IssueCategory.Spelling ||
+                 !vocabulary.Contains(issue.OriginalText))).ToArray();
         }
     }
 }
