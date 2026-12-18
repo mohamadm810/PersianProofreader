@@ -307,7 +307,7 @@ jobs:
               $documentHandler -notmatch 'activeDocument\.Content' -or
               $documentHandler -notmatch '_snapshotDocumentText' -or
               $documentHandler -notmatch '_snapshotDocumentStart' -or
-              $documentHandler -notmatch '(?s)if \(resumeAutomaticAnalysis\)\s*AnalyzeAsync\(false\)' -or
+              $documentHandler -notmatch '(?s)if \(resumeAutomaticAnalysis\)\s*(?:_\s*=\s*)?AnalyzeAsync\(false\)' -or
               $identityFailureHandler -notmatch 'ClearDocumentFindings') {
             throw "Document switches must compare the complete snapshot and fail closed by clearing stale findings even when identity inspection fails."
           }
