@@ -366,3 +366,11 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - The run uploaded only the raw `word-vsto-release-build` artifact (61 files; 1,564,340 bytes), `test-results` and `vsto-template-snapshot`. Installer EXE, offline Word test bundle and update ZIP steps were skipped by the explicit opt-in packaging gate; no installer/update package was produced.
 - The separate SBOM workflow completed successfully. This statement does not imply a manual approval of every third-party license or remove the need for legal review.
 - This is automated Windows CI verification, not interactive acceptance in Microsoft Word 2021 x64 on the target Windows installation. Real Word 2021 GUI checks, installation/upgrade/uninstall acceptance, production signing/trust and remaining manual dependency-license review remain release gates.
+
+## Phase 1/2 branch synchronization — 2026-12-18
+
+- Phase 2 was synchronized with the latest Phase 1 Home-tab Ribbon and safe-callback changes using merge commit `beb15333824159bd261e05d57087c67662bc53af`; the Phase 2 pull request now has a clean merge path and remains Draft.
+- Post-synchronization Build + Release run: [50349073140](https://github.com/mohamadm810/PersianProofreader/actions/runs/50349073140) — successful. Actual Word VSTO host, Release build, Home-tab Ribbon validation, callback validation and visible GPL notice checks passed.
+- Post-synchronization tests: Core 128/128, Rules 153/153, Corpus 2/2, Word Integration 13/13; **296/296 passed**.
+- Installer EXE, offline Word test bundle and update ZIP steps were skipped by the explicit opt-in packaging gate.
+- Phase 3's two independent prior Build + Release runs each passed 300/300 tests. Phase 3 is now based on the synchronized Phase 2 branch; a fresh CI run on the combined branch chain is required before this report can be treated as final for the updated base.
