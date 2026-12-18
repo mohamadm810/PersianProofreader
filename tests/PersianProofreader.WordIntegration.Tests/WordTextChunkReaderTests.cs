@@ -65,7 +65,7 @@ namespace PersianProofreader.WordIntegration.Tests
         {
             await Assert.ThrowsExceptionAsync<InvalidOperationException>(async () =>
                 await WordTextChunkReader.ReadAsync(10, 15, 5,
-                    (start, end) => "short", CancellationToken.None));
+                    (start, end) => "tiny", CancellationToken.None));
         }
 
         [TestMethod]
