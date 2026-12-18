@@ -28,9 +28,9 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [DataTestMethod]
-        [DataRow("\\r")]
-        [DataRow("\\n")]
-        [DataRow("\\r\\n")]
+        [DataRow("\r")]
+        [DataRow("\n")]
+        [DataRow("\r\n")]
         public void ParagraphEndingCountsAsSentenceEnding(string separator)
         {
             const string paragraph = "این یک جمله فارسی بدون نشانه پایانی است";
