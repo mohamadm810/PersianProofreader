@@ -289,6 +289,8 @@ namespace PersianProofreader.AddIn
                 document = null;
                 _currentIssues = new TextIssue[0];
                 _ignoreIssueButton.Visible = false;
+                _ignoreRulePhraseButton.Visible = false;
+                _ignoreRulePhraseButton.Enabled = false;
                 _ignoreIssueButton.Enabled = false;
                 _issues.Items.Clear();
                 _details.Clear();
@@ -774,6 +776,8 @@ namespace PersianProofreader.AddIn
                 _applyRuleButton.Enabled = false;
                 _addToDictionaryButton.Visible = false;
                 _ignoreIssueButton.Visible = false;
+                _ignoreRulePhraseButton.Visible = false;
+                _ignoreRulePhraseButton.Enabled = false;
                 _ignoreIssueButton.Enabled = false;
                 _status.Text = "سند فعال تغییر کرد؛ بررسی کامل سند جدید آغاز می‌شود…";
                 await AnalyzeAsync(false);
@@ -1536,6 +1540,8 @@ namespace PersianProofreader.AddIn
                 _applyRuleButton.Enabled = false;
                 _addToDictionaryButton.Visible = false;
                 _ignoreIssueButton.Visible = false;
+                _ignoreRulePhraseButton.Visible = false;
+                _ignoreRulePhraseButton.Enabled = false;
                 _ignoreIssueButton.Enabled = false;
             }
         }
@@ -2205,6 +2211,8 @@ namespace PersianProofreader.AddIn
                 _applyRuleButton.Enabled = false;
                 _addToDictionaryButton.Visible = false;
                 _ignoreIssueButton.Visible = false;
+                _ignoreRulePhraseButton.Visible = false;
+                _ignoreRulePhraseButton.Enabled = false;
                 _ignoreIssueButton.Enabled = false;
                 _status.Text = added
                     ? "واژه «" + selected.Issue.OriginalText + "» به واژه‌نامه شخصی افزوده شد؛ دوباره بررسی کنید."
