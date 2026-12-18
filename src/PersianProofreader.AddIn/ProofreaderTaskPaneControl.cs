@@ -262,8 +262,7 @@ namespace PersianProofreader.AddIn
                     selection = _word.Selection;
                     sourceRange = selection.Range;
                     analysisStart = sourceRange.Start;
-                    int analysisEnd = sourceRange.End;
-                    if (analysisStart == analysisEnd)
+                    if (analysisStart == sourceRange.End)
                     {
                         _status.Text = "ابتدا بخشی از متن را در Word انتخاب کنید.";
                         return;
@@ -447,12 +446,17 @@ namespace PersianProofreader.AddIn
             int expectedStart, int expectedEnd)
         {
             if (document == null) return false;
+            Word.Document activeDocument = null;
             Word.Range content = null;
             try
             {
                 if (!string.Equals(document.FullName, expectedDocumentName, StringComparison.Ordinal))
                     return false;
-                content = document.Content;
+                activeDocument = _word.ActiveDocument;
+                if (activeDocument == null ||
+                    !string.Equals(activeDocument.FullName, expectedDocumentName, StringComparison.Ordinal))
+                    return false;
+                content = activeDocument.Content;
                 return content.Start == expectedStart && content.End == expectedEnd;
             }
             catch
@@ -462,6 +466,7 @@ namespace PersianProofreader.AddIn
             finally
             {
                 SafeReleaseComObject(content);
+                SafeReleaseComObject(activeDocument);
             }
         }
 
