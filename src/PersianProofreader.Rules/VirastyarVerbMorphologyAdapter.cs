@@ -27,6 +27,9 @@ namespace PersianProofreader.Rules
         private static readonly Lazy<EngineState> Shared =
             new Lazy<EngineState>(Create, true);
 
+        private static volatile string _lastFailure;
+        internal static string LastFailure { get { return _lastFailure; } }
+
         public static bool IsVerbForm(string word)
         {
             if (string.IsNullOrWhiteSpace(word)) return false;
@@ -37,10 +40,11 @@ namespace PersianProofreader.Rules
                 lock (state.Sync)
                     return state.Checker.CheckSpell(word);
             }
-            catch
+            catch (Exception ex)
             {
-                // Fail closed: missing or unreadable morphology data must never
-                // turn a lexical guess into a potentially incorrect correction.
+                // Fail closed, but preserve a diagnostic for automated validation.
+                // The exception message is never written to document logs.
+                _lastFailure = ex.GetType().FullName + ": " + ex.Message;
                 return false;
             }
         }
