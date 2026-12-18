@@ -453,3 +453,14 @@ Workflow برای tagهای `v*` پیکربندی شده، اما هنوز یک 
 - Added exact regression coverage for `۱۰ سال` (Persian digits must not be flagged), `۱.۶۲ میکرومتر` (only decimal separator normalization is suggested), standalone `2026` (no Persian context, so no classification), and `سال 2026` (Latin digits in Persian prose remain eligible for normalization).
 - No product rule change was made in this step: the current analyzer already distinguishes these cases. Whether Word displays Latin-stored digits using its numeral setting is a separate host/display question; source text alone cannot prove what Word visually rendered.
 - Only raw VSTO build output, the official VSTO template snapshot and test results were uploaded. Installer EXE, offline Word test bundle and update ZIP remained skipped by the explicit opt-in packaging gate.
+
+## Privacy-safe Word snapshot diagnostics — 2026-12-19
+
+- Tested commit: `4af428cdfc40524fa3da4f796effd906deb77dcf`.
+- Windows Build + Release run: [50390913559](https://github.com/mohamadm810/PersianProofreader/actions/runs/50390913559) — successful.
+- Actual Word VSTO host and Release builds succeeded.
+- Tests: Core 131/131, Rules 154/154, Corpus 2/2, Word Integration 33/33; **320/320 passed**, zero failed or skipped.
+- Added privacy-safe diagnostics under `%LOCALAPPDATA%\\Nevisa\\logs` for Word range-read failures, document snapshot verification failures, stale manual snapshots and stale incremental ranges.
+- Log records contain only UTC timestamp, fixed event code, numeric range metadata, exception type and HRESULT. They deliberately exclude document text, document path, exception message and stack trace. Logging failures are swallowed so they cannot interrupt editing.
+- Only raw VSTO build output, the official VSTO template snapshot and test results were uploaded. Installer EXE, offline Word test bundle and update ZIP remained skipped by the explicit opt-in packaging gate.
+- The diagnostics are intended to collect evidence for thesis-like documents; they do not prove or fix field, footnote, endnote or page-layout offset mapping. A representative document is still required before changing that mapping.
