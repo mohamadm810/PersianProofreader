@@ -108,18 +108,49 @@ $spellCheckerAssembly = Join-Path $buildLibrary 'SCICT.NLP.TextProofing.SpellChe
 if (!(Test-Path $spellCheckerAssembly)) {
     throw "The rebuilt SpellChecker assembly was not produced: $spellCheckerAssembly"
 }
-$spellCheckerReferences = [System.Reflection.Assembly]::ReflectionOnlyLoadFrom($spellCheckerAssembly).GetReferencedAssemblies()
-$conjugationReference = $spellCheckerReferences | Where-Object {
-    $_.Name -eq 'SCICT.NLP.Morphology.Inflection.Conjugation'
-} | Select-Object -First 1
-if ($null -eq $conjugationReference) {
-    throw 'Rebuilt SpellChecker does not reference the expected Conjugation assembly.'
-}
 $builtName = [System.Reflection.AssemblyName]::GetAssemblyName($builtAssembly)
 $builtToken = [BitConverter]::ToString($builtName.GetPublicKeyToken()).Replace('-', '').ToLowerInvariant()
-$referenceToken = [BitConverter]::ToString($conjugationReference.GetPublicKeyToken()).Replace('-', '').ToLowerInvariant()
-if ($referenceToken -ne $builtToken) {
-    throw "Strong-name mismatch remains: SpellChecker expects $referenceToken but Conjugation provides $builtToken."
+
+# PowerShell 7/.NET Core does not support ReflectionOnlyLoadFrom. Run this
+# metadata-only inspection in Windows PowerShell 5.1 (.NET Framework), which
+# is present on the Windows CI runner and supports the API.
+$frameworkPowerShell = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+if (!(Test-Path $frameworkPowerShell)) {
+    throw "Windows PowerShell 5.1 was not found: $frameworkPowerShell"
+}
+$verificationScript = Join-Path $env:TEMP ("Verify-VirastyarReferences-" + [guid]::NewGuid().ToString('N') + '.ps1')
+$verificationContent = @'
+param(
+    [Parameter(Mandatory = $true)][string]$AssemblyPath,
+    [Parameter(Mandatory = $true)][string]$ExpectedToken
+)
+$ErrorActionPreference = 'Stop'
+$references = [System.Reflection.Assembly]::ReflectionOnlyLoadFrom($AssemblyPath).GetReferencedAssemblies()
+$reference = $references | Where-Object {
+    $_.Name -eq 'SCICT.NLP.Morphology.Inflection.Conjugation'
+} | Select-Object -First 1
+if ($null -eq $reference) {
+    throw 'Rebuilt SpellChecker does not reference the expected Conjugation assembly.'
+}
+$actualToken = [BitConverter]::ToString($reference.GetPublicKeyToken()).Replace('-', '').ToLowerInvariant()
+if ($actualToken -ne $ExpectedToken) {
+    throw "Strong-name mismatch remains: SpellChecker expects $actualToken but Conjugation provides $ExpectedToken."
+}
+Write-Output "Verified SpellChecker -> Conjugation strong-name token: $actualToken"
+'@
+[System.IO.File]::WriteAllText(
+    $verificationScript,
+    $verificationContent,
+    [System.Text.UTF8Encoding]::new($true)
+)
+try {
+    & $frameworkPowerShell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $verificationScript -AssemblyPath $spellCheckerAssembly -ExpectedToken $builtToken
+    if ($LASTEXITCODE -ne 0) {
+        throw "Windows PowerShell strong-name reference verification failed with exit code $LASTEXITCODE."
+    }
+}
+finally {
+    Remove-Item -LiteralPath $verificationScript -Force -ErrorAction SilentlyContinue
 }
 Write-Host "Verified rebuilt SpellChecker references Conjugation with public-key token $builtToken."
 
