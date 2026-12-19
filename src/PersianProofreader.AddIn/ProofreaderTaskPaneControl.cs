@@ -355,7 +355,7 @@ namespace PersianProofreader.AddIn
                     : " | تحلیل‌گرهای ناموفق: " + result.AnalyzerErrors.Count;
                 _status.Text = string.Format("بررسی تمام شد • {0} مورد • {1:N0} میلی‌ثانیه{2}",
                     _currentIssues.Count, result.ElapsedMilliseconds, suffix);
-                if (_snapshot.Paragraphs != null && _snapshot.Paragraphs.Count == 0 && _snapshot.Text.Length > 0)
+                if (!_snapshot.HasParagraphMap && _snapshot.Text.Length > 0)
                     _status.Text += " | نگاشت پاراگراف ناموفق؛ اعمال پیشنهادها غیرفعال است.";
                 if (_currentIssues.Count == 0) _details.Text = "موردی پیدا نشد.";
             }
