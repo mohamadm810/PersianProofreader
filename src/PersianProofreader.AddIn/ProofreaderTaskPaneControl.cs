@@ -1764,6 +1764,17 @@ namespace PersianProofreader.AddIn
             };
             header.Controls.Add(subtitle);
             header.Controls.Add(title);
+            // Small raster derivative of the supplied Nevisa feather icon.
+            var brandIcon = new PictureBox
+            {
+                Dock = DockStyle.Left, Width = 48, SizeMode = PictureBoxSizeMode.Zoom,
+                BackColor = Color.Transparent, Padding = new Padding(3)
+            };
+            using (var stream = new MemoryStream(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAEAAAAA5CAMAAACxmt3lAAAAYFBMVEUAAAAAHVcETKsAa9MANpDw8/kCj+wAEDpRb6efsdK1xd7///8AG1EAHVYADzYJatEAEDlylcgyR3YFVrQJk+xuhrCHk7MY4f8AGGZ///8ZsvkANolEUnkGMowBNZQUtfqIsUd+AAAAIHRSTlMA/v79/v/z+////wFRhVArk///xIiz//xgfAquW/y10VFYZJLIAAAHZSURBVHja7ZfZcoMwDEWRsYttskEKhCRt//8vKy+YzVum07fczOTtHEuyhpCieOc/Um8y4qeuh3oYxjFND/f7hyelDSmKcxz3Yhp1ifA/AZqsU1xD5+fxhDz+yBP6lWwgztPHzcOP9/jsTBpCUUB9gs89veclUzilh5CgjPKCMUZjgjLGdxJx1mgejl5BjG+Yie4A/IIyLOAWZx0oPFOwP551Bs8TeHjeEcgWuK3Rs9fz41JCRHAOnK9hyUSDt8AzBcu1FYY3GsgRrNdez19YAUkLyH53kbdTcA0EBcuj7beenql/wQcEa17vrBIUCu85TwpWrVseR9AI1QR+tfkCyjmdCpCE7SaQEuDuUCewe7SaQLICYQvASxTcc35KwO1TQ1VgCugBXhBQOXVAqSBYfAvwkoAwJ+BcbIs3uWQKsABBcgXXxfpPI+g71sLLArw7cwuA4xQz1D6zBGZ9CehnVz+P/9k9cyownU/3ThzPRZ/Twrx/avWm6bV4FWIzipNX4G5/eopLYR4lW7yqvALH4/Qkm9PBFq8q78/798IApMPDpeg9axgUfM14JAr3djCXAEnBJfSS9cjjq/Br2iEu0HT4fJXbMQ4jfkq8qt5uh01Oy7z/CbzjzS9W8SDpKWLeMwAAAABJRU5ErkJggg==")))
+            using (var image = Image.FromStream(stream))
+                brandIcon.Image = new Bitmap(image);
+            brandIcon.Disposed += (sender, args) => { if (brandIcon.Image != null) brandIcon.Image.Dispose(); };
+            header.Controls.Add(brandIcon);
 
             var actions = CreateTwoColumnPanel(_analyzeButton, _analyzeSelectionButton);
             var issueHeader = new TableLayoutPanel
