@@ -74,6 +74,8 @@ namespace PersianProofreader.WordIntegration
             TextRange[] requested = dirtyRanges.Select(x => x == null ? null :
                 new TextRange { Start = x.Start, Length = x.Length }).ToArray();
             IncrementalAnalysisPlan plan = IncrementalAnalysisPlanner.Build(snapshot.Text, requested);
+            // A full fallback must use the same paragraph isolation as a manual scan.
+            if (plan.RequiresFullScan) return AnalyzeAsync(snapshot, options, cancellationToken);
 
             return Task.Run(() =>
             {
