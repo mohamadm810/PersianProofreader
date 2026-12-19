@@ -321,8 +321,7 @@ jobs:
               $eligibility -notmatch 'private List<BatchCandidate> BuildSafeBatchCandidates' -or
               $eligibility -notmatch 'candidate\.Issue\.StartOffset < previous\.StartOffset \+ previous\.Length' -or
               $eligibility -notmatch 'safe\.RemoveAll' -or
-              $eligibility -notmatch 'hasOrdinaryCandidate' -or
-              $eligibility -notmatch 'if \(hasOrdinaryCandidate\)' -or
+              $eligibility -notmatch 'if \(!openingIncluded \|\| !closingIncluded\)' -or
               $eligibility -notmatch 'ReversedGuillemetPairPlanner\s*\.FindCompletePairs' -or
               $eligibility -notmatch 'FirstOrDefault\(item => item\.Replacement == "«"\)' -or
               $eligibility -notmatch 'FirstOrDefault\(item => item\.Replacement == "»"\)') {
