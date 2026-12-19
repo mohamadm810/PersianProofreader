@@ -107,18 +107,52 @@ else {
     Add-Check 'Office bitness' 'WARN' 'Could not determine Office bitness because Word was not detected.' $true
 }
 
-# VSTO Runtime
-$vstoPaths = @(
-    'HKLM:\SOFTWARE\Microsoft\VSTO Runtime Setup\v4R',
-    'HKLM:\SOFTWARE\WOW6432Node\Microsoft\VSTO Runtime Setup\v4R'
-)
-$vstoVersion = Get-RegistryValue $vstoPaths 'Version'
-$vstoInstall = Get-RegistryValue $vstoPaths 'Install'
-if ($vstoVersion -or $vstoInstall -eq 1) {
-    Add-Check 'VSTO Runtime' 'PASS' "VSTO Runtime detected (version: $vstoVersion)." $true
+# VSTO Runtime: Word is x64, so inspect only the native 64-bit registry view.
+# The WOW6432Node runtime is 32-bit and cannot satisfy a 64-bit Word host.
+$vstoInstalled = $false
+$vstoVersion = $null
+$vstoSource = $null
+if ($wordArchitecture -eq 'x64') {
+    $registry64 = [Microsoft.Win32.RegistryKey]::OpenBaseKey(
+        [Microsoft.Win32.RegistryHive]::LocalMachine,
+        [Microsoft.Win32.RegistryView]::Registry64)
+    try {
+        $redistKey = $registry64.OpenSubKey('SOFTWARE\Microsoft\VSTO Runtime Setup\v4R')
+        $officeKey = $registry64.OpenSubKey('SOFTWARE\Microsoft\VSTO Runtime Setup\v4')
+        try {
+            if ($redistKey) {
+                $candidateVersion = [string]$redistKey.GetValue('Version', '')
+                $parsedVersion = $null
+                if ([version]::TryParse($candidateVersion, [ref]$parsedVersion) -and
+                    $parsedVersion -ge [version]'10.0.30319') {
+                    $vstoInstalled = $true
+                    $vstoVersion = $candidateVersion
+                    $vstoSource = '64-bit v4R redistributable'
+                }
+            }
+            if (!$vstoInstalled -and $officeKey) {
+                $candidateVersion = [string]$officeKey.GetValue('Version', '')
+                $parsedVersion = $null
+                if ([version]::TryParse($candidateVersion, [ref]$parsedVersion) -and
+                    $parsedVersion -ge [version]'10.0.21022') {
+                    $vstoInstalled = $true
+                    $vstoVersion = $candidateVersion
+                    $vstoSource = '64-bit Office-installed v4 runtime'
+                }
+            }
+        }
+        finally {
+            if ($redistKey) { $redistKey.Dispose() }
+            if ($officeKey) { $officeKey.Dispose() }
+        }
+    }
+    finally { $registry64.Dispose() }
+}
+if ($vstoInstalled) {
+    Add-Check 'VSTO Runtime' 'PASS' "64-bit VSTO Runtime detected ($vstoSource; version: $vstoVersion)." $true
 }
 else {
-    Add-Check 'VSTO Runtime' 'FAIL' 'VSTO Runtime v4 is not detected. Install the Microsoft Visual Studio Tools for Office Runtime before running the add-in.' $true
+    Add-Check 'VSTO Runtime' 'FAIL' 'Compatible 64-bit VSTO Runtime was not detected. A runtime under WOW6432Node is 32-bit and cannot load into 64-bit Word. Install the 64-bit Microsoft Visual Studio Tools for Office Runtime.' $true
 }
 
 # .NET Framework 4.8 or later

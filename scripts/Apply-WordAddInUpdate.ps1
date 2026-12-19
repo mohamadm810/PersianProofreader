@@ -11,6 +11,8 @@ $userDataRoot = Join-Path ([Environment]::GetFolderPath('LocalApplicationData'))
 if (Get-Process WINWORD -ErrorAction SilentlyContinue) {
     throw 'لطفاً تمام پنجره‌های Microsoft Word را ببندید و به‌روزرسانی را دوباره اجرا کنید.'
 }
+
+
 if (!(Test-Path $installDirectory)) {
     throw 'نصب قبلی ویراستار فارسی پیدا نشد؛ برای نصب نخستین‌بار از بسته کامل استفاده کنید.'
 }
@@ -26,6 +28,55 @@ $reparsePoints = @($appItems | Where-Object {
 })
 if ($reparsePoints.Count -gt 0) {
     throw ("بسته شامل مسیر پیوندی/ناامن است: " + $reparsePoints[0].FullName)
+}
+
+function Test-VstoRuntime64 {
+    $baseKey = [Microsoft.Win32.RegistryKey]::OpenBaseKey(
+        [Microsoft.Win32.RegistryHive]::LocalMachine,
+        [Microsoft.Win32.RegistryView]::Registry64)
+    try {
+        $redistKey = $baseKey.OpenSubKey('SOFTWARE\Microsoft\VSTO Runtime Setup\v4R')
+        $officeKey = $baseKey.OpenSubKey('SOFTWARE\Microsoft\VSTO Runtime Setup\v4')
+        try {
+            if ($redistKey) {
+                $text = [string]$redistKey.GetValue('Version', '')
+                $version = $null
+                if ([version]::TryParse($text, [ref]$version) -and $version -ge [version]'10.0.30319') { return $true }
+            }
+            if ($officeKey) {
+                $text = [string]$officeKey.GetValue('Version', '')
+                $version = $null
+                if ([version]::TryParse($text, [ref]$version) -and $version -ge [version]'10.0.21022') { return $true }
+            }
+            return $false
+        }
+        finally {
+            if ($redistKey) { $redistKey.Dispose() }
+            if ($officeKey) { $officeKey.Dispose() }
+        }
+    }
+    finally { $baseKey.Dispose() }
+}
+
+# The updater also repairs a missing x64 VSTO prerequisite. A 32-bit runtime
+# under WOW6432Node is not sufficient for the x64 Word host.
+if (!(Test-VstoRuntime64)) {
+    $runtimeInstaller = Join-Path $packageRoot 'prerequisites\vstor_redist.exe'
+    if (!(Test-Path -LiteralPath $runtimeInstaller -PathType Leaf)) {
+        throw 'پیش‌نیاز VSTO نسخه ۶۴بیتی پیدا نشد؛ بسته به‌روزرسانی ناقص است.'
+    }
+    $signature = Get-AuthenticodeSignature -FilePath $runtimeInstaller
+    if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Microsoft Corporation') {
+        throw 'امضای دیجیتال نصب‌کننده Microsoft VSTO Runtime معتبر نیست؛ به‌روزرسانی متوقف شد.'
+    }
+    Write-Host 'نسخه سازگار ۶۴بیتی VSTO Runtime پیدا نشد؛ نصب پیش‌نیاز Microsoft آغاز می‌شود.'
+    $runtimeProcess = Start-Process -FilePath $runtimeInstaller -ArgumentList '/quiet','/norestart' -Verb RunAs -Wait -PassThru
+    if ($runtimeProcess.ExitCode -notin @(0, 3010)) {
+        throw ("نصب VSTO Runtime با کد " + $runtimeProcess.ExitCode + " متوقف شد.")
+    }
+    if (!(Test-VstoRuntime64)) {
+        throw 'پس از نصب، VSTO Runtime نسخه ۶۴بیتی تأیید نشد؛ فایل‌های افزونه هنوز به‌روزرسانی نشده‌اند.'
+    }
 }
 
 $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -108,7 +159,7 @@ if (!(Test-Path -LiteralPath $certificatePath)) {
 
 # Keep the new certificate ready; do not modify trusted stores until payload verification passes.
 $activeCertificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certificatePath)
-$ekuRaw = $activeCertificate.Extensions['2.5.29.37']
+$ekuRaw = @($activeCertificate.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.37' }) | Select-Object -First 1
 $hasCodeSigningEku = $false
 if ($ekuRaw) {
     $codeSigningExtension = [System.Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension]::new(

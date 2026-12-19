@@ -27,17 +27,39 @@ $registryPath = "HKCU:\Software\Microsoft\Office\Word\Addins\$addinId"
 $previousInstallDetected = (Test-Path -LiteralPath $installDirectory) -or (Test-Path -LiteralPath $registryPath)
 
 function Test-VstoRuntime {
-    $paths = @(
-        'HKLM:\SOFTWARE\Microsoft\VSTO Runtime Setup\v4R',
-        'HKLM:\SOFTWARE\WOW6432Node\Microsoft\VSTO Runtime Setup\v4R'
-    )
-    foreach ($path in $paths) {
-        if (Test-Path $path) {
-            $item = Get-ItemProperty -Path $path -ErrorAction SilentlyContinue
-            if ($item.Version -or $item.Install -eq 1) { return $true }
+    # Word is verified as x64 before this check. Read the native 64-bit registry
+    # view explicitly; a 32-bit VSTO runtime under WOW6432Node cannot load into
+    # 64-bit Word. Office may install the runtime under v4, while the standalone
+    # redistributable uses v4R.
+    $baseKey = [Microsoft.Win32.RegistryKey]::OpenBaseKey(
+        [Microsoft.Win32.RegistryHive]::LocalMachine,
+        [Microsoft.Win32.RegistryView]::Registry64)
+    try {
+        $redistKey = $baseKey.OpenSubKey('SOFTWARE\Microsoft\VSTO Runtime Setup\v4R')
+        $officeKey = $baseKey.OpenSubKey('SOFTWARE\Microsoft\VSTO Runtime Setup\v4')
+        try {
+            if ($redistKey) {
+                $versionText = [string]$redistKey.GetValue('Version', '')
+                $version = $null
+                if ([version]::TryParse($versionText, [ref]$version) -and $version -ge [version]'10.0.30319') {
+                    return $true
+                }
+            }
+            if ($officeKey) {
+                $versionText = [string]$officeKey.GetValue('Version', '')
+                $version = $null
+                if ([version]::TryParse($versionText, [ref]$version) -and $version -ge [version]'10.0.21022') {
+                    return $true
+                }
+            }
+            return $false
+        }
+        finally {
+            if ($redistKey) { $redistKey.Dispose() }
+            if ($officeKey) { $officeKey.Dispose() }
         }
     }
-    return $false
+    finally { $baseKey.Dispose() }
 }
 
 if (Get-Process WINWORD -ErrorAction SilentlyContinue) {
@@ -95,7 +117,7 @@ if (!(Test-Path $certificatePath) -or !(Test-Path $manifestSource)) {
 }
 
 $activeCertificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certificatePath)
-$ekuRaw = $activeCertificate.Extensions['2.5.29.37']
+$ekuRaw = @($activeCertificate.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.37' }) | Select-Object -First 1
 $hasCodeSigningEku = $false
 if ($ekuRaw) {
     $codeSigningExtension = [System.Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension]::new(

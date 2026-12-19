@@ -9,6 +9,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-queue-v2
+  # New PR commits supersede stale queued attempts for the same ref.
   # Superseded commits should not occupy the Windows VSTO runner or block the latest build.
   cancel-in-progress: true
 
@@ -166,6 +167,9 @@ jobs:
       - name: Build actual Word VSTO host
         shell: pwsh
         run: ./scripts/Build-WordVstoHost.ps1
+      - name: Validate Word Ribbon XML and callbacks
+        shell: pwsh
+        run: ./scripts/Test-WordRibbonXml.ps1
       - name: Restore
         run: dotnet restore PersianProofreader.Headless.sln
       - name: Build Release
@@ -503,6 +507,23 @@ jobs:
               throw "The real VSTO output is missing Virastyar offline data or attribution: $name"
             }
           }
+      - name: Execute certificate EKU lookup used by installer and updater
+        shell: powershell
+        run: |
+          $certificatePath = "src/PersianProofreader.WordAddIn/bin/Release/PersianProofreader-CI.cer"
+          if (!(Test-Path -LiteralPath $certificatePath -PathType Leaf)) {
+            throw "The signed VSTO output is missing its CI certificate."
+          }
+          $certificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certificatePath)
+          try {
+            $eku = @($certificate.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.37' }) | Select-Object -First 1
+            if (!$eku) { throw "The certificate has no Enhanced Key Usage extension." }
+            $extension = [System.Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension]::new($eku, $eku.Critical)
+            $codeSigning = @($extension.EnhancedKeyUsages | Where-Object { $_.Value -eq '1.3.6.1.5.5.7.3.3' }).Count -gt 0
+            if (!$codeSigning) { throw "The certificate does not include the Code Signing EKU." }
+            Write-Host ("Certificate EKU lookup passed: " + $certificate.Thumbprint)
+          }
+          finally { $certificate.Dispose() }
       - name: Upload real Word VSTO build output
         uses: actions/upload-artifact@v4
         with:
@@ -601,6 +622,30 @@ jobs:
           $zip = Join-Path $PWD 'dist/PersianProofreader-Word-Test-Bundle.zip'
           Compress-Archive -Path (Join-Path $bundleRoot '*') -DestinationPath $zip -CompressionLevel Optimal -Force
           if ((Get-Item $zip).Length -lt 30000000) { throw 'The offline test bundle is unexpectedly small; VSTO Runtime may be missing.' }
+      - name: Install Inno Setup compiler
+        shell: powershell
+        run: choco install innosetup --yes --no-progress
+      - name: Build single-file Windows installer
+        shell: powershell
+        run: |
+          $version = "0.0.$env:GITHUB_RUN_NUMBER"
+          $compiler = Join-Path ([Environment]::GetEnvironmentVariable('ProgramFiles(x86)')) 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path -LiteralPath $compiler)) {
+            throw "Inno Setup compiler was not installed at the expected path: $compiler"
+          }
+          & $compiler "/DSetupVersion=$version" "installer/PersianProofreader.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE." }
+          $setup = "dist/PersianProofreader-Word-Setup.exe"
+          if (!(Test-Path -LiteralPath $setup) -or (Get-Item $setup).Length -lt 30000000) {
+            throw "The standalone setup executable is missing or unexpectedly small."
+          }
+      - name: Upload single-file Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: word-setup-exe
+          path: dist/PersianProofreader-Word-Setup.exe
+          retention-days: 30
+          if-no-files-found: error
       - name: Upload offline Word test bundle
         uses: actions/upload-artifact@v4
         with:
@@ -666,10 +711,16 @@ jobs:
           $packageRoot = Join-Path $PWD 'dist/PersianProofreader-Word-Update'
           $app = Join-Path $packageRoot 'app'
           $scripts = Join-Path $packageRoot 'scripts'
-          New-Item -ItemType Directory -Path $app,$scripts -Force | Out-Null
+          $prerequisites = Join-Path $packageRoot 'prerequisites'
+          New-Item -ItemType Directory -Path $app,$scripts,$prerequisites -Force | Out-Null
           Copy-Item 'src/PersianProofreader.WordAddIn/bin/Release/*' $app -Recurse -Force
           Copy-Item 'scripts/Apply-WordAddInUpdate.ps1' $scripts
           Copy-Item 'ApplyUpdate.bat' $packageRoot
+          Invoke-WebRequest -Uri 'https://download.microsoft.com/download/c/0/e/c0e39fdf-68c9-4332-b745-5268ed69cb54/vstor_redist.exe' -OutFile (Join-Path $prerequisites 'vstor_redist.exe')
+          $runtime = Get-AuthenticodeSignature (Join-Path $prerequisites 'vstor_redist.exe')
+          if ($runtime.Status -ne 'Valid' -or $runtime.SignerCertificate.Subject -notmatch 'Microsoft Corporation') {
+            throw 'The downloaded VSTO Runtime installer did not pass Microsoft Authenticode validation.'
+          }
 
           $sourceArchive = Join-Path $PWD 'dist/PersianProofreader-Word-Test-Bundle/corresponding-source.zip'
           if (!(Test-Path -LiteralPath $sourceArchive -PathType Leaf)) {
@@ -695,13 +746,10 @@ jobs:
           }
           $manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $packageRoot 'manifest.json') -Encoding UTF8
 
-          if (Test-Path (Join-Path $packageRoot 'prerequisites/vstor_redist.exe')) {
-            throw 'The lightweight update package must not contain the VSTO Runtime installer.'
-          }
           $zip = Join-Path $PWD 'dist/PersianProofreader-Word-Update.zip'
           Compress-Archive -Path (Join-Path $packageRoot '*') -DestinationPath $zip -CompressionLevel Optimal -Force
-          if ((Get-Item $zip).Length -gt 50000000) {
-            throw 'The update package is larger than 50 MB; check that the VSTO Runtime was not included.'
+          if ((Get-Item $zip).Length -gt 100000000) {
+            throw 'The update package is larger than 100 MB; investigate unexpected payload growth.'
           }
           ./scripts/Test-WordUpdatePackage.ps1 -PackagePath $zip
       - name: Validate packaged updater under Windows PowerShell 5.1

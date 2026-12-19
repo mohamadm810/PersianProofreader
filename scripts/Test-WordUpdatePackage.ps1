@@ -20,6 +20,16 @@ try {
         throw 'بسته به‌روزرسانی پوشه app یا manifest.json ندارد.'
     }
 
+    $runtimeInstaller = Join-Path $packageRoot 'prerequisites/vstor_redist.exe'
+    if (!(Test-Path -LiteralPath $runtimeInstaller -PathType Leaf)) {
+        throw 'نصب‌کننده آفلاین VSTO Runtime در بسته به‌روزرسانی وجود ندارد.'
+    }
+    $runtimeSignature = Get-AuthenticodeSignature -FilePath $runtimeInstaller
+    if ($runtimeSignature.Status -ne 'Valid' -or
+        $runtimeSignature.SignerCertificate.Subject -notmatch 'Microsoft Corporation') {
+        throw 'امضای دیجیتال نصب‌کننده VSTO Runtime معتبر نیست.'
+    }
+
     # Reject junctions and symbolic links in the extracted payload; lexical path checks
     # alone do not prove that a filesystem path resolves inside the app directory.
     $appItems = @((Get-Item -LiteralPath $app -Force)) + @(Get-ChildItem -LiteralPath $app -Force -Recurse)
