@@ -59,5 +59,27 @@ namespace PersianProofreader.WordIntegration.Tests
                         IssueSeverity.Warning, IssueConfidence.ProbableError, index, 3, "marker", "test");
             }
         }
+
+        [TestMethod]
+        public void RejectsIncompleteOrOverlappingParagraphCoverage()
+        {
+            Assert.ThrowsException<ArgumentException>(() => new WordTextSnapshot("abcd", 0,
+                new[] { new WordParagraphSegment { TextStart = 0, TextLength = 2, WordStart = 0, WordEnd = 2 } }));
+            Assert.ThrowsException<ArgumentException>(() => new WordTextSnapshot("abcd", 0,
+                new[] {
+                    new WordParagraphSegment { TextStart = 0, TextLength = 2, WordStart = 0, WordEnd = 2 },
+                    new WordParagraphSegment { TextStart = 1, TextLength = 2, WordStart = 2, WordEnd = 4 }
+                }));
+        }
+
+        [TestMethod]
+        public void CopiesInputParagraphCoordinates()
+        {
+            var segment = new WordParagraphSegment { TextStart = 0, TextLength = 4, WordStart = 10, WordEnd = 14 };
+            var snapshot = new WordTextSnapshot("abcd", 10, new[] { segment });
+            segment.WordStart = 99;
+            var issue = new TextIssue { StartOffset = 1, Length = 2, OriginalText = "bc" };
+            Assert.AreEqual(11, snapshot.GetAbsoluteStart(issue));
+        }
     }
 }
