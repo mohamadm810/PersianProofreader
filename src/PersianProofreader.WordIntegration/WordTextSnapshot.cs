@@ -25,7 +25,8 @@ namespace PersianProofreader.WordIntegration
         }
         public string Text { get; private set; }
         public int WordStart { get; private set; }
-        public int WordEnd { get { return checked(WordStart + Text.Length); } }
+        public int WordEnd { get { return _paragraphs != null && _paragraphs.Count > 0
+            ? _paragraphs[_paragraphs.Count - 1].WordEnd : checked(WordStart + Text.Length); } }
 
         public WordTextSnapshot(string text, int wordStart, IEnumerable<WordParagraphSegment> paragraphs = null)
         {
