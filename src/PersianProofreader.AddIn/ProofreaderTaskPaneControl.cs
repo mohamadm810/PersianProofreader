@@ -94,7 +94,7 @@ namespace PersianProofreader.AddIn
                 BackColor = Color.White,
                 ForeColor = Color.FromArgb(30, 45, 62),
                 DrawMode = DrawMode.OwnerDrawFixed,
-                ItemHeight = 38,
+                ItemHeight = 58,
                 Font = new Font("Tahoma", 8.5F)
             };
             _details = new TextBox
@@ -1696,12 +1696,15 @@ namespace PersianProofreader.AddIn
 
             string title = FriendlyRuleName(item.Issue.RuleId, item.Issue.Message);
             string sample = item.Issue.OriginalText.Replace("\r", " ").Replace("\n", " ");
-            string line = title + "   •   «" + sample + "»";
-            var textBounds = new Rectangle(e.Bounds.Left + 8, e.Bounds.Top + 3,
-                Math.Max(10, e.Bounds.Width - 18), e.Bounds.Height - 6);
-            TextRenderer.DrawText(e.Graphics, line, _issues.Font, textBounds, foreground,
-                TextFormatFlags.RightToLeft | TextFormatFlags.VerticalCenter |
-                TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
+            var titleBounds = new Rectangle(e.Bounds.Left + 8, e.Bounds.Top + 4,
+                Math.Max(10, e.Bounds.Width - 20), 23);
+            var sampleBounds = new Rectangle(e.Bounds.Left + 8, e.Bounds.Top + 27,
+                Math.Max(10, e.Bounds.Width - 20), 23);
+            var flags = TextFormatFlags.RightToLeft | TextFormatFlags.VerticalCenter |
+                TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine;
+            using (var titleFont = new Font(_issues.Font, FontStyle.Bold))
+                TextRenderer.DrawText(e.Graphics, title, titleFont, titleBounds, foreground, flags);
+            TextRenderer.DrawText(e.Graphics, "«" + sample + "»", _issues.Font, sampleBounds, foreground, flags);
             e.DrawFocusRectangle();
         }
 
