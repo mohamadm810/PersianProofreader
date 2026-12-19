@@ -625,8 +625,10 @@ namespace PersianProofreader.AddIn
                 if (HasNoOpenDocuments())
                     _status.Text = "سند فعالی وجود ندارد.";
                 else
+                {
                     LogScanDiagnostic("document-change-exception", ex);
-                _status.Text = "هویت سند تأیید نشد؛ نتایج قبلی پاک شد. دوباره بررسی کنید. " + ex.Message;
+                    _status.Text = "هویت سند تأیید نشد؛ نتایج قبلی پاک شد. دوباره بررسی کنید. " + ex.Message;
+                }
             }
             finally
             {
