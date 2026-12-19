@@ -52,6 +52,14 @@ namespace PersianProofreader.WordIntegration.Tests
         }
 
         [TestMethod]
+        public void OverflowingTextRangeIsRejected()
+        {
+            int start, end;
+            Assert.IsFalse(WordParagraphMap.TryMap(Segments(), int.MaxValue, 1, out start, out end));
+            Assert.IsFalse(WordParagraphMap.TryMap(Segments(), -1, 1, out start, out end));
+        }
+
+        [TestMethod]
         public void InsertionBeyondDocumentIsRejected()
         {
             int start, end;
