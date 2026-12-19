@@ -802,6 +802,35 @@ namespace PersianProofreader.AddIn
                 if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision ||
                     result.IsCancelled) return;
 
+                // The worker may finish after another edit or document switch. Validate
+                // the captured revision on Word's UI thread before publishing findings.
+                Word.Document liveDocument = null;
+                Word.Range liveRange = null;
+                try
+                {
+                    liveDocument = _word.ActiveDocument;
+                    if (liveDocument == null || !string.Equals(liveDocument.FullName, documentName, StringComparison.Ordinal))
+                    {
+                        LogScanDiagnostic("incremental-document-changed");
+                        ClearDocumentFindings();
+                        _status.Text = "سند فعال تغییر کرده است؛ بررسی را دوباره اجرا کنید.";
+                        return;
+                    }
+                    liveRange = liveDocument.Content;
+                    if (liveRange.Start != currentSnapshot.WordStart ||
+                        !string.Equals(liveRange.Text ?? string.Empty, currentSnapshot.Text, StringComparison.Ordinal))
+                    {
+                        LogScanDiagnostic("incremental-snapshot-stale");
+                        _incrementalTimer.Start();
+                        return;
+                    }
+                }
+                finally
+                {
+                    SafeReleaseComObject(liveRange);
+                    SafeReleaseComObject(liveDocument);
+                }
+
                 ApplyLearningPreferences(result.Issues);
                 _currentIssues = FilterIgnoredIssues(AddTerminologyIssues(currentSnapshot.Text,
                     IncrementalIssueMerger.Merge(baseSnapshot, currentSnapshot, baseIssues, result.Issues, 55))).ToList();
