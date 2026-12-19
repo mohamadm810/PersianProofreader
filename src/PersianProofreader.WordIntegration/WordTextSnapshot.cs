@@ -37,15 +37,17 @@ namespace PersianProofreader.WordIntegration
             {
                 var copy = new List<WordParagraphSegment>();
                 int expected = 0;
+                int previousWordEnd = wordStart;
                 foreach (var p in paragraphs)
                 {
                     if (p == null || p.TextStart != expected || p.TextLength < 0 ||
                         p.TextLength > text.Length - expected || p.WordStart < wordStart ||
-                        p.WordEnd < p.WordStart)
+                        p.WordEnd < p.WordStart || p.WordStart < previousWordEnd)
                         throw new ArgumentException("Invalid paragraph coordinates.", nameof(paragraphs));
                     copy.Add(new WordParagraphSegment { TextStart = p.TextStart, TextLength = p.TextLength,
                         WordStart = p.WordStart, WordEnd = p.WordEnd });
                     expected += p.TextLength;
+                    previousWordEnd = p.WordEnd;
                 }
                 // An empty map explicitly means that Word capture could not be mapped.
                 if (copy.Count > 0 && expected != text.Length)
