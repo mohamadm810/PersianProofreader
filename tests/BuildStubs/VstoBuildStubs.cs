@@ -54,8 +54,19 @@ namespace Microsoft.Office.Interop.Word
         int End { get; }
         string Text { get; set; }
         ParagraphFormat ParagraphFormat { get; }
+        Paragraphs Paragraphs { get; }
+        Fields Fields { get; }
+        Tables Tables { get; }
+        Footnotes Footnotes { get; }
+        Endnotes Endnotes { get; }
+        void SetRange(int start, int end);
         void Select();
     }
+
+    public interface Fields { int Count { get; } }
+    public interface Tables { int Count { get; } }
+    public interface Footnotes { int Count { get; } }
+    public interface Endnotes { int Count { get; } }
 
     public interface Paragraphs
     {
