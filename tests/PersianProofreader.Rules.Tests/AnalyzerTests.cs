@@ -477,6 +477,34 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void NumberStyleAnalyzerDistinguishesPersianDigitsFromLatinDisplay()
+        {
+            var analyzer = new NumberStyleAnalyzer();
+            foreach (string source in new[] { "۱۰ سال", "۱.۶۲ میکرومتر" })
+            {
+                var issues = analyzer.Analyze(source).ToArray();
+                Assert.IsFalse(issues.Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN"), source);
+                Assert.IsFalse(issues.Any(x => x.RuleId == "NUM-ARABIC-DIGITS-IN-PERSIAN"), source);
+            }
+            Assert.IsTrue(analyzer.Analyze("سال 2026")
+                .Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN" && x.OriginalText == "2026"));
+            Assert.IsTrue(analyzer.Analyze("۱.۶۲ میکرومتر")
+                .Any(x => x.RuleId == "NUM-DECIMAL-SEPARATOR" && x.Suggestions[0].Replacement == "۱٫۶۲"));
+        }
+
+        [TestMethod]
+        public void NumberStyleAnalyzerPreservesSpacedBitUnits()
+        {
+            var analyzer = new NumberStyleAnalyzer();
+            foreach (string source in new[] { "نسخه 64 bit آماده است", "نسخه 32 BIT آماده است" })
+                Assert.IsFalse(analyzer.Analyze(source).Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN"), source);
+            Assert.IsTrue(analyzer.Analyze("مقدار 64 بیت ثبت شد")
+                .Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN"));
+            Assert.IsTrue(analyzer.Analyze("سال 2026 ثبت شد")
+                .Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN"));
+        }
+
+        [TestMethod]
         public void NumberStyleAnalyzerDoesNotMistakeThousandsGroupsForDecimals()
         {
             const string source = "مقدار 1,234,567 و 1,234.56 و 1,5 و 2٫5 و 1٬234";

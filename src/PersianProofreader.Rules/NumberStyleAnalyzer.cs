@@ -62,6 +62,14 @@ namespace PersianProofreader.Rules
             // A numeric suffix in a technical identifier remains Latin even when it
             // follows Persian prose, for example "نسخهٔ 64-bit".
             int after = start + length;
+            // Keep the conventional spaced technical unit "64 bit" intact.
+            // Match the complete token, not prefixes such as "bitrate".
+            int unit = after;
+            while (unit < text.Length && (text[unit] == ' ' || text[unit] == '\t')) unit++;
+            if (unit > after && unit + 3 <= text.Length &&
+                string.Compare(text, unit, "bit", 0, 3, StringComparison.OrdinalIgnoreCase) == 0 &&
+                (unit + 3 == text.Length || !char.IsLetterOrDigit(text[unit + 3]) && text[unit + 3] != '_'))
+                return true;
             if (after < text.Length && (text[after] == '-' || text[after] == '\u2011'))
             {
                 int next = after + 1;
