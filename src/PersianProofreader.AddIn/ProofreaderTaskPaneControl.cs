@@ -1684,10 +1684,10 @@ namespace PersianProofreader.AddIn
             Color background = selected ? (dark ? Color.FromArgb(45, 77, 91) : Color.FromArgb(224, 240, 248)) : (dark ? Color.FromArgb(19, 28, 46) : Color.White);
             Color foreground = selected ? (dark ? Color.White : Color.FromArgb(18, 68, 96)) : (dark ? Color.FromArgb(245, 247, 250) : Color.FromArgb(11, 45, 107));
             Color marker = item.Issue.Severity == IssueSeverity.Error
-                ? Color.FromArgb(194, 59, 59)
+                ? Color.FromArgb(229, 57, 53)
                 : item.Issue.Severity == IssueSeverity.Warning
-                    ? Color.FromArgb(214, 143, 40)
-                    : Color.FromArgb(56, 133, 160);
+                    ? Color.FromArgb(251, 140, 0)
+                    : Color.FromArgb(30, 136, 229);
             using (var brush = new SolidBrush(background))
                 e.Graphics.FillRectangle(brush, e.Bounds);
             using (var markerBrush = new SolidBrush(marker))
@@ -1755,6 +1755,13 @@ namespace PersianProofreader.AddIn
                 TextAlign = ContentAlignment.MiddleRight
             };
             header.Name = "ppHeader";
+            header.Padding = new Padding(10, 5, 10, 8);
+            header.Paint += (sender, e) =>
+            {
+                var panel = (Panel)sender;
+                using (var gold = new SolidBrush(Color.FromArgb(212, 175, 55)))
+                    e.Graphics.FillRectangle(gold, 0, Math.Max(0, panel.ClientSize.Height - 3), panel.ClientSize.Width, 3);
+            };
             header.Controls.Add(subtitle);
             header.Controls.Add(title);
 
