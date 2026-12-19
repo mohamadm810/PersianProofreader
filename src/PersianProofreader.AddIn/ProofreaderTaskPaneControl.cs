@@ -244,6 +244,8 @@ namespace PersianProofreader.AddIn
                 // Keep both the selected analysis range and a full-document guard.
                 // The latter prevents a duplicate phrase at a shifted offset from making
                 // an old selection result appear current after edits elsewhere in Word.
+                // Capture structural diagnostics only; never log text, file names or field codes.
+                LogRangeStructure(sourceRange);
                 string capturedAnalysisText = sourceRange.Text ?? string.Empty;
                 if (selectionOnly)
                 {
@@ -971,6 +973,32 @@ namespace PersianProofreader.AddIn
 
             currentRange = candidate;
             return true;
+        }
+
+        private static void LogRangeStructure(Word.Range range)
+        {
+            Word.Fields fields = null;
+            Word.Tables tables = null;
+            Word.Footnotes footnotes = null;
+            Word.Endnotes endnotes = null;
+            try
+            {
+                fields = range.Fields;
+                tables = range.Tables;
+                footnotes = range.Footnotes;
+                endnotes = range.Endnotes;
+                LogScanDiagnostic("range-structure fields=" + fields.Count +
+                    " tables=" + tables.Count + " footnotes=" + footnotes.Count +
+                    " endnotes=" + endnotes.Count);
+            }
+            catch (Exception ex) { LogScanDiagnostic("range-structure-unavailable", ex); }
+            finally
+            {
+                SafeReleaseComObject(endnotes);
+                SafeReleaseComObject(footnotes);
+                SafeReleaseComObject(tables);
+                SafeReleaseComObject(fields);
+            }
         }
 
         // Diagnostics intentionally exclude document text, names and exception messages.
