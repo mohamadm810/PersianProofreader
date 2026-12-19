@@ -259,7 +259,7 @@ namespace PersianProofreader.AddIn
                     _snapshotDocumentText = capturedAnalysisText;
                     _snapshotDocumentStart = sourceRange.Start;
                 }
-                _snapshot = new WordTextSnapshot(capturedAnalysisText, sourceRange.Start);
+                _snapshot = CaptureParagraphSnapshot(sourceRange, capturedAnalysisText);
                 if (fullDocumentRange != null)
                 {
                     System.Runtime.InteropServices.Marshal.ReleaseComObject(fullDocumentRange);
@@ -727,7 +727,7 @@ namespace PersianProofreader.AddIn
                 documentChanged = !string.Equals(documentName, _snapshotDocumentFullName, StringComparison.Ordinal);
 
                 content = document.Content;
-                currentSnapshot = new WordTextSnapshot(content.Text ?? string.Empty, content.Start);
+                currentSnapshot = CaptureParagraphSnapshot(content, content.Text ?? string.Empty);
             }
             catch (Exception ex)
             {
@@ -973,6 +973,55 @@ namespace PersianProofreader.AddIn
 
             currentRange = candidate;
             return true;
+        }
+
+        private static WordTextSnapshot CaptureParagraphSnapshot(Word.Range source, string text)
+        {
+            var segments = new List<WordParagraphSegment>();
+            var combined = new System.Text.StringBuilder();
+            Word.Paragraphs paragraphs = null;
+            try
+            {
+                paragraphs = source.Paragraphs;
+                int sourceStart = source.Start, sourceEnd = source.End;
+                for (int i = 1; i <= paragraphs.Count; i++)
+                {
+                    Word.Paragraph paragraph = null;
+                    Word.Range range = null;
+                    try
+                    {
+                        paragraph = paragraphs[i];
+                        range = paragraph.Range;
+                        int start = Math.Max(sourceStart, range.Start);
+                        int end = Math.Min(sourceEnd, range.End);
+                        if (end <= start) continue;
+                        range.SetRange(start, end);
+                        string part = range.Text ?? string.Empty;
+                        segments.Add(new WordParagraphSegment {
+                            TextStart = combined.Length, TextLength = part.Length,
+                            WordStart = start, WordEnd = end
+                        });
+                        combined.Append(part);
+                    }
+                    finally
+                    {
+                        SafeReleaseComObject(range);
+                        SafeReleaseComObject(paragraph);
+                    }
+                }
+                if (!string.Equals(combined.ToString(), text, StringComparison.Ordinal))
+                {
+                    LogScanDiagnostic("paragraph-text-mismatch");
+                    segments.Clear();
+                }
+            }
+            catch (Exception ex)
+            {
+                LogScanDiagnostic("paragraph-capture-exception", ex);
+                segments.Clear();
+            }
+            finally { SafeReleaseComObject(paragraphs); }
+            return new WordTextSnapshot(text, source.Start, segments);
         }
 
         private static void LogRangeStructure(Word.Range range)
