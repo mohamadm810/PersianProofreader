@@ -94,7 +94,7 @@ namespace PersianProofreader.AddIn
                 BackColor = Color.White,
                 ForeColor = Color.FromArgb(30, 45, 62),
                 DrawMode = DrawMode.OwnerDrawFixed,
-                ItemHeight = 38,
+                ItemHeight = 58,
                 Font = new Font("Tahoma", 8.5F)
             };
             _details = new TextBox
@@ -244,6 +244,8 @@ namespace PersianProofreader.AddIn
                 // Keep both the selected analysis range and a full-document guard.
                 // The latter prevents a duplicate phrase at a shifted offset from making
                 // an old selection result appear current after edits elsewhere in Word.
+                // Capture structural diagnostics only; never log text, file names or field codes.
+                LogRangeStructure(sourceRange);
                 string capturedAnalysisText = sourceRange.Text ?? string.Empty;
                 if (selectionOnly)
                 {
@@ -257,7 +259,7 @@ namespace PersianProofreader.AddIn
                     _snapshotDocumentText = capturedAnalysisText;
                     _snapshotDocumentStart = sourceRange.Start;
                 }
-                _snapshot = new WordTextSnapshot(capturedAnalysisText, sourceRange.Start);
+                _snapshot = CaptureParagraphSnapshot(sourceRange, capturedAnalysisText);
                 if (fullDocumentRange != null)
                 {
                     System.Runtime.InteropServices.Marshal.ReleaseComObject(fullDocumentRange);
@@ -326,6 +328,9 @@ namespace PersianProofreader.AddIn
                     SafeReleaseComObject(verifyDocument);
                 }
 
+                if (result.AnalyzerErrors.Count > 0)
+                    LogScanDiagnostic("analyzer-errors-count=" + result.AnalyzerErrors.Count);
+
                 ApplyLearningPreferences(result.Issues);
                 _currentIssues = FilterIgnoredIssues(AddTerminologyIssues(_snapshot.Text, result.Issues)).ToList();
                 RefreshIssueList(true);
@@ -350,6 +355,8 @@ namespace PersianProofreader.AddIn
                     : " | تحلیل‌گرهای ناموفق: " + result.AnalyzerErrors.Count;
                 _status.Text = string.Format("بررسی تمام شد • {0} مورد • {1:N0} میلی‌ثانیه{2}",
                     _currentIssues.Count, result.ElapsedMilliseconds, suffix);
+                if (!_snapshot.HasParagraphMap && _snapshot.Text.Length > 0)
+                    _status.Text += " | نگاشت پاراگراف ناموفق؛ اعمال پیشنهادها غیرفعال است.";
                 if (_currentIssues.Count == 0) _details.Text = "موردی پیدا نشد.";
             }
             catch (OperationCanceledException)
@@ -358,6 +365,7 @@ namespace PersianProofreader.AddIn
             }
             catch (Exception ex)
             {
+                LogScanDiagnostic("manual-scan-exception", ex);
                 if (!IsDisposed) _status.Text = "بررسی انجام نشد: " + ex.Message;
             }
             finally
@@ -617,7 +625,10 @@ namespace PersianProofreader.AddIn
                 if (HasNoOpenDocuments())
                     _status.Text = "سند فعالی وجود ندارد.";
                 else
+                {
+                    LogScanDiagnostic("document-change-exception", ex);
                     _status.Text = "هویت سند تأیید نشد؛ نتایج قبلی پاک شد. دوباره بررسی کنید. " + ex.Message;
+                }
             }
             finally
             {
@@ -720,7 +731,7 @@ namespace PersianProofreader.AddIn
                 documentChanged = !string.Equals(documentName, _snapshotDocumentFullName, StringComparison.Ordinal);
 
                 content = document.Content;
-                currentSnapshot = new WordTextSnapshot(content.Text ?? string.Empty, content.Start);
+                currentSnapshot = CaptureParagraphSnapshot(content, content.Text ?? string.Empty);
             }
             catch (Exception ex)
             {
@@ -796,6 +807,35 @@ namespace PersianProofreader.AddIn
 
                 if (IsDisposed || token.IsCancellationRequested || revision != _incrementalRevision ||
                     result.IsCancelled) return;
+
+                // The worker may finish after another edit or document switch. Validate
+                // the captured revision on Word's UI thread before publishing findings.
+                Word.Document liveDocument = null;
+                Word.Range liveRange = null;
+                try
+                {
+                    liveDocument = _word.ActiveDocument;
+                    if (liveDocument == null || !string.Equals(liveDocument.FullName, documentName, StringComparison.Ordinal))
+                    {
+                        LogScanDiagnostic("incremental-document-changed");
+                        ClearDocumentFindings();
+                        _status.Text = "سند فعال تغییر کرده است؛ بررسی را دوباره اجرا کنید.";
+                        return;
+                    }
+                    liveRange = liveDocument.Content;
+                    if (liveRange.Start != currentSnapshot.WordStart ||
+                        !string.Equals(liveRange.Text ?? string.Empty, currentSnapshot.Text, StringComparison.Ordinal))
+                    {
+                        LogScanDiagnostic("incremental-snapshot-stale");
+                        _incrementalTimer.Start();
+                        return;
+                    }
+                }
+                finally
+                {
+                    SafeReleaseComObject(liveRange);
+                    SafeReleaseComObject(liveDocument);
+                }
 
                 ApplyLearningPreferences(result.Issues);
                 _currentIssues = FilterIgnoredIssues(AddTerminologyIssues(currentSnapshot.Text,
@@ -914,8 +954,17 @@ namespace PersianProofreader.AddIn
             if (!issue.IsValidFor(snapshot.Text))
                 return false;
 
-            object start = snapshot.GetAbsoluteStart(issue);
-            object end = snapshot.GetAbsoluteEnd(issue);
+            object start, end;
+            try
+            {
+                start = snapshot.GetAbsoluteStart(issue);
+                end = snapshot.GetAbsoluteEnd(issue);
+            }
+            catch (InvalidOperationException)
+            {
+                LogScanDiagnostic("issue-paragraph-unmappable");
+                return false;
+            }
             Word.Range candidate = document.Range(ref start, ref end);
             string currentText;
             try
@@ -930,6 +979,7 @@ namespace PersianProofreader.AddIn
 
             if (!string.Equals(currentText, issue.OriginalText, StringComparison.Ordinal))
             {
+                LogScanDiagnostic("issue-range-text-mismatch");
                 System.Runtime.InteropServices.Marshal.ReleaseComObject(candidate);
                 return false;
             }
@@ -938,20 +988,115 @@ namespace PersianProofreader.AddIn
             return true;
         }
 
+        private static WordTextSnapshot CaptureParagraphSnapshot(Word.Range source, string text)
+        {
+            var segments = new List<WordParagraphSegment>();
+            var combined = new System.Text.StringBuilder();
+            Word.Paragraphs paragraphs = null;
+            try
+            {
+                paragraphs = source.Paragraphs;
+                int sourceStart = source.Start, sourceEnd = source.End;
+                for (int i = 1; i <= paragraphs.Count; i++)
+                {
+                    Word.Paragraph paragraph = null;
+                    Word.Range range = null;
+                    try
+                    {
+                        paragraph = paragraphs[i];
+                        range = paragraph.Range;
+                        int start = Math.Max(sourceStart, range.Start);
+                        int end = Math.Min(sourceEnd, range.End);
+                        if (end <= start) continue;
+                        range.SetRange(start, end);
+                        string part = range.Text ?? string.Empty;
+                        segments.Add(new WordParagraphSegment {
+                            TextStart = combined.Length, TextLength = part.Length,
+                            WordStart = start, WordEnd = end
+                        });
+                        combined.Append(part);
+                    }
+                    finally
+                    {
+                        SafeReleaseComObject(range);
+                        SafeReleaseComObject(paragraph);
+                    }
+                }
+                if (!string.Equals(combined.ToString(), text, StringComparison.Ordinal))
+                {
+                    LogScanDiagnostic("paragraph-text-mismatch");
+                    segments.Clear();
+                }
+            }
+            catch (Exception ex)
+            {
+                LogScanDiagnostic("paragraph-capture-exception", ex);
+                segments.Clear();
+            }
+            finally { SafeReleaseComObject(paragraphs); }
+            return new WordTextSnapshot(text, source.Start, segments);
+        }
+
+        private static void LogRangeStructure(Word.Range range)
+        {
+            Word.Fields fields = null;
+            Word.Tables tables = null;
+            Word.Footnotes footnotes = null;
+            Word.Endnotes endnotes = null;
+            try
+            {
+                fields = range.Fields;
+                tables = range.Tables;
+                footnotes = range.Footnotes;
+                endnotes = range.Endnotes;
+                LogScanDiagnostic("range-structure fields=" + fields.Count +
+                    " tables=" + tables.Count + " footnotes=" + footnotes.Count +
+                    " endnotes=" + endnotes.Count);
+            }
+            catch (Exception ex) { LogScanDiagnostic("range-structure-unavailable", ex); }
+            finally
+            {
+                SafeReleaseComObject(endnotes);
+                SafeReleaseComObject(footnotes);
+                SafeReleaseComObject(tables);
+                SafeReleaseComObject(fields);
+            }
+        }
+
+        // Diagnostics intentionally exclude document text, names and exception messages.
+        private static void LogScanDiagnostic(string stage, Exception error = null)
+        {
+            try
+            {
+                string directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Nevisa", "logs");
+                Directory.CreateDirectory(directory);
+                string entry = DateTime.UtcNow.ToString("o") + " " + stage;
+                if (error != null) entry += " " + error.GetType().FullName + " HRESULT=" + error.HResult;
+                File.AppendAllText(Path.Combine(directory, "scan-" + DateTime.UtcNow.ToString("yyyy-MM-dd") + ".log"), entry + Environment.NewLine);
+            }
+            catch { /* Diagnostics must never interrupt a scan. */ }
+        }
+
         private bool IsSnapshotCurrent(Word.Document document)
         {
             // Do not retain a Word.Document RCW across scans: Word owns the COM lifetime.
             // Compare the full main-story snapshot and its origin, not only the selected
             // phrase, so repeated text at a shifted offset cannot validate stale findings.
             if (!string.Equals(document.FullName, _snapshotDocumentFullName, StringComparison.Ordinal))
+            {
+                LogScanDiagnostic("snapshot-document-changed");
                 return false;
+            }
 
             Word.Range liveContent = null;
             try
             {
                 liveContent = document.Content;
-                return liveContent.Start == _snapshotDocumentStart &&
-                    string.Equals(liveContent.Text ?? string.Empty, _snapshotDocumentText, StringComparison.Ordinal);
+                bool sameStart = liveContent.Start == _snapshotDocumentStart;
+                bool sameText = string.Equals(liveContent.Text ?? string.Empty, _snapshotDocumentText, StringComparison.Ordinal);
+                if (!sameStart || !sameText)
+                    LogScanDiagnostic(!sameStart ? "snapshot-origin-changed" : "snapshot-text-changed");
+                return sameStart && sameText;
             }
             finally
             {
@@ -991,10 +1136,7 @@ namespace PersianProofreader.AddIn
                 .ThenByDescending(item => item.Issue.Length)
                 .ToList();
 
-            // Keep the established UX contract: paired-guillemet edits can join a
-            // meaningful batch, but quote-only documents do not enable group correction.
-            bool hasOrdinaryCandidate = candidates.Count > 0;
-            if (hasOrdinaryCandidate)
+            // Complete quote pairs are valid batch candidates even when no other rule matches.
             foreach (Tuple<int, int> pair in ReversedGuillemetPairPlanner
                 .FindCompletePairs(_snapshot.Text, _currentIssues))
             {
@@ -1032,13 +1174,6 @@ namespace PersianProofreader.AddIn
             }
 
             // A paired quote correction is atomic: overlap filtering cannot leave one side.
-            // If overlap filtering removed every ordinary edit, do not let the
-            // remaining quote pairs activate a quote-only group operation.
-            if (!safe.Any(candidate =>
-                candidate.Issue.RuleId != "PUNC-REVERSED-PERSIAN-GUILLEMETS"))
-                safe.RemoveAll(candidate =>
-                    candidate.Issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS");
-
             foreach (Tuple<int, int> pair in ReversedGuillemetPairPlanner
                 .FindCompletePairs(_snapshot.Text, _currentIssues))
             {
@@ -1540,13 +1675,13 @@ namespace PersianProofreader.AddIn
 
             bool selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
             bool dark = _colorTheme == "Dark";
-            Color background = selected ? (dark ? Color.FromArgb(45, 77, 91) : Color.FromArgb(224, 240, 248)) : (dark ? Color.FromArgb(31, 43, 57) : Color.White);
-            Color foreground = selected ? (dark ? Color.White : Color.FromArgb(18, 68, 96)) : (dark ? Color.FromArgb(232, 239, 246) : Color.FromArgb(37, 52, 69));
+            Color background = selected ? (dark ? Color.FromArgb(45, 77, 91) : Color.FromArgb(224, 240, 248)) : (dark ? Color.FromArgb(19, 28, 46) : Color.White);
+            Color foreground = selected ? (dark ? Color.White : Color.FromArgb(18, 68, 96)) : (dark ? Color.FromArgb(245, 247, 250) : Color.FromArgb(11, 45, 107));
             Color marker = item.Issue.Severity == IssueSeverity.Error
-                ? Color.FromArgb(194, 59, 59)
+                ? Color.FromArgb(229, 57, 53)
                 : item.Issue.Severity == IssueSeverity.Warning
-                    ? Color.FromArgb(214, 143, 40)
-                    : Color.FromArgb(56, 133, 160);
+                    ? Color.FromArgb(251, 140, 0)
+                    : Color.FromArgb(30, 136, 229);
             using (var brush = new SolidBrush(background))
                 e.Graphics.FillRectangle(brush, e.Bounds);
             using (var markerBrush = new SolidBrush(marker))
@@ -1555,12 +1690,15 @@ namespace PersianProofreader.AddIn
 
             string title = FriendlyRuleName(item.Issue.RuleId, item.Issue.Message);
             string sample = item.Issue.OriginalText.Replace("\r", " ").Replace("\n", " ");
-            string line = title + "   •   «" + sample + "»";
-            var textBounds = new Rectangle(e.Bounds.Left + 8, e.Bounds.Top + 3,
-                Math.Max(10, e.Bounds.Width - 18), e.Bounds.Height - 6);
-            TextRenderer.DrawText(e.Graphics, line, _issues.Font, textBounds, foreground,
-                TextFormatFlags.RightToLeft | TextFormatFlags.VerticalCenter |
-                TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
+            var titleBounds = new Rectangle(e.Bounds.Left + 8, e.Bounds.Top + 4,
+                Math.Max(10, e.Bounds.Width - 20), 23);
+            var sampleBounds = new Rectangle(e.Bounds.Left + 8, e.Bounds.Top + 27,
+                Math.Max(10, e.Bounds.Width - 20), 23);
+            var flags = TextFormatFlags.RightToLeft | TextFormatFlags.VerticalCenter |
+                TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine;
+            using (var titleFont = new Font(_issues.Font, FontStyle.Bold))
+                TextRenderer.DrawText(e.Graphics, title, titleFont, titleBounds, foreground, flags);
+            TextRenderer.DrawText(e.Graphics, "«" + sample + "»", _issues.Font, sampleBounds, foreground, flags);
             e.DrawFocusRectangle();
         }
 
@@ -1578,13 +1716,13 @@ namespace PersianProofreader.AddIn
 
         private void BuildProfessionalLayout()
         {
-            BackColor = Color.FromArgb(244, 247, 250);
+            BackColor = Color.FromArgb(245, 247, 250);
             _layout = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 1,
                 RowCount = 10,
-                BackColor = Color.FromArgb(244, 247, 250),
+                BackColor = Color.FromArgb(245, 247, 250),
                 Padding = new Padding(8),
                 RightToLeft = RightToLeft.Yes
             };
@@ -1598,7 +1736,7 @@ namespace PersianProofreader.AddIn
             };
             var title = new Label
             {
-                Text = "ویراستار فارسی",
+                Text = "نویسا",
                 Dock = DockStyle.Top,
                 Height = 25,
                 ForeColor = Color.White,
@@ -1607,15 +1745,33 @@ namespace PersianProofreader.AddIn
             };
             var subtitle = new Label
             {
-                Text = "بازبینی هوشمند املا، رسم‌الخط و نگارش",
+                Text = "دستیار هوشمند نگارش فارسی",
                 Dock = DockStyle.Fill,
                 ForeColor = Color.FromArgb(190, 211, 227),
                 Font = new Font("Tahoma", 8F),
                 TextAlign = ContentAlignment.MiddleRight
             };
             header.Name = "ppHeader";
+            header.Padding = new Padding(10, 5, 10, 8);
+            header.Paint += (sender, e) =>
+            {
+                var panel = (Panel)sender;
+                using (var gold = new SolidBrush(Color.FromArgb(212, 175, 55)))
+                    e.Graphics.FillRectangle(gold, 0, Math.Max(0, panel.ClientSize.Height - 3), panel.ClientSize.Width, 3);
+            };
             header.Controls.Add(subtitle);
             header.Controls.Add(title);
+            // Small raster derivative of the supplied Nevisa feather icon.
+            var brandIcon = new PictureBox
+            {
+                Dock = DockStyle.Left, Width = 48, SizeMode = PictureBoxSizeMode.Zoom,
+                BackColor = Color.Transparent, Padding = new Padding(3)
+            };
+            using (var stream = new MemoryStream(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAEAAAAA5CAMAAACxmt3lAAAAYFBMVEUAAAAAHVcETKsAa9MANpDw8/kCj+wAEDpRb6efsdK1xd7///8AG1EAHVYADzYJatEAEDlylcgyR3YFVrQJk+xuhrCHk7MY4f8AGGZ///8ZsvkANolEUnkGMowBNZQUtfqIsUd+AAAAIHRSTlMA/v79/v/z+////wFRhVArk///xIiz//xgfAquW/y10VFYZJLIAAAHZSURBVHja7ZfZcoMwDEWRsYttskEKhCRt//8vKy+YzVum07fczOTtHEuyhpCieOc/Um8y4qeuh3oYxjFND/f7hyelDSmKcxz3Yhp1ifA/AZqsU1xD5+fxhDz+yBP6lWwgztPHzcOP9/jsTBpCUUB9gs89veclUzilh5CgjPKCMUZjgjLGdxJx1mgejl5BjG+Yie4A/IIyLOAWZx0oPFOwP551Bs8TeHjeEcgWuK3Rs9fz41JCRHAOnK9hyUSDt8AzBcu1FYY3GsgRrNdez19YAUkLyH53kbdTcA0EBcuj7beenql/wQcEa17vrBIUCu85TwpWrVseR9AI1QR+tfkCyjmdCpCE7SaQEuDuUCewe7SaQLICYQvASxTcc35KwO1TQ1VgCugBXhBQOXVAqSBYfAvwkoAwJ+BcbIs3uWQKsABBcgXXxfpPI+g71sLLArw7cwuA4xQz1D6zBGZ9CehnVz+P/9k9cyownU/3ThzPRZ/Twrx/avWm6bV4FWIzipNX4G5/eopLYR4lW7yqvALH4/Qkm9PBFq8q78/798IApMPDpeg9axgUfM14JAr3djCXAEnBJfSS9cjjq/Br2iEu0HT4fJXbMQ4jfkq8qt5uh01Oy7z/CbzjzS9W8SDpKWLeMwAAAABJRU5ErkJggg==")))
+            using (var image = Image.FromStream(stream))
+                brandIcon.Image = new Bitmap(image);
+            brandIcon.Disposed += (sender, args) => { if (brandIcon.Image != null) brandIcon.Image.Dispose(); };
+            header.Controls.Add(brandIcon);
 
             var actions = CreateTwoColumnPanel(_analyzeButton, _analyzeSelectionButton);
             var issueHeader = new TableLayoutPanel
@@ -1884,18 +2040,18 @@ namespace PersianProofreader.AddIn
             if (_layout == null) return;
             bool dark = _colorTheme == "Dark";
             bool classic = false;
-            Color page = dark ? Color.FromArgb(22, 30, 41) : Color.FromArgb(244, 247, 250);
-            Color surface = dark ? Color.FromArgb(31, 43, 57) : Color.White;
-            Color raised = dark ? Color.FromArgb(40, 54, 70) : Color.FromArgb(248, 250, 252);
-            Color text = dark ? Color.FromArgb(232, 239, 246) : Color.FromArgb(37, 52, 69);
-            Color muted = dark ? Color.FromArgb(177, 193, 208) : Color.FromArgb(91, 108, 126);
-            Color accent = dark ? Color.FromArgb(36, 166, 157) : Color.FromArgb(14, 116, 144);
+            Color page = dark ? Color.FromArgb(11, 18, 32) : Color.FromArgb(245, 247, 250);
+            Color surface = dark ? Color.FromArgb(19, 28, 46) : Color.White;
+            Color raised = dark ? Color.FromArgb(38, 52, 79) : Color.FromArgb(245, 247, 250);
+            Color text = dark ? Color.FromArgb(245, 247, 250) : Color.FromArgb(11, 45, 107);
+            Color muted = dark ? Color.FromArgb(163, 178, 204) : Color.FromArgb(85, 96, 122);
+            Color accent = dark ? Color.FromArgb(21, 101, 192) : Color.FromArgb(21, 101, 192);
             Color accentText = Color.White;
             BackColor = page; _layout.BackColor = page;
             ApplyControlPalette(_layout, page, surface, raised, text, muted, accent, accentText, classic);
             StyleButton(_analyzeButton, accent, accentText);
             StyleButton(_applyButton, accent, accentText);
-            StyleButton(_applyRuleButton, dark ? Color.FromArgb(53, 87, 119) : Color.FromArgb(37, 77, 117), Color.White);
+            StyleButton(_applyRuleButton, dark ? Color.FromArgb(11, 45, 107) : Color.FromArgb(11, 45, 107), Color.White);
             StyleButton(_analyzeSelectionButton, raised, text);
             StyleButton(_paragraphCheckButton, raised, text);
             StyleButton(_paragraphFixButton, raised, text);
@@ -1948,7 +2104,7 @@ namespace PersianProofreader.AddIn
             {
                 if (control.Name == "ppHeader")
                 {
-                    control.BackColor = _colorTheme == "Dark" ? Color.FromArgb(13, 23, 35) : (classic ? Color.FromArgb(47, 65, 84) : Color.FromArgb(24, 48, 73));
+                    control.BackColor = Color.FromArgb(11, 45, 107);
                     foreach (Control child in control.Controls) child.ForeColor = Color.White;
                     continue;
                 }
