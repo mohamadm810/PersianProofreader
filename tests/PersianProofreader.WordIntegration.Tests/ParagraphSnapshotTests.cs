@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PersianProofreader.WordIntegration;
 using PersianProofreader.Core.Analysis;
@@ -25,6 +28,36 @@ namespace PersianProofreader.WordIntegration.Tests
             var snapshot = new WordTextSnapshot("abcd", 0, new WordParagraphSegment[0]);
             var issue = new TextIssue { StartOffset = 1, Length = 2, OriginalText = "bc" };
             Assert.ThrowsException<InvalidOperationException>(() => snapshot.GetAbsoluteStart(issue));
+        }
+
+        [TestMethod]
+        public async Task ParagraphAnalysisRemapsIssuesToFullSnapshot()
+        {
+            const string text = "ok\r\nbad";
+            var snapshot = new WordTextSnapshot(text, 10, new[] {
+                new WordParagraphSegment { TextStart = 0, TextLength = 4, WordStart = 10, WordEnd = 14 },
+                new WordParagraphSegment { TextStart = 4, TextLength = 3, WordStart = 20, WordEnd = 23 }
+            });
+            var bridge = new WordDocumentBridge(new AnalysisEngine(new ITextAnalyzer[] { new Marker() }));
+            AnalysisResult result = await bridge.AnalyzeAsync(snapshot, new AnalysisOptions(), CancellationToken.None);
+            Assert.AreEqual(1, result.Issues.Count);
+            Assert.AreEqual(4, result.Issues[0].StartOffset);
+            Assert.AreEqual("bad", result.Issues[0].OriginalText);
+            Assert.AreEqual(20, snapshot.GetAbsoluteStart(result.Issues[0]));
+            Assert.AreEqual(23, snapshot.GetAbsoluteEnd(result.Issues[0]));
+        }
+
+        private sealed class Marker : TextAnalyzerBase
+        {
+            public override string AnalyzerId { get { return "TEST_PARAGRAPH"; } }
+            public override IssueCategory Category { get { return IssueCategory.Spelling; } }
+            public override IEnumerable<TextIssue> Analyze(string text)
+            {
+                int index = text.IndexOf("bad", StringComparison.Ordinal);
+                if (index >= 0)
+                    yield return TextIssueFactory.Create(text, AnalyzerId, Category,
+                        IssueSeverity.Warning, IssueConfidence.ProbableError, index, 3, "marker", "test");
+            }
         }
     }
 }
