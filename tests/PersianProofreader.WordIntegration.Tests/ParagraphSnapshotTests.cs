@@ -57,6 +57,19 @@ namespace PersianProofreader.WordIntegration.Tests
                 }));
         }
 
+        [TestMethod]
+        public void WordEndUsesCapturedCoordinatesAcrossGaps()
+        {
+            var snapshot = new WordTextSnapshot("abcd", 10, new[] {
+                new WordParagraphSegment { TextStart = 0, TextLength = 2, WordStart = 10, WordEnd = 12 },
+                new WordParagraphSegment { TextStart = 2, TextLength = 2, WordStart = 20, WordEnd = 22 }
+            });
+            Assert.AreEqual(22, snapshot.WordEnd);
+            Assert.AreEqual(20, snapshot.GetAbsoluteStart(new TextIssue {
+                StartOffset = 2, Length = 2, OriginalText = "cd"
+            }));
+        }
+
         private sealed class Marker : TextAnalyzerBase
         {
             public override string AnalyzerId { get { return "TEST_PARAGRAPH"; } }
