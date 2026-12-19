@@ -482,7 +482,7 @@ namespace PersianProofreader.Rules.Tests
             var analyzer = new NumberStyleAnalyzer();
             foreach (string source in new[] { "نسخه 64 bit آماده است", "نسخه 32 BIT آماده است" })
                 Assert.IsFalse(analyzer.Analyze(source).Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN"), source);
-            Assert.IsTrue(analyzer.Analyze("مقدار 64 bitrate ثبت شد")
+            Assert.IsTrue(analyzer.Analyze("مقدار 64 بیت ثبت شد")
                 .Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN"));
             Assert.IsTrue(analyzer.Analyze("سال 2026 ثبت شد")
                 .Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN"));
