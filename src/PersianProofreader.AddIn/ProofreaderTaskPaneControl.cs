@@ -1134,10 +1134,7 @@ namespace PersianProofreader.AddIn
                 .ThenByDescending(item => item.Issue.Length)
                 .ToList();
 
-            // Keep the established UX contract: paired-guillemet edits can join a
-            // meaningful batch, but quote-only documents do not enable group correction.
-            bool hasOrdinaryCandidate = candidates.Count > 0;
-            if (hasOrdinaryCandidate)
+            // Complete quote pairs are valid batch candidates even when no other rule matches.
             foreach (Tuple<int, int> pair in ReversedGuillemetPairPlanner
                 .FindCompletePairs(_snapshot.Text, _currentIssues))
             {
@@ -1175,13 +1172,6 @@ namespace PersianProofreader.AddIn
             }
 
             // A paired quote correction is atomic: overlap filtering cannot leave one side.
-            // If overlap filtering removed every ordinary edit, do not let the
-            // remaining quote pairs activate a quote-only group operation.
-            if (!safe.Any(candidate =>
-                candidate.Issue.RuleId != "PUNC-REVERSED-PERSIAN-GUILLEMETS"))
-                safe.RemoveAll(candidate =>
-                    candidate.Issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS");
-
             foreach (Tuple<int, int> pair in ReversedGuillemetPairPlanner
                 .FindCompletePairs(_snapshot.Text, _currentIssues))
             {
