@@ -326,6 +326,9 @@ namespace PersianProofreader.AddIn
                     SafeReleaseComObject(verifyDocument);
                 }
 
+                if (result.AnalyzerErrors.Count > 0)
+                    LogScanDiagnostic("analyzer-errors-count=" + result.AnalyzerErrors.Count);
+
                 ApplyLearningPreferences(result.Issues);
                 _currentIssues = FilterIgnoredIssues(AddTerminologyIssues(_snapshot.Text, result.Issues)).ToList();
                 RefreshIssueList(true);
@@ -618,7 +621,8 @@ namespace PersianProofreader.AddIn
                 if (HasNoOpenDocuments())
                     _status.Text = "سند فعالی وجود ندارد.";
                 else
-                    _status.Text = "هویت سند تأیید نشد؛ نتایج قبلی پاک شد. دوباره بررسی کنید. " + ex.Message;
+                    LogScanDiagnostic("document-change-exception", ex);
+                _status.Text = "هویت سند تأیید نشد؛ نتایج قبلی پاک شد. دوباره بررسی کنید. " + ex.Message;
             }
             finally
             {
