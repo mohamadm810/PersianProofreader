@@ -47,6 +47,16 @@ namespace PersianProofreader.WordIntegration.Tests
             Assert.AreEqual(23, snapshot.GetAbsoluteEnd(result.Issues[0]));
         }
 
+        [TestMethod]
+        public void RejectsOverlappingOrReversedWordCoordinates()
+        {
+            Assert.ThrowsException<ArgumentException>(() => new WordTextSnapshot("abcd", 0,
+                new[] {
+                    new WordParagraphSegment { TextStart = 0, TextLength = 2, WordStart = 10, WordEnd = 12 },
+                    new WordParagraphSegment { TextStart = 2, TextLength = 2, WordStart = 11, WordEnd = 13 }
+                }));
+        }
+
         private sealed class Marker : TextAnalyzerBase
         {
             public override string AnalyzerId { get { return "TEST_PARAGRAPH"; } }
