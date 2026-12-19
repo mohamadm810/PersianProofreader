@@ -151,7 +151,8 @@ namespace PersianProofreader.WordIntegration
             CancellationToken cancellationToken)
         {
             if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
-            if (snapshot.Paragraphs == null || snapshot.Paragraphs.Count == 0)
+            var paragraphs = snapshot.Paragraphs;
+            if (paragraphs == null || paragraphs.Count == 0)
                 return Task.Run(() => _engine.Analyze(snapshot.Text, options, cancellationToken));
 
             // Paragraphs are analyzed independently; all offsets are translated back
@@ -162,7 +163,7 @@ namespace PersianProofreader.WordIntegration
                 var issues = new List<TextIssue>();
                 var errors = new List<string>();
                 bool cancelled = false;
-                foreach (var paragraph in snapshot.Paragraphs)
+                foreach (var paragraph in paragraphs)
                 {
                     if (cancellationToken.IsCancellationRequested) { cancelled = true; break; }
                     if (paragraph.TextLength == 0) continue;
