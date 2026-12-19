@@ -41,5 +41,21 @@ namespace PersianProofreader.WordIntegration.Tests
             Assert.AreEqual(20, start);
             Assert.AreEqual(20, end);
         }
+
+        [TestMethod]
+        public void InsertionAtEndOfDocumentIsMapped()
+        {
+            int start, end;
+            Assert.IsTrue(WordParagraphMap.TryMap(Segments(), 7, 0, out start, out end));
+            Assert.AreEqual(23, start);
+            Assert.AreEqual(23, end);
+        }
+
+        [TestMethod]
+        public void InsertionBeyondDocumentIsRejected()
+        {
+            int start, end;
+            Assert.IsFalse(WordParagraphMap.TryMap(Segments(), 8, 0, out start, out end));
+        }
     }
 }
