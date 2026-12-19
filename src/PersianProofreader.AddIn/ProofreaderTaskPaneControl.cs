@@ -935,6 +935,7 @@ namespace PersianProofreader.AddIn
 
             if (!string.Equals(currentText, issue.OriginalText, StringComparison.Ordinal))
             {
+                LogScanDiagnostic("issue-range-text-mismatch");
                 System.Runtime.InteropServices.Marshal.ReleaseComObject(candidate);
                 return false;
             }
