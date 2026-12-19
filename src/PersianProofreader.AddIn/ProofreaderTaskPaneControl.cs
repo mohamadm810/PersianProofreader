@@ -1681,8 +1681,8 @@ namespace PersianProofreader.AddIn
 
             bool selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
             bool dark = _colorTheme == "Dark";
-            Color background = selected ? (dark ? Color.FromArgb(45, 77, 91) : Color.FromArgb(224, 240, 248)) : (dark ? Color.FromArgb(31, 43, 57) : Color.White);
-            Color foreground = selected ? (dark ? Color.White : Color.FromArgb(18, 68, 96)) : (dark ? Color.FromArgb(232, 239, 246) : Color.FromArgb(37, 52, 69));
+            Color background = selected ? (dark ? Color.FromArgb(45, 77, 91) : Color.FromArgb(224, 240, 248)) : (dark ? Color.FromArgb(19, 28, 46) : Color.White);
+            Color foreground = selected ? (dark ? Color.White : Color.FromArgb(18, 68, 96)) : (dark ? Color.FromArgb(245, 247, 250) : Color.FromArgb(11, 45, 107));
             Color marker = item.Issue.Severity == IssueSeverity.Error
                 ? Color.FromArgb(194, 59, 59)
                 : item.Issue.Severity == IssueSeverity.Warning
@@ -1719,13 +1719,13 @@ namespace PersianProofreader.AddIn
 
         private void BuildProfessionalLayout()
         {
-            BackColor = Color.FromArgb(244, 247, 250);
+            BackColor = Color.FromArgb(245, 247, 250);
             _layout = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 1,
                 RowCount = 10,
-                BackColor = Color.FromArgb(244, 247, 250),
+                BackColor = Color.FromArgb(245, 247, 250),
                 Padding = new Padding(8),
                 RightToLeft = RightToLeft.Yes
             };
@@ -1739,7 +1739,7 @@ namespace PersianProofreader.AddIn
             };
             var title = new Label
             {
-                Text = "ویراستار فارسی",
+                Text = "نویسا",
                 Dock = DockStyle.Top,
                 Height = 25,
                 ForeColor = Color.White,
@@ -1748,7 +1748,7 @@ namespace PersianProofreader.AddIn
             };
             var subtitle = new Label
             {
-                Text = "بازبینی هوشمند املا، رسم‌الخط و نگارش",
+                Text = "دستیار هوشمند نگارش فارسی",
                 Dock = DockStyle.Fill,
                 ForeColor = Color.FromArgb(190, 211, 227),
                 Font = new Font("Tahoma", 8F),
@@ -2025,18 +2025,18 @@ namespace PersianProofreader.AddIn
             if (_layout == null) return;
             bool dark = _colorTheme == "Dark";
             bool classic = false;
-            Color page = dark ? Color.FromArgb(22, 30, 41) : Color.FromArgb(244, 247, 250);
-            Color surface = dark ? Color.FromArgb(31, 43, 57) : Color.White;
-            Color raised = dark ? Color.FromArgb(40, 54, 70) : Color.FromArgb(248, 250, 252);
-            Color text = dark ? Color.FromArgb(232, 239, 246) : Color.FromArgb(37, 52, 69);
-            Color muted = dark ? Color.FromArgb(177, 193, 208) : Color.FromArgb(91, 108, 126);
-            Color accent = dark ? Color.FromArgb(36, 166, 157) : Color.FromArgb(14, 116, 144);
+            Color page = dark ? Color.FromArgb(11, 18, 32) : Color.FromArgb(245, 247, 250);
+            Color surface = dark ? Color.FromArgb(19, 28, 46) : Color.White;
+            Color raised = dark ? Color.FromArgb(38, 52, 79) : Color.FromArgb(245, 247, 250);
+            Color text = dark ? Color.FromArgb(245, 247, 250) : Color.FromArgb(11, 45, 107);
+            Color muted = dark ? Color.FromArgb(163, 178, 204) : Color.FromArgb(85, 96, 122);
+            Color accent = dark ? Color.FromArgb(21, 101, 192) : Color.FromArgb(21, 101, 192);
             Color accentText = Color.White;
             BackColor = page; _layout.BackColor = page;
             ApplyControlPalette(_layout, page, surface, raised, text, muted, accent, accentText, classic);
             StyleButton(_analyzeButton, accent, accentText);
             StyleButton(_applyButton, accent, accentText);
-            StyleButton(_applyRuleButton, dark ? Color.FromArgb(53, 87, 119) : Color.FromArgb(37, 77, 117), Color.White);
+            StyleButton(_applyRuleButton, dark ? Color.FromArgb(11, 45, 107) : Color.FromArgb(11, 45, 107), Color.White);
             StyleButton(_analyzeSelectionButton, raised, text);
             StyleButton(_paragraphCheckButton, raised, text);
             StyleButton(_paragraphFixButton, raised, text);
@@ -2089,7 +2089,7 @@ namespace PersianProofreader.AddIn
             {
                 if (control.Name == "ppHeader")
                 {
-                    control.BackColor = _colorTheme == "Dark" ? Color.FromArgb(13, 23, 35) : (classic ? Color.FromArgb(47, 65, 84) : Color.FromArgb(24, 48, 73));
+                    control.BackColor = _colorTheme == "Dark" ? Color.FromArgb(11, 45, 107);
                     foreach (Control child in control.Controls) child.ForeColor = Color.White;
                     continue;
                 }
