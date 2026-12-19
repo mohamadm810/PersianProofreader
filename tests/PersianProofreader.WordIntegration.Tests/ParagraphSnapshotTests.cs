@@ -70,6 +70,28 @@ namespace PersianProofreader.WordIntegration.Tests
             }));
         }
 
+        [TestMethod]
+        public async Task FullFallbackMatchesManualParagraphScan()
+        {
+            const string text = "bad\r\nbad";
+            var snapshot = new WordTextSnapshot(text, 0, new[] {
+                new WordParagraphSegment { TextStart = 0, TextLength = 5, WordStart = 0, WordEnd = 5 },
+                new WordParagraphSegment { TextStart = 5, TextLength = 3, WordStart = 8, WordEnd = 11 }
+            });
+            var bridge = new WordDocumentBridge(new AnalysisEngine(new ITextAnalyzer[] { new Marker() }));
+            var manual = await bridge.AnalyzeAsync(snapshot, new AnalysisOptions(), CancellationToken.None);
+            var fallback = await bridge.AnalyzeRangesAsync(snapshot,
+                new[] { new PersianProofreader.Core.Advanced.TextRange { Start = 0, Length = text.Length } },
+                new AnalysisOptions(), CancellationToken.None);
+            Assert.AreEqual(2, manual.Issues.Count);
+            Assert.AreEqual(manual.Issues.Count, fallback.Issues.Count);
+            for (int i = 0; i < manual.Issues.Count; i++)
+            {
+                Assert.AreEqual(manual.Issues[i].StartOffset, fallback.Issues[i].StartOffset);
+                Assert.AreEqual(manual.Issues[i].Id, fallback.Issues[i].Id);
+            }
+        }
+
         private sealed class Marker : TextAnalyzerBase
         {
             public override string AnalyzerId { get { return "TEST_PARAGRAPH"; } }
