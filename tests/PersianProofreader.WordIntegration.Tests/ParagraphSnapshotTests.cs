@@ -73,6 +73,18 @@ namespace PersianProofreader.WordIntegration.Tests
         }
 
         [TestMethod]
+        public void ExposedCoordinatesCannotAlterSnapshot()
+        {
+            var snapshot = new WordTextSnapshot("abcd", 10, new[] {
+                new WordParagraphSegment { TextStart = 0, TextLength = 4, WordStart = 10, WordEnd = 14 }
+            });
+            snapshot.Paragraphs[0].WordStart = 99;
+            var issue = new TextIssue { StartOffset = 1, Length = 2, OriginalText = "bc" };
+            Assert.AreEqual(11, snapshot.GetAbsoluteStart(issue));
+            Assert.AreEqual(10, snapshot.Paragraphs[0].WordStart);
+        }
+
+        [TestMethod]
         public void CopiesInputParagraphCoordinates()
         {
             var segment = new WordParagraphSegment { TextStart = 0, TextLength = 4, WordStart = 10, WordEnd = 14 };
