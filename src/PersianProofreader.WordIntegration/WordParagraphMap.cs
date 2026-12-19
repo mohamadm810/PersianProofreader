@@ -22,6 +22,7 @@ namespace PersianProofreader.WordIntegration
         {
             wordStart = wordEnd = 0;
             if (segments == null || start < 0 || length < 0) return false;
+            if ((long)start + length > int.MaxValue) return false;
             long end = (long)start + length;
             foreach (var s in segments)
             {
