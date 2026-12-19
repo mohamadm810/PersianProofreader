@@ -950,8 +950,17 @@ namespace PersianProofreader.AddIn
             if (!issue.IsValidFor(snapshot.Text))
                 return false;
 
-            object start = snapshot.GetAbsoluteStart(issue);
-            object end = snapshot.GetAbsoluteEnd(issue);
+            object start, end;
+            try
+            {
+                start = snapshot.GetAbsoluteStart(issue);
+                end = snapshot.GetAbsoluteEnd(issue);
+            }
+            catch (InvalidOperationException)
+            {
+                LogScanDiagnostic("issue-paragraph-unmappable");
+                return false;
+            }
             Word.Range candidate = document.Range(ref start, ref end);
             string currentText;
             try
