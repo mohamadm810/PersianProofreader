@@ -131,7 +131,9 @@ namespace PersianProofreader.WordIntegration
                         issue.ContextBefore = snapshot.Text.Substring(beforeStart, absoluteOffset - beforeStart);
                         issue.ContextAfter = snapshot.Text.Substring(issueEnd, afterEnd - issueEnd);
                         issues.Add(issue);
+                        if (issues.Count >= (options ?? new AnalysisOptions()).MaximumIssues) break;
                     }
+                    if (issues.Count >= (options ?? new AnalysisOptions()).MaximumIssues) break;
                 }
 
                 timer.Stop();
@@ -186,7 +188,9 @@ namespace PersianProofreader.WordIntegration
                         issue.ContextBefore = snapshot.Text.Substring(before, offset - before);
                         issue.ContextAfter = snapshot.Text.Substring(end, after - end);
                         issues.Add(issue);
+                        if (issues.Count >= (options ?? new AnalysisOptions()).MaximumIssues) break;
                     }
+                    if (issues.Count >= (options ?? new AnalysisOptions()).MaximumIssues) break;
                 }
                 timer.Stop();
                 return new AnalysisResult(snapshot.Text, issues, timer.Elapsed, cancelled, errors);
