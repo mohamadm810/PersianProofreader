@@ -477,6 +477,22 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void NumberStyleAnalyzerDistinguishesPersianDigitsFromLatinDisplay()
+        {
+            var analyzer = new NumberStyleAnalyzer();
+            foreach (string source in new[] { "۱۰ سال", "۱.۶۲ میکرومتر" })
+            {
+                var issues = analyzer.Analyze(source).ToArray();
+                Assert.IsFalse(issues.Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN"), source);
+                Assert.IsFalse(issues.Any(x => x.RuleId == "NUM-ARABIC-DIGITS-IN-PERSIAN"), source);
+            }
+            Assert.IsTrue(analyzer.Analyze("سال 2026")
+                .Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN" && x.OriginalText == "2026"));
+            Assert.IsTrue(analyzer.Analyze("۱.۶۲ میکرومتر")
+                .Any(x => x.RuleId == "NUM-DECIMAL-SEPARATOR" && x.Suggestions[0].Replacement == "۱٫۶۲"));
+        }
+
+        [TestMethod]
         public void NumberStyleAnalyzerPreservesSpacedBitUnits()
         {
             var analyzer = new NumberStyleAnalyzer();
