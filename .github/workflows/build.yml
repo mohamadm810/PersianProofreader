@@ -503,6 +503,23 @@ jobs:
               throw "The real VSTO output is missing Virastyar offline data or attribution: $name"
             }
           }
+      - name: Execute certificate EKU lookup used by installer and updater
+        shell: powershell
+        run: |
+          $certificatePath = "src/PersianProofreader.WordAddIn/bin/Release/PersianProofreader-CI.cer"
+          if (!(Test-Path -LiteralPath $certificatePath -PathType Leaf)) {
+            throw "The signed VSTO output is missing its CI certificate."
+          }
+          $certificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certificatePath)
+          try {
+            $eku = @($certificate.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.37' }) | Select-Object -First 1
+            if (!$eku) { throw "The certificate has no Enhanced Key Usage extension." }
+            $extension = [System.Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension]::new($eku, $eku.Critical)
+            $codeSigning = @($extension.EnhancedKeyUsages | Where-Object { $_.Value -eq '1.3.6.1.5.5.7.3.3' }).Count -gt 0
+            if (!$codeSigning) { throw "The certificate does not include the Code Signing EKU." }
+            Write-Host ("Certificate EKU lookup passed: " + $certificate.Thumbprint)
+          }
+          finally { $certificate.Dispose() }
       - name: Upload real Word VSTO build output
         uses: actions/upload-artifact@v4
         with:
@@ -601,6 +618,30 @@ jobs:
           $zip = Join-Path $PWD 'dist/PersianProofreader-Word-Test-Bundle.zip'
           Compress-Archive -Path (Join-Path $bundleRoot '*') -DestinationPath $zip -CompressionLevel Optimal -Force
           if ((Get-Item $zip).Length -lt 30000000) { throw 'The offline test bundle is unexpectedly small; VSTO Runtime may be missing.' }
+      - name: Install Inno Setup compiler
+        shell: powershell
+        run: choco install innosetup --yes --no-progress
+      - name: Build single-file Windows installer
+        shell: powershell
+        run: |
+          $version = "0.0.$env:GITHUB_RUN_NUMBER"
+          $compiler = Join-Path ([Environment]::GetEnvironmentVariable('ProgramFiles(x86)')) 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path -LiteralPath $compiler)) {
+            throw "Inno Setup compiler was not installed at the expected path: $compiler"
+          }
+          & $compiler "/DSetupVersion=$version" "installer/PersianProofreader.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE." }
+          $setup = "dist/PersianProofreader-Word-Setup.exe"
+          if (!(Test-Path -LiteralPath $setup) -or (Get-Item $setup).Length -lt 30000000) {
+            throw "The standalone setup executable is missing or unexpectedly small."
+          }
+      - name: Upload single-file Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: word-setup-exe
+          path: dist/PersianProofreader-Word-Setup.exe
+          retention-days: 30
+          if-no-files-found: error
       - name: Upload offline Word test bundle
         uses: actions/upload-artifact@v4
         with:
