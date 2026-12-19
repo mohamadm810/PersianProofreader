@@ -11,7 +11,18 @@ namespace PersianProofreader.WordIntegration
     /// </summary>
     public sealed class WordTextSnapshot
     {
-        public IReadOnlyList<WordParagraphSegment> Paragraphs { get; private set; }
+        private IReadOnlyList<WordParagraphSegment> _paragraphs;
+        // Return detached coordinates so callers cannot mutate the captured map.
+        public IReadOnlyList<WordParagraphSegment> Paragraphs
+        {
+            get
+            {
+                return _paragraphs == null ? null : _paragraphs.Select(p => new WordParagraphSegment {
+                    TextStart = p.TextStart, TextLength = p.TextLength,
+                    WordStart = p.WordStart, WordEnd = p.WordEnd
+                }).ToList().AsReadOnly();
+            }
+        }
         public string Text { get; private set; }
         public int WordStart { get; private set; }
         public int WordEnd { get { return checked(WordStart + Text.Length); } }
@@ -39,7 +50,7 @@ namespace PersianProofreader.WordIntegration
                 // An empty map explicitly means that Word capture could not be mapped.
                 if (copy.Count > 0 && expected != text.Length)
                     throw new ArgumentException("Paragraphs must cover the snapshot.", nameof(paragraphs));
-                Paragraphs = copy.AsReadOnly();
+                _paragraphs = copy.AsReadOnly();
             }
             Text = text;
             WordStart = wordStart;
@@ -48,10 +59,10 @@ namespace PersianProofreader.WordIntegration
         public int GetAbsoluteStart(TextIssue issue)
         {
             ValidateIssue(issue);
-            if (Paragraphs != null)
+            if (_paragraphs != null)
             {
                 int start, end;
-                if (!WordParagraphMap.TryMap(Paragraphs, issue.StartOffset, issue.Length, out start, out end))
+                if (!WordParagraphMap.TryMap(_paragraphs, issue.StartOffset, issue.Length, out start, out end))
                     throw new InvalidOperationException("The issue cannot be mapped safely to a Word paragraph.");
                 return start;
             }
@@ -61,10 +72,10 @@ namespace PersianProofreader.WordIntegration
         public int GetAbsoluteEnd(TextIssue issue)
         {
             ValidateIssue(issue);
-            if (Paragraphs != null)
+            if (_paragraphs != null)
             {
                 int start, end;
-                if (!WordParagraphMap.TryMap(Paragraphs, issue.StartOffset, issue.Length, out start, out end))
+                if (!WordParagraphMap.TryMap(_paragraphs, issue.StartOffset, issue.Length, out start, out end))
                     throw new InvalidOperationException("The issue cannot be mapped safely to a Word paragraph.");
                 return end;
             }
