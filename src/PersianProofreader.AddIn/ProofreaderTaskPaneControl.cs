@@ -358,6 +358,7 @@ namespace PersianProofreader.AddIn
             }
             catch (Exception ex)
             {
+                LogScanDiagnostic("manual-scan-exception", ex);
                 if (!IsDisposed) _status.Text = "بررسی انجام نشد: " + ex.Message;
             }
             finally
@@ -938,20 +939,40 @@ namespace PersianProofreader.AddIn
             return true;
         }
 
+        // Diagnostics intentionally exclude document text, names and exception messages.
+        private static void LogScanDiagnostic(string stage, Exception error = null)
+        {
+            try
+            {
+                string directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Nevisa", "logs");
+                Directory.CreateDirectory(directory);
+                string entry = DateTime.UtcNow.ToString("o") + " " + stage;
+                if (error != null) entry += " " + error.GetType().FullName + " HRESULT=" + error.HResult;
+                File.AppendAllText(Path.Combine(directory, "scan-" + DateTime.UtcNow.ToString("yyyy-MM-dd") + ".log"), entry + Environment.NewLine);
+            }
+            catch { /* Diagnostics must never interrupt a scan. */ }
+        }
+
         private bool IsSnapshotCurrent(Word.Document document)
         {
             // Do not retain a Word.Document RCW across scans: Word owns the COM lifetime.
             // Compare the full main-story snapshot and its origin, not only the selected
             // phrase, so repeated text at a shifted offset cannot validate stale findings.
             if (!string.Equals(document.FullName, _snapshotDocumentFullName, StringComparison.Ordinal))
+            {
+                LogScanDiagnostic("snapshot-document-changed");
                 return false;
+            }
 
             Word.Range liveContent = null;
             try
             {
                 liveContent = document.Content;
-                return liveContent.Start == _snapshotDocumentStart &&
-                    string.Equals(liveContent.Text ?? string.Empty, _snapshotDocumentText, StringComparison.Ordinal);
+                bool sameStart = liveContent.Start == _snapshotDocumentStart;
+                bool sameText = string.Equals(liveContent.Text ?? string.Empty, _snapshotDocumentText, StringComparison.Ordinal);
+                if (!sameStart || !sameText)
+                    LogScanDiagnostic(!sameStart ? "snapshot-origin-changed" : "snapshot-text-changed");
+                return sameStart && sameText;
             }
             finally
             {
