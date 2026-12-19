@@ -2107,7 +2107,7 @@ namespace PersianProofreader.AddIn
             {
                 if (control.Name == "ppHeader")
                 {
-                    control.BackColor = _colorTheme == "Dark" ? Color.FromArgb(11, 45, 107);
+                    control.BackColor = Color.FromArgb(11, 45, 107);
                     foreach (Control child in control.Controls) child.ForeColor = Color.White;
                     continue;
                 }
