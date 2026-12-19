@@ -22,7 +22,25 @@ namespace PersianProofreader.WordIntegration
             if (wordStart < 0) throw new ArgumentOutOfRangeException(nameof(wordStart));
             if (text.Length > int.MaxValue - wordStart)
                 throw new ArgumentOutOfRangeException(nameof(wordStart), "The Word range exceeds the supported position range.");
-            Paragraphs = paragraphs == null ? null : paragraphs.Select(p => new WordParagraphSegment { TextStart = p.TextStart, TextLength = p.TextLength, WordStart = p.WordStart, WordEnd = p.WordEnd }).ToArray();
+            if (paragraphs != null)
+            {
+                var copy = new List<WordParagraphSegment>();
+                int expected = 0;
+                foreach (var p in paragraphs)
+                {
+                    if (p == null || p.TextStart != expected || p.TextLength < 0 ||
+                        p.TextLength > text.Length - expected || p.WordStart < wordStart ||
+                        p.WordEnd < p.WordStart)
+                        throw new ArgumentException("Invalid paragraph coordinates.", nameof(paragraphs));
+                    copy.Add(new WordParagraphSegment { TextStart = p.TextStart, TextLength = p.TextLength,
+                        WordStart = p.WordStart, WordEnd = p.WordEnd });
+                    expected += p.TextLength;
+                }
+                // An empty map explicitly means that Word capture could not be mapped.
+                if (copy.Count > 0 && expected != text.Length)
+                    throw new ArgumentException("Paragraphs must cover the snapshot.", nameof(paragraphs));
+                Paragraphs = copy.AsReadOnly();
+            }
             Text = text;
             WordStart = wordStart;
         }
