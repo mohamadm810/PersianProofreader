@@ -23,6 +23,7 @@ namespace PersianProofreader.WordIntegration
                 }).ToList().AsReadOnly();
             }
         }
+        public bool HasParagraphMap { get { return _paragraphs != null && _paragraphs.Count > 0; } }
         public string Text { get; private set; }
         public int WordStart { get; private set; }
         public int WordEnd { get { return _paragraphs != null && _paragraphs.Count > 0
