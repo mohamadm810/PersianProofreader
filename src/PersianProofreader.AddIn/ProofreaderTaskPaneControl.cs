@@ -1116,7 +1116,11 @@ namespace PersianProofreader.AddIn
 
         private bool HasSafeBatchCandidates()
         {
-            return BuildSafeBatchCandidates().Count >= 2;
+            int count = BuildSafeBatchCandidates().Count;
+            _applyRuleButton.Text = count >= 2
+                ? "اصلاح گروهی همه دسته‌ها (" + ToPersianDigits(count.ToString(System.Globalization.CultureInfo.InvariantCulture)) + ")"
+                : "اصلاح گروهی موارد قطعی و امن";
+            return count >= 2;
         }
 
         private List<BatchCandidate> BuildSafeBatchCandidates()
@@ -2494,7 +2498,7 @@ namespace PersianProofreader.AddIn
             }
 
             var preview = new System.Text.StringBuilder();
-            preview.AppendLine("فقط پیشنهادهای قطعی و امن از همهٔ دسته‌ها اعمال می‌شوند.");
+            preview.AppendLine("فقط پیشنهادهای قطعی و امن از همهٔ دسته‌ها، حتی دسته‌های پنهان‌شده با فیلتر، اعمال می‌شوند.");
             preview.AppendLine("تعداد تغییرها: " + safe.Count);
             preview.AppendLine();
             foreach (BatchCandidate candidate in safe.Take(12))
