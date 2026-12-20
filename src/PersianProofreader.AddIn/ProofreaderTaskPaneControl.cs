@@ -2822,26 +2822,34 @@ namespace PersianProofreader.AddIn
             {
                 document = _word.ActiveDocument;
                 if (document == null) { _status.Text = "سند فعالی وجود ندارد."; return; }
-                int scanned;
-                int needsFix = ProcessParagraphIndentation(document, false, out scanned);
-                if (needsFix == 0)
+
+                int scannedIndent, scannedAlignment;
+                int indentNeeded = ProcessParagraphIndentation(document, false, out scannedIndent);
+                int alignmentNeeded = ProcessParagraphJustification(document, false, out scannedAlignment);
+                int scanned = Math.Max(scannedIndent, scannedAlignment);
+                if (indentNeeded == 0 && alignmentNeeded == 0)
                 {
-                    _status.Text = "تورفتگی سطر اول تمام پاراگراف‌های غیرخالی روی ۱ سانتی‌متر است.";
+                    _status.Text = "تورفتگی سطر اول و تراز دوطرفهٔ تمام پاراگراف‌های غیرخالی تنظیم است.";
                     return;
                 }
 
-                string prompt = "تورفتگی سطر اول " + needsFix + " پاراگراف از " + scanned +
-                    " پاراگراف غیرخالی روی ۱ سانتی‌متر تنظیم شود؟" +
+                string prompt = "این اصلاح روی پاراگراف‌های غیرخالی انجام شود؟" +
                     Environment.NewLine + Environment.NewLine +
-                    "این کار فقط تورفتگی سطر اول را تغییر می‌دهد و تراز متن را دست‌نخورده می‌گذارد.";
-                if (MessageBox.Show(prompt, "تأیید اصلاح تورفتگی",
+                    "• تورفتگی سطر اول ۱ سانتی‌متر: " + indentNeeded + " پاراگراف" +
+                    Environment.NewLine +
+                    "• تراز دوطرفه: " + alignmentNeeded + " پاراگراف" +
+                    Environment.NewLine + Environment.NewLine +
+                    "هر دو تغییر فقط پس از تأیید شما اعمال می‌شوند.";
+                if (MessageBox.Show(prompt, "تأیید قالب‌بندی نویسا",
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                     return;
 
-                int changed = ProcessParagraphIndentation(document, true, out scanned);
-                _status.Text = "تورفتگی سطر اول " + changed + " پاراگراف تنظیم شد؛ تراز متن تغییر نکرد.";
+                int indentChanged = ProcessParagraphIndentation(document, true, out scannedIndent);
+                int justified = ProcessParagraphJustification(document, true, out scannedAlignment);
+                _status.Text = "قالب‌بندی انجام شد: تورفتگی " + indentChanged +
+                    " پاراگراف و تراز دوطرفه " + justified + " پاراگراف تنظیم شد.";
             }
-            catch (Exception ex) { _status.Text = "اصلاح تورفتگی انجام نشد: " + ex.Message; }
+            catch (Exception ex) { _status.Text = "قالب‌بندی پاراگراف انجام نشد: " + ex.Message; }
             finally
             {
                 if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
