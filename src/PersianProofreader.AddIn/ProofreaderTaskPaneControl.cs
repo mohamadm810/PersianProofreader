@@ -1194,9 +1194,11 @@ namespace PersianProofreader.AddIn
                 // The pair planner verifies these exact directional replacements.
                 // Do not choose an unrelated higher-scored suggestion for either glyph.
                 var openingSuggestion = openingIssue == null ? null :
-                    openingIssue.Suggestions.FirstOrDefault(item => item != null && item.Replacement == "«");
+                    (openingIssue.Suggestions ?? new CorrectionSuggestion[0])
+                        .FirstOrDefault(item => item != null && item.Replacement == "«");
                 var closingSuggestion = closingIssue == null ? null :
-                    closingIssue.Suggestions.FirstOrDefault(item => item != null && item.Replacement == "»");
+                    (closingIssue.Suggestions ?? new CorrectionSuggestion[0])
+                        .FirstOrDefault(item => item != null && item.Replacement == "»");
                 if (openingSuggestion != null && CanMapIssueToWord(openingIssue))
                     candidates.Add(new BatchCandidate(openingIssue, openingSuggestion));
                 if (closingSuggestion != null && CanMapIssueToWord(closingIssue))
