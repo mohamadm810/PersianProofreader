@@ -1759,8 +1759,16 @@ namespace PersianProofreader.AddIn
                 using (var gold = new SolidBrush(Color.FromArgb(212, 175, 55)))
                     e.Graphics.FillRectangle(gold, 0, Math.Max(0, panel.ClientSize.Height - 3), panel.ClientSize.Width, 3);
             };
-            header.Controls.Add(subtitle);
-            header.Controls.Add(title);
+            var headerText = new Panel { Dock = DockStyle.Fill };
+            headerText.Controls.Add(subtitle);
+            headerText.Controls.Add(title);
+            header.Controls.Add(headerText);
+            _settingsButton.Text = "⚙";
+            _settingsButton.AccessibleName = "تنظیمات ویراستاری";
+            _settingsButton.Dock = DockStyle.Right;
+            _settingsButton.Width = 34;
+            _settingsButton.Margin = Padding.Empty;
+            header.Controls.Add(_settingsButton);
             // Small raster derivative of the supplied Nevisa feather icon.
             var brandIcon = new PictureBox
             {
@@ -1837,7 +1845,6 @@ namespace PersianProofreader.AddIn
             footer.Controls.Add(_addToDictionaryButton);
             footer.Controls.Add(_ignoreIssueButton);
             footer.Controls.Add(_terminologyButton);
-            footer.Controls.Add(_settingsButton);
             footer.Controls.Add(_personalDictionaryButton);
             Action resizeFooter = () =>
             {
