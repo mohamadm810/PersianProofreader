@@ -1169,10 +1169,11 @@ namespace PersianProofreader.AddIn
             var candidates = _currentIssues
                 .Where(issue => issue.RuleId != "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
                     issue.CanAutoReplace && issue.Confidence >= IssueConfidence.ProbableError &&
-                    issue.HasSuggestions && issue.IsValidFor(_snapshot.Text) &&
-                    CanMapIssueToWord(issue))
+                    issue.Suggestions != null && issue.Suggestions.Any(item => item != null) &&
+                    issue.IsValidFor(_snapshot.Text) && CanMapIssueToWord(issue))
                 .Select(issue => new BatchCandidate(issue,
-                    issue.Suggestions.OrderByDescending(item => item.Score).First()))
+                    issue.Suggestions.Where(item => item != null)
+                        .OrderByDescending(item => item.Score).First()))
                 .Where(item => !string.Equals(item.Issue.OriginalText,
                     item.Suggestion.Replacement ?? string.Empty, StringComparison.Ordinal))
                 .OrderBy(item => item.Issue.StartOffset)
@@ -1192,9 +1193,9 @@ namespace PersianProofreader.AddIn
                 // The pair planner verifies these exact directional replacements.
                 // Do not choose an unrelated higher-scored suggestion for either glyph.
                 var openingSuggestion = openingIssue == null ? null :
-                    openingIssue.Suggestions.FirstOrDefault(item => item.Replacement == "«");
+                    openingIssue.Suggestions.FirstOrDefault(item => item != null && item.Replacement == "«");
                 var closingSuggestion = closingIssue == null ? null :
-                    closingIssue.Suggestions.FirstOrDefault(item => item.Replacement == "»");
+                    closingIssue.Suggestions.FirstOrDefault(item => item != null && item.Replacement == "»");
                 if (openingSuggestion != null && CanMapIssueToWord(openingIssue))
                     candidates.Add(new BatchCandidate(openingIssue, openingSuggestion));
                 if (closingSuggestion != null && CanMapIssueToWord(closingIssue))
