@@ -290,7 +290,7 @@ namespace PersianProofreader.AddIn
                 _suggestions.Items.Clear();
                 _applyButton.Enabled = false;
                 _applyRuleButton.Enabled = false;
-            _applyRuleButton.Text = "اصلاح گروهی موارد قطعی و امن";
+                _applyRuleButton.Text = "اصلاح گروهی موارد قطعی و امن";
                 _cancellation = new CancellationTokenSource();
                 CancellationToken token = _cancellation.Token;
                 _analyzeButton.Text = "توقف بررسی";
@@ -776,7 +776,7 @@ namespace PersianProofreader.AddIn
                 _details.Clear();
                 _applyButton.Enabled = false;
                 _applyRuleButton.Enabled = false;
-            _applyRuleButton.Text = "اصلاح گروهی موارد قطعی و امن";
+                _applyRuleButton.Text = "اصلاح گروهی موارد قطعی و امن";
                 _addToDictionaryButton.Visible = false;
                 _ignoreIssueButton.Visible = false;
                 _ignoreIssueButton.Enabled = false;
@@ -1455,7 +1455,7 @@ namespace PersianProofreader.AddIn
                 {
                     _applyButton.Enabled = false;
                     _applyRuleButton.Enabled = false;
-            _applyRuleButton.Text = "اصلاح گروهی موارد قطعی و امن";
+                    _applyRuleButton.Text = "اصلاح گروهی موارد قطعی و امن";
                     _status.Text = "Word هنگام اصلاح خطا داد و وضعیت متن قابل تأیید نیست؛ برای جلوگیری از تغییر ناخواسته، دوباره سند را بررسی کنید. " + ex.Message;
                 }
             }
@@ -1661,7 +1661,7 @@ namespace PersianProofreader.AddIn
                 _suggestions.Items.Clear();
                 _applyButton.Enabled = false;
                 _applyRuleButton.Enabled = false;
-            _applyRuleButton.Text = "اصلاح گروهی موارد قطعی و امن";
+                _applyRuleButton.Text = "اصلاح گروهی موارد قطعی و امن";
                 _addToDictionaryButton.Visible = false;
                 _ignoreIssueButton.Visible = false;
                 _ignoreIssueButton.Enabled = false;
@@ -2312,7 +2312,7 @@ namespace PersianProofreader.AddIn
                 _details.Clear();
                 _applyButton.Enabled = false;
                 _applyRuleButton.Enabled = false;
-            _applyRuleButton.Text = "اصلاح گروهی موارد قطعی و امن";
+                _applyRuleButton.Text = "اصلاح گروهی موارد قطعی و امن";
                 _addToDictionaryButton.Visible = false;
                 _ignoreIssueButton.Visible = false;
                 _ignoreIssueButton.Enabled = false;
@@ -2501,7 +2501,7 @@ namespace PersianProofreader.AddIn
             {
                 _status.Text = "برای اصلاح گروهی دست‌کم دو اصلاح مستقل و بدون هم‌پوشانی لازم است؛ موردهای باقی‌مانده را جداگانه بررسی کنید.";
                 _applyRuleButton.Enabled = false;
-            _applyRuleButton.Text = "اصلاح گروهی موارد قطعی و امن";
+                _applyRuleButton.Text = "اصلاح گروهی موارد قطعی و امن";
                 return;
             }
 
