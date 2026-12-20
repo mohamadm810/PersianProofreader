@@ -1131,7 +1131,8 @@ namespace PersianProofreader.AddIn
 
         private bool CanMapIssueToWord(TextIssue issue)
         {
-            if (_snapshot == null || issue == null || !issue.IsValidFor(_snapshot.Text))
+            if (_snapshot == null || !_snapshot.HasParagraphMap ||
+                issue == null || !issue.IsValidFor(_snapshot.Text))
                 return false;
             try
             {
