@@ -2826,7 +2826,6 @@ namespace PersianProofreader.AddIn
                 int scannedIndent, scannedAlignment;
                 int indentNeeded = ProcessParagraphIndentation(document, false, out scannedIndent);
                 int alignmentNeeded = ProcessParagraphJustification(document, false, out scannedAlignment);
-                int scanned = Math.Max(scannedIndent, scannedAlignment);
                 if (indentNeeded == 0 && alignmentNeeded == 0)
                 {
                     _status.Text = "تورفتگی سطر اول و تراز دوطرفهٔ تمام پاراگراف‌های غیرخالی تنظیم است.";
