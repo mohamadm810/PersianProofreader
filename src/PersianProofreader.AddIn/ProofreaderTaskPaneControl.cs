@@ -115,7 +115,7 @@ namespace PersianProofreader.AddIn
             _applyButton = new Button { Text = "اعمال پیشنهاد انتخاب‌شده", Enabled = false };
             _applyRuleButton = new Button { Text = "اصلاح گروهی موارد قطعی و امن", Enabled = false };
             _paragraphCheckButton = new Button { Text = "بررسی تورفتگی ۱ سانتی‌متر" };
-            _paragraphFixButton = new Button { Text = "تنظیم تورفتگی پاراگراف‌ها" };
+            _paragraphFixButton = new Button { Text = "تنظیم تورفتگی و تراز دوطرفه" };
             _addToDictionaryButton = new Button { Text = "افزودن واژه به واژه‌نامه شخصی", Visible = false };
             _ignoreIssueButton = new Button { Text = "نادیده گرفتن این مورد", Visible = false, Enabled = false };
             _terminologyButton = new Button { Text = "مدیریت واژه‌نامه تخصصی" };
