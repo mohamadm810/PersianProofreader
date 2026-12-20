@@ -879,7 +879,8 @@ namespace PersianProofreader.AddIn
                 FriendlyRuleName(issue.RuleId, issue.Message), issue.OriginalText,
                 issue.Explanation ?? issue.Message ?? "برای این مورد توضیح بیشتری ثبت نشده است.");
             _suggestions.Items.Clear();
-            foreach (var suggestion in issue.Suggestions ?? new PersianProofreader.Core.Analysis.CorrectionSuggestion[0])
+            foreach (var suggestion in (issue.Suggestions ?? new PersianProofreader.Core.Analysis.CorrectionSuggestion[0])
+                .Where(item => item != null))
                 _suggestions.Items.Add(new SuggestionListItem(suggestion));
             if (_suggestions.Items.Count > 0) _suggestions.SelectedIndex = 0;
             _applyButton.Enabled = CanApplySelectedSuggestion();
@@ -1123,7 +1124,7 @@ namespace PersianProofreader.AddIn
             // A visible finding is actionable only when its own Word range maps safely.
             var issueItem = _issues.SelectedItem as IssueListItem;
             var suggestionItem = _suggestions.SelectedItem as SuggestionListItem;
-            if (issueItem == null || suggestionItem == null ||
+            if (issueItem == null || suggestionItem == null || suggestionItem.Suggestion == null ||
                 !CanMapIssueToWord(issueItem.Issue)) return false;
             string replacement = suggestionItem.Suggestion.Replacement ?? string.Empty;
             return !string.Equals(issueItem.Issue.OriginalText, replacement, StringComparison.Ordinal);
@@ -1434,7 +1435,8 @@ namespace PersianProofreader.AddIn
             if (_refreshingAfterEdit) return;
             var issueItem = _issues.SelectedItem as IssueListItem;
             var suggestionItem = _suggestions.SelectedItem as SuggestionListItem;
-            if (issueItem == null || suggestionItem == null || _snapshot == null) return;
+            if (issueItem == null || suggestionItem == null || suggestionItem.Suggestion == null ||
+                _snapshot == null) return;
             if (!CanMapIssueToWord(issueItem.Issue))
             {
                 _status.Text = "محدودهٔ این ایراد در Word قابل نگاشت امن نیست؛ هیچ تغییری انجام نشد.";
@@ -2997,6 +2999,7 @@ namespace PersianProofreader.AddIn
             public SuggestionListItem(CorrectionSuggestion suggestion) { Suggestion = suggestion; }
             public override string ToString()
             {
+                if (Suggestion == null) return string.Empty;
                 return (Suggestion.Replacement ?? string.Empty) +
                     (string.IsNullOrWhiteSpace(Suggestion.Description) ? string.Empty : "  —  " + Suggestion.Description);
             }
