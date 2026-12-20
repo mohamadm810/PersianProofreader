@@ -374,6 +374,21 @@ jobs:
           if ($ribbon -notmatch 'onAction=""ShowAboutLicense""') {
             throw "The About/license notice is not reachable from the Word Ribbon."
           }
+      - name: Verify Nevisa product branding in Word UI
+        shell: pwsh
+        run: |
+          $ribbon = Get-Content "src/PersianProofreader.AddIn/ProofreaderRibbon.cs" -Raw
+          $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
+          foreach ($required in @('label=""نویسا""','نویسا (Nevisa)','درباره نویسا')) {
+            if ($ribbon -notmatch [regex]::Escape($required)) {
+              throw "The Nevisa Ribbon branding is incomplete: $required"
+            }
+          }
+          foreach ($required in @('Text = "نویسا"','تنظیمات ظاهر نویسا','نویسا - اصلاح جفت گیومه','نویسا - اصلاح گروهی')) {
+            if ($pane -notmatch [regex]::Escape($required)) {
+              throw "The Nevisa task-pane branding is incomplete: $required"
+            }
+          }
       - name: Validate Office Ribbon XML and callback attributes
         shell: pwsh
         run: |
