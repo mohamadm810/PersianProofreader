@@ -1241,6 +1241,27 @@ namespace PersianProofreader.AddIn
             }
             int openingIndex = pair.Item1;
             int closingIndex = pair.Item2;
+            TextIssue openingIssue = _currentIssues.FirstOrDefault(issue =>
+                issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
+                issue.StartOffset == openingIndex && issue.OriginalText == "»");
+            TextIssue closingIssue = _currentIssues.FirstOrDefault(issue =>
+                issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
+                issue.StartOffset == closingIndex && issue.OriginalText == "«");
+            if (!CanMapIssueToWord(openingIssue) || !CanMapIssueToWord(closingIssue))
+            {
+                _status.Text = "محدودهٔ یکی از گیومه‌ها در Word قابل نگاشت امن نیست؛ هیچ اصلاحی انجام نشد.";
+                return true;
+            }
+
+            int openingWordStart = _snapshot.GetAbsoluteStart(openingIssue);
+            int openingWordEnd = _snapshot.GetAbsoluteEnd(openingIssue);
+            int closingWordStart = _snapshot.GetAbsoluteStart(closingIssue);
+            int closingWordEnd = _snapshot.GetAbsoluteEnd(closingIssue);
+            if (openingWordEnd - openingWordStart != 1 || closingWordEnd - closingWordStart != 1)
+            {
+                _status.Text = "محدودهٔ گیومه‌ها با یک نویسهٔ Word مطابقت ندارد؛ هیچ اصلاحی انجام نشد.";
+                return true;
+            }
 
             Word.Document document = null;
             Word.Range openingRange = null;
@@ -1260,10 +1281,12 @@ namespace PersianProofreader.AddIn
                     return true;
                 }
 
-                object openingStart = _snapshot.WordStart + openingIndex;
-                object openingEnd = _snapshot.WordStart + openingIndex + 1;
-                object closingStart = _snapshot.WordStart + closingIndex;
-                object closingEnd = _snapshot.WordStart + closingIndex + 1;
+                // Paragraphs may have independent Word origins; never derive COM
+                // positions from the snapshot's first paragraph plus text offsets.
+                object openingStart = openingWordStart;
+                object openingEnd = openingWordEnd;
+                object closingStart = closingWordStart;
+                object closingEnd = closingWordEnd;
                 openingRange = document.Range(ref openingStart, ref openingEnd);
                 closingRange = document.Range(ref closingStart, ref closingEnd);
 
