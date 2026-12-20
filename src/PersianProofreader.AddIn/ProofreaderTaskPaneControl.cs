@@ -1112,17 +1112,33 @@ namespace PersianProofreader.AddIn
         {
             // Fail closed when Word paragraph coordinates could not be captured.
             // Findings may still be displayed, but no edit can be safely targeted.
-            if (_snapshot == null || !_snapshot.HasParagraphMap) return false;
             var issueItem = _issues.SelectedItem as IssueListItem;
             var suggestionItem = _suggestions.SelectedItem as SuggestionListItem;
-            if (issueItem == null || suggestionItem == null) return false;
+            if (issueItem == null || suggestionItem == null ||
+                !CanMapIssueToWord(issueItem.Issue)) return false;
             string replacement = suggestionItem.Suggestion.Replacement ?? string.Empty;
             return !string.Equals(issueItem.Issue.OriginalText, replacement, StringComparison.Ordinal);
         }
 
+        private bool CanMapIssueToWord(TextIssue issue)
+        {
+            if (_snapshot == null || issue == null || !issue.IsValidFor(_snapshot.Text))
+                return false;
+            try
+            {
+                int start = _snapshot.GetAbsoluteStart(issue);
+                int end = _snapshot.GetAbsoluteEnd(issue);
+                return start >= 0 && end >= start;
+            }
+            catch (ArgumentException) { return false; }
+            catch (InvalidOperationException) { return false; }
+            catch (OverflowException) { return false; }
+        }
+
         private bool HasSafeBatchCandidates()
         {
-            // Group edits require the same verified Word coordinate map as single edits.
+            // Every candidate must map to one verified Word paragraph, not merely
+            // rely on the presence of some paragraph map elsewhere in the document.
             if (_snapshot == null || !_snapshot.HasParagraphMap)
             {
                 _applyRuleButton.Text = "نگاشت پاراگراف نامعتبر؛ اصلاح غیرفعال است";
@@ -1143,7 +1159,8 @@ namespace PersianProofreader.AddIn
             var candidates = _currentIssues
                 .Where(issue => issue.RuleId != "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
                     issue.CanAutoReplace && issue.Confidence >= IssueConfidence.ProbableError &&
-                    issue.HasSuggestions && issue.IsValidFor(_snapshot.Text))
+                    issue.HasSuggestions && issue.IsValidFor(_snapshot.Text) &&
+                    CanMapIssueToWord(issue))
                 .Select(issue => new BatchCandidate(issue,
                     issue.Suggestions.OrderByDescending(item => item.Score).First()))
                 .Where(item => !string.Equals(item.Issue.OriginalText,
@@ -1168,9 +1185,9 @@ namespace PersianProofreader.AddIn
                     openingIssue.Suggestions.FirstOrDefault(item => item.Replacement == "«");
                 var closingSuggestion = closingIssue == null ? null :
                     closingIssue.Suggestions.FirstOrDefault(item => item.Replacement == "»");
-                if (openingSuggestion != null)
+                if (openingSuggestion != null && CanMapIssueToWord(openingIssue))
                     candidates.Add(new BatchCandidate(openingIssue, openingSuggestion));
-                if (closingSuggestion != null)
+                if (closingSuggestion != null && CanMapIssueToWord(closingIssue))
                     candidates.Add(new BatchCandidate(closingIssue, closingSuggestion));
             }
 
