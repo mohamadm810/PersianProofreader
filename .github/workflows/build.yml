@@ -178,13 +178,23 @@ jobs:
               if ($image.Width -lt 32 -or $image.Height -lt 24) { throw "Brand image dimensions are unexpectedly small: $asset" }
             } finally { $image.Dispose() }
           }
+          if ($installScript -match 'تب «ویراستار فارسی»' -or
+              $installScript -notmatch 'تب «خانه»' -or
+              $installScript -notmatch 'گروه «نویسا»') {
+            throw "Installer completion instructions must point to the current Home-tab Nevisa group."
+          }
           $uiProject = Get-Content "src/PersianProofreader.AddIn/PersianProofreader.AddIn.UI.csproj" -Raw
           $hostScript = Get-Content "scripts/Build-WordVstoHost.ps1" -Raw
           $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
+          $manager = Get-Content "tools/NEVISA.Manager/MainForm.cs" -Raw
+          $managerProject = Get-Content "tools/NEVISA.Manager/NEVISA.Manager.csproj" -Raw
+          $installScript = Get-Content "scripts/Install-WordAddIn.ps1" -Raw
           foreach ($resource in @("nevisa-icon-128.png", "nevisa-wordmark-256.png")) {
             if ($uiProject -notmatch [regex]::Escape($resource) -or
                 $hostScript -notmatch [regex]::Escape($resource) -or
-                $pane -notmatch [regex]::Escape($resource)) {
+                $pane -notmatch [regex]::Escape($resource) -or
+                $managerProject -notmatch [regex]::Escape($resource) -or
+                $manager -notmatch [regex]::Escape($resource)) {
               throw "The Nevisa image must be embedded in the UI build, real VSTO host, and loaded by the pane: $resource"
             }
           }
@@ -737,6 +747,17 @@ jobs:
           Copy-Item -LiteralPath $manager -Destination 'dist/NEVISA-Setup.exe' -Force
           if ((Get-Item 'dist/NEVISA-Setup.exe').Length -lt 30000000) {
             throw 'فایل اجرایی غیرمنتظره کوچک است؛ احتمالاً پیش‌نیاز آفلاین VSTO جاسازی نشده است.'
+          }
+          $managerBytes = [System.IO.File]::ReadAllBytes($manager)
+          $managerAssembly = [System.Reflection.Assembly]::Load($managerBytes)
+          $managerResources = $managerAssembly.GetManifestResourceNames()
+          foreach ($resource in @(
+            "NEVISA.Manager.Assets.nevisa-icon-128.png",
+            "NEVISA.Manager.Assets.nevisa-wordmark-256.png"
+          )) {
+            if ($managerResources -notcontains $resource) {
+              throw "The NEVISA setup manager does not contain its supplied offline brand image: $resource"
+            }
           }
       - name: Publish single-file NEVISA installer (EXE)
         uses: actions/upload-artifact@v4

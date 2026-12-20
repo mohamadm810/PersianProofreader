@@ -32,6 +32,14 @@
     <Reference Include="System.Web.Extensions" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="..\..\src\PersianProofreader.AddIn\Assets\nevisa-icon-128.png">
+      <LogicalName>NEVISA.Manager.Assets.nevisa-icon-128.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\src\PersianProofreader.AddIn\Assets\nevisa-wordmark-256.png">
+      <LogicalName>NEVISA.Manager.Assets.nevisa-wordmark-256.png</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
     <Compile Include="Program.cs" />
     <Compile Include="MainForm.cs" />
     <Compile Include="Payload.cs" />

@@ -2,6 +2,7 @@
 param()
 
 $ErrorActionPreference = 'Stop'
+try { [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false) } catch {}
 $addinId = 'PersianProofreader.AddIn'
 $registryPath = "HKCU:\Software\Microsoft\Office\Word\Addins\$addinId"
 $installDirectory = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs\PersianProofreader'
@@ -25,4 +26,4 @@ foreach ($storeName in @('Root','TrustedPublisher')) {
     finally { $store.Close() }
 }
 if (Test-Path $installDirectory) { Remove-Item -Path $installDirectory -Recurse -Force }
-Write-Host 'افزونه ویراستار فارسی حذف شد. VSTO Runtime برای سایر افزونه‌ها باقی می‌ماند.'
+Write-Host 'افزونه نویسا حذف شد. VSTO Runtime برای سایر افزونه‌ها باقی می‌ماند.'
