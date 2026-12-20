@@ -115,6 +115,11 @@ jobs:
         shell: pwsh
         run: |
           $installScript = Get-Content "scripts/Install-WordAddIn.ps1" -Raw
+          if ($installScript -match 'تب «ویراستار فارسی»' -or
+              $installScript -notmatch 'تب «خانه»' -or
+              $installScript -notmatch 'گروه «نویسا»') {
+            throw "Installer completion instructions must point to the current Home-tab Nevisa group."
+          }
           $updateScript = Get-Content "scripts/Apply-WordAddInUpdate.ps1" -Raw
           $validatorScript = Get-Content "scripts/Test-WordUpdatePackage.ps1" -Raw
           foreach ($script in @($installScript, $updateScript, $validatorScript)) {
@@ -177,11 +182,6 @@ jobs:
             try {
               if ($image.Width -lt 32 -or $image.Height -lt 24) { throw "Brand image dimensions are unexpectedly small: $asset" }
             } finally { $image.Dispose() }
-          }
-          if ($installScript -match 'تب «ویراستار فارسی»' -or
-              $installScript -notmatch 'تب «خانه»' -or
-              $installScript -notmatch 'گروه «نویسا»') {
-            throw "Installer completion instructions must point to the current Home-tab Nevisa group."
           }
           $uiProject = Get-Content "src/PersianProofreader.AddIn/PersianProofreader.AddIn.UI.csproj" -Raw
           $hostScript = Get-Content "scripts/Build-WordVstoHost.ps1" -Raw
