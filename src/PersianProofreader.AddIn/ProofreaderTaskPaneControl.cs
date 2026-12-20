@@ -968,6 +968,16 @@ namespace PersianProofreader.AddIn
                 LogScanDiagnostic("issue-paragraph-unmappable");
                 return false;
             }
+            catch (ArgumentException)
+            {
+                LogScanDiagnostic("issue-word-coordinate-invalid");
+                return false;
+            }
+            catch (OverflowException)
+            {
+                LogScanDiagnostic("issue-word-coordinate-overflow");
+                return false;
+            }
             Word.Range candidate = document.Range(ref start, ref end);
             string currentText;
             try
