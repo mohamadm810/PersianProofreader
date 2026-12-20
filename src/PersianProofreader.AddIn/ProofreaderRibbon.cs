@@ -27,7 +27,7 @@ namespace PersianProofreader.AddIn
           <button id=""btnToggleProofreader"" label=""بازبینی متن"" imageMso=""SpellingAndGrammar"" size=""large"" onAction=""TogglePane"" screentip=""نمایش ابزار بازبینی فارسی""/>
         </group>
         <group id=""grpParagraphFormat"" label=""قالب‌بندی پاراگراف"">
-          <button id=""btnIndent"" label=""تنظیم تورفتگی"" imageMso=""IncreaseIndent"" size=""large"" onAction=""FormatParagraphs""/>
+          <button id=""btnIndent"" label=""تنظیم تورفتگی و تراز"" imageMso=""IncreaseIndent"" size=""large"" onAction=""FormatParagraphs""/>
           <button id=""btnJustify"" label=""تراز دوطرفه"" imageMso=""AlignJustify"" size=""large"" onAction=""JustifyParagraphs""/>
           <button id=""btnCheckIndent"" label=""بررسی تورفتگی"" imageMso=""ParagraphDialog"" onAction=""CheckParagraphIndent""/>
         </group>
@@ -35,7 +35,7 @@ namespace PersianProofreader.AddIn
           <button id=""btnToggleTheme"" imageMso=""Sun"" getLabel=""GetThemeLabel"" showLabel=""true"" size=""large"" onAction=""ToggleTheme"" screentip=""تغییر پوسته شب و روز"" supertip=""برای جابه‌جایی بین پوسته روشن و تیره کلیک کنید."" />
         </group>
         <group id=""grpAbout"" label=""درباره و مجوز"">
-          <button id=""btnAboutLicense"" label=""درباره ویراستار"" imageMso=""Info"" onAction=""ShowAboutLicense"" screentip=""اطلاعات نسخه و مجوزهای نرم‌افزار""/>
+          <button id=""btnAboutLicense"" label=""درباره نویسا"" imageMso=""Info"" onAction=""ShowAboutLicense"" screentip=""اطلاعات نسخه و مجوزهای نرم‌افزار""/>
         </group>
       </tab>
     </tabs>
