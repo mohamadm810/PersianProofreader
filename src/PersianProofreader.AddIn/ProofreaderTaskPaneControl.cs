@@ -880,7 +880,7 @@ namespace PersianProofreader.AddIn
                 issue.Explanation ?? issue.Message ?? "برای این مورد توضیح بیشتری ثبت نشده است.");
             _suggestions.Items.Clear();
             foreach (var suggestion in (issue.Suggestions ?? new PersianProofreader.Core.Analysis.CorrectionSuggestion[0])
-                .Where(item => item != null))
+                .Where(candidateSuggestion => candidateSuggestion != null))
                 _suggestions.Items.Add(new SuggestionListItem(suggestion));
             if (_suggestions.Items.Count > 0) _suggestions.SelectedIndex = 0;
             _applyButton.Enabled = CanApplySelectedSuggestion();
