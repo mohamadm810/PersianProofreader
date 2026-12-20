@@ -2105,7 +2105,9 @@ namespace PersianProofreader.AddIn
                 if (control.Name == "ppHeader")
                 {
                     control.BackColor = Color.FromArgb(11, 45, 107);
-                    foreach (Control child in control.Controls) child.ForeColor = Color.White;
+                    foreach (Control child in control.Controls)
+                        if (child is Label)
+                            child.ForeColor = child.Font.Bold ? Color.White : Color.FromArgb(220, 230, 245);
                     continue;
                 }
                 else if (control is TableLayoutPanel || control is Panel || control is FlowLayoutPanel) control.BackColor = page;
