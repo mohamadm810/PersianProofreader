@@ -52,6 +52,15 @@ $sourceItems = @'
     <ProjectReference Include="..\PersianProofreader.WordIntegration\PersianProofreader.WordIntegration.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="..\PersianProofreader.AddIn\Assets\nevisa-icon-128.png">
+      <LogicalName>PersianProofreader.AddIn.Assets.nevisa-icon-128.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\PersianProofreader.AddIn\Assets\nevisa-wordmark-256.png">
+      <LogicalName>PersianProofreader.AddIn.Assets.nevisa-wordmark-256.png</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
 '@
 $project = [regex]::Replace($project, $sourceGroupPattern, $sourceItems, 1)
 if ($project -notmatch 'PersianProofreader\.WordIntegration\.csproj') {
