@@ -1841,8 +1841,11 @@ namespace PersianProofreader.AddIn
             footer.Controls.Add(_personalDictionaryButton);
             Action resizeFooter = () =>
             {
-                int availableWidth = Math.Max(170, footer.ClientSize.Width -
-                    footer.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth - 4);
+                // Reserve scrollbar space only when it is actually visible; narrow Word
+                // panes must not force controls outside the viewport.
+                int scrollbarWidth = footer.VerticalScroll.Visible ? SystemInformation.VerticalScrollBarWidth : 0;
+                int availableWidth = Math.Max(1, footer.ClientSize.Width -
+                    footer.Padding.Horizontal - scrollbarWidth - 4);
                 foreach (Control child in footer.Controls) child.Width = availableWidth;
             };
             footer.Resize += (sender, args) => resizeFooter();
