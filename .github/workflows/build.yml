@@ -323,8 +323,8 @@ jobs:
               $eligibility -notmatch 'safe\.RemoveAll' -or
               $eligibility -notmatch 'if \(!openingIncluded \|\| !closingIncluded\)' -or
               $eligibility -notmatch 'ReversedGuillemetPairPlanner\s*\.FindCompletePairs' -or
-              $eligibility -notmatch 'FirstOrDefault\(item => item\.Replacement == "«"\)' -or
-              $eligibility -notmatch 'FirstOrDefault\(item => item\.Replacement == "»"\)') {
+              $eligibility -notmatch 'FirstOrDefault\(item => item != null && item\.Replacement == "«"\)' -or
+              $eligibility -notmatch 'FirstOrDefault\(item => item != null && item\.Replacement == "»"\)') {
             throw "The group command must use the overlap-aware shared planner, require at least two independent edits, and keep reversed guillemet pairs atomic."
           }
 
