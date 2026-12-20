@@ -43,6 +43,18 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void SeparatedPrefixDoesNotSplitKnownLexicalWords()
+        {
+            var dictionary = new DictionaryWordIndex(new[] { "میدان", "میوه", "خواستم" });
+            var analyzer = new VerbPrefixHalfSpaceAnalyzer(dictionary);
+            var issues = analyzer.Analyze("می میدان و می میوه و می خواستم").ToArray();
+
+            Assert.AreEqual(1, issues.Length);
+            Assert.AreEqual("می خواستم", issues.Single().OriginalText);
+            Assert.AreEqual("می‌خواستم", issues.Single().Suggestions.Single().Replacement);
+        }
+
+        [TestMethod]
         public void DoesNotGuessVerbalPrefixWhenBaseWordIsUnknown()
         {
             var analyzer = new VerbPrefixHalfSpaceAnalyzer(new DictionaryWordIndex(new[] { "میدان" }));
