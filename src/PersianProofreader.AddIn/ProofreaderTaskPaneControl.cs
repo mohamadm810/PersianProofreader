@@ -1110,6 +1110,9 @@ namespace PersianProofreader.AddIn
 
         private bool CanApplySelectedSuggestion()
         {
+            // Fail closed when Word paragraph coordinates could not be captured.
+            // Findings may still be displayed, but no edit can be safely targeted.
+            if (_snapshot == null || !_snapshot.HasParagraphMap) return false;
             var issueItem = _issues.SelectedItem as IssueListItem;
             var suggestionItem = _suggestions.SelectedItem as SuggestionListItem;
             if (issueItem == null || suggestionItem == null) return false;
@@ -1119,6 +1122,12 @@ namespace PersianProofreader.AddIn
 
         private bool HasSafeBatchCandidates()
         {
+            // Group edits require the same verified Word coordinate map as single edits.
+            if (_snapshot == null || !_snapshot.HasParagraphMap)
+            {
+                _applyRuleButton.Text = "نگاشت پاراگراف نامعتبر؛ اصلاح غیرفعال است";
+                return false;
+            }
             int count = BuildSafeBatchCandidates().Count;
             _applyRuleButton.Text = count >= 2
                 ? "اصلاح گروهی همه دسته‌ها (" + ToPersianDigits(count.ToString(System.Globalization.CultureInfo.InvariantCulture)) + ")"
