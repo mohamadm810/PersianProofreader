@@ -164,9 +164,49 @@ jobs:
       - name: Validate Najafi knowledge base and regression cases
         shell: pwsh
         run: ./scripts/Validate-NajafiKnowledgeBase.ps1
+      - name: Verify offline Nevisa image resources are present and valid
+        shell: pwsh
+        run: |
+          $assets = @(
+            "src/PersianProofreader.AddIn/Assets/nevisa-icon-128.png",
+            "src/PersianProofreader.AddIn/Assets/nevisa-wordmark-256.png"
+          )
+          foreach ($asset in $assets) {
+            if (!(Test-Path $asset)) { throw "Required offline brand image is missing: $asset" }
+            $image = [System.Drawing.Image]::FromFile((Resolve-Path $asset))
+            try {
+              if ($image.Width -lt 32 -or $image.Height -lt 24) { throw "Brand image dimensions are unexpectedly small: $asset" }
+            } finally { $image.Dispose() }
+          }
+          $uiProject = Get-Content "src/PersianProofreader.AddIn/PersianProofreader.AddIn.UI.csproj" -Raw
+          $hostScript = Get-Content "scripts/Build-WordVstoHost.ps1" -Raw
+          $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
+          foreach ($resource in @("nevisa-icon-128.png", "nevisa-wordmark-256.png")) {
+            if ($uiProject -notmatch [regex]::Escape($resource) -or
+                $hostScript -notmatch [regex]::Escape($resource) -or
+                $pane -notmatch [regex]::Escape($resource)) {
+              throw "The Nevisa image must be embedded in the UI build, real VSTO host, and loaded by the pane: $resource"
+            }
+          }
       - name: Build actual Word VSTO host
         shell: pwsh
         run: ./scripts/Build-WordVstoHost.ps1
+      - name: Verify Nevisa images are embedded in the real Word VSTO assembly
+        shell: pwsh
+        run: |
+          $assemblyPath = "src/PersianProofreader.WordAddIn/bin/Release/PersianProofreader.AddIn.dll"
+          if (!(Test-Path $assemblyPath)) { throw "Real Word VSTO assembly is missing: $assemblyPath" }
+          $assembly = [System.Reflection.Assembly]::LoadFile((Resolve-Path $assemblyPath))
+          $resources = $assembly.GetManifestResourceNames()
+          foreach ($resource in @(
+            "PersianProofreader.AddIn.Assets.nevisa-icon-128.png",
+            "PersianProofreader.AddIn.Assets.nevisa-wordmark-256.png"
+          )) {
+            if ($resources -notcontains $resource) { throw "Real VSTO assembly does not contain required offline image resource: $resource" }
+            $stream = $assembly.GetManifestResourceStream($resource)
+            if ($null -eq $stream -or $stream.Length -lt 100) { throw "Embedded image resource is empty or invalid: $resource" }
+            $stream.Dispose()
+          }
       - name: Restore
         run: dotnet restore PersianProofreader.Headless.sln
       - name: Build Release
