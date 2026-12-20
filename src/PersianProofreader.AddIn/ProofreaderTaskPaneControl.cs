@@ -1759,7 +1759,7 @@ namespace PersianProofreader.AddIn
                 using (var gold = new SolidBrush(Color.FromArgb(212, 175, 55)))
                     e.Graphics.FillRectangle(gold, 0, Math.Max(0, panel.ClientSize.Height - 3), panel.ClientSize.Width, 3);
             };
-            var headerText = new Panel { Dock = DockStyle.Fill };
+            var headerText = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(11, 45, 107) };
             headerText.Controls.Add(subtitle);
             headerText.Controls.Add(title);
             header.Controls.Add(headerText);
