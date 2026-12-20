@@ -10,7 +10,7 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-queue-v2
   # Superseded commits should not occupy the Windows VSTO runner or block the latest build.
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -18,6 +18,7 @@ permissions:
 jobs:
   core-rules-and-ui:
     runs-on: windows-2022
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -195,6 +196,30 @@ jobs:
           }
           if ($pane -notmatch 'ProcessParagraphJustification') {
             throw "The independent paragraph justification processor is missing."
+          }
+      - name: Guard combined paragraph formatting confirmation
+        shell: pwsh
+        run: |
+          $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
+          $start = $pane.IndexOf("private void FixParagraphIndent_Click")
+          $end = $pane.IndexOf("private void FixParagraphJustification_Click", $start)
+          if ($start -lt 0 -or $end -le $start) { throw "Combined paragraph formatting handler was not found." }
+          $handler = $pane.Substring($start, $end - $start)
+          foreach ($required in @(
+            "ProcessParagraphIndentation(document, false",
+            "ProcessParagraphJustification(document, false",
+            "MessageBox.Show(prompt",
+            "DialogResult.Yes",
+            "ProcessParagraphIndentation(document, true",
+            "ProcessParagraphJustification(document, true"
+          )) {
+            if ($handler -notmatch [regex]::Escape($required)) {
+              throw "Combined formatting handler is missing required preflight/confirmation/apply step: $required"
+            }
+          }
+          if ($handler.IndexOf("ProcessParagraphIndentation(document, true") -lt $handler.IndexOf("DialogResult.Yes") -or
+              $handler.IndexOf("ProcessParagraphJustification(document, true") -lt $handler.IndexOf("DialogResult.Yes")) {
+            throw "Paragraph formatting must not mutate the document before explicit user confirmation."
           }
       - name: Guard single-correction COM mutation recovery
         shell: pwsh
