@@ -22,7 +22,7 @@ namespace PersianProofreader.AddIn
             return @"<customUI xmlns=""http://schemas.microsoft.com/office/2009/07/customui"" onLoad=""Ribbon_Load"">
   <ribbon>
     <tabs>
-      <tab id=""tabPersianProofreader"" label=""نویسا"" insertAfterMso=""TabReview"">
+      <tab idMso=""TabHome"">
         <group id=""grpProofreader"" label=""بازبینی نگارش"">
           <button id=""btnToggleProofreader"" label=""بازبینی متن"" imageMso=""SpellingAndGrammar"" size=""large"" onAction=""TogglePane"" screentip=""نمایش ابزار بازبینی فارسی""/>
         </group>
@@ -47,19 +47,19 @@ namespace PersianProofreader.AddIn
         public void TogglePane(Office.IRibbonControl control)
         {
             ProofreaderAddInController controller = _controllerProvider();
-            if (controller == null) throw new InvalidOperationException("The add-in is not initialized yet.");
+            if (controller == null) { ShowNotReady(); return; }
             controller.Toggle();
         }
         public void FormatParagraphs(Office.IRibbonControl control)
         {
             ProofreaderAddInController controller = _controllerProvider();
-            if (controller == null) throw new InvalidOperationException("The add-in is not initialized yet.");
+            if (controller == null) { ShowNotReady(); return; }
             controller.ApplyParagraphFormatting();
         }
         public void JustifyParagraphs(Office.IRibbonControl control)
         {
             ProofreaderAddInController controller = _controllerProvider();
-            if (controller == null) throw new InvalidOperationException("The add-in is not initialized yet.");
+            if (controller == null) { ShowNotReady(); return; }
             controller.ApplyParagraphJustification();
         }
         public string GetThemeLabel(Office.IRibbonControl control)
@@ -70,14 +70,14 @@ namespace PersianProofreader.AddIn
         public void ToggleTheme(Office.IRibbonControl control)
         {
             ProofreaderAddInController controller = _controllerProvider();
-            if (controller == null) throw new InvalidOperationException("The add-in is not initialized yet.");
+            if (controller == null) { ShowNotReady(); return; }
             controller.ToggleTheme();
             _ribbon?.Invalidate();
         }
         public void CheckParagraphIndent(Office.IRibbonControl control)
         {
             ProofreaderAddInController controller = _controllerProvider();
-            if (controller == null) throw new InvalidOperationException("The add-in is not initialized yet.");
+            if (controller == null) { ShowNotReady(); return; }
             controller.CheckParagraphIndent();
         }
         public void ShowAboutLicense(Office.IRibbonControl control)
@@ -91,6 +91,13 @@ namespace PersianProofreader.AddIn
                 "کد منبع متناظر نسخه توزیعی نیز همراه بسته آفلاین ارائه می‌شود.";
             MessageBox.Show(notice, "درباره نویسا و مجوز نرم‌افزار", MessageBoxButtons.OK, MessageBoxIcon.Information,
                 MessageBoxDefaultButton.Button1, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
+        }
+
+        private static void ShowNotReady()
+        {
+            MessageBox.Show("افزونه نویسا هنوز آماده نیست. کمی بعد دوباره تلاش کنید.", "نویسا",
+                MessageBoxButtons.OK, MessageBoxIcon.Information, MessageBoxDefaultButton.Button1,
+                MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
         }
 
         public void RefreshRibbon() { _ribbon?.Invalidate(); }
