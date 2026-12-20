@@ -1110,8 +1110,7 @@ namespace PersianProofreader.AddIn
 
         private bool CanApplySelectedSuggestion()
         {
-            // Fail closed when Word paragraph coordinates could not be captured.
-            // Findings may still be displayed, but no edit can be safely targeted.
+            // A visible finding is actionable only when its own Word range maps safely.
             var issueItem = _issues.SelectedItem as IssueListItem;
             var suggestionItem = _suggestions.SelectedItem as SuggestionListItem;
             if (issueItem == null || suggestionItem == null ||
