@@ -173,6 +173,51 @@ namespace PersianProofreader.WordIntegration.Tests
             Assert.AreEqual(0, afterSplit.Count);
         }
 
+        [TestMethod]
+        public void SnapshotMapsOnlyIssuesInsideVerifiedLinearParagraphSegments()
+        {
+            var snapshot = new WordTextSnapshot("goodbad", 10, new[]
+            {
+                new WordParagraphSegment { TextStart = 0, TextLength = 4, WordStart = 20, WordEnd = 24 },
+                // This segment has a Word span that cannot be linearly mapped.
+                new WordParagraphSegment { TextStart = 4, TextLength = 3, WordStart = 30, WordEnd = 34 }
+            });
+            var valid = new TextIssue
+            {
+                RuleId = "VALID", StartOffset = 1, Length = 2, OriginalText = "oo"
+            };
+            var unmappable = new TextIssue
+            {
+                RuleId = "UNMAPPABLE", StartOffset = 4, Length = 3, OriginalText = "bad"
+            };
+
+            Assert.AreEqual(21, snapshot.GetAbsoluteStart(valid));
+            Assert.AreEqual(23, snapshot.GetAbsoluteEnd(valid));
+            Assert.ThrowsException<InvalidOperationException>(
+                () => snapshot.GetAbsoluteStart(unmappable));
+            Assert.ThrowsException<InvalidOperationException>(
+                () => snapshot.GetAbsoluteEnd(unmappable));
+        }
+
+        [TestMethod]
+        public void SnapshotRejectsInsertionAtUnmappedParagraphBoundary()
+        {
+            var snapshot = new WordTextSnapshot("firstsecond", 0, new[]
+            {
+                new WordParagraphSegment { TextStart = 0, TextLength = 5, WordStart = 10, WordEnd = 15 },
+                new WordParagraphSegment { TextStart = 5, TextLength = 6, WordStart = 20, WordEnd = 27 }
+            });
+            var insertion = new TextIssue
+            {
+                RuleId = "BOUNDARY", StartOffset = 5, Length = 0, OriginalText = string.Empty
+            };
+
+            Assert.ThrowsException<InvalidOperationException>(
+                () => snapshot.GetAbsoluteStart(insertion));
+            Assert.ThrowsException<InvalidOperationException>(
+                () => snapshot.GetAbsoluteEnd(insertion));
+        }
+
         private sealed class MarkerAnalyzer : TextAnalyzerBase
         {
             public override string AnalyzerId { get { return "TEST_MARKER"; } }
