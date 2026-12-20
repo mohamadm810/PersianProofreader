@@ -2273,7 +2273,11 @@ namespace PersianProofreader.AddIn
         private string IgnoredIssueKey(TextIssue issue, WordTextSnapshot snapshot)
         {
             if (issue == null || snapshot == null) return string.Empty;
-            int absoluteStart = snapshot.WordStart + issue.StartOffset;
+            int absoluteStart;
+            try { absoluteStart = snapshot.GetAbsoluteStart(issue); }
+            catch (ArgumentException) { return string.Empty; }
+            catch (InvalidOperationException) { return string.Empty; }
+            catch (OverflowException) { return string.Empty; }
             return issue.RuleId + "\u001f" +
                 absoluteStart.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\u001f" +
                 (issue.OriginalText ?? string.Empty);
