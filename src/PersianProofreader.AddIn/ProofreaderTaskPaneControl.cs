@@ -1434,6 +1434,11 @@ namespace PersianProofreader.AddIn
             var issueItem = _issues.SelectedItem as IssueListItem;
             var suggestionItem = _suggestions.SelectedItem as SuggestionListItem;
             if (issueItem == null || suggestionItem == null || _snapshot == null) return;
+            if (!CanMapIssueToWord(issueItem.Issue))
+            {
+                _status.Text = "محدودهٔ این ایراد در Word قابل نگاشت امن نیست؛ هیچ تغییری انجام نشد.";
+                return;
+            }
             if (issueItem.Issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS")
             {
                 await ApplyReversedGuillemetPairAsync(issueItem.Issue);
