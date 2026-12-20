@@ -1731,7 +1731,7 @@ namespace PersianProofreader.AddIn
             var header = new Panel
             {
                 Dock = DockStyle.Fill,
-                BackColor = Color.FromArgb(24, 48, 73),
+                BackColor = Color.FromArgb(11, 45, 107),
                 Padding = new Padding(10, 5, 10, 4)
             };
             var title = new Label
@@ -1747,7 +1747,7 @@ namespace PersianProofreader.AddIn
             {
                 Text = "دستیار هوشمند نگارش فارسی",
                 Dock = DockStyle.Fill,
-                ForeColor = Color.FromArgb(190, 211, 227),
+                ForeColor = Color.FromArgb(220, 230, 245),
                 Font = new Font("Tahoma", 8F),
                 TextAlign = ContentAlignment.MiddleRight
             };
@@ -1788,7 +1788,7 @@ namespace PersianProofreader.AddIn
             issueTitlePanel.Controls.Add(_issueCount);
             var issueTitle = new Label
             {
-                Text = "موارد شناسایی‌شده",
+                Text = "موارد بررسی",
                 Dock = DockStyle.Right,
                 Width = 112,
                 TextAlign = ContentAlignment.MiddleRight,
