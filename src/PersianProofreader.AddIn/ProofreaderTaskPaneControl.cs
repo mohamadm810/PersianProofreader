@@ -1675,8 +1675,8 @@ namespace PersianProofreader.AddIn
 
             bool selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
             bool dark = _colorTheme == "Dark";
-            Color background = selected ? (dark ? Color.FromArgb(45, 77, 91) : Color.FromArgb(224, 240, 248)) : (dark ? Color.FromArgb(19, 28, 46) : Color.White);
-            Color foreground = selected ? (dark ? Color.White : Color.FromArgb(18, 68, 96)) : (dark ? Color.FromArgb(245, 247, 250) : Color.FromArgb(11, 45, 107));
+            Color background = selected ? (dark ? Color.FromArgb(38, 52, 79) : Color.FromArgb(225, 238, 252)) : (dark ? Color.FromArgb(19, 28, 46) : Color.White);
+            Color foreground = selected ? (dark ? Color.White : Color.FromArgb(11, 45, 107)) : (dark ? Color.FromArgb(245, 247, 250) : Color.FromArgb(11, 45, 107));
             Color marker = item.Issue.Severity == IssueSeverity.Error
                 ? Color.FromArgb(229, 57, 53)
                 : item.Issue.Severity == IssueSeverity.Warning
@@ -2074,8 +2074,8 @@ namespace PersianProofreader.AddIn
                 {
                     button.FlatStyle = FlatStyle.Flat;
                     button.FlatAppearance.BorderSize = 0;
-                    button.FlatAppearance.MouseOverBackColor = dark ? Color.FromArgb(54, 78, 96) : Color.FromArgb(221, 239, 246);
-                    button.FlatAppearance.MouseDownBackColor = dark ? Color.FromArgb(68, 96, 116) : Color.FromArgb(195, 222, 234);
+                    button.FlatAppearance.MouseOverBackColor = dark ? Color.FromArgb(38, 52, 79) : Color.FromArgb(225, 238, 252);
+                    button.FlatAppearance.MouseDownBackColor = dark ? Color.FromArgb(48, 68, 99) : Color.FromArgb(202, 222, 246);
                     button.Padding = new Padding(6, 2, 6, 2);
                     button.Font = new Font("Tahoma", 8.5F, FontStyle.Bold);
                 }
