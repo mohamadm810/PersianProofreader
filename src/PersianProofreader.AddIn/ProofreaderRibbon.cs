@@ -23,7 +23,7 @@ namespace PersianProofreader.AddIn
   <ribbon>
     <tabs>
       <tab idMso=""TabHome"">
-        <group id=""grpProofreader"" label=""بازبینی نگارش"">
+        <group id=""grpProofreader"" label=""نویسا"">
           <button id=""btnToggleProofreader"" label=""بازبینی متن"" imageMso=""SpellingAndGrammar"" size=""large"" onAction=""TogglePane"" screentip=""نمایش ابزار بازبینی فارسی""/>
         </group>
         <group id=""grpParagraphFormat"" label=""قالب‌بندی پاراگراف"">
