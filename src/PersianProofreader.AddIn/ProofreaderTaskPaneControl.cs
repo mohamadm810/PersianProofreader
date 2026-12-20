@@ -1864,7 +1864,7 @@ namespace PersianProofreader.AddIn
             AddLayoutRow(_details, 23F, SizeType.Percent);
             AddLayoutRow(suggestionHeader, 24F, SizeType.Absolute);
             AddLayoutRow(_suggestions, 19F, SizeType.Percent);
-            AddLayoutRow(footer, 186F, SizeType.Absolute);
+            AddLayoutRow(footer, 158F, SizeType.Absolute);
             Controls.Add(_layout);
         }
 
@@ -2068,8 +2068,11 @@ namespace PersianProofreader.AddIn
             StyleButton(_terminologyButton, raised, text);
             StyleButton(_settingsButton, raised, text);
             StyleButton(_personalDictionaryButton, raised, text);
+            StyleButton(_settingsButton, Color.FromArgb(11, 45, 107), Color.White);
             if (classic) SetClassicButtonBorders(_layout);
             else SetModernButtonStyles(_layout, dark);
+            _settingsButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(21, 101, 192);
+            _settingsButton.FlatAppearance.MouseDownBackColor = Color.FromArgb(38, 52, 79);
             _issues.Invalidate();
         }
 
