@@ -317,7 +317,7 @@ jobs:
             throw "Could not locate batch eligibility logic."
           }
           $eligibility = $pane.Substring($start, $end - $start)
-          if ($eligibility -notmatch 'BuildSafeBatchCandidates\(\)\.Count >= 2' -or
+          if ($eligibility -notmatch 'return count >= 2' -or
               $eligibility -notmatch 'private List<BatchCandidate> BuildSafeBatchCandidates' -or
               $eligibility -notmatch 'candidate\.Issue\.StartOffset < previous\.StartOffset \+ previous\.Length' -or
               $eligibility -notmatch 'safe\.RemoveAll' -or
