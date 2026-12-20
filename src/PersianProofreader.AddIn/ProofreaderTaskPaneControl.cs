@@ -1824,7 +1824,6 @@ namespace PersianProofreader.AddIn
             _addToDictionaryButton.Height = 27;
             _ignoreIssueButton.Height = 27;
             _settingsButton.Height = 27;
-            _settingsButton.Width = 320;
             _personalDictionaryButton.Height = 27;
             _personalDictionaryButton.Width = 320;
             _applyButton.Width = 320;
@@ -1838,7 +1837,6 @@ namespace PersianProofreader.AddIn
             _addToDictionaryButton.Margin = new Padding(0, 1, 0, 1);
             _ignoreIssueButton.Margin = new Padding(0, 1, 0, 1);
             _terminologyButton.Margin = new Padding(0, 1, 0, 1);
-            _settingsButton.Margin = new Padding(0, 1, 0, 1);
             _personalDictionaryButton.Margin = new Padding(0, 1, 0, 1);
             footer.Controls.Add(_applyButton);
             footer.Controls.Add(_applyRuleButton);
