@@ -896,12 +896,22 @@ namespace PersianProofreader.AddIn
                 document = _word.ActiveDocument;
                 if (document == null || !IsSnapshotCurrent(document))
                 {
+                    _suggestions.Items.Clear();
+                    _applyButton.Enabled = false;
+                    _applyRuleButton.Enabled = false;
+                    _addToDictionaryButton.Enabled = false;
+                    _ignoreIssueButton.Enabled = false;
                     _status.Text = "سند از زمان بررسی تغییر کرده یا سند دیگری فعال است؛ دوباره بررسی کنید.";
                     return;
                 }
                 Word.Range range;
                 if (!TryGetCurrentIssueRange(document, _snapshot, issue, out range))
                 {
+                    _suggestions.Items.Clear();
+                    _applyButton.Enabled = false;
+                    _applyRuleButton.Enabled = false;
+                    _addToDictionaryButton.Enabled = false;
+                    _ignoreIssueButton.Enabled = false;
                     _status.Text = "متن سند پس از بررسی تغییر کرده؛ دوباره بررسی کنید.";
                     return;
                 }
