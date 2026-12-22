@@ -262,14 +262,14 @@ namespace PersianProofreader.AddIn
                 _snapshot = CaptureParagraphSnapshot(sourceRange, capturedAnalysisText);
                 if (fullDocumentRange != null)
                 {
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(fullDocumentRange);
+                    SafeReleaseComObject(fullDocumentRange);
                     fullDocumentRange = null;
                 }
-                System.Runtime.InteropServices.Marshal.ReleaseComObject(sourceRange);
+                SafeReleaseComObject(sourceRange);
                 sourceRange = null;
                 if (selection != null)
                 {
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(selection);
+                    SafeReleaseComObject(selection);
                     selection = null;
                 }
 
@@ -280,7 +280,7 @@ namespace PersianProofreader.AddIn
                     _ignoredDocumentFullName = activeDocumentFullName;
                 }
                 _snapshotDocumentFullName = activeDocumentFullName;
-                System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+                SafeReleaseComObject(document);
                 document = null;
                 _currentIssues = new TextIssue[0];
                 _ignoreIssueButton.Visible = false;
@@ -372,13 +372,13 @@ namespace PersianProofreader.AddIn
             finally
             {
                 if (sourceRange != null)
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(sourceRange);
+                    SafeReleaseComObject(sourceRange);
                 if (fullDocumentRange != null)
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(fullDocumentRange);
+                    SafeReleaseComObject(fullDocumentRange);
                 if (selection != null)
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(selection);
+                    SafeReleaseComObject(selection);
                 if (document != null)
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+                    SafeReleaseComObject(document);
                 if (_cancellation != null)
                 {
                     _cancellation.Dispose();
@@ -669,7 +669,7 @@ namespace PersianProofreader.AddIn
             finally
             {
                 if (documents != null)
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(documents);
+                    SafeReleaseComObject(documents);
             }
         }
 
@@ -754,8 +754,8 @@ namespace PersianProofreader.AddIn
             }
             finally
             {
-                if (content != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(content);
-                if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+                if (content != null) SafeReleaseComObject(content);
+                if (document != null) SafeReleaseComObject(document);
             }
 
             // A different active document must never inherit findings or offsets from
@@ -921,7 +921,7 @@ namespace PersianProofreader.AddIn
                             object visibleEnd = anchorEnd;
                             Word.Range visibleAnchor = document.Range(ref visibleStart, ref visibleEnd);
                             try { SelectAndRevealRange(visibleAnchor); }
-                            finally { System.Runtime.InteropServices.Marshal.ReleaseComObject(visibleAnchor); }
+                            finally { SafeReleaseComObject(visibleAnchor); }
                             _status.Text = "محل نشانه‌گذاری در سند مشخص شد؛ نویسهٔ مجاور انتخاب شده است.";
                         }
                         else
@@ -936,7 +936,7 @@ namespace PersianProofreader.AddIn
                         _status.Text = "محل مورد انتخاب‌شده در متن Word مشخص شد و در پنجره Word نمایش داده شد.";
                     }
                 }
-                finally { System.Runtime.InteropServices.Marshal.ReleaseComObject(range); }
+                finally { SafeReleaseComObject(range); }
             }
             catch (Exception ex)
             {
@@ -945,7 +945,7 @@ namespace PersianProofreader.AddIn
             finally
             {
                 if (document != null)
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+                    SafeReleaseComObject(document);
             }
         }
 
@@ -987,14 +987,14 @@ namespace PersianProofreader.AddIn
             }
             catch
             {
-                System.Runtime.InteropServices.Marshal.ReleaseComObject(candidate);
+                SafeReleaseComObject(candidate);
                 throw;
             }
 
             if (!string.Equals(currentText, issue.OriginalText, StringComparison.Ordinal))
             {
                 LogScanDiagnostic("issue-range-text-mismatch");
-                System.Runtime.InteropServices.Marshal.ReleaseComObject(candidate);
+                SafeReleaseComObject(candidate);
                 return false;
             }
 
@@ -2421,8 +2421,8 @@ namespace PersianProofreader.AddIn
             }
             finally
             {
-                if (range != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(range);
-                if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+                if (range != null) SafeReleaseComObject(range);
+                if (document != null) SafeReleaseComObject(document);
             }
         }
 
@@ -2833,7 +2833,7 @@ namespace PersianProofreader.AddIn
             catch (Exception ex) { _status.Text = "بررسی تورفتگی انجام نشد: " + ex.Message; }
             finally
             {
-                if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+                if (document != null) SafeReleaseComObject(document);
             }
         }
 
@@ -2873,7 +2873,7 @@ namespace PersianProofreader.AddIn
             catch (Exception ex) { _status.Text = "قالب‌بندی پاراگراف انجام نشد: " + ex.Message; }
             finally
             {
-                if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+                if (document != null) SafeReleaseComObject(document);
             }
         }
 
@@ -2905,7 +2905,7 @@ namespace PersianProofreader.AddIn
             catch (Exception ex) { _status.Text = "تنظیم تراز دوطرفه انجام نشد: " + ex.Message; }
             finally
             {
-                if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+                if (document != null) SafeReleaseComObject(document);
             }
         }
 
@@ -2942,15 +2942,15 @@ namespace PersianProofreader.AddIn
                     }
                     finally
                     {
-                        if (format != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(format);
-                        if (range != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(range);
-                        if (paragraph != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(paragraph);
+                        if (format != null) SafeReleaseComObject(format);
+                        if (range != null) SafeReleaseComObject(range);
+                        if (paragraph != null) SafeReleaseComObject(paragraph);
                     }
                 }
             }
             finally
             {
-                if (paragraphs != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(paragraphs);
+                if (paragraphs != null) SafeReleaseComObject(paragraphs);
             }
             return changed;
         }
@@ -2980,7 +2980,7 @@ namespace PersianProofreader.AddIn
                        string.Equals(style, "زیرعنوان", StringComparison.Ordinal);
             }
             catch { return true; } // Unknown paragraph type: do not modify it.
-            finally { if (range != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(range); }
+            finally { if (range != null) SafeReleaseComObject(range); }
         }
 
         private static int ProcessParagraphIndentation(Word.Document document, bool apply, out int scanned)
@@ -3012,15 +3012,15 @@ namespace PersianProofreader.AddIn
                     }
                     finally
                     {
-                        if (format != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(format);
-                        if (range != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(range);
-                        if (paragraph != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(paragraph);
+                        if (format != null) SafeReleaseComObject(format);
+                        if (range != null) SafeReleaseComObject(range);
+                        if (paragraph != null) SafeReleaseComObject(paragraph);
                     }
                 }
             }
             finally
             {
-                if (paragraphs != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(paragraphs);
+                if (paragraphs != null) SafeReleaseComObject(paragraphs);
             }
             return changed;
         }
