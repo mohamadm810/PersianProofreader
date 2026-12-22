@@ -603,15 +603,15 @@ jobs:
         run: |
           $doc = Get-Content "docs/WORD-TEST-BUNDLE-FA.md" -Raw
           $ribbon = Get-Content "src/PersianProofreader.AddIn/ProofreaderRibbon.cs" -Raw
-          foreach ($required in @("تب «خانه»", "گروه «نویسا»", "تنظیم تورفتگی و تراز", "تراز دوطرفه", "بررسی تورفتگی")) {
+          foreach ($required in @("تب «نویسا»", "گروه «نویسا»", "تنظیم تورفتگی و تراز", "تراز دوطرفه", "بررسی تورفتگی")) {
             if ($doc -notmatch [regex]::Escape($required)) {
               throw "Word test bundle documentation is missing current Ribbon instruction: $required"
             }
           }
           if ($doc -match 'تب «ویراستار فارسی»' -or
-              $ribbon -notmatch 'idMso=""TabHome""' -or
+              $ribbon -notmatch 'id=""tabNevisa"" label=""نویسا""' -or
               $ribbon -notmatch 'label=""تنظیم تورفتگی و تراز""') {
-            throw "Word test bundle documentation no longer matches the actual Home-tab Ribbon."
+            throw "Word test bundle documentation no longer matches the actual Nevisa Ribbon."
           }
       - name: Build offline Word test bundle
         shell: pwsh
