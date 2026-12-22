@@ -22,7 +22,7 @@ namespace PersianProofreader.AddIn
             return @"<customUI xmlns=""http://schemas.microsoft.com/office/2009/07/customui"" onLoad=""Ribbon_Load"">
   <ribbon>
     <tabs>
-      <tab idMso=""TabHome"">
+      <tab id=""tabNevisa"" label=""نویسا"">
         <group id=""grpProofreader"" label=""نویسا"">
           <button id=""btnToggleProofreader"" label=""بازبینی متن"" imageMso=""SpellingAndGrammar"" size=""large"" onAction=""TogglePane"" screentip=""نمایش ابزار بازبینی فارسی""/>
         </group>
