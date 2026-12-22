@@ -1585,8 +1585,8 @@ namespace PersianProofreader.AddIn
                     }
                     finally
                     {
-                        if (content != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(content);
-                        if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+                        SafeReleaseComObject(content);
+                        SafeReleaseComObject(document);
                     }
 
                     AnalysisResult result = await _bridge.AnalyzeAsync(freshSnapshot, CreateAnalysisOptions(), CancellationToken.None);
@@ -1609,8 +1609,8 @@ namespace PersianProofreader.AddIn
                     }
                     finally
                     {
-                        if (verifyContent != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(verifyContent);
-                        if (verifyDocument != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(verifyDocument);
+                        SafeReleaseComObject(verifyContent);
+                        SafeReleaseComObject(verifyDocument);
                     }
                     if (!stillCurrent) continue;
 
