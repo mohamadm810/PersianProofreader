@@ -50,7 +50,7 @@ namespace PersianProofreader.WordIntegration.Tests
         [TestMethod]
         public async Task MaximumIssueLimitAppliesAcrossAllCapturedParagraphs()
         {
-            const string text = "bad\\r\\nbad\\r\\nbad";
+            const string text = "bad\r\nbad\r\nbad";
             var snapshot = new WordTextSnapshot(text, 0, new[] {
                 new WordParagraphSegment { TextStart = 0, TextLength = 5, WordStart = 0, WordEnd = 5 },
                 new WordParagraphSegment { TextStart = 5, TextLength = 5, WordStart = 6, WordEnd = 11 },
