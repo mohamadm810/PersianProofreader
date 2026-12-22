@@ -1474,11 +1474,21 @@ namespace PersianProofreader.AddIn
                 document = _word.ActiveDocument;
                 if (document == null || !IsSnapshotCurrent(document))
                 {
+                    _suggestions.Items.Clear();
+                    _applyButton.Enabled = false;
+                    _applyRuleButton.Enabled = false;
+                    _addToDictionaryButton.Enabled = false;
+                    _ignoreIssueButton.Enabled = false;
                     _status.Text = "متن سند پس از بررسی تغییر کرده است؛ ابتدا دوباره بررسی کنید.";
                     return;
                 }
                 if (!TryGetCurrentIssueRange(document, _snapshot, issueItem.Issue, out range))
                 {
+                    _suggestions.Items.Clear();
+                    _applyButton.Enabled = false;
+                    _applyRuleButton.Enabled = false;
+                    _addToDictionaryButton.Enabled = false;
+                    _ignoreIssueButton.Enabled = false;
                     _status.Text = "متن این ایراد دیگر با نسخه بررسی‌شده یکسان نیست؛ دوباره بررسی کنید.";
                     return;
                 }
