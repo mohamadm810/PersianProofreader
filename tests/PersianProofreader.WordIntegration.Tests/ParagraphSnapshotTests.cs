@@ -48,6 +48,24 @@ namespace PersianProofreader.WordIntegration.Tests
         }
 
         [TestMethod]
+        public async Task MaximumIssueLimitAppliesAcrossAllCapturedParagraphs()
+        {
+            const string text = "bad\\r\\nbad\\r\\nbad";
+            var snapshot = new WordTextSnapshot(text, 0, new[] {
+                new WordParagraphSegment { TextStart = 0, TextLength = 5, WordStart = 0, WordEnd = 5 },
+                new WordParagraphSegment { TextStart = 5, TextLength = 5, WordStart = 6, WordEnd = 11 },
+                new WordParagraphSegment { TextStart = 10, TextLength = 3, WordStart = 12, WordEnd = 15 }
+            });
+            var bridge = new WordDocumentBridge(new AnalysisEngine(new ITextAnalyzer[] { new Marker() }));
+            AnalysisResult result = await bridge.AnalyzeAsync(snapshot,
+                new AnalysisOptions { MaximumIssues = 2 }, CancellationToken.None);
+
+            Assert.AreEqual(2, result.Issues.Count);
+            Assert.AreEqual(0, result.Issues[0].StartOffset);
+            Assert.AreEqual(5, result.Issues[1].StartOffset);
+        }
+
+        [TestMethod]
         public void RejectsOverlappingOrReversedWordCoordinates()
         {
             Assert.ThrowsException<ArgumentException>(() => new WordTextSnapshot("abcd", 0,
