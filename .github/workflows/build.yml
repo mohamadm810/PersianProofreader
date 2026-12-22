@@ -2,7 +2,7 @@ name: build
 
 on:
   push:
-    branches: [ main, 'feature/**' ]
+    branches: [ main, 'feature/**', 'phase-5-scan-diagnostics' ]
     tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
