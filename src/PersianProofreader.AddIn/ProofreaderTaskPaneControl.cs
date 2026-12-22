@@ -2969,6 +2969,7 @@ namespace PersianProofreader.AddIn
         private static bool IsHeadingParagraph(Word.Paragraph paragraph)
         {
             Word.Range range = null;
+            object styleObject = null;
             try
             {
                 range = paragraph.Range;
@@ -2977,7 +2978,7 @@ namespace PersianProofreader.AddIn
                     null, range, null);
                 int level = Convert.ToInt32(levelValue);
                 if (level >= 1 && level <= 9) return true;
-                object styleObject = range.GetType().InvokeMember("Style",
+                styleObject = range.GetType().InvokeMember("Style",
                     BindingFlags.GetProperty | BindingFlags.Public | BindingFlags.Instance,
                     null, range, null);
                 string style = styleObject == null ? string.Empty : Convert.ToString(
@@ -2990,7 +2991,11 @@ namespace PersianProofreader.AddIn
                        string.Equals(style, "زیرعنوان", StringComparison.Ordinal);
             }
             catch { return true; } // Unknown paragraph type: do not modify it.
-            finally { if (range != null) SafeReleaseComObject(range); }
+            finally
+            {
+                SafeReleaseComObject(styleObject);
+                SafeReleaseComObject(range);
+            }
         }
 
         private static int ProcessParagraphIndentation(Word.Document document, bool apply, out int scanned)
