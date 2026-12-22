@@ -60,8 +60,7 @@ namespace PersianProofreader.Rules
                 new CommonWritingAnalyzer(),
                 new PersianTypoFixerAnalyzer(),
                 new HazmInformalToFormalAnalyzer(ApplicationPaths.InformalDictionaryPath),
-                new SemanticAmbiguityAnalyzer(),
-                new SentenceStructureAnalyzer()
+                new SemanticAmbiguityAnalyzer()
             };
         }
     }
