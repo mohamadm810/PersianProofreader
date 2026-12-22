@@ -1581,7 +1581,7 @@ namespace PersianProofreader.AddIn
                         }
                         documentName = document.FullName;
                         content = document.Content;
-                        freshSnapshot = new WordTextSnapshot(content.Text ?? string.Empty, content.Start);
+                        freshSnapshot = CaptureParagraphSnapshot(content, content.Text ?? string.Empty);
                     }
                     finally
                     {
@@ -1603,7 +1603,7 @@ namespace PersianProofreader.AddIn
                             string.Equals(verifyDocument.FullName, documentName, StringComparison.Ordinal))
                         {
                             verifyContent = verifyDocument.Content;
-                            stillCurrent = string.Equals(verifyContent.Text ?? string.Empty,
+                            stillCurrent = verifyContent.Start == freshSnapshot.WordStart && string.Equals(verifyContent.Text ?? string.Empty,
                                 freshSnapshot.Text, StringComparison.Ordinal);
                         }
                     }
