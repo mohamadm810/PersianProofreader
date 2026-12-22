@@ -2962,11 +2962,18 @@ namespace PersianProofreader.AddIn
             try
             {
                 range = paragraph.Range;
-                int level = (int)paragraph.OutlineLevel;
+                object levelValue = range.GetType().InvokeMember("OutlineLevel",
+                    BindingFlags.GetProperty | BindingFlags.Public | BindingFlags.Instance,
+                    null, range, null);
+                int level = Convert.ToInt32(levelValue);
                 if (level >= 1 && level <= 9) return true;
-                object styleObject = range.get_Style();
-                Word.Style wordStyle = styleObject as Word.Style;
-                string style = wordStyle == null ? string.Empty : wordStyle.NameLocal;
+                object styleObject = range.GetType().InvokeMember("Style",
+                    BindingFlags.GetProperty | BindingFlags.Public | BindingFlags.Instance,
+                    null, range, null);
+                string style = styleObject == null ? string.Empty : Convert.ToString(
+                    styleObject.GetType().InvokeMember("NameLocal",
+                        BindingFlags.GetProperty | BindingFlags.Public | BindingFlags.Instance,
+                        null, styleObject, null));
                 return string.Equals(style, "Title", StringComparison.OrdinalIgnoreCase) ||
                        string.Equals(style, "Subtitle", StringComparison.OrdinalIgnoreCase) ||
                        string.Equals(style, "عنوان", StringComparison.Ordinal) ||
