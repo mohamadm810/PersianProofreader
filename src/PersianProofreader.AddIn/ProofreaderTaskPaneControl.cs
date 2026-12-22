@@ -2922,7 +2922,7 @@ namespace PersianProofreader.AddIn
                         paragraph = paragraphs[i];
                         range = paragraph.Range;
                         string paragraphText = (range.Text ?? string.Empty).Trim('\r', '\n', '\a', ' ', '\t');
-                        if (paragraphText.Length == 0) continue;
+                        if (paragraphText.Length == 0 || IsHeadingParagraph(paragraph)) continue;
                         scanned++;
                         format = range.ParagraphFormat;
                         object alignmentValue = format.GetType().InvokeMember("Alignment",
@@ -2950,6 +2950,25 @@ namespace PersianProofreader.AddIn
             return changed;
         }
 
+        // Preserve headings and title styles when applying body paragraph formatting.
+        private static bool IsHeadingParagraph(Word.Paragraph paragraph)
+        {
+            Word.Range range = null;
+            try
+            {
+                range = paragraph.Range;
+                int level = (int)range.OutlineLevel;
+                if (level >= 1 && level <= 9) return true;
+                string style = Convert.ToString(range.get_Style());
+                return string.Equals(style, "Title", StringComparison.OrdinalIgnoreCase) ||
+                       string.Equals(style, "Subtitle", StringComparison.OrdinalIgnoreCase) ||
+                       string.Equals(style, "عنوان", StringComparison.Ordinal) ||
+                       string.Equals(style, "زیرعنوان", StringComparison.Ordinal);
+            }
+            catch { return true; } // Unknown paragraph type: do not modify it.
+            finally { if (range != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(range); }
+        }
+
         private static int ProcessParagraphIndentation(Word.Document document, bool apply, out int scanned)
         {
             scanned = 0;
@@ -2968,7 +2987,7 @@ namespace PersianProofreader.AddIn
                         paragraph = paragraphs[i];
                         range = paragraph.Range;
                         string paragraphText = (range.Text ?? string.Empty).Trim('\r', '\n', '\a', ' ', '\t');
-                        if (paragraphText.Length == 0) continue;
+                        if (paragraphText.Length == 0 || IsHeadingParagraph(paragraph)) continue;
                         scanned++;
                         format = range.ParagraphFormat;
                         bool needsIndent = Math.Abs(format.FirstLineIndent - StandardFirstLineIndentPoints) > 0.75f;
