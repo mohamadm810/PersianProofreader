@@ -1853,6 +1853,22 @@ namespace PersianProofreader.AddIn
             _settingsButton.Width = 34;
             _settingsButton.Margin = Padding.Empty;
             header.Controls.Add(_settingsButton);
+            var themeButton = new Button
+            {
+                Text = "☾", Dock = DockStyle.Right, Width = 34,
+                Font = new Font("Segoe UI Symbol", 13F), FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(11, 45, 107), ForeColor = Color.White,
+                AccessibleName = "تغییر پوسته شب و روز"
+            };
+            themeButton.FlatAppearance.BorderSize = 0;
+            themeButton.Text = _colorTheme == "Dark" ? "☀" : "☾";
+            headerTips.SetToolTip(themeButton, "تغییر پوسته شب و روز");
+            themeButton.Click += (sender, args) =>
+            {
+                ToggleThemeFromRibbon();
+                themeButton.Text = _colorTheme == "Dark" ? "☀" : "☾";
+            };
+            header.Controls.Add(themeButton);
             // Use the supplied Nevisa brand assets as embedded, offline resources.
             var brandIcon = new PictureBox
             {
@@ -2366,7 +2382,7 @@ namespace PersianProofreader.AddIn
             }
         }
 
-        private void AddToPersonalDictionary_Click(object sender, EventArgs e)
+        private async void AddToPersonalDictionary_Click(object sender, EventArgs e)
         {
             var selected = _issues.SelectedItem as IssueListItem;
             if (selected == null || selected.Issue.Category != IssueCategory.Spelling) return;
@@ -2393,22 +2409,11 @@ namespace PersianProofreader.AddIn
 
                 _bridge = null; // Rebuild the analyser with the updated personal dictionary.
                 _bridgeInitializationTask = null;
-                _snapshot = null;
-                _snapshotDocumentText = null;
-                _snapshotDocumentFullName = null;
-                _currentIssues = new TextIssue[0];
-                _issues.Items.Clear();
-                _suggestions.Items.Clear();
-                _details.Clear();
-                _applyButton.Enabled = false;
-                _applyRuleButton.Enabled = false;
-                _applyRuleButton.Text = "اصلاح گروهی موارد قطعی و امن";
-                _addToDictionaryButton.Visible = false;
-                _ignoreIssueButton.Visible = false;
-                _ignoreIssueButton.Enabled = false;
-                _status.Text = added
-                    ? "واژه «" + selected.Issue.OriginalText + "» به واژه‌نامه شخصی افزوده شد؛ دوباره بررسی کنید."
-                    : "این واژه از قبل در واژه‌نامه شخصی ثبت شده است.";
+                await RefreshAfterMutationAsync();
+                if (!IsDisposed)
+                    _status.Text = added
+                        ? "واژه به واژه‌نامه شخصی افزوده شد؛ فهرست به‌روز شد."
+                        : "این واژه از قبل در واژه‌نامه شخصی ثبت شده است.";
             }
             catch (Exception ex)
             {
