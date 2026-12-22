@@ -1946,9 +1946,9 @@ namespace PersianProofreader.AddIn
             _terminologyButton.Margin = new Padding(0, 1, 0, 1);
             _personalDictionaryButton.Margin = new Padding(0, 1, 0, 1);
             footer.Controls.Add(_applyButton);
+            footer.Controls.Add(_ignoreIssueButton);
             footer.Controls.Add(_applyRuleButton);
             footer.Controls.Add(_addToDictionaryButton);
-            footer.Controls.Add(_ignoreIssueButton);
             footer.Controls.Add(_terminologyButton);
             footer.Controls.Add(_personalDictionaryButton);
             Action resizeFooter = () =>
@@ -2964,7 +2964,9 @@ namespace PersianProofreader.AddIn
                 range = paragraph.Range;
                 int level = (int)range.OutlineLevel;
                 if (level >= 1 && level <= 9) return true;
-                string style = Convert.ToString(range.get_Style());
+                object styleObject = range.get_Style();
+                Word.Style wordStyle = styleObject as Word.Style;
+                string style = wordStyle == null ? string.Empty : wordStyle.NameLocal;
                 return string.Equals(style, "Title", StringComparison.OrdinalIgnoreCase) ||
                        string.Equals(style, "Subtitle", StringComparison.OrdinalIgnoreCase) ||
                        string.Equals(style, "عنوان", StringComparison.Ordinal) ||
