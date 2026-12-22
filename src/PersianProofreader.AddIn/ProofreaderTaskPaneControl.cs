@@ -2962,7 +2962,7 @@ namespace PersianProofreader.AddIn
             try
             {
                 range = paragraph.Range;
-                int level = (int)range.OutlineLevel;
+                int level = (int)paragraph.OutlineLevel;
                 if (level >= 1 && level <= 9) return true;
                 object styleObject = range.get_Style();
                 Word.Style wordStyle = styleObject as Word.Style;
