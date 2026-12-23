@@ -34,6 +34,9 @@ namespace PersianProofreader.AddIn
         <group id=""grpPreferences"" label=""تنظیمات سریع"">
           <button id=""btnToggleTheme"" imageMso=""Sun"" getLabel=""GetThemeLabel"" showLabel=""true"" size=""large"" onAction=""ToggleTheme"" screentip=""تغییر پوسته شب و روز"" supertip=""برای جابه‌جایی بین پوسته روشن و تیره کلیک کنید."" />
         </group>
+        <group id=""grpPersianUtilities"" label=""ابزارهای فارسی"">
+          <button id=""btnPersianUtilities"" label=""تبدیل تاریخ و عدد"" imageMso=""Numbering"" size=""large"" onAction=""ShowPersianUtilities"" screentip=""تبدیل تاریخ شمسی و میلادی و عدد به حروف""/>
+        </group>
         <group id=""grpAbout"" label=""درباره و مجوز"">
           <button id=""btnAboutLicense"" label=""درباره ویراستار"" imageMso=""Info"" onAction=""ShowAboutLicense"" screentip=""اطلاعات نسخه و مجوزهای نرم‌افزار""/>
         </group>
@@ -80,6 +83,12 @@ namespace PersianProofreader.AddIn
             if (controller == null) throw new InvalidOperationException("The add-in is not initialized yet.");
             controller.CheckParagraphIndent();
         }
+        public void ShowPersianUtilities(Office.IRibbonControl control)
+        {
+            using (var dialog = new PersianUtilitiesDialog())
+                dialog.ShowDialog();
+        }
+
         public void ShowAboutLicense(Office.IRibbonControl control)
         {
             const string notice = "ویراستار فارسی برای Microsoft Word\r\n\r\n" +
