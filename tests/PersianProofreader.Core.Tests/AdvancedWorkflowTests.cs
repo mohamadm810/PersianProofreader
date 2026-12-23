@@ -599,13 +599,15 @@ namespace PersianProofreader.Core.Tests
             string folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
             string nested = Path.Combine(folder, "زیرپوشه");
-            Directory.CreateDirectory(nested);
+            string deepNested = Path.Combine(nested, "سطح-دوم", "سطح-سوم");
+            Directory.CreateDirectory(deepNested);
             string docx = Path.Combine(folder, "گزارش.docx");
             try
             {
                 File.WriteAllText(Path.Combine(folder, "one.txt"), "متن اول", new UTF8Encoding(false));
                 File.WriteAllText(Path.Combine(folder, "two.md"), "متن دوم", new UTF8Encoding(false));
                 File.WriteAllText(Path.Combine(nested, "one.txt"), "متن زیرپوشه", new UTF8Encoding(false));
+                File.WriteAllText(Path.Combine(deepNested, "deep.md"), "متن چندلایه", new UTF8Encoding(false));
                 File.WriteAllText(Path.Combine(folder, "ignore.pdf"), "not a supported text input", new UTF8Encoding(false));
                 File.WriteAllText(Path.Combine(folder, "broken.docx"), "not a DOCX package", new UTF8Encoding(false));
                 using (var file = new FileStream(docx, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
@@ -614,12 +616,13 @@ namespace PersianProofreader.Core.Tests
                     writer.Write("<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body><w:p><w:r><w:t>متن Word</w:t></w:r></w:p></w:body></w:document>");
 
                 var documents = BatchTextProcessor.ReadTextFolder(folder);
-                Assert.AreEqual(5, documents.Count);
+                Assert.AreEqual(6, documents.Count);
                 Assert.IsTrue(documents.Any(x => x.Name == "گزارش.docx" && x.Text.Contains("متن Word")));
                 Assert.IsTrue(documents.Any(x => x.Name == Path.Combine("زیرپوشه", "one.txt") && x.Text == "متن زیرپوشه"));
+                Assert.IsTrue(documents.Any(x => x.Name == Path.Combine("زیرپوشه", "سطح-دوم", "سطح-سوم", "deep.md") && x.Text == "متن چندلایه"));
                 var results = BatchTextProcessor.Process(documents, text => text, CancellationToken.None);
-                Assert.AreEqual(5, results.Count);
-                Assert.AreEqual(4, results.Count(x => x.Succeeded));
+                Assert.AreEqual(6, results.Count);
+                Assert.AreEqual(5, results.Count(x => x.Succeeded));
                 Assert.IsFalse(results.Single(x => x.Name == "broken.docx").Succeeded);
             }
             finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
