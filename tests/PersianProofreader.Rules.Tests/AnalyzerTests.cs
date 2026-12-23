@@ -652,6 +652,16 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void SentenceStructureAnalyzerDoesNotTreatShortVerblessTitlesAsIncompleteSentences()
+        {
+            const string title = "بررسی تأثیر دما بر خواص مکانیکی پلیمرها";
+            Assert.IsFalse(new SentenceStructureAnalyzer().Analyze(title)
+                .Any(x => x.RuleId == "STRUCT-MISSING-SENTENCE-END"));
+            Assert.IsTrue(new SentenceStructureAnalyzer().Analyze("این یک جمله است")
+                .Any(x => x.RuleId == "STRUCT-MISSING-SENTENCE-END"));
+        }
+
+        [TestMethod]
         public void SentenceStructureAnalyzerDoesNotTreatShortFragmentsAsIncompleteSentences()
         {
             var analyzer = new SentenceStructureAnalyzer();
