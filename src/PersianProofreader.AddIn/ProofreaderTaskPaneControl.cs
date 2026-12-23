@@ -1138,23 +1138,25 @@ if (resumeAutomaticAnalysis)
         }
 
         /// <summary>
-        /// Fail closed for ranges that belong to Word-managed structures whose metadata or
-        /// formatting can be destroyed by assigning Range.Text (fields, links, equations,
-        /// and content controls). These remain analyzable but require manual editing.
+        /// Word field codes expose structural control characters in Range.Text. Never
+        /// replace a range containing those markers: assigning Range.Text would destroy
+        /// the field. The interop Range interface does not expose Fields/Hyperlinks/
+        /// OMaths/ContentControls collections on every supported Office PIA, so do not
+        /// compile against those unavailable members.
         /// </summary>
         private static bool IsProtectedWordRange(Word.Range range)
         {
             if (range == null) return true;
             try
             {
-                return range.Fields.Count > 0 ||
-                    range.Hyperlinks.Count > 0 ||
-                    range.OMaths.Count > 0 ||
-                    range.ContentControls.Count > 0;
+                string text = range.Text ?? string.Empty;
+                return text.IndexOf('\u0013') >= 0 ||
+                    text.IndexOf('\u0014') >= 0 ||
+                    text.IndexOf('\u0015') >= 0;
             }
             catch
             {
-                // If Word cannot reliably classify the range, do not mutate it.
+                // If Word cannot reliably read the range, do not mutate it.
                 return true;
             }
         }
