@@ -43,6 +43,23 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void PinglishConverterHandlesCommonWordsAndDigraphs()
+        {
+            Assert.AreEqual("سلام", PinglishConverter.Convert("salam"));
+            Assert.AreEqual("خداحافظ", PinglishConverter.Convert("khodahafez"));
+            Assert.AreEqual("چطوری؟", PinglishConverter.Convert("chetori؟"));
+            Assert.AreEqual("ش", PinglishConverter.Convert("sh"));
+        }
+
+        [TestMethod]
+        public void PinglishConverterPreservesPunctuationAndNonLatinText()
+        {
+            Assert.AreEqual("سلام! ۱۲۳", PinglishConverter.Convert("salam! ۱۲۳"));
+            Assert.AreEqual(string.Empty, PinglishConverter.Convert(string.Empty));
+            Assert.ThrowsException<ArgumentNullException>(() => PinglishConverter.Convert(null));
+        }
+
+        [TestMethod]
         public void DigitConversionPreservesNonNumericCharacters()
         {
             Assert.AreEqual("Word ۲۰۲۶/۰۱", PersianCalendarConverter.ToPersianDigits("Word 2026/01"));
