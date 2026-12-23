@@ -282,7 +282,7 @@ jobs:
         run: |
           $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
           $ignoreStart = $pane.IndexOf("private void IgnoreSelectedIssue_Click")
-          $ignoreEnd = $pane.IndexOf("private void AddToPersonalDictionary_Click", $ignoreStart)
+          $ignoreEnd = $pane.IndexOf("private async void AddToPersonalDictionary_Click", $ignoreStart)
           $documentStart = $pane.IndexOf("private void Word_DocumentChange()")
           $documentEnd = $pane.IndexOf("private void Word_WindowSelectionChange", $documentStart)
           if ($ignoreStart -lt 0 -or $ignoreEnd -le $ignoreStart -or
