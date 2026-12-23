@@ -2176,18 +2176,23 @@ if (resumeAutomaticAnalysis)
             _permanentIgnoredIssueKeys.Clear();
             string path = PermanentIgnoredIssuesPath;
             if (!File.Exists(path)) return;
-            foreach (string line in File.ReadAllLines(path, Encoding.UTF8))
+            try
             {
-                if (string.IsNullOrWhiteSpace(line)) continue;
-                try
+                foreach (string line in File.ReadAllLines(path, Encoding.UTF8))
                 {
-                    string decoded = Encoding.UTF8.GetString(Convert.FromBase64String(line.Trim()));
-                    int separator = decoded.IndexOf('\u001f');
-                    if (separator <= 0 || separator == decoded.Length - 1) continue;
-                    _permanentIgnoredIssueKeys.Add(decoded);
+                    if (string.IsNullOrWhiteSpace(line)) continue;
+                    try
+                    {
+                        string decoded = Encoding.UTF8.GetString(Convert.FromBase64String(line.Trim()));
+                        int separator = decoded.IndexOf('\u001f');
+                        if (separator <= 0 || separator == decoded.Length - 1) continue;
+                        _permanentIgnoredIssueKeys.Add(decoded);
+                    }
+                    catch (FormatException) { /* Ignore malformed entries without losing the remaining list. */ }
                 }
-                catch (FormatException) { /* Ignore malformed entries without losing the remaining list. */ }
             }
+            catch (IOException) { /* An unavailable ignore file must not prevent Word from loading. */ }
+            catch (UnauthorizedAccessException) { /* Preserve the unavailable file without overwriting it. */ }
         }
 
         private void SavePermanentIgnoredIssues()
