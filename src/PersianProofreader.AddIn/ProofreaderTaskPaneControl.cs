@@ -1380,14 +1380,31 @@ if (resumeAutomaticAnalysis)
 
         private List<BatchCandidate> BuildSafeBatchCandidates()
         {
-            if (_snapshot == null || _currentIssues == null || _storySnapshots != null ||
-                _snapshotStoryType != Word.WdStoryType.wdMainTextStory)
+            if (_snapshot == null || issues == null)
                 return new List<BatchCandidate>();
+            if (_storySnapshots != null)
+            {
+                var all = new List<BatchCandidate>();
+                foreach (var story in _storySnapshots.Stories)
+                {
+                    var issues = issues.Where(x => _issueStories.ContainsKey(x) &&
+                        ReferenceEquals(_issueStories[x], story)).ToList();
+                    all.AddRange(BuildSafeBatchCandidatesForStory(story.TextSnapshot, issues));
+                }
+                return all;
+            }
+            if (_snapshotStoryType != Word.WdStoryType.wdMainTextStory)
+                return new List<BatchCandidate>();
+            return BuildSafeBatchCandidatesForStory(_snapshot, issues);
+        }
 
-            var candidates = _currentIssues
+        private static List<BatchCandidate> BuildSafeBatchCandidatesForStory(
+            WordTextSnapshot snapshot, IReadOnlyList<TextIssue> issues)
+        {
+            var candidates = issues
                 .Where(issue => issue.RuleId != "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
                     issue.CanAutoReplace && issue.Confidence >= IssueConfidence.ProbableError &&
-                    issue.HasSuggestions && issue.IsValidFor(_snapshot.Text))
+                    issue.HasSuggestions && issue.IsValidFor(snapshot.Text))
                 .Select(issue => new BatchCandidate(issue,
                     issue.Suggestions.OrderByDescending(item => item.Score).First()))
                 .Where(item => !string.Equals(item.Issue.OriginalText,
@@ -1401,12 +1418,12 @@ if (resumeAutomaticAnalysis)
             bool hasOrdinaryCandidate = candidates.Count > 0;
             if (hasOrdinaryCandidate)
             foreach (Tuple<int, int> pair in ReversedGuillemetPairPlanner
-                .FindCompletePairs(_snapshot.Text, _currentIssues))
+                .FindCompletePairs(snapshot.Text, issues))
             {
-                TextIssue openingIssue = _currentIssues.FirstOrDefault(issue =>
+                TextIssue openingIssue = issues.FirstOrDefault(issue =>
                     issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
                     issue.StartOffset == pair.Item1 && issue.OriginalText == "»");
-                TextIssue closingIssue = _currentIssues.FirstOrDefault(issue =>
+                TextIssue closingIssue = issues.FirstOrDefault(issue =>
                     issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
                     issue.StartOffset == pair.Item2 && issue.OriginalText == "«");
                 // The pair planner verifies these exact directional replacements.
@@ -1445,7 +1462,7 @@ if (resumeAutomaticAnalysis)
                     candidate.Issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS");
 
             foreach (Tuple<int, int> pair in ReversedGuillemetPairPlanner
-                .FindCompletePairs(_snapshot.Text, _currentIssues))
+                .FindCompletePairs(snapshot.Text, issues))
             {
                 bool openingIncluded = safe.Any(candidate =>
                     candidate.Issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
@@ -3053,9 +3070,9 @@ if (resumeAutomaticAnalysis)
                 // never leave the document half-edited merely because it was discovered late.
                 foreach (BatchCandidate candidate in safe.OrderByDescending(x => x.Issue.StartOffset))
                 {
-                    object start = _snapshot.GetAbsoluteStart(candidate.Issue);
-                    object end = _snapshot.GetAbsoluteEnd(candidate.Issue);
-                    Word.Range range = document.Range(ref start, ref end);
+                    Word.Range range;
+                    if (!TryGetCurrentIssueRange(document, _snapshot, candidate.Issue, out range))
+                        throw new InvalidOperationException("یکی از محل‌ها دیگر معتبر نیست؛ هیچ تغییری اعمال نشد.");
                     if (IsProtectedWordRange(range) ||
                         !string.Equals(range.Text ?? string.Empty,
                             candidate.Issue.OriginalText, StringComparison.Ordinal))
