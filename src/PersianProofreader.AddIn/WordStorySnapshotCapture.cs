@@ -47,8 +47,14 @@ namespace PersianProofreader.AddIn
                                 // Some story types do not expose linked ranges.
                             }
 
-                            SafeRelease(current);
+                            // Clear the local reference before releasing the COM object so
+                            // the finally block cannot release the same RCW twice if an
+                            // exception occurs while advancing to the next linked range.
+                            Word.Range previous = current;
+                            current = null;
+                            SafeRelease(previous);
                             current = next;
+                            next = null;
                         }
                     }
                     catch
