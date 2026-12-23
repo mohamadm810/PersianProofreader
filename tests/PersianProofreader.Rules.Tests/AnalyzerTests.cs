@@ -79,8 +79,14 @@ namespace PersianProofreader.Rules.Tests
                 issues.Select(x => x.RuleId).ToArray());
             Assert.IsTrue(issues.All(x => x.Category == PersianProofreader.Core.Analysis.IssueCategory.Character));
             Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
-            Assert.IsTrue(issues.All(x => x.Severity == IssueSeverity.Information &&
-                x.Confidence == IssueConfidence.Suspicious && !x.CanAutoReplace));
+            Assert.IsTrue(issues.Where(x => x.RuleId == "CHAR-ARABIC-YEH" ||
+                x.RuleId == "CHAR-ARABIC-KAF").All(x =>
+                x.Severity == IssueSeverity.Warning && x.Confidence == IssueConfidence.CertainError &&
+                x.CanAutoReplace));
+            Assert.IsTrue(issues.Where(x => x.RuleId != "CHAR-ARABIC-YEH" &&
+                x.RuleId != "CHAR-ARABIC-KAF").All(x =>
+                x.Severity == IssueSeverity.Information && x.Confidence == IssueConfidence.Suspicious &&
+                !x.CanAutoReplace));
         }
 
         [TestMethod]
