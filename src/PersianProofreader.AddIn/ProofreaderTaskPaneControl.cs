@@ -54,6 +54,8 @@ namespace PersianProofreader.AddIn
         private const float StandardFirstLineIndentPoints = 28.3465f;
         private CancellationTokenSource _cancellation;
         private WordTextSnapshot _snapshot;
+        private WordStorySnapshotCollection _storySnapshots;
+        private readonly Dictionary<TextIssue, WordStoryTextSnapshot> _issueStories = new Dictionary<TextIssue, WordStoryTextSnapshot>();
         private string _snapshotDocumentFullName;
         private string _snapshotDocumentText;
         private int _snapshotDocumentStart;
@@ -243,6 +245,8 @@ namespace PersianProofreader.AddIn
             // Invalidate previous findings before attempting capture, including when
             // the selection is empty or the active document has disappeared.
             _snapshot = null;
+            _storySnapshots = null;
+            _issueStories.Clear();
             _currentIssues = new TextIssue[0];
             _issues.Items.Clear();
             _suggestions.Items.Clear();
@@ -305,6 +309,7 @@ namespace PersianProofreader.AddIn
                 else
                 {
                     sourceRange = document.Content;
+                    _storySnapshots = WordStorySnapshotCapture.Capture(document);
                 }
 
                 // Keep both the selected analysis range and a full-document guard.
@@ -378,12 +383,46 @@ namespace PersianProofreader.AddIn
                         _status.Text = "در حال بررسی: " + FriendlyRuleName(value.CurrentAnalyzerRuleId, "قواعد نگارشی") +
                             " — " + value.PercentComplete.ToString() + "٪";
                 });
-                AnalysisResult result = await _bridge.AnalyzeAsync(
-                    _snapshot, CreateAnalysisOptions(), token, progress);
-                _analysisProgress.Value = result.IsCancelled ? _analysisProgress.Value : 100;
+                AnalysisResult result;
+                List<TextIssue> analyzedIssues = new List<TextIssue>();
+                int analyzerErrors = 0;
+                long elapsedMilliseconds = 0;
+                if (_storySnapshots != null)
+                {
+                    var storyProgress = new Progress<WordStoryAnalysisProgress>(value =>
+                    {
+                        if (IsDisposed || _analysisProgress.IsDisposed) return;
+                        _analysisProgress.Value = Math.Max(0, Math.Min(100, value.PercentComplete));
+                    });
+                    var results = await WordStoryAnalysisCoordinator.AnalyzeAsync(
+                        _storySnapshots, _bridge, CreateAnalysisOptions(), token, storyProgress);
+                    token.ThrowIfCancellationRequested();
+                    foreach (var story in results)
+                    {
+                        if (story.Analysis.IsCancelled) throw new OperationCanceledException(token);
+                        var identity = _storySnapshots.Stories.First(x =>
+                            x.StoryType == story.StoryType && x.StoryIndex == story.StoryIndex);
+                        ApplyLearningPreferences(story.Analysis.Issues);
+                        foreach (var issue in AddTerminologyIssues(story.Snapshot.Text, story.Analysis.Issues))
+                        {
+                            _issueStories[issue] = identity;
+                            analyzedIssues.Add(issue);
+                        }
+                        analyzerErrors += story.Analysis.AnalyzerErrors.Count;
+                        elapsedMilliseconds += story.Analysis.ElapsedMilliseconds;
+                    }
+                    result = null;
+                }
+                else
+                {
+                    result = await _bridge.AnalyzeAsync(_snapshot, CreateAnalysisOptions(), token, progress);
+                    analyzerErrors = result.AnalyzerErrors.Count;
+                    elapsedMilliseconds = result.ElapsedMilliseconds;
+                }
+                _analysisProgress.Value = result != null && result.IsCancelled ? _analysisProgress.Value : 100;
 
                 if (IsDisposed) return;
-                if (token.IsCancellationRequested || result.IsCancelled)
+                if (token.IsCancellationRequested || (result != null && result.IsCancelled))
                 {
                     _status.Text = "بررسی متوقف شد.";
                     return;
@@ -406,8 +445,12 @@ namespace PersianProofreader.AddIn
                     SafeReleaseComObject(verifyDocument);
                 }
 
-                ApplyLearningPreferences(result.Issues);
-                _currentIssues = FilterIgnoredIssues(AddTerminologyIssues(_snapshot.Text, result.Issues)).ToList();
+                if (result != null)
+                {
+                    ApplyLearningPreferences(result.Issues);
+                    analyzedIssues.AddRange(AddTerminologyIssues(_snapshot.Text, result.Issues));
+                }
+                _currentIssues = FilterIgnoredIssues(analyzedIssues).ToList();
                 RefreshIssueList(true);
                 if (!selectionOnly && !currentParagraphOnly)
                 {
@@ -425,11 +468,11 @@ namespace PersianProofreader.AddIn
                     }
                 }
 
-                string suffix = result.AnalyzerErrors.Count == 0
+                string suffix = analyzerErrors == 0
                     ? string.Empty
-                    : " | تحلیل‌گرهای ناموفق: " + result.AnalyzerErrors.Count;
+                    : " | تحلیل‌گرهای ناموفق: " + analyzerErrors;
                 _status.Text = string.Format("بررسی تمام شد • {0} مورد • {1:N0} میلی‌ثانیه{2}",
-                    _currentIssues.Count, result.ElapsedMilliseconds, suffix);
+                    _currentIssues.Count, elapsedMilliseconds, suffix);
                 if (_currentIssues.Count == 0) _details.Text = "موردی پیدا نشد.";
             }
             catch (OperationCanceledException)
@@ -1179,6 +1222,16 @@ if (resumeAutomaticAnalysis)
             currentRange = null;
             if (document == null || snapshot == null || issue == null)
                 return false;
+            WordStoryTextSnapshot story;
+            if (_issueStories.TryGetValue(issue, out story))
+            {
+                if (!WordStoryRangeResolver.TryResolveIssueRange(document, story, issue, out currentRange))
+                    return false;
+                if (!IsProtectedWordRange(currentRange)) return true;
+                SafeReleaseComObject(currentRange);
+                currentRange = null;
+                return false;
+            }
             if (!issue.IsValidFor(snapshot.Text))
                 return false;
 
@@ -1246,6 +1299,16 @@ if (resumeAutomaticAnalysis)
                 // The main-story document guard already validates the entire text.
                 // Selecting an issue in the pane moves Word's selection, so requiring
                 // the original selection to remain active would prevent applying it.
+                if (_storySnapshots != null)
+                {
+                    foreach (var story in _storySnapshots.Stories)
+                    {
+                        Word.Range resolved;
+                        if (!WordStoryRangeResolver.TryResolve(document, story, out resolved)) return false;
+                        SafeReleaseComObject(resolved);
+                    }
+                    return true;
+                }
                 if (_snapshotStoryType == Word.WdStoryType.wdMainTextStory)
                     return true;
 
@@ -1296,7 +1359,7 @@ if (resumeAutomaticAnalysis)
 
         private List<BatchCandidate> BuildSafeBatchCandidates()
         {
-            if (_snapshot == null || _currentIssues == null ||
+            if (_snapshot == null || _currentIssues == null || _storySnapshots != null ||
                 _snapshotStoryType != Word.WdStoryType.wdMainTextStory)
                 return new List<BatchCandidate>();
 
@@ -2475,8 +2538,12 @@ if (resumeAutomaticAnalysis)
         private string IgnoredIssueKey(TextIssue issue, WordTextSnapshot snapshot)
         {
             if (issue == null || snapshot == null) return string.Empty;
+            WordStoryTextSnapshot story;
+            if (_issueStories.TryGetValue(issue, out story)) snapshot = story.TextSnapshot;
             int absoluteStart = snapshot.WordStart + issue.StartOffset;
-            return issue.RuleId + "\u001f" +
+            string storyKey = _issueStories.TryGetValue(issue, out story)
+                ? story.StoryType + ":" + story.StoryIndex : "main";
+            return storyKey + "\u001f" + issue.RuleId + "\u001f" +
                 absoluteStart.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\u001f" +
                 (issue.OriginalText ?? string.Empty);
         }
