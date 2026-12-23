@@ -102,7 +102,7 @@ namespace PersianProofreader.AddIn
                 IReadOnlyList<BatchTextDocument> documents;
                 try { documents = BatchTextProcessor.ReadTextFolder(picker.SelectedPath, true); }
                 catch (Exception ex) { ShowError("خواندن پوشه ناموفق بود: " + ex.Message); return; }
-                if (documents.Count == 0) { _output.Text = "در پوشه فایل TXT یا MD پیدا نشد."; return; }
+                if (documents.Count == 0) { _output.Text = "در پوشه و زیرپوشه‌ها فایل پشتیبانی‌شدهٔ TXT، MD یا DOCX پیدا نشد."; return; }
 
                 SetBusy(true);
                 _output.Clear();
@@ -210,7 +210,7 @@ namespace PersianProofreader.AddIn
             using (var first = new OpenFileDialog { Title = "سند اول", Filter = "اسناد متنی و Word|*.txt;*.md;*.docx|همه فایل‌ها|*.*" })
             {
                 if (first.ShowDialog(this) != DialogResult.OK) return;
-                using (var second = new OpenFileDialog { Title = "سند دوم", Filter = "فایل متنی|*.txt;*.md|همه فایل‌ها|*.*" })
+                using (var second = new OpenFileDialog { Title = "سند دوم", Filter = "اسناد متنی و Word|*.txt;*.md;*.docx|همه فایل‌ها|*.*" })
                 {
                     if (second.ShowDialog(this) != DialogResult.OK) return;
                     try
