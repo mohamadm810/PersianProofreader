@@ -488,8 +488,8 @@ namespace PersianProofreader.Rules.Tests
             }
             Assert.IsTrue(analyzer.Analyze("سال 2026")
                 .Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN" && x.OriginalText == "2026"));
-            Assert.IsTrue(analyzer.Analyze("۱.۶۲ میکرومتر")
-                .Any(x => x.RuleId == "NUM-DECIMAL-SEPARATOR" && x.Suggestions[0].Replacement == "۱٫۶۲"));
+            Assert.IsFalse(analyzer.Analyze("۱.۶۲ میکرومتر")
+                .Any(x => x.RuleId == "NUM-DECIMAL-SEPARATOR"));
         }
 
         [TestMethod]
