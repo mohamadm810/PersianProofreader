@@ -1,0 +1,172 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using PersianProofreader.Core.Advanced;
+using PersianProofreader.Core.Analysis;
+using PersianProofreader.Rules;
+
+namespace PersianProofreader.AddIn
+{
+    /// <summary>Offline batch proofreading and lexical document comparison.</summary>
+    internal sealed class AdvancedWorkflowsDialog : Form
+    {
+        private readonly Button _batchButton;
+        private readonly Button _compareButton;
+        private readonly Button _cancelButton;
+        private readonly TextBox _output;
+        private readonly ProgressBar _progress;
+        private CancellationTokenSource _cancellation;
+
+        public AdvancedWorkflowsDialog()
+        {
+            Text = "ابزارهای پیشرفته نویسا";
+            StartPosition = FormStartPosition.CenterParent;
+            FormBorderStyle = FormBorderStyle.Sizable;
+            MinimumSize = new System.Drawing.Size(620, 420);
+            Size = new System.Drawing.Size(760, 540);
+            RightToLeft = RightToLeft.Yes;
+            RightToLeftLayout = true;
+            Font = new System.Drawing.Font("Tahoma", 9F);
+
+            _batchButton = new Button { Text = "بررسی دسته‌ای پوشهٔ متن‌ها", Dock = DockStyle.Fill };
+            _compareButton = new Button { Text = "مقایسهٔ دو سند متنی", Dock = DockStyle.Fill };
+            _cancelButton = new Button { Text = "لغو عملیات", Dock = DockStyle.Fill, Enabled = false };
+            _progress = new ProgressBar { Dock = DockStyle.Fill, Minimum = 0, Maximum = 100 };
+            _output = new TextBox
+            {
+                Dock = DockStyle.Fill, Multiline = true, ReadOnly = true,
+                ScrollBars = ScrollBars.Both, WordWrap = false,
+                RightToLeft = RightToLeft.Yes, Font = new System.Drawing.Font("Tahoma", 9F)
+            };
+
+            var actions = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1 };
+            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42));
+            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36));
+            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 22));
+            actions.Controls.Add(_batchButton, 0, 0);
+            actions.Controls.Add(_compareButton, 1, 0);
+            actions.Controls.Add(_cancelButton, 2, 0);
+
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3, ColumnCount = 1, Padding = new Padding(10) };
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            layout.Controls.Add(actions, 0, 0);
+            layout.Controls.Add(_progress, 0, 1);
+            layout.Controls.Add(_output, 0, 2);
+            Controls.Add(layout);
+
+            _batchButton.Click += async (s, e) => await RunBatchAsync();
+            _compareButton.Click += (s, e) => CompareDocuments();
+            _cancelButton.Click += (s, e) => _cancellation?.Cancel();
+            FormClosed += (s, e) => _cancellation?.Cancel();
+        }
+
+        private async Task RunBatchAsync()
+        {
+            using (var picker = new FolderBrowserDialog { Description = "پوشهٔ دارای فایل‌های TXT و MD را انتخاب کنید." })
+            {
+                if (picker.ShowDialog(this) != DialogResult.OK) return;
+                IReadOnlyList<BatchTextDocument> documents;
+                try { documents = BatchTextProcessor.ReadTextFolder(picker.SelectedPath, true); }
+                catch (Exception ex) { ShowError("خواندن پوشه ناموفق بود: " + ex.Message); return; }
+                if (documents.Count == 0) { _output.Text = "در پوشه فایل TXT یا MD پیدا نشد."; return; }
+
+                SetBusy(true);
+                _output.Clear();
+                _cancellation = new CancellationTokenSource();
+                try
+                {
+                    var engine = new AnalysisEngine(PersianAnalyzerFactory.Create());
+                    var options = new ProofreaderPreferences().CreateAnalysisOptions();
+                    var token = _cancellation.Token;
+                    var progress = new Progress<int>(value => _progress.Value = Math.Max(0, Math.Min(100, value)));
+                    int completed = 0;
+                    var results = await Task.Run(() => BatchTextProcessor.Process(documents, text =>
+                    {
+                        token.ThrowIfCancellationRequested();
+                        AnalysisResult result = engine.Analyze(text, options, token);
+                        int count = Interlocked.Increment(ref completed);
+                        progress.Report(count * 100 / documents.Count);
+                        return result;
+                    }, token), token);
+
+                    var report = new StringBuilder();
+                    report.AppendLine("گزارش بررسی دسته‌ای آفلاین نویسا");
+                    report.AppendLine("تعداد فایل‌ها: " + documents.Count);
+                    report.AppendLine("زمان: " + DateTime.Now.ToString("yyyy/MM/dd HH:mm"));
+                    report.AppendLine();
+                    foreach (var item in results)
+                    {
+                        if (!item.Succeeded) { report.AppendLine("✖ " + item.Name + " — " + item.Error); continue; }
+                        report.AppendLine("✔ " + item.Name + " — " + item.Result.Issues.Count + " ایراد");
+                        foreach (var issue in item.Result.Issues.Take(20))
+                            report.AppendLine("   [" + issue.Confidence + "] " + issue.OriginalText + " ← " +
+                                string.Join(" / ", (issue.Suggestions ?? new CorrectionSuggestion[0]).Select(x => x.Replacement).Take(3)));
+                    }
+                    if (token.IsCancellationRequested) report.AppendLine("\r\nعملیات لغو شد.");
+                    _output.Text = report.ToString();
+                    using (var save = new SaveFileDialog { Filter = "گزارش متنی|*.txt", FileName = "Nevisa-Batch-Report.txt" })
+                        if (save.ShowDialog(this) == DialogResult.OK)
+                            File.WriteAllText(save.FileName, report.ToString(), new UTF8Encoding(true));
+                }
+                catch (OperationCanceledException) { _output.Text = "عملیات دسته‌ای لغو شد."; }
+                catch (Exception ex) { ShowError("بررسی دسته‌ای با خطا روبه‌رو شد: " + ex.Message); }
+                finally
+                {
+                    _cancellation?.Dispose();
+                    _cancellation = null;
+                    SetBusy(false);
+                }
+            }
+        }
+
+        private void CompareDocuments()
+        {
+            using (var first = new OpenFileDialog { Title = "سند اول", Filter = "فایل متنی|*.txt;*.md|همه فایل‌ها|*.*" })
+            {
+                if (first.ShowDialog(this) != DialogResult.OK) return;
+                using (var second = new OpenFileDialog { Title = "سند دوم", Filter = "فایل متنی|*.txt;*.md|همه فایل‌ها|*.*" })
+                {
+                    if (second.ShowDialog(this) != DialogResult.OK) return;
+                    try
+                    {
+                        string a = File.ReadAllText(first.FileName, Encoding.UTF8);
+                        string b = File.ReadAllText(second.FileName, Encoding.UTF8);
+                        SimilarityResult result = DocumentSimilarity.Compare(a, b);
+                        var report = new StringBuilder();
+                        report.AppendLine("مقایسهٔ واژگانی آفلاین");
+                        report.AppendLine(Path.GetFileName(first.FileName) + " ↔ " + Path.GetFileName(second.FileName));
+                        report.AppendLine("شباهت Jaccard سه‌واژه‌ای: " + (result.Score * 100).ToString("0.0") + "%");
+                        report.AppendLine();
+                        report.AppendLine("عبارت‌های مشترک نمونه:");
+                        foreach (string phrase in result.SharedPhrases) report.AppendLine("• " + phrase);
+                        report.AppendLine();
+                        report.AppendLine("این شاخص فقط شباهت واژگانی را نشان می‌دهد و اثبات‌کنندهٔ سرقت ادبی نیست.");
+                        _output.Text = report.ToString();
+                    }
+                    catch (Exception ex) { ShowError("مقایسهٔ اسناد انجام نشد: " + ex.Message); }
+                }
+            }
+        }
+
+        private void SetBusy(bool busy)
+        {
+            _batchButton.Enabled = !busy;
+            _compareButton.Enabled = !busy;
+            _cancelButton.Enabled = busy;
+            if (!busy) _progress.Value = 0;
+        }
+
+        private void ShowError(string message)
+        {
+            MessageBox.Show(this, message, "نویسا", MessageBoxButtons.OK, MessageBoxIcon.Warning,
+                MessageBoxDefaultButton.Button1, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
+        }
+    }
+}
