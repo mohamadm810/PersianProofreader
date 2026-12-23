@@ -109,6 +109,17 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void ArabicCharacterAnalyzerPreservesArabicLettersInsideExplicitQuotations()
+        {
+            const string source = "متن «علي كرم» و \"كلام عربي\"";
+            var issues = new ArabicCharacterAnalyzer().Analyze(source).ToArray();
+
+            Assert.IsFalse(issues.Any(issue => issue.RuleId == "CHAR-ARABIC-YEH" ||
+                issue.RuleId == "CHAR-ARABIC-KAF"),
+                "Quoted Arabic text must not be rewritten as Persian orthography.");
+        }
+
+        [TestMethod]
         public void MissingSpaceAfterPersianPunctuationIsInsertionIssue()
         {
             const string source = "سلام،دنیا";
