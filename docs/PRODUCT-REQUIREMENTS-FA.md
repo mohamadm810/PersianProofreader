@@ -45,13 +45,17 @@ Every analyzer must set CanAutoReplace consistently with confidence. The UI must
 
 ## 5. Incremental background analysis
 
-- Subscribe to Word document change events and debounce bursts of edits.
-- Capture only the affected paragraph(s), including a bounded context window needed by cross-token rules.
+- Default Word workflow is page-by-page, not whole-document: when the caret moves to another page, capture and analyze only that page's main-story range.
+- Cache each page result independently per document. Reuse it only when page number, absolute Word range start and exact captured text still match.
+- Preserve other pages' cached findings when one page is edited or a page-local scan fails. Invalidate/reanalyze only the affected page; repagination is detected by range/text mismatch when a cached page is revisited.
+- A full-document scan remains an explicit, optional user command. Selected-text and current-paragraph scans are not the default workflow.
+- Subscribe to Word selection/document events and debounce page transitions and bursts of edits.
 - Cancel superseded work; worker threads receive immutable strings only, never COM objects.
-- Apply results only if document identity and captured text snapshot still match.
-- Fall back to full analysis on structural changes, uncertain range mapping, style/section changes, or after a configurable threshold of accumulated dirty ranges.
-- Keep full-document scan as an explicit command.
-- Add performance tests for 100k/500k character documents, typing latency and cancellation.
+- Apply results only if document identity and captured page snapshot still match.
+- For multi-page selections, keep page identity aligned with the first page of Word's predefined page bookmark rather than the selection's active end.
+- Headers, footers, comments and text frames are story-specific; they must not be assigned body-page offsets. Page mode currently targets the main text story; non-body stories require an explicit story-aware scan.
+- Keep a full-document scan command for cases where the user explicitly needs document-wide analysis.
+- Add performance tests for 100k/500k character documents, page capture cost, typing latency and cancellation.
 
 ## 6. Privacy
 
