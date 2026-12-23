@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.IO.Compression;
+using System.Text;
 using System.Linq;
 using System.Threading;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -565,6 +567,66 @@ namespace PersianProofreader.Core.Tests
             {
                 if (Directory.Exists(root)) Directory.Delete(root, true);
             }
+        }
+
+        [TestMethod]
+        public void DocxTextExtractorReadsBodyParagraphsTablesTabsAndLineBreaksOffline()
+        {
+            string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".docx");
+            try
+            {
+                using (var file = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+                using (var archive = new ZipArchive(file, ZipArchiveMode.Create, false))
+                using (var writer = new StreamWriter(archive.CreateEntry("word/document.xml").Open(), new UTF8Encoding(false)))
+                {
+                    writer.Write("<?xml version=\\"1.0\\" encoding=\\"UTF-8\\"?>" +
+                        "<w:document xmlns:w=\\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\\"><w:body>" +
+                        "<w:p><w:r><w:t>سلام</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t>دنیا</w:t><w:br/><w:t>خط دوم</w:t></w:r></w:p>" +
+                        "<w:tbl><w:tr><w:tc><w:p><w:r><w:t>خانه جدول</w:t></w:r></w:p></w:tc></w:tr></w:tbl>" +
+                        "</w:body></w:document>");
+                }
+
+                string text = DocxTextExtractor.Read(path);
+                StringAssert.Contains(text, "سلام\\tدنیا\\nخط دوم");
+                StringAssert.Contains(text, "خانه جدول");
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
+        public void BatchFolderReaderIncludesDocxAlongsideTextAndMarkdown()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            string docx = Path.Combine(folder, "گزارش.docx");
+            try
+            {
+                File.WriteAllText(Path.Combine(folder, "one.txt"), "متن اول", new UTF8Encoding(false));
+                File.WriteAllText(Path.Combine(folder, "two.md"), "متن دوم", new UTF8Encoding(false));
+                File.WriteAllText(Path.Combine(folder, "ignore.pdf"), "not a supported text input", new UTF8Encoding(false));
+                using (var file = new FileStream(docx, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+                using (var archive = new ZipArchive(file, ZipArchiveMode.Create, false))
+                using (var writer = new StreamWriter(archive.CreateEntry("word/document.xml").Open(), new UTF8Encoding(false)))
+                    writer.Write("<w:document xmlns:w=\\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\\"><w:body><w:p><w:r><w:t>متن Word</w:t></w:r></w:p></w:body></w:document>");
+
+                var documents = BatchTextProcessor.ReadTextFolder(folder);
+                Assert.AreEqual(3, documents.Count);
+                Assert.IsTrue(documents.Any(x => x.Name == "گزارش.docx" && x.Text.Contains("متن Word")));
+            }
+            finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+        }
+
+        [TestMethod]
+        public void DocxTextExtractorRejectsInvalidPackagesAndUnsupportedExtensions()
+        {
+            string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".docx");
+            try
+            {
+                File.WriteAllText(path, "not a zip archive");
+                Assert.ThrowsException<InvalidDataException>(() => DocxTextExtractor.Read(path));
+                Assert.ThrowsException<NotSupportedException>(() => DocxTextExtractor.ReadTextFile("sample.pdf"));
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
         }
 
         [TestMethod]
