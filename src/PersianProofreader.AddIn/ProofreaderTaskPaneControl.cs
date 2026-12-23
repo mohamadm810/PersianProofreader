@@ -40,8 +40,6 @@ namespace PersianProofreader.AddIn
         private readonly ListBox _suggestions;
         private readonly Button _applyButton;
         private readonly Button _applyRuleButton;
-        private readonly Button _paragraphCheckButton;
-        private readonly Button _paragraphFixButton;
         private readonly Button _addToDictionaryButton;
         private readonly Button _ignoreIssueButton;
         private readonly Button _manageIgnoredButton;
@@ -127,8 +125,6 @@ namespace PersianProofreader.AddIn
             };
             _applyButton = new Button { Text = "اعمال پیشنهاد انتخاب‌شده", Enabled = false };
             _applyRuleButton = new Button { Text = "اصلاح گروهی موارد قطعی و امن", Enabled = false };
-            _paragraphCheckButton = new Button { Text = "بررسی تورفتگی ۱ سانتی‌متر" };
-            _paragraphFixButton = new Button { Text = "تنظیم تورفتگی پاراگراف‌ها" };
             _addToDictionaryButton = new Button { Text = "افزودن واژه به واژه‌نامه شخصی", Visible = false };
             _ignoreIssueButton = new Button { Text = "نادیده گرفتن این مورد", Visible = false, Enabled = false };
             _manageIgnoredButton = new Button { Text = "مدیریت موارد نادیده‌گرفته‌شده" };
@@ -160,8 +156,6 @@ namespace PersianProofreader.AddIn
             StyleButton(_analyzeButton, Color.FromArgb(14, 116, 144), Color.White);
             StyleButton(_analyzeSelectionButton, Color.FromArgb(225, 235, 243), Color.FromArgb(34, 57, 78));
             StyleButton(_analyzeParagraphButton, Color.FromArgb(225, 235, 243), Color.FromArgb(34, 57, 78));
-            StyleButton(_paragraphCheckButton, Color.FromArgb(239, 244, 248), Color.FromArgb(44, 69, 92));
-            StyleButton(_paragraphFixButton, Color.FromArgb(239, 244, 248), Color.FromArgb(44, 69, 92));
             StyleButton(_applyButton, Color.FromArgb(14, 116, 144), Color.White);
             StyleButton(_applyRuleButton, Color.FromArgb(37, 77, 117), Color.White);
             StyleButton(_addToDictionaryButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
@@ -182,8 +176,6 @@ namespace PersianProofreader.AddIn
             _categoryFilter.SelectedIndexChanged += (s, e) => RefreshIssueList(false);
             _applyButton.Click += ApplySuggestion_Click;
             _applyRuleButton.Click += ApplyRuleSuggestions_Click;
-            _paragraphCheckButton.Click += CheckParagraphIndent_Click;
-            _paragraphFixButton.Click += FixParagraphIndent_Click;
             _addToDictionaryButton.Click += AddToPersonalDictionary_Click;
             _ignoreIssueButton.Click += IgnoreSelectedIssue_Click;
             _manageIgnoredButton.Click += ManageIgnoredIssues_Click;
@@ -2006,8 +1998,6 @@ if (resumeAutomaticAnalysis)
             StyleButton(_applyButton, accent, accentText);
             StyleButton(_applyRuleButton, dark ? Color.FromArgb(53, 87, 119) : Color.FromArgb(37, 77, 117), Color.White);
             StyleButton(_analyzeSelectionButton, raised, text);
-            StyleButton(_paragraphCheckButton, raised, text);
-            StyleButton(_paragraphFixButton, raised, text);
             StyleButton(_addToDictionaryButton, raised, text);
             StyleButton(_ignoreIssueButton, raised, text);
             StyleButton(_terminologyButton, raised, text);
@@ -2897,7 +2887,7 @@ if (resumeAutomaticAnalysis)
                         paragraph = paragraphs[i];
                         range = paragraph.Range;
                         string paragraphText = (range.Text ?? string.Empty).Trim('\r', '\n', '\a', ' ', '\t');
-                        if (paragraphText.Length == 0) continue;
+                        if (paragraphText.Length == 0 || IsTitleOrHeadingParagraph(range)) continue;
                         scanned++;
                         format = range.ParagraphFormat;
                         object alignmentValue = format.GetType().InvokeMember("Alignment",
@@ -2923,6 +2913,37 @@ if (resumeAutomaticAnalysis)
                 if (paragraphs != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(paragraphs);
             }
             return changed;
+        }
+
+        private static bool IsTitleOrHeadingParagraph(Word.Range range)
+        {
+            object style = null;
+            try
+            {
+                style = range.GetType().InvokeMember("Style",
+                    BindingFlags.GetProperty | BindingFlags.Public | BindingFlags.Instance,
+                    null, range, null);
+                string styleName = style as string;
+                if (style != null && styleName == null)
+                {
+                    object localName = style.GetType().InvokeMember("NameLocal",
+                        BindingFlags.GetProperty | BindingFlags.Public | BindingFlags.Instance,
+                        null, style, null);
+                    styleName = Convert.ToString(localName, System.Globalization.CultureInfo.InvariantCulture);
+                }
+                if (string.IsNullOrWhiteSpace(styleName)) return true;
+                string[] markers = { "title", "subtitle", "heading", "عنوان", "زیرعنوان", "سرفصل", "تیتر" };
+                return markers.Any(marker => styleName.IndexOf(marker, StringComparison.OrdinalIgnoreCase) >= 0);
+            }
+            catch
+            {
+                return true;
+            }
+            finally
+            {
+                if (style != null && System.Runtime.InteropServices.Marshal.IsComObject(style))
+                    SafeReleaseComObject(style);
+            }
         }
 
         private static int ProcessParagraphIndentation(Word.Document document, bool apply, out int scanned)
