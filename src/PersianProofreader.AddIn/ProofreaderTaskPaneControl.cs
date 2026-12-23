@@ -89,6 +89,8 @@ namespace PersianProofreader.AddIn
             _wordEvents.DocumentChange += Word_DocumentChange;
             _incrementalTimer = new System.Windows.Forms.Timer { Interval = 700 };
             _incrementalTimer.Tick += IncrementalTimer_Tick;
+            AutoScaleMode = AutoScaleMode.Dpi;
+            AutoScaleDimensions = new SizeF(96F, 96F);
             RightToLeft = RightToLeft.Yes;
             BackColor = Color.White;
             Font = new Font("Tahoma", 9F);
