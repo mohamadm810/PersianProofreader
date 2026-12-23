@@ -1975,9 +1975,8 @@ if (resumeAutomaticAnalysis)
 
         private void RefreshIssueList(bool selectFirst)
         {
-            string selectedId = null;
             var oldSelection = _issues.SelectedItem as IssueListItem;
-            if (oldSelection != null) selectedId = oldSelection.Issue.Id;
+            TextIssue selectedIssue = oldSelection == null ? null : oldSelection.Issue;
             var filter = _categoryFilter == null ? null : _categoryFilter.SelectedItem as CategoryFilterItem;
             _issues.BeginUpdate();
             _issues.Items.Clear();
@@ -1985,14 +1984,14 @@ if (resumeAutomaticAnalysis)
             if (filter != null && filter.Category.HasValue)
                 filtered = filtered.Where(issue => issue.Category == filter.Category.Value);
             foreach (TextIssue issue in filtered)
-                _issues.Items.Add(new IssueListItem(issue));
+                _issues.Items.Add(new IssueListItem(issue, _issueStories.ContainsKey(issue) ? _issueStories[issue] : null));
             _issueCount.Text = ToPersianDigits(_issues.Items.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)) + " مورد";
-            if (!selectFirst && !string.IsNullOrEmpty(selectedId))
+            if (!selectFirst && selectedIssue != null)
             {
                 for (int i = 0; i < _issues.Items.Count; i++)
                 {
                     var item = _issues.Items[i] as IssueListItem;
-                    if (item != null && item.Issue.Id == selectedId)
+                    if (item != null && ReferenceEquals(item.Issue, selectedIssue))
                     {
                         _issues.SelectedIndex = i;
                         break;
@@ -3477,11 +3476,27 @@ if (resumeAutomaticAnalysis)
         private sealed class IssueListItem
         {
             public TextIssue Issue { get; private set; }
-            public IssueListItem(TextIssue issue) { Issue = issue; }
+            private readonly WordStoryTextSnapshot _story;
+            public IssueListItem(TextIssue issue, WordStoryTextSnapshot story) { Issue = issue; _story = story; }
             public override string ToString()
             {
-                return string.Format("{0}  |  {1}", FriendlyRuleName(Issue.RuleId, Issue.Message),
-                    Issue.OriginalText.Replace("\r", " ").Replace("\n", " "));
+                string location = _story == null || _story.StoryType == 1 ? "" :
+                    " | " + StoryLabel(_story.StoryType) + " " + _story.StoryIndex;
+                return string.Format("{0}  |  {1}{2}", FriendlyRuleName(Issue.RuleId, Issue.Message),
+                    Issue.OriginalText.Replace("\r", " ").Replace("\n", " "), location);
+            }
+            private static string StoryLabel(int type)
+            {
+                switch (type)
+                {
+                    case 2: return "پانویس";
+                    case 3: return "پی‌نوشت";
+                    case 4: return "دیدگاه";
+                    case 5: return "کادر متن";
+                    case 6: case 7: case 10: return "سربرگ";
+                    case 8: case 9: case 11: return "پابرگ";
+                    default: return "بخش";
+                }
             }
         }
 
