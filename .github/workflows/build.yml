@@ -235,7 +235,7 @@ jobs:
           if ($snapshotGuard -lt 0 -or $publish -le $snapshotGuard -or
               $analysis -notmatch 'سند یا متن هنگام بررسی تغییر کرده است' -or
               $analysis -notmatch 'SafeReleaseComObject\(verifyDocument\)' -or
-              $analysis -notmatch '(?s)if \(selectionOnly\).*?fullDocumentRange = document\.Content' -or
+              $analysis -notmatch '(?s)if \(selectionOnly(?:\s*\|\|\s*currentParagraphOnly)?\).*?fullDocumentRange = document\.Content' -or
               $snapshotValidator -notmatch 'liveContent = document\.Content' -or
               $snapshotValidator -notmatch '_snapshotDocumentText' -or
               $snapshotValidator -notmatch '_snapshotDocumentStart') {
