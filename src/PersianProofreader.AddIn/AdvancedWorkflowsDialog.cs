@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -105,6 +106,7 @@ namespace PersianProofreader.AddIn
                     {
                         if (!item.Succeeded) { report.AppendLine("✖ " + item.Name + " — " + item.Error); continue; }
                         report.AppendLine("✔ " + item.Name + " — " + item.Result.Issues.Count + " ایراد");
+                        report.AppendLine(BuildQualityMetrics(item.Result.OriginalText, item.Result));
                         foreach (var issue in item.Result.Issues.Take(20))
                             report.AppendLine("   [" + issue.Confidence + "] " + issue.OriginalText + " ← " +
                                 string.Join(" / ", (issue.Suggestions ?? new CorrectionSuggestion[0]).Select(x => x.Replacement).Take(3)));
@@ -153,6 +155,39 @@ namespace PersianProofreader.AddIn
                     catch (Exception ex) { ShowError("مقایسهٔ اسناد انجام نشد: " + ex.Message); }
                 }
             }
+        }
+
+        private static string BuildQualityMetrics(string text, AnalysisResult result)
+        {
+            text = text ?? string.Empty;
+            string[] sentences = Regex.Split(text.Trim(), @"(?<=[.!?؟؛])\\s+")
+                .Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
+            int[] sentenceWords = sentences.Select(x => Regex.Matches(x, @"[\\p{L}\\p{N}]+").Count).ToArray();
+            double average = sentenceWords.Length == 0 ? 0 : sentenceWords.Average();
+            int[] ordered = sentenceWords.OrderBy(x => x).ToArray();
+            double median = ordered.Length == 0 ? 0 :
+                (ordered.Length % 2 == 1 ? ordered[ordered.Length / 2] :
+                (ordered[ordered.Length / 2 - 1] + ordered[ordered.Length / 2]) / 2.0);
+            int longSentences = sentenceWords.Count(x => x > 30);
+            int[] paragraphWords = text.Split(new[] { '\\r', '\\n' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(x => Regex.Matches(x, @"[\\p{L}\\p{N}]+").Count).Where(x => x > 0).ToArray();
+            int repeatedWords = 0;
+            string[] tokens = Regex.Matches(text, @"[\\p{L}]+").Cast<Match>()
+                .Select(x => x.Value.Replace('ي', 'ی').Replace('ك', 'ک')).ToArray();
+            for (int i = 1; i < tokens.Length; i++)
+                if (string.Equals(tokens[i], tokens[i - 1], StringComparison.OrdinalIgnoreCase)) repeatedWords++;
+            int certain = result.Issues.Count(x => x.Confidence == IssueConfidence.CertainError);
+            int probable = result.Issues.Count(x => x.Confidence == IssueConfidence.ProbableError);
+            int suspicious = result.Issues.Count(x => x.Confidence == IssueConfidence.Suspicious);
+            int style = result.Issues.Count(x => x.Confidence == IssueConfidence.StyleSuggestion);
+            return "   گزارش کیفیت: جمله " + sentences.Length + "؛ میانگین واژه/جمله " +
+                average.ToString("0.0") + "؛ میانه " + median.ToString("0.0") +
+                "؛ جمله‌های بیش از ۳۰ واژه " + longSentences +
+                "؛ پاراگراف " + paragraphWords.Length +
+                "؛ بیشترین واژه در پاراگراف " + (paragraphWords.Length == 0 ? 0 : paragraphWords.Max()) +
+                "؛ تکرار واژهٔ پیاپی " + repeatedWords + "\\r\\n" +
+                "   سطح اطمینان ایرادها: قطعی " + certain + "، محتمل " + probable +
+                "، مشکوک " + suspicious + "، سبکی " + style;
         }
 
         private void SetBusy(bool busy)
