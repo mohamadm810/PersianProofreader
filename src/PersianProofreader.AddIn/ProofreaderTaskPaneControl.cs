@@ -1137,6 +1137,28 @@ if (resumeAutomaticAnalysis)
             }
         }
 
+        /// <summary>
+        /// Fail closed for ranges that belong to Word-managed structures whose metadata or
+        /// formatting can be destroyed by assigning Range.Text (fields, links, equations,
+        /// and content controls). These remain analyzable but require manual editing.
+        /// </summary>
+        private static bool IsProtectedWordRange(Word.Range range)
+        {
+            if (range == null) return true;
+            try
+            {
+                return range.Fields.Count > 0 ||
+                    range.Hyperlinks.Count > 0 ||
+                    range.OMaths.Count > 0 ||
+                    range.ContentControls.Count > 0;
+            }
+            catch
+            {
+                // If Word cannot reliably classify the range, do not mutate it.
+                return true;
+            }
+        }
+
         private bool TryGetCurrentIssueRange(Word.Document document, WordTextSnapshot snapshot,
             TextIssue issue, out Word.Range currentRange)
         {
@@ -1167,6 +1189,9 @@ if (resumeAutomaticAnalysis)
                     candidate.SetRange(Convert.ToInt32(start, System.Globalization.CultureInfo.InvariantCulture),
                         Convert.ToInt32(end, System.Globalization.CultureInfo.InvariantCulture));
                 }
+
+                if (IsProtectedWordRange(candidate))
+                    return false;
 
                 string currentText = candidate.Text ?? string.Empty;
                 if (!string.Equals(currentText, issue.OriginalText, StringComparison.Ordinal))
@@ -2833,8 +2858,9 @@ if (resumeAutomaticAnalysis)
                     object start = _snapshot.GetAbsoluteStart(candidate.Issue);
                     object end = _snapshot.GetAbsoluteEnd(candidate.Issue);
                     Word.Range range = document.Range(ref start, ref end);
-                    if (!string.Equals(range.Text ?? string.Empty,
-                        candidate.Issue.OriginalText, StringComparison.Ordinal))
+                    if (IsProtectedWordRange(range) ||
+                        !string.Equals(range.Text ?? string.Empty,
+                            candidate.Issue.OriginalText, StringComparison.Ordinal))
                     {
                         SafeReleaseComObject(range);
                         throw new InvalidOperationException("یکی از بخش‌های متن تغییر کرده است؛ هیچ تغییری اعمال نشد.");
