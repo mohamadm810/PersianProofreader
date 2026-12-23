@@ -56,7 +56,7 @@ namespace PersianProofreader.Rules
                 new PunctuationAnalyzer(),
                 new RepeatedWordAnalyzer(),
                 new NumberStyleAnalyzer(),
-                new SpellAnalyzer(dictionary, personalVocabulary, suggestions, null, fallbackDictionary, fallbackSuggestions),
+                new SpellAnalyzer(dictionary, personalVocabulary, suggestions, null, fallbackDictionary, fallbackSuggestions, false),
                 new CommonWritingAnalyzer(),
                 new PersianTypoFixerAnalyzer(),
                 new HazmInformalToFormalAnalyzer(ApplicationPaths.InformalDictionaryPath),
