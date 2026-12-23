@@ -49,6 +49,27 @@ namespace PersianProofreader.WordIntegration.Tests
         }
 
         [TestMethod]
+        public async Task WordBridgeReportsAnalyzerProgressToTheCaller()
+        {
+            var bridge = new WordDocumentBridge(
+                new AnalysisEngine(new ITextAnalyzer[] { new MarkerAnalyzer() }));
+            var progress = new RecordingProgress();
+            await bridge.AnalyzeAsync(new WordTextSnapshot("bad word", 0),
+                new AnalysisOptions(), CancellationToken.None, progress);
+
+            Assert.IsNotNull(progress.Last);
+            Assert.AreEqual("Completed", progress.Last.Stage);
+            Assert.AreEqual(100, progress.Last.PercentComplete);
+            Assert.AreEqual(1, progress.Last.TotalAnalyzers);
+        }
+
+        private sealed class RecordingProgress : IProgress<AnalysisProgress>
+        {
+            public AnalysisProgress Last { get; private set; }
+            public void Report(AnalysisProgress value) { Last = value; }
+        }
+
+        [TestMethod]
         public async Task SelectedSnapshotKeepsItsDocumentOrigin()
         {
             var bridge = new WordDocumentBridge(
