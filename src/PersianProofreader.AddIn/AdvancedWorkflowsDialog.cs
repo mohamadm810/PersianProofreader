@@ -20,6 +20,7 @@ namespace PersianProofreader.AddIn
         private readonly Button _compareButton;
         private readonly Button _styleButton;
         private readonly Button _selectionStyleButton;
+        private readonly Button _qualityButton;
         private readonly ComboBox _styleProfile;
         private readonly string _selectedWordText;
         private readonly Button _cancelButton;
@@ -45,6 +46,7 @@ namespace PersianProofreader.AddIn
             _compareButton = new Button { Text = "مقایسهٔ دو سند متنی", Dock = DockStyle.Fill };
             _styleButton = new Button { Text = "پیشنهاد نثر علمی از فایل", Dock = DockStyle.Fill };
             _selectionStyleButton = new Button { Text = "تحلیل متن انتخاب‌شده در Word", Dock = DockStyle.Fill, Enabled = !string.IsNullOrWhiteSpace(_selectedWordText) };
+            _qualityButton = new Button { Text = "گزارش کیفیت سند", Dock = DockStyle.Fill };
             _styleProfile = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 180 };
             _styleProfile.Items.AddRange(new object[] { "علمی", "رسمی", "روان" });
             _styleProfile.SelectedIndex = 0;
@@ -57,24 +59,23 @@ namespace PersianProofreader.AddIn
                 RightToLeft = RightToLeft.Yes, Font = new System.Drawing.Font("Tahoma", 9F)
             };
 
-            var actions = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 5, RowCount = 1 };
-            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
-            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 22));
-            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 22));
-            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 19));
-            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 12));
+            var actions = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 2 };
+            for (int i = 0; i < 3; i++) actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333F));
+            actions.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+            actions.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
             actions.Controls.Add(_batchButton, 0, 0);
             actions.Controls.Add(_compareButton, 1, 0);
             actions.Controls.Add(_styleButton, 2, 0);
-            actions.Controls.Add(_selectionStyleButton, 3, 0);
-            actions.Controls.Add(_cancelButton, 4, 0);
+            actions.Controls.Add(_selectionStyleButton, 0, 1);
+            actions.Controls.Add(_qualityButton, 1, 1);
+            actions.Controls.Add(_cancelButton, 2, 1);
 
             var profileRow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = false };
             profileRow.Controls.Add(new Label { Text = "سبک بازنویسی:", AutoSize = true, Padding = new Padding(0, 7, 6, 0) });
             profileRow.Controls.Add(_styleProfile);
 
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 4, ColumnCount = 1, Padding = new Padding(10) };
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 82));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -88,6 +89,7 @@ namespace PersianProofreader.AddIn
             _compareButton.Click += (s, e) => CompareDocuments();
             _styleButton.Click += (s, e) => AnalyzeAcademicStyle();
             _selectionStyleButton.Click += (s, e) => AnalyzeSelectedWordText();
+            _qualityButton.Click += async (s, e) => await GenerateQualityReportAsync();
             _cancelButton.Click += (s, e) => _cancellation?.Cancel();
             FormClosed += (s, e) => _cancellation?.Cancel();
         }
@@ -143,6 +145,57 @@ namespace PersianProofreader.AddIn
                 }
                 catch (OperationCanceledException) { _output.Text = "عملیات دسته‌ای لغو شد."; }
                 catch (Exception ex) { ShowError("بررسی دسته‌ای با خطا روبه‌رو شد: " + ex.Message); }
+                finally
+                {
+                    _cancellation?.Dispose();
+                    _cancellation = null;
+                    SetBusy(false);
+                }
+            }
+        }
+
+        private async Task GenerateQualityReportAsync()
+        {
+            using (var picker = new OpenFileDialog
+            {
+                Title = "سندی برای گزارش کیفیت انتخاب کنید",
+                Filter = "اسناد Word و متنی|*.docx;*.txt;*.md|همه فایل‌ها|*.*"
+            })
+            {
+                if (picker.ShowDialog(this) != DialogResult.OK) return;
+                SetBusy(true);
+                _output.Clear();
+                _progress.Value = 0;
+                _cancellation = new CancellationTokenSource();
+                try
+                {
+                    string filePath = picker.FileName;
+                    CancellationToken token = _cancellation.Token;
+                    var reportText = await Task.Run(() =>
+                    {
+                        token.ThrowIfCancellationRequested();
+                        string source = DocxTextExtractor.ReadTextFile(filePath);
+                        var engine = new AnalysisEngine(PersianAnalyzerFactory.Create());
+                        var options = new ProofreaderPreferences().CreateAnalysisOptions();
+                        AnalysisResult analysis = engine.Analyze(source, options, token);
+                        token.ThrowIfCancellationRequested();
+                        return DocumentQualityReport.Analyze(source, analysis.Issues)
+                            .ToPersianText(Path.GetFileName(filePath));
+                    }, token);
+                    _progress.Value = 100;
+                    _output.Text = reportText;
+                    using (var save = new SaveFileDialog
+                    {
+                        Filter = "گزارش متنی|*.txt",
+                        FileName = Path.GetFileNameWithoutExtension(filePath) + "-Nevisa-Quality.txt"
+                    })
+                    {
+                        if (save.ShowDialog(this) == DialogResult.OK)
+                            File.WriteAllText(save.FileName, reportText, new UTF8Encoding(true));
+                    }
+                }
+                catch (OperationCanceledException) { _output.Text = "تهیه گزارش کیفیت لغو شد."; }
+                catch (Exception ex) { ShowError("تهیه گزارش کیفیت انجام نشد: " + ex.Message); }
                 finally
                 {
                     _cancellation?.Dispose();
@@ -285,6 +338,7 @@ namespace PersianProofreader.AddIn
             _compareButton.Enabled = !busy;
             _styleButton.Enabled = !busy;
             _selectionStyleButton.Enabled = !busy && !string.IsNullOrWhiteSpace(_selectedWordText);
+            _qualityButton.Enabled = !busy;
             _cancelButton.Enabled = busy;
             if (!busy) _progress.Value = 0;
         }
