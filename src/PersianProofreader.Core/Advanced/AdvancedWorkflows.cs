@@ -619,7 +619,7 @@ namespace PersianProofreader.Core.Advanced
 
         private static bool IsWordCharacter(char value)
         {
-            return char.IsLetterOrDigit(value) || value == '\\u200C' || value == '\\u200D';
+            return char.IsLetterOrDigit(value) || value == (char)0x200C || value == (char)0x200D;
         }
     }
 }
