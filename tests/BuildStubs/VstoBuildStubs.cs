@@ -59,6 +59,7 @@ namespace Microsoft.Office.Interop.Word
         int Start { get; }
         int End { get; }
         string Text { get; set; }
+        Paragraphs Paragraphs { get; }
         ParagraphFormat ParagraphFormat { get; }
         void Select();
     }
