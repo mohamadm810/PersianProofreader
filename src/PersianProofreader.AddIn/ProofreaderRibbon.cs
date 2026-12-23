@@ -41,7 +41,7 @@ namespace PersianProofreader.AddIn
           <button id=""btnAdvancedTools"" label=""مقایسه و بررسی دسته‌ای"" imageMso=""CompareAndMergeDocuments"" size=""large"" onAction=""ShowAdvancedTools"" screentip=""مقایسه آفلاین دو سند و بررسی دسته‌ای فایل‌های متنی""/>
         </group>
         <group id=""grpAbout"" label=""درباره و مجوز"">
-          <button id=""btnAboutLicense"" label=""درباره ویراستار"" imageMso=""Info"" onAction=""ShowAboutLicense"" screentip=""اطلاعات نسخه و مجوزهای نرم‌افزار""/>
+          <button id=""btnAboutLicense"" label=""درباره نویسا"" imageMso=""Info"" onAction=""ShowAboutLicense"" screentip=""اطلاعات نسخه و مجوزهای نرم‌افزار""/>
         </group>
       </tab>
     </tabs>
