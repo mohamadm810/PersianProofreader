@@ -598,11 +598,14 @@ namespace PersianProofreader.Core.Tests
         {
             string folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
+            string nested = Path.Combine(folder, "زیرپوشه");
+            Directory.CreateDirectory(nested);
             string docx = Path.Combine(folder, "گزارش.docx");
             try
             {
                 File.WriteAllText(Path.Combine(folder, "one.txt"), "متن اول", new UTF8Encoding(false));
                 File.WriteAllText(Path.Combine(folder, "two.md"), "متن دوم", new UTF8Encoding(false));
+                File.WriteAllText(Path.Combine(nested, "one.txt"), "متن زیرپوشه", new UTF8Encoding(false));
                 File.WriteAllText(Path.Combine(folder, "ignore.pdf"), "not a supported text input", new UTF8Encoding(false));
                 using (var file = new FileStream(docx, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
                 using (var archive = new ZipArchive(file, ZipArchiveMode.Create, false))
@@ -610,8 +613,9 @@ namespace PersianProofreader.Core.Tests
                     writer.Write("<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body><w:p><w:r><w:t>متن Word</w:t></w:r></w:p></w:body></w:document>");
 
                 var documents = BatchTextProcessor.ReadTextFolder(folder);
-                Assert.AreEqual(3, documents.Count);
+                Assert.AreEqual(4, documents.Count);
                 Assert.IsTrue(documents.Any(x => x.Name == "گزارش.docx" && x.Text.Contains("متن Word")));
+                Assert.IsTrue(documents.Any(x => x.Name == Path.Combine("زیرپوشه", "one.txt") && x.Text == "متن زیرپوشه"));
             }
             finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
         }
