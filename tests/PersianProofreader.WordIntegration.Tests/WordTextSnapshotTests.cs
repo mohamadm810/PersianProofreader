@@ -306,7 +306,9 @@ namespace PersianProofreader.WordIntegration.Tests
             var bridge = new WordDocumentBridge(new AnalysisEngine(new ITextAnalyzer[0]));
             foreach (int targetLength in new[] { 100000, 500000 })
             {
-                string text = string.Concat(Enumerable.Repeat("واژه نمونه. ", targetLength / 12));
+                const string unit = "واژه نمونه. ";
+                string text = string.Concat(Enumerable.Repeat(unit, targetLength / unit.Length)) +
+                    new string('ا', targetLength % unit.Length);
                 var snapshot = new WordTextSnapshot(text, 500);
 
                 AnalysisResult result = await bridge.AnalyzeAsync(snapshot,
