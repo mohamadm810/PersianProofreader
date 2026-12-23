@@ -27,7 +27,12 @@ namespace PersianProofreader.AddIn
                     Word.Range current = null;
                     try
                     {
-                        current = storyRanges[storyType];
+                        // Word reports error 5941 when this story type is absent.
+                        // Other failures must not silently produce a partial document scan.
+                        try { current = storyRanges[storyType]; }
+                        catch (System.Runtime.InteropServices.COMException ex)
+                            when (ex.ErrorCode == unchecked((int)0x800A1735))
+                        { continue; }
                         int storyIndex = 0;
                         while (current != null)
                         {
@@ -37,15 +42,7 @@ namespace PersianProofreader.AddIn
                                 storyIndex,
                                 new WordTextSnapshot(current.Text ?? string.Empty, current.Start)));
 
-                            Word.Range next = null;
-                            try
-                            {
-                                next = current.NextStoryRange;
-                            }
-                            catch
-                            {
-                                // Some story types do not expose linked ranges.
-                            }
+                            Word.Range next = current.NextStoryRange;
 
                             // Clear the local reference before releasing the COM object so
                             // the finally block cannot release the same RCW twice if an
@@ -57,11 +54,7 @@ namespace PersianProofreader.AddIn
                             next = null;
                         }
                     }
-                    catch
-                    {
-                        // A missing story type is normal (for example, no footnotes).
-                    }
-                    finally
+                     finally
                     {
                         SafeRelease(current);
                     }
