@@ -76,6 +76,7 @@ namespace PersianProofreader.AddIn
         private bool _pageScanMode = true;
         private int _activePageNumber;
         private int _pageScanRevision;
+        private bool _pageScanRequested = true;
         private CancellationTokenSource _pageCancellation;
 
         public ProofreaderTaskPaneControl(Word.Application word, Func<WordDocumentBridge> bridgeFactory)
