@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.IO;
+using Microsoft.Win32;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
@@ -185,6 +186,7 @@ namespace PersianProofreader.AddIn
             LoadAppearancePreferences();
             BuildProfessionalLayout();
             ApplyVisualTheme();
+            SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
             _analyzeButton.Click += AnalyzeButton_Click;
             _analyzeSelectionButton.Click += AnalyzeSelectionButton_Click;
             _analyzeParagraphButton.Click += AnalyzeParagraphButton_Click;
@@ -212,6 +214,7 @@ namespace PersianProofreader.AddIn
                 _incrementalTimer.Dispose();
                 _wordEvents.WindowSelectionChange -= Word_WindowSelectionChange;
                 _wordEvents.DocumentChange -= Word_DocumentChange;
+                SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;
                 CancelAnalysis();
                 if (_incrementalCancellation != null)
                 {
@@ -2666,6 +2669,20 @@ namespace PersianProofreader.AddIn
             }
         }
 
+        private void SystemEvents_UserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+        {
+            if (IsDisposed || !IsHandleCreated) return;
+            try
+            {
+                if (InvokeRequired)
+                    BeginInvoke((Action)ApplyVisualTheme);
+                else
+                    ApplyVisualTheme();
+            }
+            catch (InvalidOperationException) { /* The Word task pane is closing. */ }
+            catch (ObjectDisposedException) { /* The Word task pane is closing. */ }
+        }
+
         private void ApplyVisualTheme()
         {
             if (_layout == null) return;
@@ -2731,7 +2748,7 @@ namespace PersianProofreader.AddIn
                 {
                     button.FlatStyle = FlatStyle.Flat;
                     button.FlatAppearance.BorderSize = 1;
-                    button.FlatAppearance.BorderColor = Color.FromArgb(116, 132, 148);
+                    button.FlatAppearance.BorderColor = SystemInformation.HighContrast ? SystemColors.WindowText : Color.FromArgb(116, 132, 148);
                 }
                 if (control.HasChildren) SetClassicButtonBorders(control);
             }
