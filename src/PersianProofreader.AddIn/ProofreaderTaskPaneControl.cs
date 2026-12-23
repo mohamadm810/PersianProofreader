@@ -981,7 +981,8 @@ namespace PersianProofreader.AddIn
             {
                 activeDocument = _word.ActiveDocument;
                 string activeName = activeDocument == null ? null : activeDocument.FullName;
-                bool sameSnapshot = string.Equals(activeName, _snapshotDocumentFullName, StringComparison.Ordinal) &&
+                bool sameSnapshot = _snapshot != null &&
+                    string.Equals(activeName, _snapshotDocumentFullName, StringComparison.Ordinal) &&
                     activeDocument != null && IsSnapshotCurrent(activeDocument);
                 if (sameSnapshot) return;
 
