@@ -587,7 +587,7 @@ namespace PersianProofreader.AddIn
                 MaximizeBox = false,
                 RightToLeft = RightToLeft.Yes,
                 RightToLeftLayout = true,
-                ClientSize = new Size(430, 350),
+                ClientSize = new Size(430, 380),
                 Font = new Font("Tahoma", 9F)
             })
             {
@@ -605,7 +605,9 @@ namespace PersianProofreader.AddIn
                 var save = new Button { Text = "ثبت / به‌روزرسانی", Left = 15, Top = 220, Width = 190, Height = 32 };
                 var close = new Button { Text = "بستن", Left = 215, Top = 220, Width = 190, Height = 32, DialogResult = DialogResult.Cancel };
                 var count = new Label { Left = 15, Top = 263, Width = 390, Height = 26, TextAlign = ContentAlignment.MiddleRight };
-                var importOrganization = new Button { Text = "ورود بسته واژه‌نامه سازمانی (فقط موارد مصوب)", Left = 15, Top = 296, Width = 390, Height = 32 };
+                var import = new Button { Text = "ورود CSV", Left = 15, Top = 296, Width = 190, Height = 30 };
+                var export = new Button { Text = "خروجی CSV", Left = 215, Top = 296, Width = 190, Height = 30 };
+                var importOrganization = new Button { Text = "ورود بسته واژه‌نامه سازمانی (فقط موارد مصوب)", Left = 15, Top = 330, Width = 390, Height = 32 };
                 Action refreshCount = () => count.Text = "تعداد مدخل‌های ذخیره‌شده: " + GetTerminologyDictionary().Entries.Count;
                 save.Click += (s, args) =>
                 {
@@ -701,7 +703,7 @@ namespace PersianProofreader.AddIn
                 OrganizationTerminologyPackage existingPackage = GetOrganizationPackage();
                 if (existingPackage != null) count.Text += " • مصوب سازمانی: " + existingPackage.ApprovedEntries.Count;
                 dialog.Controls.AddRange(new Control[] { sourceLabel, sourceBox, preferredLabel, preferredBox,
-                    domainLabel, domainBox, kindBox, save, close, count, importOrganization });
+                    domainLabel, domainBox, kindBox, save, close, count, import, export, importOrganization });
                 dialog.AcceptButton = save;
                 dialog.CancelButton = close;
                 dialog.ShowDialog(this);
