@@ -1002,6 +1002,7 @@ namespace PersianProofreader.AddIn
             try
             {
                 GetLearningStore().Record(ruleId, replacement, decision);
+                _pageAnalysisCache.Clear();
             }
             catch (Exception ex)
             {
@@ -1015,6 +1016,7 @@ namespace PersianProofreader.AddIn
             try
             {
                 GetLearningStore().RecordMany(feedback);
+                _pageAnalysisCache.Clear();
             }
             catch (Exception ex)
             {
@@ -2601,6 +2603,7 @@ namespace PersianProofreader.AddIn
                     try
                     {
                         GetLearningStore().Clear();
+                _pageAnalysisCache.Clear();
                         _learningStore = null;
                         _status.Text = "حافظه یادگیری محلی پاک شد.";
                     }
