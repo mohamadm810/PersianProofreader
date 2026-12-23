@@ -76,6 +76,10 @@ namespace PersianProofreader.Rules
                 if (string.Equals(original, replacement, StringComparison.Ordinal))
                     continue;
 
+                // Number style is handled by NumberStyleAnalyzer only. Never let the
+                // upstream engine reverse an already-Persian digit or alter an identifier.
+                if (ContainsDigit(original) || ContainsDigit(replacement)) continue;
+
                 if (IsOnlySpacingControl(original) && IsOnlySpacingControl(replacement))
                     continue;
 
@@ -114,6 +118,11 @@ namespace PersianProofreader.Rules
         private static bool IsPersianWordCharacter(char value)
         {
             return char.IsLetter(value) && value >= '\u0600' && value <= '\u06FF' || value == '\u200C';
+        }
+
+        private static bool ContainsDigit(string value)
+        {
+            return value != null && value.Any(char.IsDigit);
         }
 
         private static bool IsOnlySpacingControl(string value)

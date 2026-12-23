@@ -76,7 +76,7 @@ namespace PersianProofreader.Rules
             {
                 string prefix = match.Groups["prefix"].Value;
                 string stem = match.Groups["stem"].Value;
-                if (!_dictionary.Contains(stem)) continue;
+                if (IsLexicalException(stem) || !_dictionary.Contains(stem)) continue;
 
                 OriginalTextRange range = normalized.MapToOriginal(match.Index, match.Length);
                 string replacement = prefix + "\u200C" + stem;

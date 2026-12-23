@@ -74,6 +74,8 @@ namespace PersianProofreader.WordIntegration
             TextRange[] requested = dirtyRanges.Select(x => x == null ? null :
                 new TextRange { Start = x.Start, Length = x.Length }).ToArray();
             IncrementalAnalysisPlan plan = IncrementalAnalysisPlanner.Build(snapshot.Text, requested);
+            // A full fallback must use the same paragraph isolation as a manual scan.
+            if (plan.RequiresFullScan) return AnalyzeAsync(snapshot, options, cancellationToken);
 
             return Task.Run(() =>
             {
@@ -131,7 +133,9 @@ namespace PersianProofreader.WordIntegration
                         issue.ContextBefore = snapshot.Text.Substring(beforeStart, absoluteOffset - beforeStart);
                         issue.ContextAfter = snapshot.Text.Substring(issueEnd, afterEnd - issueEnd);
                         issues.Add(issue);
+                        if (issues.Count >= (options ?? new AnalysisOptions()).MaximumIssues) break;
                     }
+                    if (issues.Count >= (options ?? new AnalysisOptions()).MaximumIssues) break;
                 }
 
                 timer.Stop();
@@ -149,7 +153,51 @@ namespace PersianProofreader.WordIntegration
             CancellationToken cancellationToken)
         {
             if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
-            return Task.Run(() => _engine.Analyze(snapshot.Text, options, cancellationToken));
+            var paragraphs = snapshot.Paragraphs;
+            if (paragraphs == null || paragraphs.Count == 0)
+                return Task.Run(() => _engine.Analyze(snapshot.Text, options, cancellationToken));
+
+            // Paragraphs are analyzed independently; all offsets are translated back
+            // to the immutable snapshot. Never access Word COM from this worker.
+            return Task.Run(() =>
+            {
+                var timer = Stopwatch.StartNew();
+                var issues = new List<TextIssue>();
+                var errors = new List<string>();
+                bool cancelled = false;
+                foreach (var paragraph in paragraphs)
+                {
+                    if (cancellationToken.IsCancellationRequested) { cancelled = true; break; }
+                    if (paragraph.TextLength == 0) continue;
+                    string segment = snapshot.Text.Substring(paragraph.TextStart, paragraph.TextLength);
+                    var result = _engine.Analyze(segment, options, cancellationToken);
+                    errors.AddRange(result.AnalyzerErrors);
+                    if (result.IsCancelled) { cancelled = true; break; }
+                    foreach (var source in result.Issues)
+                    {
+                        if (!source.IsValidFor(segment)) continue;
+                        int offset = checked(paragraph.TextStart + source.StartOffset);
+                        var issue = new TextIssue {
+                            Id = TextIssueFactory.CreateStableId(snapshot.Text, source.RuleId, offset, source.Length),
+                            RuleId = source.RuleId, Category = source.Category, Severity = source.Severity,
+                            Confidence = source.Confidence, StartOffset = offset, Length = source.Length,
+                            OriginalText = source.OriginalText, Message = source.Message, Explanation = source.Explanation,
+                            Suggestions = source.Suggestions, CanAutoReplace = source.CanAutoReplace
+                        };
+                        int context = (options ?? new AnalysisOptions()).ContextLength;
+                        int before = Math.Max(0, offset - context);
+                        int end = checked(offset + issue.Length);
+                        int after = Math.Min(snapshot.Text.Length, end + context);
+                        issue.ContextBefore = snapshot.Text.Substring(before, offset - before);
+                        issue.ContextAfter = snapshot.Text.Substring(end, after - end);
+                        issues.Add(issue);
+                        if (issues.Count >= (options ?? new AnalysisOptions()).MaximumIssues) break;
+                    }
+                    if (issues.Count >= (options ?? new AnalysisOptions()).MaximumIssues) break;
+                }
+                timer.Stop();
+                return new AnalysisResult(snapshot.Text, issues, timer.Elapsed, cancelled, errors);
+            }, cancellationToken);
         }
     }
 }

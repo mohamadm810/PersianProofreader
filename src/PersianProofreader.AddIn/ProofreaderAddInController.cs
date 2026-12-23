@@ -34,7 +34,7 @@ namespace PersianProofreader.AddIn
             Func<WordDocumentBridge> bridgeFactory = () =>
                 new WordDocumentBridge(new AnalysisEngine(PersianAnalyzerFactory.Create()));
             _view = new ProofreaderTaskPaneControl(application, bridgeFactory);
-            _pane = panes.Add(_view, "ویراستار فارسی");
+            _pane = panes.Add(_view, "نویسا");
             _pane.Width = 370;
             _pane.Visible = false;
         }
@@ -45,6 +45,7 @@ namespace PersianProofreader.AddIn
         public void ApplyParagraphFormatting() { _view.ApplyParagraphFormattingFromRibbon(); }
         public void ApplyParagraphJustification() { _view.ApplyParagraphJustificationFromRibbon(); }
         public void CheckParagraphIndent() { _view.CheckParagraphIndentFromRibbon(); }
+        public void ShowSettings() { _view.ShowSettingsFromRibbon(); }
         public void ToggleTheme() { _view.ToggleThemeFromRibbon(); }
         public string GetThemeRibbonLabel() { return _view.GetThemeRibbonLabel(); }
 

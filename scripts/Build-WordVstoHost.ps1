@@ -52,6 +52,15 @@ $sourceItems = @'
     <ProjectReference Include="..\PersianProofreader.WordIntegration\PersianProofreader.WordIntegration.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="..\PersianProofreader.AddIn\Assets\nevisa-icon-128.png">
+      <LogicalName>PersianProofreader.AddIn.Assets.nevisa-icon-128.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\PersianProofreader.AddIn\Assets\nevisa-wordmark-256.png">
+      <LogicalName>PersianProofreader.AddIn.Assets.nevisa-wordmark-256.png</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
 '@
 $project = [regex]::Replace($project, $sourceGroupPattern, $sourceItems, 1)
 if ($project -notmatch 'PersianProofreader\.WordIntegration\.csproj') {
@@ -65,15 +74,20 @@ $assemblyInfo = @'
 using System.Reflection;
 using System.Runtime.InteropServices;
 
-[assembly: AssemblyTitle("Persian Proofreader for Microsoft Word")]
-[assembly: AssemblyDescription("Offline Persian proofreading add-in for Microsoft Word")]
+[assembly: AssemblyTitle("Nevisa - Persian Proofreader")]
+[assembly: AssemblyDescription("Nevisa offline Persian proofreading add-in for Microsoft Word")]
 [assembly: AssemblyCompany("PersianProofreader")]
-[assembly: AssemblyProduct("PersianProofreader")]
+[assembly: AssemblyProduct("Nevisa")]
 [assembly: ComVisible(false)]
 [assembly: Guid("8A75A36D-7F0D-4A6A-A3F1-5D94C4D24E1A")]
 [assembly: AssemblyVersion("1.0.0.0")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
 '@
+# Preserve assembly identity while versioning the installed file.
+$buildNumber = 1
+if ($env:GITHUB_RUN_NUMBER) { $buildNumber = [int]$env:GITHUB_RUN_NUMBER }
+if ($buildNumber -lt 1 -or $buildNumber -gt 65534) { throw 'Build number outside file-version range.' }
+$assemblyInfo = $assemblyInfo.Replace('AssemblyFileVersion("1.0.0.0")', ('AssemblyFileVersion("1.0.' + $buildNumber + '.0")'))
 Set-Content -Path (Join-Path $properties 'AssemblyInfo.cs') -Value $assemblyInfo -Encoding UTF8
 
 $programFilesX86 = [Environment]::GetFolderPath('ProgramFilesX86')

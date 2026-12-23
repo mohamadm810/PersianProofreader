@@ -44,8 +44,9 @@ namespace PersianProofreader.Rules
                         PersianCharacterUtility.ConvertDigitsToPersian(value),
                         "از ارقام فارسی استفاده کنید؛ این ارقام عربی‌اند.");
 
+                // A Persian-digit number is already Persian; do not offer a digit conversion.
                 int decimalIndex = FindDecimalSeparatorIndex(value);
-                if (decimalIndex > 0 && decimalIndex < value.Length - 1 && value[decimalIndex] != '\u066B' &&
+                if (!hasPersian && decimalIndex > 0 && decimalIndex < value.Length - 1 && value[decimalIndex] != '\u066B' &&
                     PersianCharacterUtility.IsPersianContext(text, m.Index) &&
                     !IsPartOfLatinIdentifier(text, m.Index, m.Length))
                 {

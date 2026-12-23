@@ -2,7 +2,7 @@ name: build
 
 on:
   push:
-    branches: [ main, 'feature/**' ]
+    branches: [ main, 'feature/**', 'phase-5-scan-diagnostics' ]
     tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
@@ -18,6 +18,7 @@ permissions:
 jobs:
   core-rules-and-ui:
     runs-on: windows-2022
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -114,6 +115,11 @@ jobs:
         shell: pwsh
         run: |
           $installScript = Get-Content "scripts/Install-WordAddIn.ps1" -Raw
+          if ($installScript -match 'تب «ویراستار فارسی»' -or
+              $installScript -notmatch 'تب «خانه»' -or
+              $installScript -notmatch 'گروه «نویسا»') {
+            throw "Installer completion instructions must point to the current Home-tab Nevisa group."
+          }
           $updateScript = Get-Content "scripts/Apply-WordAddInUpdate.ps1" -Raw
           $validatorScript = Get-Content "scripts/Test-WordUpdatePackage.ps1" -Raw
           foreach ($script in @($installScript, $updateScript, $validatorScript)) {
@@ -163,9 +169,54 @@ jobs:
       - name: Validate Najafi knowledge base and regression cases
         shell: pwsh
         run: ./scripts/Validate-NajafiKnowledgeBase.ps1
+      - name: Verify offline Nevisa image resources are present and valid
+        shell: pwsh
+        run: |
+          $assets = @(
+            "src/PersianProofreader.AddIn/Assets/nevisa-icon-128.png",
+            "src/PersianProofreader.AddIn/Assets/nevisa-wordmark-256.png"
+          )
+          foreach ($asset in $assets) {
+            if (!(Test-Path $asset)) { throw "Required offline brand image is missing: $asset" }
+            $image = [System.Drawing.Image]::FromFile((Resolve-Path $asset))
+            try {
+              if ($image.Width -lt 32 -or $image.Height -lt 24) { throw "Brand image dimensions are unexpectedly small: $asset" }
+            } finally { $image.Dispose() }
+          }
+          $uiProject = Get-Content "src/PersianProofreader.AddIn/PersianProofreader.AddIn.UI.csproj" -Raw
+          $hostScript = Get-Content "scripts/Build-WordVstoHost.ps1" -Raw
+          $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
+          $manager = Get-Content "tools/NEVISA.Manager/MainForm.cs" -Raw
+          $managerProject = Get-Content "tools/NEVISA.Manager/NEVISA.Manager.csproj" -Raw
+          $installScript = Get-Content "scripts/Install-WordAddIn.ps1" -Raw
+          foreach ($resource in @("nevisa-icon-128.png", "nevisa-wordmark-256.png")) {
+            if ($uiProject -notmatch [regex]::Escape($resource) -or
+                $hostScript -notmatch [regex]::Escape($resource) -or
+                $pane -notmatch [regex]::Escape($resource) -or
+                $managerProject -notmatch [regex]::Escape($resource) -or
+                $manager -notmatch [regex]::Escape($resource)) {
+              throw "The Nevisa image must be embedded in the UI build, real VSTO host, and loaded by the pane: $resource"
+            }
+          }
       - name: Build actual Word VSTO host
         shell: pwsh
         run: ./scripts/Build-WordVstoHost.ps1
+      - name: Verify Nevisa images are embedded in the real Word VSTO assembly
+        shell: pwsh
+        run: |
+          $assemblyPath = "src/PersianProofreader.WordAddIn/bin/Release/PersianProofreader.AddIn.dll"
+          if (!(Test-Path $assemblyPath)) { throw "Real Word VSTO assembly is missing: $assemblyPath" }
+          $assembly = [System.Reflection.Assembly]::LoadFile((Resolve-Path $assemblyPath))
+          $resources = $assembly.GetManifestResourceNames()
+          foreach ($resource in @(
+            "PersianProofreader.AddIn.Assets.nevisa-icon-128.png",
+            "PersianProofreader.AddIn.Assets.nevisa-wordmark-256.png"
+          )) {
+            if ($resources -notcontains $resource) { throw "Real VSTO assembly does not contain required offline image resource: $resource" }
+            $stream = $assembly.GetManifestResourceStream($resource)
+            if ($null -eq $stream -or $stream.Length -lt 100) { throw "Embedded image resource is empty or invalid: $resource" }
+            $stream.Dispose()
+          }
       - name: Restore
         run: dotnet restore PersianProofreader.Headless.sln
       - name: Build Release
@@ -195,6 +246,30 @@ jobs:
           }
           if ($pane -notmatch 'ProcessParagraphJustification') {
             throw "The independent paragraph justification processor is missing."
+          }
+      - name: Guard combined paragraph formatting confirmation
+        shell: pwsh
+        run: |
+          $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
+          $start = $pane.IndexOf("private void FixParagraphIndent_Click")
+          $end = $pane.IndexOf("private void FixParagraphJustification_Click", $start)
+          if ($start -lt 0 -or $end -le $start) { throw "Combined paragraph formatting handler was not found." }
+          $handler = $pane.Substring($start, $end - $start)
+          foreach ($required in @(
+            "ProcessParagraphIndentation(document, false",
+            "ProcessParagraphJustification(document, false",
+            "MessageBox.Show(prompt",
+            "DialogResult.Yes",
+            "ProcessParagraphIndentation(document, true",
+            "ProcessParagraphJustification(document, true"
+          )) {
+            if ($handler -notmatch [regex]::Escape($required)) {
+              throw "Combined formatting handler is missing required preflight/confirmation/apply step: $required"
+            }
+          }
+          if ($handler.IndexOf("ProcessParagraphIndentation(document, true") -lt $handler.IndexOf("DialogResult.Yes") -or
+              $handler.IndexOf("ProcessParagraphJustification(document, true") -lt $handler.IndexOf("DialogResult.Yes")) {
+            throw "Paragraph formatting must not mutate the document before explicit user confirmation."
           }
       - name: Guard single-correction COM mutation recovery
         shell: pwsh
@@ -246,7 +321,7 @@ jobs:
         run: |
           $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
           $ignoreStart = $pane.IndexOf("private void IgnoreSelectedIssue_Click")
-          $ignoreEnd = $pane.IndexOf("private void AddToPersonalDictionary_Click", $ignoreStart)
+          $ignoreEnd = $pane.IndexOf("private async void AddToPersonalDictionary_Click", $ignoreStart)
           $documentStart = $pane.IndexOf("private void Word_DocumentChange()")
           $documentEnd = $pane.IndexOf("private void Word_WindowSelectionChange", $documentStart)
           if ($ignoreStart -lt 0 -or $ignoreEnd -le $ignoreStart -or
@@ -255,7 +330,7 @@ jobs:
           }
           $ignoreHandler = $pane.Substring($ignoreStart, $ignoreEnd - $ignoreStart)
           $documentHandler = $pane.Substring($documentStart, $documentEnd - $documentStart)
-          $keyStart = $pane.IndexOf("private string IgnoredIssueKey")
+          $keyStart = $pane.IndexOf("private static string IgnoredIssueKey")
           $keyEnd = $pane.IndexOf("private IEnumerable<TextIssue> FilterIgnoredIssues", $keyStart)
           if ($keyStart -lt 0 -or $keyEnd -le $keyStart) {
             throw "Could not locate the ignored-issue fingerprint."
@@ -269,9 +344,9 @@ jobs:
             throw "Ignoring a finding must revalidate the live document/range and must not mutate document text."
           }
           if ($keyBuilder -notmatch 'issue\.RuleId' -or
-              $keyBuilder -notmatch 'absoluteStart' -or
+              $keyBuilder -match 'absoluteStart' -or
               $keyBuilder -notmatch 'issue\.OriginalText') {
-            throw "Ignored findings must be scoped by rule, absolute location, and exact original text."
+            throw "Ignored findings must match rule and exact original text across the document."
           }
           $catchStart = $documentHandler.IndexOf("catch (Exception ex)")
           $finallyStart = $documentHandler.IndexOf("finally", $catchStart)
@@ -317,15 +392,14 @@ jobs:
             throw "Could not locate batch eligibility logic."
           }
           $eligibility = $pane.Substring($start, $end - $start)
-          if ($eligibility -notmatch 'BuildSafeBatchCandidates\(\)\.Count >= 2' -or
+          if ($eligibility -notmatch 'return count >= 2' -or
               $eligibility -notmatch 'private List<BatchCandidate> BuildSafeBatchCandidates' -or
               $eligibility -notmatch 'candidate\.Issue\.StartOffset < previous\.StartOffset \+ previous\.Length' -or
               $eligibility -notmatch 'safe\.RemoveAll' -or
-              $eligibility -notmatch 'hasOrdinaryCandidate' -or
-              $eligibility -notmatch 'if \(hasOrdinaryCandidate\)' -or
+              $eligibility -notmatch 'if \(!openingIncluded \|\| !closingIncluded\)' -or
               $eligibility -notmatch 'ReversedGuillemetPairPlanner\s*\.FindCompletePairs' -or
-              $eligibility -notmatch 'FirstOrDefault\(item => item\.Replacement == "«"\)' -or
-              $eligibility -notmatch 'FirstOrDefault\(item => item\.Replacement == "»"\)') {
+              $eligibility -notmatch 'FirstOrDefault\(item => item != null && item\.Replacement == "«"\)' -or
+              $eligibility -notmatch 'FirstOrDefault\(item => item != null && item\.Replacement == "»"\)') {
             throw "The group command must use the overlap-aware shared planner, require at least two independent edits, and keep reversed guillemet pairs atomic."
           }
 
@@ -374,6 +448,21 @@ jobs:
           }
           if ($ribbon -notmatch 'onAction=""ShowAboutLicense""') {
             throw "The About/license notice is not reachable from the Word Ribbon."
+          }
+      - name: Verify Nevisa product branding in Word UI
+        shell: pwsh
+        run: |
+          $ribbon = Get-Content "src/PersianProofreader.AddIn/ProofreaderRibbon.cs" -Raw
+          $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
+          foreach ($required in @('label=""نویسا""','نویسا (Nevisa)','درباره نویسا')) {
+            if ($ribbon -notmatch [regex]::Escape($required)) {
+              throw "The Nevisa Ribbon branding is incomplete: $required"
+            }
+          }
+          foreach ($required in @('Text = "نویسا"','تنظیمات ظاهر نویسا','نویسا - اصلاح جفت گیومه','نویسا - اصلاح گروهی')) {
+            if ($pane -notmatch [regex]::Escape($required)) {
+              throw "The Nevisa task-pane branding is incomplete: $required"
+            }
           }
       - name: Validate Office Ribbon XML and callback attributes
         shell: pwsh
@@ -509,6 +598,21 @@ jobs:
           name: word-vsto-release-build
           path: src/PersianProofreader.WordAddIn/bin/Release
           if-no-files-found: error
+      - name: Verify Word test bundle instructions match the Ribbon
+        shell: pwsh
+        run: |
+          $doc = Get-Content "docs/WORD-TEST-BUNDLE-FA.md" -Raw
+          $ribbon = Get-Content "src/PersianProofreader.AddIn/ProofreaderRibbon.cs" -Raw
+          foreach ($required in @("تب «نویسا»", "گروه «نویسا»", "تورفتگی و تراز", "تراز دوطرفه", "بررسی تورفتگی")) {
+            if ($doc -notmatch [regex]::Escape($required)) {
+              throw "Word test bundle documentation is missing current Ribbon instruction: $required"
+            }
+          }
+          if ($doc -match 'تب «ویراستار فارسی»' -or
+              $ribbon -notmatch 'id=""tabNevisa"" label=""نویسا""' -or
+              $ribbon -notmatch 'label=""تورفتگی و تراز""') {
+            throw "Word test bundle documentation no longer matches the actual Nevisa Ribbon."
+          }
       - name: Build offline Word test bundle
         shell: pwsh
         run: |
@@ -644,6 +748,17 @@ jobs:
           if ((Get-Item 'dist/NEVISA-Setup.exe').Length -lt 30000000) {
             throw 'فایل اجرایی غیرمنتظره کوچک است؛ احتمالاً پیش‌نیاز آفلاین VSTO جاسازی نشده است.'
           }
+          $managerBytes = [System.IO.File]::ReadAllBytes($manager)
+          $managerAssembly = [System.Reflection.Assembly]::Load($managerBytes)
+          $managerResources = $managerAssembly.GetManifestResourceNames()
+          foreach ($resource in @(
+            "NEVISA.Manager.Assets.nevisa-icon-128.png",
+            "NEVISA.Manager.Assets.nevisa-wordmark-256.png"
+          )) {
+            if ($managerResources -notcontains $resource) {
+              throw "The NEVISA setup manager does not contain its supplied offline brand image: $resource"
+            }
+          }
       - name: Publish single-file NEVISA installer (EXE)
         uses: actions/upload-artifact@v4
         with:
@@ -686,7 +801,7 @@ jobs:
           })
           $manifest = [ordered]@{
             schemaVersion = 1
-            version = "0.0.$env:GITHUB_RUN_NUMBER"
+            version = "1.0.$env:GITHUB_RUN_NUMBER.0"
             files = $files
             sourceArchive = [ordered]@{
               path = 'corresponding-source.zip'

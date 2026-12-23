@@ -8,6 +8,8 @@ using System.IO.Compression;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Reflection;
+using System.Text;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
@@ -44,12 +46,28 @@ namespace NEVISA.Manager
 
             var header = new Panel { Dock = DockStyle.Top, Height = 126, BackColor = Color.FromArgb(11, 45, 107), Padding = new Padding(30, 18, 30, 12) };
             Controls.Add(header);
-            var brand = new Label { Text = "نویسا", ForeColor = Color.White, Font = new Font("Segoe UI", 25F, FontStyle.Bold), AutoSize = true, Location = new Point(30, 16) };
+            var brandIcon = new PictureBox
+            {
+                Location = new Point(28, 22), Size = new Size(72, 72),
+                SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent
+            };
+            brandIcon.Image = LoadBrandImage("NEVISA.Manager.Assets.nevisa-icon-128.png");
+            brandIcon.Disposed += (sender, args) => { if (brandIcon.Image != null) brandIcon.Image.Dispose(); };
+            header.Controls.Add(brandIcon);
+
+            var brandWordmark = new PictureBox
+            {
+                Location = new Point(108, 30), Size = new Size(150, 64),
+                SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent
+            };
+            brandWordmark.Image = LoadBrandImage("NEVISA.Manager.Assets.nevisa-wordmark-256.png");
+            brandWordmark.Disposed += (sender, args) => { if (brandWordmark.Image != null) brandWordmark.Image.Dispose(); };
+            header.Controls.Add(brandWordmark);
+
+            var brand = new Label { Text = "نویسا", ForeColor = Color.White, Font = new Font("Segoe UI", 25F, FontStyle.Bold), AutoSize = true, Location = new Point(286, 16) };
             header.Controls.Add(brand);
-            var subtitle = new Label { Text = "مدیریت و نگهداری افزونهٔ ویراستاری فارسی Word", ForeColor = Color.FromArgb(220, 232, 248), Font = new Font("Segoe UI", 11F), AutoSize = true, Location = new Point(34, 72) };
+            var subtitle = new Label { Text = "مدیریت و نگهداری افزونهٔ ویراستاری فارسی Word", ForeColor = Color.FromArgb(220, 232, 248), Font = new Font("Segoe UI", 11F), AutoSize = true, Location = new Point(290, 72) };
             header.Controls.Add(subtitle);
-            var english = new Label { Text = "NEVISA  •  WORD ADD-IN", ForeColor = Color.FromArgb(212, 175, 55), Font = new Font("Segoe UI", 9F, FontStyle.Bold), AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Right, Location = new Point(520, 28) };
-            header.Controls.Add(english);
 
             var card = new Panel { Location = new Point(28, 150), Size = new Size(664, 108), BackColor = Color.White, BorderStyle = BorderStyle.FixedSingle, Padding = new Padding(22) };
             Controls.Add(card);
@@ -80,6 +98,16 @@ namespace NEVISA.Manager
             removeButton.Click += async (s, e) => await RemoveAsync();
             refreshButton.Click += (s, e) => RefreshStatus();
             RefreshStatus();
+        }
+
+        private static Image LoadBrandImage(string resourceName)
+        {
+            using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName))
+            {
+                if (stream == null) return null;
+                using (Image image = Image.FromStream(stream))
+                    return new Bitmap(image);
+            }
         }
 
         private Button MakeButton(string text, Color color, Point location, int width)
@@ -323,6 +351,7 @@ namespace NEVISA.Manager
                 Arguments = "-NoLogo -NoProfile -ExecutionPolicy Bypass -File \"" + scriptPath + "\"",
                 UseShellExecute = false, CreateNoWindow = true,
                 RedirectStandardOutput = true, RedirectStandardError = true,
+                StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8,
                 WorkingDirectory = Path.GetDirectoryName(scriptPath)
             };
             using (var process = new Process { StartInfo = start })

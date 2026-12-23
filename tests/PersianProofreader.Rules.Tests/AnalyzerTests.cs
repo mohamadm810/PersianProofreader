@@ -488,8 +488,8 @@ namespace PersianProofreader.Rules.Tests
             }
             Assert.IsTrue(analyzer.Analyze("سال 2026")
                 .Any(x => x.RuleId == "NUM-LATIN-DIGITS-IN-PERSIAN" && x.OriginalText == "2026"));
-            Assert.IsTrue(analyzer.Analyze("۱.۶۲ میکرومتر")
-                .Any(x => x.RuleId == "NUM-DECIMAL-SEPARATOR" && x.Suggestions[0].Replacement == "۱٫۶۲"));
+            Assert.IsFalse(analyzer.Analyze("۱.۶۲ میکرومتر")
+                .Any(x => x.RuleId == "NUM-DECIMAL-SEPARATOR"));
         }
 
         [TestMethod]
@@ -1064,6 +1064,13 @@ namespace PersianProofreader.Rules.Tests
                 .Where(issue => issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS").ToArray();
 
             Assert.AreEqual(0, issues.Length);
+        }
+
+        [TestMethod]
+        public void PersianDigitsAreNotFlaggedForConversion()
+        {
+            foreach (string source in new[] { "عدد ۱۲۳", "عدد ۱۲.۵", "عدد ۱۲,۵", "۶۴ بیت", "عدد ۱۲۳٫۵" })
+                Assert.AreEqual(0, new NumberStyleAnalyzer().Analyze(source).Count(), source);
         }
 
     }
