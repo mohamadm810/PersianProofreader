@@ -659,6 +659,8 @@ namespace PersianProofreader.Rules.Tests
                 .Any(x => x.RuleId == "STRUCT-MISSING-SENTENCE-END"));
             Assert.IsTrue(new SentenceStructureAnalyzer().Analyze("این یک جمله است")
                 .Any(x => x.RuleId == "STRUCT-MISSING-SENTENCE-END"));
+            Assert.IsTrue(new SentenceStructureAnalyzer().Analyze("متن بدون پایان")
+                .Any(x => x.RuleId == "STRUCT-MISSING-SENTENCE-END"));
         }
 
         [TestMethod]
