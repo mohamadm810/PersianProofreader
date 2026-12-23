@@ -2483,6 +2483,16 @@ namespace PersianProofreader.AddIn
                     control.AccessibleRole = AccessibleRole.ComboBox;
                     control.TabStop = true;
                 }
+                else if (control is CheckBox)
+                {
+                    control.AccessibleRole = AccessibleRole.CheckButton;
+                    control.TabStop = true;
+                }
+                else if (control is NumericUpDown)
+                {
+                    control.AccessibleRole = AccessibleRole.SpinButton;
+                    control.TabStop = true;
+                }
                 else if (control is ProgressBar)
                 {
                     control.AccessibleRole = AccessibleRole.ProgressBar;
@@ -2531,19 +2541,24 @@ namespace PersianProofreader.AddIn
                     BorderStyle = BorderStyle.FixedSingle,
                     Font = new Font("Tahoma", 8.5F)
                 };
+                categories.AccessibleName = "دسته‌های فعال برای بررسی";
+                categories.AccessibleDescription = "دسته‌هایی که در تحلیل صفحه و سند بررسی می‌شوند.";
                 var categoryOrder = Enum.GetValues(typeof(IssueCategory)).Cast<IssueCategory>().ToList();
                 foreach (IssueCategory category in categoryOrder)
                     categories.Items.Add(FriendlyCategoryName(category), _preferences.IsCategoryEnabled(category));
 
                 var confidenceLabel = new Label { Text = "حداقل سطح اطمینان", Left = 18, Top = 294, Width = 205, Height = 22, TextAlign = ContentAlignment.MiddleRight };
                 var confidence = new ComboBox { Left = 238, Top = 292, Width = 210, DropDownStyle = ComboBoxStyle.DropDownList };
+                confidence.AccessibleName = "حداقل سطح اطمینان";
                 confidence.Items.AddRange(new object[] { "همه موارد و پیشنهادهای مشکوک", "پیشنهادهای سبکی به بعد", "خطاهای محتمل به بعد", "فقط خطاهای قطعی" });
                 confidence.SelectedIndex = (int)_preferences.MinimumConfidence;
 
                 var maxIssuesLabel = new Label { Text = "حداکثر تعداد ایرادها", Left = 18, Top = 328, Width = 205, Height = 22, TextAlign = ContentAlignment.MiddleRight };
                 var maxIssues = new NumericUpDown { Left = 238, Top = 326, Width = 210, Minimum = 1, Maximum = 100000, Increment = 500, Value = _preferences.MaximumIssues };
+                maxIssues.AccessibleName = "حداکثر تعداد ایرادها";
                 var maxSuggestionsLabel = new Label { Text = "تعداد پیشنهاد برای هر ایراد", Left = 18, Top = 362, Width = 205, Height = 22, TextAlign = ContentAlignment.MiddleRight };
                 var maxSuggestions = new NumericUpDown { Left = 238, Top = 360, Width = 210, Minimum = 0, Maximum = 100, Value = _preferences.MaximumSuggestions };
+                maxSuggestions.AccessibleName = "تعداد پیشنهاد برای هر ایراد";
                 var informational = new CheckBox { Text = "نمایش هشدارها و پیشنهادهای اطلاعاتی", Left = 18, Top = 398, Width = 430, Height = 25, Checked = _preferences.IncludeInformational, TextAlign = ContentAlignment.MiddleRight };
                 var automatic = new CheckBox { Text = "بازبینی خودکار پس از ویرایش متن", Left = 18, Top = 428, Width = 430, Height = 25, Checked = _preferences.AutomaticRecheck, TextAlign = ContentAlignment.MiddleRight };
                 var resetLearning = new Button { Text = "پاک‌کردن حافظه یادگیری", Left = 18, Top = 474, Width = 430, Height = 30 };
@@ -2570,7 +2585,8 @@ namespace PersianProofreader.AddIn
                 dialog.AcceptButton = save;
                 dialog.CancelButton = cancel;
                 ApplyDialogPalette(dialog);
-                categories.BackColor = _colorTheme == "Dark" ? Color.FromArgb(43, 56, 72) : Color.White;
+                ApplyAccessibleMetadata(dialog);
+                categories.BackColor = SystemInformation.HighContrast ? SystemColors.Window : (_colorTheme == "Dark" ? Color.FromArgb(43, 56, 72) : Color.White);
                 categories.ForeColor = dialog.ForeColor;
                 informational.ForeColor = dialog.ForeColor;
                 automatic.ForeColor = dialog.ForeColor;
@@ -2674,6 +2690,8 @@ namespace PersianProofreader.AddIn
                 dialog.Controls.AddRange(new Control[] { themeLabel, theme, ok, cancel });
                 dialog.AcceptButton = ok; dialog.CancelButton = cancel;
                 ApplyDialogPalette(dialog);
+                ApplyAccessibleMetadata(dialog);
+                theme.AccessibleName = "حالت نمایش";
                 if (dialog.ShowDialog(this) != DialogResult.OK) return;
                 _colorTheme = theme.SelectedIndex == 1 ? "Dark" : "Light";
                 try { SaveAppearancePreferences(); }
@@ -2684,14 +2702,30 @@ namespace PersianProofreader.AddIn
 
         private void ApplyDialogPalette(Form dialog)
         {
+            bool highContrast = SystemInformation.HighContrast;
             bool dark = _colorTheme == "Dark";
-            dialog.BackColor = dark ? Color.FromArgb(29, 39, 52) : Color.FromArgb(246, 249, 252);
-            dialog.ForeColor = dark ? Color.FromArgb(235, 241, 247) : Color.FromArgb(35, 51, 68);
+            dialog.BackColor = highContrast ? SystemColors.Window :
+                (dark ? Color.FromArgb(29, 39, 52) : Color.FromArgb(246, 249, 252));
+            dialog.ForeColor = highContrast ? SystemColors.WindowText :
+                (dark ? Color.FromArgb(235, 241, 247) : Color.FromArgb(35, 51, 68));
             foreach (Control control in dialog.Controls)
             {
-                control.ForeColor = dialog.ForeColor;
-                if (control is ComboBox) { control.BackColor = dark ? Color.FromArgb(43, 56, 72) : Color.White; }
-                if (control is Button) StyleButton((Button)control, dark ? Color.FromArgb(48, 73, 94) : Color.FromArgb(225, 235, 243), dialog.ForeColor);
+                control.ForeColor = highContrast ? SystemColors.WindowText : dialog.ForeColor;
+                if (control is ComboBox || control is CheckedListBox || control is NumericUpDown)
+                    control.BackColor = highContrast ? SystemColors.Window : (dark ? Color.FromArgb(43, 56, 72) : Color.White);
+                else if (control is CheckBox || control is Label)
+                    control.BackColor = highContrast ? SystemColors.Window : dialog.BackColor;
+                if (control is Button)
+                {
+                    if (highContrast)
+                    {
+                        control.BackColor = SystemColors.Control;
+                        control.ForeColor = SystemColors.ControlText;
+                        ((Button)control).FlatStyle = FlatStyle.System;
+                    }
+                    else
+                        StyleButton((Button)control, dark ? Color.FromArgb(48, 73, 94) : Color.FromArgb(225, 235, 243), dialog.ForeColor);
+                }
             }
         }
 
