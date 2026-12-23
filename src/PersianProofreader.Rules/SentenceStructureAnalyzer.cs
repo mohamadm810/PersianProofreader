@@ -27,7 +27,8 @@ namespace PersianProofreader.Rules
             int last = text.Length - 1;
             while (last >= 0 && char.IsWhiteSpace(text[last])) last--;
             while (last >= 0 && IsClosing(text[last])) last--;
-            if (last >= 0 && HasPersianText(text) && Words.Matches(text).Count >= 3 && !IsTerminator(text[last]))
+            if (last >= 0 && HasPersianText(text) && Words.Matches(text).Count >= 3 &&
+                !IsTerminator(text[last]) && !LooksLikeHeading(text, last))
             {
                 yield return new TextIssue
                 {
@@ -58,6 +59,25 @@ namespace PersianProofreader.Rules
                     new[] { new CorrectionSuggestion { Replacement = replacement, Description = "پیشنهاد", Score = 0.5 } },
                 CanAutoReplace = false
             };
+        }
+
+        private static bool LooksLikeHeading(string text, int lastContentIndex)
+        {
+            int paragraphStart = Math.Max(text.LastIndexOf('\\r', lastContentIndex), text.LastIndexOf('\\n', lastContentIndex)) + 1;
+            string paragraph = text.Substring(paragraphStart, lastContentIndex - paragraphStart + 1).Trim();
+            if (paragraph.Length == 0 || paragraph.Length > 100) return false;
+            if (paragraph.IndexOfAny(new[] { '.', '!', '?', '؟', '،', '؛', ':' }) >= 0) return false;
+            if (RepeatedConjunction.IsMatch(paragraph)) return false;
+
+            MatchCollection words = Words.Matches(paragraph);
+            if (words.Count < 3 || words.Count > 12) return false;
+
+            // A short, verbless final paragraph is more likely to be a heading or caption
+            // than a sentence. Avoid asking users to add a full stop to titles.
+            string[] finiteVerbMarkers = { "است", "هست", "بود", "بودند", "شد", "شده", "شدند", "شود", "شوند", "باشد", "باشند", "دارم", "داری", "دارد", "دارند", "کرد", "کردند", "می‌شود", "می‌شوند", "می‌باشد" };
+            foreach (Match word in words)
+                if (Array.IndexOf(finiteVerbMarkers, word.Value) >= 0) return false;
+            return true;
         }
 
         private static bool IsTerminator(char c) { return c == '.' || c == '!' || c == '?' || c == '؟'; }
