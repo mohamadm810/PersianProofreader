@@ -252,6 +252,9 @@ namespace PersianProofreader.AddIn
                 string documentName = document.FullName;
                 selection = _word.Selection;
                 WordPageRangeSnapshot page = WordPageRangeCapture.Capture(selection);
+                bool sameDisplayedPage = _activePageNumber == page.PageNumber && _snapshot != null &&
+                    _snapshot.WordStart == page.Snapshot.WordStart &&
+                    string.Equals(_snapshot.Text, page.Snapshot.Text, StringComparison.Ordinal);
                 _pageAnalysisCache.BeginDocument(documentName);
                 _pageScanMode = true;
                 _activePageNumber = page.PageNumber;
@@ -267,6 +270,7 @@ namespace PersianProofreader.AddIn
                 WordPageAnalysisResult cached;
                 if (_pageAnalysisCache.TryGet(page.PageNumber, page.Snapshot, out cached))
                 {
+                    if (sameDisplayedPage) return;
                     _currentIssues = FilterIgnoredIssues(cached.Issues).ToList();
                     RefreshIssueList(true);
                     _status.Text = "صفحهٔ " + ToPersianDigits(page.PageNumber.ToString()) + " • نتیجهٔ ذخیره‌شده • " +
