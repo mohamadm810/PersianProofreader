@@ -26,10 +26,12 @@ namespace PersianProofreader.AddIn
         <group id=""grpProofreader"" label=""نویسا"">
           <button id=""btnToggleProofreader"" label=""بازبینی متن"" imageMso=""SpellingAndGrammar"" size=""large"" onAction=""TogglePane"" screentip=""نمایش ابزار بازبینی فارسی""/>
         </group>
-        <group id=""grpParagraphFormat"" label=""قالب‌بندی پاراگراف"">
-          <button id=""btnIndent"" label=""تورفتگی و تراز"" imageMso=""IncreaseIndent"" size=""large"" onAction=""FormatParagraphs""/>
-          <button id=""btnJustify"" label=""تراز دوطرفه"" imageMso=""AlignJustify"" size=""large"" onAction=""JustifyParagraphs""/>
-          <button id=""btnCheckIndent"" label=""بررسی پاراگراف"" imageMso=""ParagraphDialog"" onAction=""CheckParagraphIndent""/>
+        <group id=""grpParagraphFormat"" label=""قالب‌بندی متن"">
+          <menu id=""menuParagraph"" label=""پاراگراف"" imageMso=""ParagraphDialog"" size=""large"" screentip=""ابزارهای تورفتگی و تراز پاراگراف"">
+            <button id=""btnIndent"" label=""تورفتگی و تراز"" imageMso=""IncreaseIndent"" onAction=""FormatParagraphs""/>
+            <button id=""btnJustify"" label=""تراز دوطرفه"" imageMso=""AlignJustify"" onAction=""JustifyParagraphs""/>
+            <button id=""btnCheckIndent"" label=""بررسی تورفتگی"" imageMso=""DecreaseIndent"" onAction=""CheckParagraphIndent""/>
+          </menu>
         </group>
         <group id=""grpPreferences"" label=""تنظیمات"">
           <button id=""btnSettings"" label=""تنظیمات"" imageMso=""ControlProperties"" size=""large"" onAction=""ShowSettings""/>
