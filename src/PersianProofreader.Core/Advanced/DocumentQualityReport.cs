@@ -42,7 +42,7 @@ namespace PersianProofreader.Core.Advanced
             int[] paragraphWords = Regex.Split(text, @"\r\n|\r|\n")
                 .Select(CountWords).Where(x => x > 0).ToArray();
             string[][] sentenceTokens = sentences.Select(sentence =>
-                Regex.Matches(sentence, @"[\p{L}\p{N}]+").Cast<Match>()
+                Regex.Matches(sentence, @"[\p{L}\p{N}]+(?:\u200c[\p{L}\p{N}]+)*").Cast<Match>()
                     .Select(x => NormalizeToken(x.Value)).ToArray()).ToArray();
             string[] tokens = sentenceTokens.SelectMany(x => x).ToArray();
 
@@ -116,28 +116,28 @@ namespace PersianProofreader.Core.Advanced
                 output.AppendLine("سند: " + documentLabel);
             output.AppendLine();
             output.AppendLine("نمای کلی");
-            output.AppendLine("واژه: " + WordCount.ToString("N0", CultureInfo.InvariantCulture) +
-                " | جمله: " + SentenceCount + " | پاراگراف: " + ParagraphCount);
-            output.AppendLine("میانگین واژه در جمله: " + AverageSentenceWords.ToString("0.0", CultureInfo.InvariantCulture) +
-                " | میانه: " + MedianSentenceWords.ToString("0.0", CultureInfo.InvariantCulture));
-            output.AppendLine("جمله‌های بیش از ۳۰ واژه: " + LongSentenceCount);
-            output.AppendLine("بیشترین واژه در یک پاراگراف: " + MaximumParagraphWords);
+            output.AppendLine("واژه: " + PersianNumber(WordCount.ToString("N0", CultureInfo.InvariantCulture)) +
+                " | جمله: " + PersianNumber(SentenceCount.ToString(CultureInfo.InvariantCulture)) + " | پاراگراف: " + PersianNumber(ParagraphCount.ToString(CultureInfo.InvariantCulture)));
+            output.AppendLine("میانگین واژه در جمله: " + PersianNumber(AverageSentenceWords.ToString("0.0", CultureInfo.InvariantCulture)) +
+                " | میانه: " + PersianNumber(MedianSentenceWords.ToString("0.0", CultureInfo.InvariantCulture)));
+            output.AppendLine("جمله‌های بیش از ۳۰ واژه: " + PersianNumber(LongSentenceCount.ToString(CultureInfo.InvariantCulture)));
+            output.AppendLine("بیشترین واژه در یک پاراگراف: " + PersianNumber(MaximumParagraphWords.ToString(CultureInfo.InvariantCulture)));
             output.AppendLine();
             output.AppendLine("توزیع طول جمله‌ها");
             foreach (var item in SentenceLengthDistribution)
-                output.AppendLine("  " + item.Key + ": " + item.Value);
+                output.AppendLine("  " + item.Key + ": " + PersianNumber(item.Value.ToString(CultureInfo.InvariantCulture)));
             output.AppendLine();
             output.AppendLine("توزیع طول پاراگراف‌ها");
             foreach (var item in ParagraphLengthDistribution)
                 output.AppendLine("  " + item.Key + ": " + item.Value);
             output.AppendLine();
             output.AppendLine("تکرارها");
-            output.AppendLine("واژهٔ تکراریِ پیاپی: " + RepeatedWordCount);
-            output.AppendLine("عبارت دوتاییِ تکرارشده: " + RepeatedPhraseCount);
+            output.AppendLine("واژهٔ تکراریِ پیاپی: " + PersianNumber(RepeatedWordCount.ToString(CultureInfo.InvariantCulture)));
+            output.AppendLine("عبارت دوتاییِ تکرارشده: " + PersianNumber(RepeatedPhraseCount.ToString(CultureInfo.InvariantCulture)));
             output.AppendLine();
             output.AppendLine("موارد ویراستاری بر اساس اطمینان");
-            output.AppendLine("قطعی: " + CertainIssueCount + " | محتمل: " + ProbableIssueCount +
-                " | مشکوک: " + SuspiciousIssueCount + " | سبکی: " + StyleSuggestionCount);
+            output.AppendLine("قطعی: " + PersianNumber(CertainIssueCount.ToString(CultureInfo.InvariantCulture)) + " | محتمل: " + PersianNumber(ProbableIssueCount.ToString(CultureInfo.InvariantCulture)) +
+                " | مشکوک: " + PersianNumber(SuspiciousIssueCount.ToString(CultureInfo.InvariantCulture)) + " | سبکی: " + PersianNumber(StyleSuggestionCount.ToString(CultureInfo.InvariantCulture)));
             output.AppendLine();
             output.Append("این گزارش شاخص‌های توصیفی است؛ نمرهٔ خواناییِ اعتبارسنجی‌شده برای زبان فارسی ارائه نمی‌کند.");
             return output.ToString();
@@ -145,7 +145,15 @@ namespace PersianProofreader.Core.Advanced
 
         private static int CountWords(string text)
         {
-            return Regex.Matches(text ?? string.Empty, @"[\p{L}\p{N}]+").Count;
+            return Regex.Matches(text ?? string.Empty, @"[\p{L}\p{N}]+(?:\u200c[\p{L}\p{N}]+)*").Count;
+        }
+
+        private static string PersianNumber(string value)
+        {
+            return (value ?? string.Empty).Replace('0', '۰').Replace('1', '۱').Replace('2', '۲')
+                .Replace('3', '۳').Replace('4', '۴').Replace('5', '۵')
+                .Replace('6', '۶').Replace('7', '۷').Replace('8', '۸')
+                .Replace('9', '۹');
         }
 
         private static string NormalizeToken(string token)
