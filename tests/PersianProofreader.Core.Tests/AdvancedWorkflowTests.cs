@@ -158,6 +158,60 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void SuggestionLearningRankerPromotesPreferredManualEditOnlyWhenAnalyzerOffersIt()
+        {
+            string path = TempFile();
+            try
+            {
+                var store = new LocalLearningStore(path);
+                store.Record("STYLE", "می باشد", UserDecision.Edited, "است");
+                var issue = new TextIssue
+                {
+                    RuleId = "STYLE",
+                    OriginalText = "می باشد",
+                    Suggestions = new[]
+                    {
+                        new CorrectionSuggestion { Replacement = "می‌باشد", Score = 1.0 },
+                        new CorrectionSuggestion { Replacement = "است", Score = 0.8 }
+                    }
+                };
+
+                SuggestionLearningRanker.Apply(new[] { issue }, store);
+
+                Assert.AreEqual("است", issue.Suggestions[0].Replacement);
+                Assert.AreEqual(2, issue.Suggestions.Length);
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
+        public void SuggestionLearningRankerDoesNotInjectUnvalidatedManualEdit()
+        {
+            string path = TempFile();
+            try
+            {
+                var store = new LocalLearningStore(path);
+                store.Record("STYLE", "می باشد", UserDecision.Edited, "یک عبارت کاملاً تازه");
+                var issue = new TextIssue
+                {
+                    RuleId = "STYLE",
+                    OriginalText = "می باشد",
+                    Suggestions = new[]
+                    {
+                        new CorrectionSuggestion { Replacement = "می‌باشد", Score = 1.0 },
+                        new CorrectionSuggestion { Replacement = "است", Score = 0.8 }
+                    }
+                };
+
+                SuggestionLearningRanker.Apply(new[] { issue }, store);
+
+                Assert.AreEqual(2, issue.Suggestions.Length);
+                Assert.IsFalse(issue.Suggestions.Any(x => x.Replacement == "یک عبارت کاملاً تازه"));
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
         public void TerminologyDictionaryFindsWholeTermsAndPersists()
         {
             string path = TempFile();
