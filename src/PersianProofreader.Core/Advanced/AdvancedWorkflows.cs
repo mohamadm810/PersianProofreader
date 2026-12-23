@@ -523,6 +523,7 @@ namespace PersianProofreader.Core.Advanced
                 if (cancellationToken.IsCancellationRequested) break;
                 if (document == null) { output.Add(new BatchDocumentResult<T> { Name = "(null)", Error = "Document entry is null." }); continue; }
                 try { output.Add(new BatchDocumentResult<T> { Name = document.Name, Result = processor(document.Text ?? string.Empty) }); }
+                catch (OperationCanceledException) { throw; }
                 catch (Exception ex) { output.Add(new BatchDocumentResult<T> { Name = document.Name, Error = ex.GetType().Name + ": " + ex.Message }); }
             }
             return output;
