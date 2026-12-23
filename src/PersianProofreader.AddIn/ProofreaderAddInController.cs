@@ -36,7 +36,7 @@ namespace PersianProofreader.AddIn
             Func<WordDocumentBridge> bridgeFactory = () =>
                 new WordDocumentBridge(new AnalysisEngine(PersianAnalyzerFactory.Create()));
             _view = new ProofreaderTaskPaneControl(application, bridgeFactory);
-            _pane = panes.Add(_view, "ویراستار فارسی");
+            _pane = panes.Add(_view, "نویسا");
             _pane.Width = 370;
             _pane.Visible = false;
         }
