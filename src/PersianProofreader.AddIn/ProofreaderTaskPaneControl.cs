@@ -3093,7 +3093,7 @@ namespace PersianProofreader.AddIn
             }
         }
 
-        private void ManageIgnoredIssues_Click(object sender, EventArgs e)
+        private async void ManageIgnoredIssues_Click(object sender, EventArgs e)
         {
             bool changed = false;
             using (var dialog = new Form
@@ -3148,7 +3148,24 @@ namespace PersianProofreader.AddIn
                 try
                 {
                     SavePermanentIgnoredIssues();
-                    _status.Text = "فهرست موارد نادیده‌گرفته‌شده ذخیره شد؛ برای اعمال تغییرات دوباره بررسی کنید.";
+                    if (_snapshot != null)
+                    {
+                        if (_pageScanMode)
+                        {
+                            WordPageAnalysisResult cached;
+                            if (_pageAnalysisCache.TryGet(_activePageNumber, _snapshot, out cached))
+                            {
+                                _currentIssues = FilterIgnoredIssues(cached.Issues).ToList();
+                                RefreshIssueList(true);
+                            }
+                        }
+                        else
+                        {
+                            // The full-document list may already be filtered; rebuild it.
+                            await AnalyzeAsync(false);
+                        }
+                    }
+                    _status.Text = "فهرست موارد نادیده‌گرفته‌شده ذخیره شد.";
                 }
                 catch (Exception ex)
                 {
