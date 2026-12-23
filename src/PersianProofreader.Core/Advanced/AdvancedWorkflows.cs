@@ -543,7 +543,9 @@ namespace PersianProofreader.Core.Advanced
             string root = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
                 + Path.DirectorySeparatorChar;
             var documents = new List<BatchTextDocument>();
-            CollectFolderDocuments(root.TrimEnd(Path.DirectorySeparatorChar), root, extensions, documents);
+            string scanRoot = string.Equals(Path.GetPathRoot(root), root, StringComparison.OrdinalIgnoreCase)
+                ? root : root.TrimEnd(Path.DirectorySeparatorChar);
+            CollectFolderDocuments(scanRoot, root, extensions, documents);
             return documents.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase).ToArray();
         }
 
