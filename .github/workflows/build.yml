@@ -259,6 +259,7 @@ jobs:
           $failureHandler = $pageAnalysis.Substring($catchStart, $finallyStart - $catchStart)
           if ($pageAnalysis -notmatch 'int scanRevision = 0' -or
               $pageAnalysis -notmatch 'scanRevision = \+\+_pageScanRevision' -or
+              $pageAnalysis -notmatch 'token\.IsCancellationRequested \|\|\s*scanRevision != _pageScanRevision\) return;' -or
               $failureHandler -notmatch 'scanRevision == 0 \|\| scanRevision == _pageScanRevision' -or
               $failureHandler -match 'ClearDocumentFindings\(' -or
               $failureHandler -notmatch '_currentIssues = new List<TextIssue>\(\)' -or
