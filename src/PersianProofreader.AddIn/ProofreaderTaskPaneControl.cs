@@ -372,7 +372,7 @@ namespace PersianProofreader.AddIn
                     if (IsDisposed || _analysisProgress.IsDisposed) return;
                     _analysisProgress.Value = Math.Max(0, Math.Min(100, value.PercentComplete));
                     if (value.TotalAnalyzers > 0)
-                        _status.Text = "در حال بررسی " + value.CurrentAnalyzerRuleId +
+                        _status.Text = "در حال بررسی: " + FriendlyRuleName(value.CurrentAnalyzerRuleId, "قواعد نگارشی") +
                             " — " + value.PercentComplete.ToString() + "٪";
                 });
                 AnalysisResult result = await _bridge.AnalyzeAsync(
