@@ -92,7 +92,7 @@ namespace PersianProofreader.AddIn
 
         private async Task RunBatchAsync()
         {
-            using (var picker = new FolderBrowserDialog { Description = "پوشهٔ دارای فایل‌های TXT و MD را انتخاب کنید." })
+            using (var picker = new FolderBrowserDialog { Description = "پوشهٔ دارای فایل‌های TXT، MD و DOCX را انتخاب کنید." })
             {
                 if (picker.ShowDialog(this) != DialogResult.OK) return;
                 IReadOnlyList<BatchTextDocument> documents;
@@ -152,7 +152,7 @@ namespace PersianProofreader.AddIn
 
         private void CompareDocuments()
         {
-            using (var first = new OpenFileDialog { Title = "سند اول", Filter = "فایل متنی|*.txt;*.md|همه فایل‌ها|*.*" })
+            using (var first = new OpenFileDialog { Title = "سند اول", Filter = "اسناد متنی و Word|*.txt;*.md;*.docx|همه فایل‌ها|*.*" })
             {
                 if (first.ShowDialog(this) != DialogResult.OK) return;
                 using (var second = new OpenFileDialog { Title = "سند دوم", Filter = "فایل متنی|*.txt;*.md|همه فایل‌ها|*.*" })
@@ -160,8 +160,8 @@ namespace PersianProofreader.AddIn
                     if (second.ShowDialog(this) != DialogResult.OK) return;
                     try
                     {
-                        string a = File.ReadAllText(first.FileName, Encoding.UTF8);
-                        string b = File.ReadAllText(second.FileName, Encoding.UTF8);
+                        string a = DocxTextExtractor.ReadTextFile(first.FileName);
+                        string b = DocxTextExtractor.ReadTextFile(second.FileName);
                         SimilarityResult result = DocumentSimilarity.Compare(a, b);
                         var report = new StringBuilder();
                         report.AppendLine("مقایسهٔ واژگانی آفلاین");
@@ -223,7 +223,7 @@ namespace PersianProofreader.AddIn
                 if (picker.ShowDialog(this) != DialogResult.OK) return;
                 try
                 {
-                    string text = File.ReadAllText(picker.FileName, Encoding.UTF8);
+                    string text = DocxTextExtractor.ReadTextFile(picker.FileName);
                     IReadOnlyList<StyleRewriteSuggestion> suggestions = AcademicStyleAdvisor.Analyze(text, SelectedStyleProfile);
                     var report = new StringBuilder();
                     report.AppendLine("پیشنهادهای بازنویسی سبک «" + SelectedStyleProfile + "»");
