@@ -558,27 +558,47 @@ namespace PersianProofreader.Core.Advanced
     /// </summary>
     public static class AcademicStyleAdvisor
     {
-        private static readonly Tuple<string,string,string>[] Rules = {
+        private static readonly Tuple<string,string,string>[] ScientificRules = {
             Tuple.Create("می باشد", "است", "در نثر علمی، فعل ساده و مستقیم معمولاً موجزتر است."),
             Tuple.Create("می باشند", "هستند", "صورت ساده‌تر و روان‌تر فعل پیشنهاد می‌شود."),
             Tuple.Create("می گردد", "می‌شود", "صورت رایج‌تر و مستقیم‌تر فعل پیشنهاد می‌شود."),
-            Tuple.Create("به عمل می‌آید", "می‌شود", "ساخت مجهول/اداری در صورت حفظ معنا ساده‌تر می‌شود."),
+            Tuple.Create("به عمل می‌آید", "می‌شود", "ساخت اداری در صورت حفظ معنا ساده‌تر می‌شود."),
             Tuple.Create("در راستای", "برای", "در صورت حفظ دقیق معنا، عبارت کوتاه‌تر مناسب‌تر است."),
             Tuple.Create("مورد بررسی قرار گرفت", "بررسی شد", "ساخت مجهول اداری در صورت حفظ معنا به فعل مستقیم تبدیل می‌شود."),
             Tuple.Create("مورد بررسی قرار می‌گیرد", "بررسی می‌شود", "ساخت اداری در صورت حفظ معنا به عبارت مستقیم‌تر تبدیل می‌شود."),
             Tuple.Create("انجام پذیرفت", "انجام شد", "صورت کوتاه‌تر و روشن‌تر فعل پیشنهاد می‌شود."),
             Tuple.Create("به منظور", "برای", "در کاربرد هدف‌نما، حرف اضافهٔ کوتاه‌تر و مستقیم‌تر پیشنهاد می‌شود."),
-            Tuple.Create("قابل ذکر است که", "شایان ذکر است که", "عبارت جایگزین رسمی‌تر است؛ تناسب آن با بافت باید بررسی شود."),
-            Tuple.Create("لازم به ذکر است که", "باید یادآوری کرد که", "پیشنهاد سبکی برای کاهش ساخت کلیشه‌ای؛ بازبینی بافت ضروری است."),
             Tuple.Create("در حال حاضر", "اکنون", "در صورت اشاره به زمان کنونی، قید کوتاه‌تر پیشنهاد می‌شود."),
             Tuple.Create("به طور کلی", "عموماً", "در صورت سازگاری با معنای جمله، قید فشرده‌تر پیشنهاد می‌شود.")
+        };
+
+        private static readonly Tuple<string,string,string>[] FormalRules = {
+            Tuple.Create("میخوام", "می‌خواهم", "صورت محاوره‌ای به صورت معیار نوشتاری تبدیل می‌شود."),
+            Tuple.Create("میخواد", "می‌خواهد", "صورت محاوره‌ای به صورت معیار نوشتاری تبدیل می‌شود."),
+            Tuple.Create("نمیشه", "نمی‌شود", "صورت محاوره‌ای به صورت معیار نوشتاری تبدیل می‌شود."),
+            Tuple.Create("میشه", "می‌شود", "صورت محاوره‌ای به صورت معیار نوشتاری تبدیل می‌شود."),
+            Tuple.Create("واسه", "برای", "در متن رسمی، معادل معیار پیشنهاد می‌شود.")
+        };
+
+        private static readonly Tuple<string,string,string>[] FluentRules = {
+            Tuple.Create("قابل ذکر است که", "شایان ذکر است که", "برای تنوع در نثر، عبارت جایگزین پیشنهاد می‌شود؛ بافت جمله را بررسی کنید."),
+            Tuple.Create("لازم به ذکر است که", "باید یادآوری کرد که", "برای کاهش عبارت کلیشه‌ای، جایگزینی پیشنهادی ارائه شده است."),
+            Tuple.Create("در این راستا", "برای این کار", "در صورت سازگاری با منظور جمله، عبارت ساده‌تر پیشنهاد می‌شود."),
+            Tuple.Create("به این دلیل که", "چون", "در جمله‌های غیررسمی یا روان، پیوند کوتاه‌تر می‌تواند خوانایی را بهتر کند.")
         };
 
         public static IReadOnlyList<StyleRewriteSuggestion> Analyze(string text, string style = "علمی")
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
+            style = string.IsNullOrWhiteSpace(style) ? "علمی" : style.Trim();
+            Tuple<string,string,string>[] rules;
+            if (style == "علمی") rules = ScientificRules;
+            else if (style == "رسمی") rules = FormalRules;
+            else if (style == "روان") rules = FluentRules;
+            else throw new ArgumentException("سبک پشتیبانی نمی‌شود. سبک‌های مجاز: علمی، رسمی، روان.", nameof(style));
+
             var results = new List<StyleRewriteSuggestion>();
-            foreach (var rule in Rules)
+            foreach (var rule in rules)
             {
                 int from = 0;
                 while (from <= text.Length - rule.Item1.Length)
