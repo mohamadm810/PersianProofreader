@@ -160,19 +160,19 @@ namespace PersianProofreader.AddIn
         private static string BuildQualityMetrics(string text, AnalysisResult result)
         {
             text = text ?? string.Empty;
-            string[] sentences = Regex.Split(text.Trim(), @"(?<=[.!?؟؛])\\s+")
+            string[] sentences = Regex.Split(text.Trim(), @"(?<=[.!?؟؛])\s+")
                 .Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
-            int[] sentenceWords = sentences.Select(x => Regex.Matches(x, @"[\\p{L}\\p{N}]+").Count).ToArray();
+            int[] sentenceWords = sentences.Select(x => Regex.Matches(x, @"[\p{L}\p{N}]+").Count).ToArray();
             double average = sentenceWords.Length == 0 ? 0 : sentenceWords.Average();
             int[] ordered = sentenceWords.OrderBy(x => x).ToArray();
             double median = ordered.Length == 0 ? 0 :
                 (ordered.Length % 2 == 1 ? ordered[ordered.Length / 2] :
                 (ordered[ordered.Length / 2 - 1] + ordered[ordered.Length / 2]) / 2.0);
             int longSentences = sentenceWords.Count(x => x > 30);
-            int[] paragraphWords = text.Split(new[] { '\\r', '\\n' }, StringSplitOptions.RemoveEmptyEntries)
-                .Select(x => Regex.Matches(x, @"[\\p{L}\\p{N}]+").Count).Where(x => x > 0).ToArray();
+            int[] paragraphWords = text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(x => Regex.Matches(x, @"[\p{L}\p{N}]+").Count).Where(x => x > 0).ToArray();
             int repeatedWords = 0;
-            string[] tokens = Regex.Matches(text, @"[\\p{L}]+").Cast<Match>()
+            string[] tokens = Regex.Matches(text, @"[\p{L}]+").Cast<Match>()
                 .Select(x => x.Value.Replace('ي', 'ی').Replace('ك', 'ک')).ToArray();
             for (int i = 1; i < tokens.Length; i++)
                 if (string.Equals(tokens[i], tokens[i - 1], StringComparison.OrdinalIgnoreCase)) repeatedWords++;
@@ -185,7 +185,7 @@ namespace PersianProofreader.AddIn
                 "؛ جمله‌های بیش از ۳۰ واژه " + longSentences +
                 "؛ پاراگراف " + paragraphWords.Length +
                 "؛ بیشترین واژه در پاراگراف " + (paragraphWords.Length == 0 ? 0 : paragraphWords.Max()) +
-                "؛ تکرار واژهٔ پیاپی " + repeatedWords + "\\r\\n" +
+                "؛ تکرار واژهٔ پیاپی " + repeatedWords + "\r\n" +
                 "   سطح اطمینان ایرادها: قطعی " + certain + "، محتمل " + probable +
                 "، مشکوک " + suspicious + "، سبکی " + style;
         }
