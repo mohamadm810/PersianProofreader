@@ -300,5 +300,24 @@ namespace PersianProofreader.WordIntegration.Tests
             Assert.ThrowsException<ArgumentException>(() => snapshot.GetAbsoluteStart(negative));
             Assert.ThrowsException<ArgumentException>(() => snapshot.GetAbsoluteEnd(beyondEnd));
         }
+        [TestMethod]
+        public async Task LargePageSnapshotsAreAnalyzedWithoutTruncation()
+        {
+            var bridge = new WordDocumentBridge(new AnalysisEngine(new ITextAnalyzer[0]));
+            foreach (int targetLength in new[] { 100000, 500000 })
+            {
+                string text = string.Concat(Enumerable.Repeat("واژه نمونه. ", targetLength / 12));
+                var snapshot = new WordTextSnapshot(text, 500);
+
+                AnalysisResult result = await bridge.AnalyzeAsync(snapshot,
+                    new AnalysisOptions(), CancellationToken.None);
+
+                Assert.IsFalse(result.IsCancelled);
+                Assert.AreEqual(text.Length, result.OriginalText.Length);
+                Assert.AreEqual(text, result.OriginalText);
+                Assert.AreEqual(0, result.Issues.Count);
+            }
+        }
+
     }
 }
