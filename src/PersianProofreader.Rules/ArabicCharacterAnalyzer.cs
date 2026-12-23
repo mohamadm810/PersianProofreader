@@ -78,10 +78,12 @@ namespace PersianProofreader.Rules
                 }
 
                 if (id == null) continue;
+                bool certainPersianLetterMapping = id == "CHAR-ARABIC-YEH" || id == "CHAR-ARABIC-KAF";
                 yield return new TextIssue
                 {
                     Id = id, RuleId = id, Category = IssueCategory.Character,
-                    Severity = IssueSeverity.Information, Confidence = IssueConfidence.Suspicious,
+                    Severity = certainPersianLetterMapping ? IssueSeverity.Warning : IssueSeverity.Information,
+                    Confidence = certainPersianLetterMapping ? IssueConfidence.CertainError : IssueConfidence.Suspicious,
                     StartOffset = i, Length = 1, OriginalText = c.ToString(),
                     Message = message,
                     Explanation = "این نویسه در متن فارسی ممکن است ناهماهنگی ایجاد کند؛ اما در نقل‌قول عربی، متن دینی یا نام خاص می‌تواند صورت درست و عمدی باشد. پیش از اصلاح، بافت را بررسی کنید.",
