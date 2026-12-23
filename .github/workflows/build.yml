@@ -241,6 +241,30 @@ jobs:
               $snapshotValidator -notmatch '_snapshotDocumentStart') {
             throw "Analysis and selected-range corrections must be guarded by the full captured Word document before results are published or applied."
           }
+      - name: Guard page-local failure isolation and stale worker publication
+        shell: pwsh
+        run: |
+          $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
+          $start = $pane.IndexOf("private async Task AnalyzeCurrentPageAsync")
+          $end = $pane.IndexOf("private async Task AnalyzeAsync", $start)
+          if ($start -lt 0 -or $end -le $start) {
+            throw "Could not locate the page-analysis workflow."
+          }
+          $pageAnalysis = $pane.Substring($start, $end - $start)
+          $catchStart = $pageAnalysis.IndexOf("catch (Exception ex)")
+          $finallyStart = $pageAnalysis.IndexOf("finally", $catchStart)
+          if ($catchStart -lt 0 -or $finallyStart -le $catchStart) {
+            throw "Could not locate page-analysis failure handling."
+          }
+          $failureHandler = $pageAnalysis.Substring($catchStart, $finallyStart - $catchStart)
+          if ($pageAnalysis -notmatch 'int scanRevision = 0' -or
+              $pageAnalysis -notmatch 'scanRevision = \+\+_pageScanRevision' -or
+              $failureHandler -notmatch 'scanRevision != 0 && scanRevision == _pageScanRevision' -or
+              $failureHandler -match 'ClearDocumentFindings\(' -or
+              $failureHandler -notmatch '_currentIssues = new List<TextIssue>\(\)' -or
+              $failureHandler -notmatch '_snapshot = null') {
+            throw "A failed page scan must clear only its own visible stale findings, preserve other cached pages, and ignore superseded workers."
+          }
       - name: Guard session-scoped ignore and manual-only document switching
         shell: pwsh
         run: |
