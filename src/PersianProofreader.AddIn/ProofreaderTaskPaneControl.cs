@@ -94,7 +94,7 @@ namespace PersianProofreader.AddIn
 
             _analyzeButton = new Button { Text = "بررسی صفحه جاری", Height = 48, Enabled = true };
             _analyzeSelectionButton = new Button { Text = "بررسی کل سند", Height = 48 };
-            _analyzeParagraphButton = new Button { Text = "بررسی پاراگراف جاری", Height = 36 };
+            _analyzeParagraphButton = new Button { Text = "بررسی پاراگراف جاری", Height = 36, Visible = false };
             _analysisProgress = new ProgressBar
             {
                 Minimum = 0, Maximum = 100, Value = 0,
@@ -969,7 +969,7 @@ namespace PersianProofreader.AddIn
             // A document switch must invalidate the old issue list even when the user
             // has disabled automatic rechecking. The event runs on Word's STA, so COM
             // identity inspection remains here; background workers still receive strings only.
-            bool resumeAutomaticAnalysis = _autoAnalysisEnabled;
+            bool resumeAutomaticAnalysis = _pageScanMode || _autoAnalysisEnabled;
             Word.Document activeDocument = null;
             try
             {
@@ -2375,6 +2375,12 @@ if (resumeAutomaticAnalysis)
             AddLayoutRow(footer, 186F, SizeType.Absolute);
             Controls.Add(_layout);
             ApplyAccessibleMetadata(_layout);
+            HandleCreated += (sender, args) =>
+            {
+                if (!_pageScanMode || IsDisposed) return;
+                _incrementalTimer.Stop();
+                _incrementalTimer.Start();
+            };
         }
 
         /// <summary>
