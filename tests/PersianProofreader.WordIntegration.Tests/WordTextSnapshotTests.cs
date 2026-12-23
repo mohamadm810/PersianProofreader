@@ -49,6 +49,20 @@ namespace PersianProofreader.WordIntegration.Tests
         }
 
         [TestMethod]
+        public async Task SelectedSnapshotKeepsItsDocumentOrigin()
+        {
+            var bridge = new WordDocumentBridge(
+                new AnalysisEngine(new ITextAnalyzer[] { new MarkerAnalyzer() }));
+            var selected = new WordTextSnapshot("bad word", 125);
+            AnalysisResult result = await bridge.AnalyzeAsync(selected, new AnalysisOptions(),
+                CancellationToken.None);
+            Assert.AreEqual(1, result.Issues.Count);
+            Assert.AreEqual(0, result.Issues[0].StartOffset);
+            Assert.AreEqual(125, selected.GetAbsoluteStart(result.Issues[0]));
+            Assert.AreEqual(128, selected.GetAbsoluteEnd(result.Issues[0]));
+        }
+
+        [TestMethod]
         public async Task IncrementalBridgeAnalyzesOnlyDirtyParagraphAndRemapsAbsoluteOffsets()
         {
             var engine = new AnalysisEngine(new ITextAnalyzer[] { new MarkerAnalyzer() });
