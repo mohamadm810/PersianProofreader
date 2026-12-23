@@ -1105,6 +1105,7 @@ namespace PersianProofreader.AddIn
         private void QueueIncrementalRefresh()
         {
             if (IsDisposed || (!_pageScanMode && (!_autoAnalysisEnabled || _snapshot == null)) || _refreshingAfterEdit) return;
+            if (_pageScanMode) _pageScanRequested = true;
             _incrementalTimer.Stop();
             _incrementalTimer.Start();
         }
