@@ -130,6 +130,8 @@ namespace PersianProofreader.AddIn
                 ItemHeight = 31
             };
             _applyButton = new Button { Text = "اعمال پیشنهاد انتخاب‌شده", Enabled = false };
+            _customReplacementBox = new TextBox { RightToLeft = RightToLeft.Yes, AccessibleName = "متن اصلاح دستی" };
+            _applyCustomReplacementButton = new Button { Text = "اعمال و ثبت ویرایش دستی", Enabled = false };
             _applyRuleButton = new Button { Text = "اصلاح گروهی موارد قطعی و امن", Enabled = false };
             _addToDictionaryButton = new Button { Text = "افزودن واژه به واژه‌نامه شخصی", Visible = false };
             _ignoreIssueButton = new Button { Text = "نادیده گرفتن این مورد", Visible = false, Enabled = false };
