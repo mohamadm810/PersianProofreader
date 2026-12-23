@@ -209,6 +209,18 @@ namespace PersianProofreader.AddIn
                 return;
             }
 
+            // Invalidate previous findings before attempting capture, including when
+            // the selection is empty or the active document has disappeared.
+            _snapshot = null;
+            _currentIssues = new TextIssue[0];
+            _issues.Items.Clear();
+            _suggestions.Items.Clear();
+            _details.Clear();
+            _applyButton.Enabled = false;
+            _applyRuleButton.Enabled = false;
+            _ignoreIssueButton.Enabled = false;
+            _ignoreIssueButton.Visible = false;
+
             // A manual scan supersedes any in-flight incremental revision. Only a
             // successful full-document scan re-enables automatic incremental updates.
             _incrementalTimer.Stop();
@@ -230,6 +242,13 @@ namespace PersianProofreader.AddIn
                 {
                     selection = _word.Selection;
                     sourceRange = selection.Range;
+                    // Document.Range resolves main-story offsets only. Do not map
+                    // footnote, header or other story offsets onto the main body.
+                    if (sourceRange.StoryType != Word.WdStoryType.wdMainTextStory)
+                    {
+                        _status.Text = "بررسی انتخاب فعلاً فقط در متن اصلی سند پشتیبانی می‌شود.";
+                        return;
+                    }
                     if (sourceRange.Start == sourceRange.End)
                     {
                         _status.Text = "ابتدا بخشی از متن را در Word انتخاب کنید.";
@@ -260,14 +279,14 @@ namespace PersianProofreader.AddIn
                 _snapshot = new WordTextSnapshot(capturedAnalysisText, sourceRange.Start);
                 if (fullDocumentRange != null)
                 {
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(fullDocumentRange);
+                    SafeReleaseComObject(fullDocumentRange);
                     fullDocumentRange = null;
                 }
-                System.Runtime.InteropServices.Marshal.ReleaseComObject(sourceRange);
+                SafeReleaseComObject(sourceRange);
                 sourceRange = null;
                 if (selection != null)
                 {
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(selection);
+                    SafeReleaseComObject(selection);
                     selection = null;
                 }
 
@@ -278,7 +297,7 @@ namespace PersianProofreader.AddIn
                     _ignoredDocumentFullName = activeDocumentFullName;
                 }
                 _snapshotDocumentFullName = activeDocumentFullName;
-                System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+                SafeReleaseComObject(document);
                 document = null;
                 _currentIssues = new TextIssue[0];
                 _ignoreIssueButton.Visible = false;
@@ -363,13 +382,13 @@ namespace PersianProofreader.AddIn
             finally
             {
                 if (sourceRange != null)
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(sourceRange);
+                    SafeReleaseComObject(sourceRange);
                 if (fullDocumentRange != null)
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(fullDocumentRange);
+                    SafeReleaseComObject(fullDocumentRange);
                 if (selection != null)
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(selection);
+                    SafeReleaseComObject(selection);
                 if (document != null)
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
+                    SafeReleaseComObject(document);
                 if (_cancellation != null)
                 {
                     _cancellation.Dispose();
