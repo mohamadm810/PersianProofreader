@@ -104,7 +104,7 @@ namespace PersianProofreader.AddIn
                 Dock = DockStyle.Fill, Visible = false,
                 Style = ProgressBarStyle.Continuous
             };
-            _status = new Label
+            _status = new AccessibleStatusLabel
             {
                 Text = "برای شروع، سند را بررسی کنید.",
                 TextAlign = ContentAlignment.MiddleRight,
