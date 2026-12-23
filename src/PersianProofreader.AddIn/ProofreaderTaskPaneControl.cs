@@ -1119,7 +1119,10 @@ if (resumeAutomaticAnalysis)
                         {
                             object visibleStart = anchorStart;
                             object visibleEnd = anchorEnd;
-                            Word.Range visibleAnchor = document.Range(ref visibleStart, ref visibleEnd);
+                            // Duplicate the issue range so the anchor stays in the same
+                            // story (document.Range always addresses the main story).
+                            Word.Range visibleAnchor = range.Duplicate;
+                            visibleAnchor.SetRange(Convert.ToInt32(visibleStart), Convert.ToInt32(visibleEnd));
                             try { SelectAndRevealRange(visibleAnchor); }
                             finally { System.Runtime.InteropServices.Marshal.ReleaseComObject(visibleAnchor); }
                             _status.Text = "محل نشانه‌گذاری در سند مشخص شد؛ نویسهٔ مجاور انتخاب شده است.";
@@ -1243,11 +1246,10 @@ if (resumeAutomaticAnalysis)
                     !string.Equals(liveContent.Text ?? string.Empty, _snapshotDocumentText, StringComparison.Ordinal))
                     return false;
 
-                // A full-document scan is independent of the current selection.
-                // Selection and paragraph scans must also validate the live range,
-                // even when it belongs to the main story.
-                if (_snapshotStoryType == Word.WdStoryType.wdMainTextStory &&
-                    !_snapshotCurrentParagraphOnly && !_snapshotSelectionOnly)
+                // The main-story document guard already validates the entire text.
+                // Selecting an issue in the pane moves Word's selection, so requiring
+                // the original selection to remain active would prevent applying it.
+                if (_snapshotStoryType == Word.WdStoryType.wdMainTextStory)
                     return true;
 
                 liveSelection = _word.Selection;
