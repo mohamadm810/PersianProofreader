@@ -3359,8 +3359,8 @@ namespace PersianProofreader.AddIn
                 _bridge = null;
                 _bridgeInitializationTask = null;
                 ClearDocumentFindings();
-                _status.Text = "واژه‌نامه شخصی به‌روزرسانی شد؛ در حال بررسی دوباره سند…";
-                if (hadSnapshot) await AnalyzeAsync(false);
+                _status.Text = "واژه‌نامه شخصی به‌روزرسانی شد؛ در حال بررسی صفحه جاری…";
+                if (hadSnapshot) await AnalyzeCurrentPageAsync();
             }
         }
 
