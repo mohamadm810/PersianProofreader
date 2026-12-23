@@ -640,6 +640,63 @@ namespace PersianProofreader.AddIn
                         catch (Exception ex) { MessageBox.Show(dialog, ex.Message, "خطا در ورود بسته سازمانی", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
                     }
                 };
+                import.Click += (s, args) =>
+                {
+                    using (var picker = new OpenFileDialog { Filter = "بسته واژه‌نامه نویسا|*.csv", Title = "ورود واژه‌نامه تخصصی" })
+                    {
+                        if (picker.ShowDialog(dialog) != DialogResult.OK) return;
+                        int imported = 0, skipped = 0;
+                        try
+                        {
+                            string[] lines = File.ReadAllLines(picker.FileName, Encoding.UTF8);
+                            int start = lines.Length > 0 && lines[0].StartsWith("#NEVISA-TERMS,1", StringComparison.Ordinal) ? 2 : 1;
+                            for (int lineIndex = start; lineIndex < lines.Length; lineIndex++)
+                            {
+                                if (string.IsNullOrWhiteSpace(lines[lineIndex])) continue;
+                                try
+                                {
+                                    List<string> fields = ParseTerminologyCsvLine(lines[lineIndex]);
+                                    if (fields.Count != 5) { skipped++; continue; }
+                                    TerminologyKind kind;
+                                    int kindValue;
+                                    if (int.TryParse(fields[3], out kindValue) && Enum.IsDefined(typeof(TerminologyKind), kindValue))
+                                        kind = (TerminologyKind)kindValue;
+                                    else if (!Enum.TryParse(fields[3], true, out kind) || !Enum.IsDefined(typeof(TerminologyKind), kind))
+                                    { skipped++; continue; }
+                                    if (!bool.TryParse(fields[4], out bool caseSensitive)) { skipped++; continue; }
+                                    GetTerminologyDictionary().AddOrUpdate(new TerminologyEntry
+                                    {
+                                        Source = fields[0], Preferred = fields[1], Domain = fields[2],
+                                        Kind = kind, CaseSensitive = caseSensitive
+                                    });
+                                    imported++;
+                                }
+                                catch { skipped++; }
+                            }
+                            refreshCount();
+                            _status.Text = "ورود واژه‌نامه انجام شد؛ " + imported + " مدخل وارد و " + skipped + " ردیف رد شد.";
+                        }
+                        catch (Exception ex) { MessageBox.Show(dialog, "ورود واژه‌نامه انجام نشد: " + ex.Message, "خطا", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                    }
+                };
+                export.Click += (s, args) =>
+                {
+                    using (var picker = new SaveFileDialog { Filter = "بسته واژه‌نامه نویسا|*.csv", FileName = "Nevisa-Terminology.csv", Title = "خروجی واژه‌نامه تخصصی" })
+                    {
+                        if (picker.ShowDialog(dialog) != DialogResult.OK) return;
+                        try
+                        {
+                            var entries = GetTerminologyDictionary().Entries;
+                            var lines = new List<string> { "#NEVISA-TERMS,1", "Source,Preferred,Domain,Kind,CaseSensitive" };
+                            foreach (TerminologyEntry entry in entries)
+                                lines.Add(string.Join(",", new[] { entry.Source, entry.Preferred, entry.Domain ?? string.Empty,
+                                    ((int)entry.Kind).ToString(), entry.CaseSensitive.ToString() }.Select(EscapeTerminologyCsv)));
+                            File.WriteAllLines(picker.FileName, lines, new UTF8Encoding(true));
+                            _status.Text = "بسته واژه‌نامه با " + entries.Count + " مدخل ذخیره شد.";
+                        }
+                        catch (Exception ex) { MessageBox.Show(dialog, "خروجی واژه‌نامه انجام نشد: " + ex.Message, "خطا", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                    }
+                };
                 refreshCount();
                 OrganizationTerminologyPackage existingPackage = GetOrganizationPackage();
                 if (existingPackage != null) count.Text += " • مصوب سازمانی: " + existingPackage.ApprovedEntries.Count;
@@ -649,6 +706,35 @@ namespace PersianProofreader.AddIn
                 dialog.CancelButton = close;
                 dialog.ShowDialog(this);
             }
+        }
+
+        private static string EscapeTerminologyCsv(string value)
+        {
+            value = value ?? string.Empty;
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
+        }
+
+        private static List<string> ParseTerminologyCsvLine(string line)
+        {
+            var fields = new List<string>();
+            var value = new StringBuilder();
+            bool quoted = false;
+            for (int i = 0; i < line.Length; i++)
+            {
+                char ch = line[i];
+                if (quoted)
+                {
+                    if (ch == '"' && i + 1 < line.Length && line[i + 1] == '"') { value.Append('"'); i++; }
+                    else if (ch == '"') quoted = false;
+                    else value.Append(ch);
+                }
+                else if (ch == ',') { fields.Add(value.ToString()); value.Clear(); }
+                else if (ch == '"' && value.Length == 0) quoted = true;
+                else value.Append(ch);
+            }
+            if (quoted) throw new FormatException("CSV contains an unclosed quoted field.");
+            fields.Add(value.ToString());
+            return fields;
         }
 
         private LocalLearningStore GetLearningStore()
