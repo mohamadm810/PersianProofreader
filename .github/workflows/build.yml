@@ -265,6 +265,16 @@ jobs:
               $failureHandler -notmatch '_snapshot = null') {
             throw "A failed page scan must clear only its own visible stale findings, preserve other cached pages, and ignore superseded workers."
           }
+      - name: Guard page identity for multi-page Word selections
+        shell: pwsh
+        run: |
+          $capture = Get-Content "src/PersianProofreader.AddIn/WordPageRangeCapture.cs" -Raw
+          if ($capture -notmatch 'pageAnchor = selectionRange\.Duplicate' -or
+              $capture -notmatch 'pageAnchor\.Collapse\(Word\.WdCollapseDirection\.wdCollapseStart\)' -or
+              $capture -notmatch 'pageAnchor\.get_Information\(Word\.WdInformation\.wdActiveEndPageNumber\)' -or
+              $capture -notmatch 'Release\(pageAnchor\)') {
+            throw "The page cache key must match the first page returned by Word's \\Page bookmark, even for a multi-page selection."
+          }
       - name: Guard session-scoped ignore and manual-only document switching
         shell: pwsh
         run: |
