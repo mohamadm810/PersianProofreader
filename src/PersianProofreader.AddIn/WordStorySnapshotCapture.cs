@@ -24,6 +24,10 @@ namespace PersianProofreader.AddIn
                 storyRanges = document.StoryRanges;
                 foreach (Word.WdStoryType storyType in Enum.GetValues(typeof(Word.WdStoryType)))
                 {
+                    // Separator and continuation stories are Word layout machinery,
+                    // not user-authored prose (WdStoryType values 12 through 17).
+                    int typeNumber = (int)storyType;
+                    if (typeNumber < 1 || typeNumber > 11) continue;
                     Word.Range current = null;
                     try
                     {
