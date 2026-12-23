@@ -25,6 +25,7 @@ namespace PersianProofreader.AddIn
         private Task<WordDocumentBridge> _bridgeInitializationTask;
         private LocalLearningStore _learningStore;
         private TerminologyDictionary _terminologyDictionary;
+        private OrganizationTerminologyPackage _organizationTerminologyPackage;
         private readonly Button _terminologyButton;
         private readonly Button _settingsButton;
         private readonly Button _themeButton;
@@ -470,6 +471,24 @@ namespace PersianProofreader.AddIn
             }
         }
 
+        private string OrganizationPackagePath
+        {
+            get { return Path.Combine(PersianProofreader.Core.Spelling.ApplicationPaths.RootDirectory, "organization-terms.nvp"); }
+        }
+
+        private OrganizationTerminologyPackage GetOrganizationPackage()
+        {
+            if (_organizationTerminologyPackage != null) return _organizationTerminologyPackage;
+            string path = OrganizationPackagePath;
+            if (!File.Exists(path)) return null;
+            try { _organizationTerminologyPackage = OrganizationTerminologyPackage.Import(path); }
+            catch (Exception ex)
+            {
+                if (!IsDisposed) _status.Text = "بسته واژه‌نامه سازمانی بارگذاری نشد: " + ex.Message;
+            }
+            return _organizationTerminologyPackage;
+        }
+
         private TerminologyDictionary GetTerminologyDictionary()
         {
             if (_terminologyDictionary == null)
@@ -509,6 +528,46 @@ namespace PersianProofreader.AddIn
                         CanAutoReplace = false
                     });
                 }
+
+                OrganizationTerminologyPackage organizationPackage = GetOrganizationPackage();
+                if (organizationPackage != null)
+                {
+                    foreach (OrganizationTerm entry in organizationPackage.ApprovedEntries)
+                    {
+                        int from = 0;
+                        while (from <= text.Length - entry.Source.Length)
+                        {
+                            int at = text.IndexOf(entry.Source, from, StringComparison.OrdinalIgnoreCase);
+                            if (at < 0) break;
+                            int end = at + entry.Source.Length;
+                            bool leftBoundary = at == 0 || (!char.IsLetterOrDigit(text[at - 1]) && text[at - 1] != '_' && text[at - 1] != '\u200c');
+                            bool rightBoundary = end == text.Length || (!char.IsLetterOrDigit(text[end]) && text[end] != '_' && text[end] != '\u200c');
+                            if (leftBoundary && rightBoundary)
+                            {
+                                output.Add(new TextIssue
+                                {
+                                    Id = "ORGTERM:" + at.ToString() + ":" + entry.Source.Length.ToString(),
+                                    RuleId = "ORG_TERMINOLOGY",
+                                    Category = IssueCategory.WritingStyle,
+                                    Severity = IssueSeverity.Information,
+                                    Confidence = IssueConfidence.StyleSuggestion,
+                                    StartOffset = at,
+                                    Length = entry.Source.Length,
+                                    OriginalText = text.Substring(at, entry.Source.Length),
+                                    Message = "ناهماهنگی با واژه‌نامه مصوب سازمان",
+                                    Explanation = (string.IsNullOrWhiteSpace(entry.Domain) ? "" : "حوزه: " + entry.Domain + Environment.NewLine) +
+                                        (string.IsNullOrWhiteSpace(entry.Definition) ? "" : entry.Definition + Environment.NewLine) +
+                                        "صورت ترجیحی مصوب: «" + entry.Preferred + "»" +
+                                        (string.IsNullOrWhiteSpace(entry.SourceReference) ? "" : Environment.NewLine + "مرجع: " + entry.SourceReference),
+                                    Suggestions = new[] { new CorrectionSuggestion { Replacement = entry.Preferred,
+                                        Description = "پیشنهاد واژه‌نامه سازمانی؛ فقط با انتخاب شما اعمال می‌شود.", Score = 1.0 } },
+                                    CanAutoReplace = false
+                                });
+                            }
+                            from = at + Math.Max(1, entry.Source.Length);
+                        }
+                    }
+                }
             }
             catch (Exception ex)
             {
@@ -528,7 +587,7 @@ namespace PersianProofreader.AddIn
                 MaximizeBox = false,
                 RightToLeft = RightToLeft.Yes,
                 RightToLeftLayout = true,
-                ClientSize = new Size(430, 310),
+                ClientSize = new Size(430, 350),
                 Font = new Font("Tahoma", 9F)
             })
             {
@@ -545,7 +604,8 @@ namespace PersianProofreader.AddIn
                 kindBox.SelectedIndex = 0;
                 var save = new Button { Text = "ثبت / به‌روزرسانی", Left = 15, Top = 220, Width = 190, Height = 32 };
                 var close = new Button { Text = "بستن", Left = 215, Top = 220, Width = 190, Height = 32, DialogResult = DialogResult.Cancel };
-                var count = new Label { Left = 15, Top = 263, Width = 390, Height = 30, TextAlign = ContentAlignment.MiddleRight };
+                var count = new Label { Left = 15, Top = 263, Width = 390, Height = 26, TextAlign = ContentAlignment.MiddleRight };
+                var importOrganization = new Button { Text = "ورود بسته واژه‌نامه سازمانی (فقط موارد مصوب)", Left = 15, Top = 296, Width = 390, Height = 32 };
                 Action refreshCount = () => count.Text = "تعداد مدخل‌های ذخیره‌شده: " + GetTerminologyDictionary().Entries.Count;
                 save.Click += (s, args) =>
                 {
@@ -564,9 +624,27 @@ namespace PersianProofreader.AddIn
                     }
                     catch (Exception ex) { MessageBox.Show(dialog, ex.Message, "خطا", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
                 };
+                importOrganization.Click += (s, args) =>
+                {
+                    using (var picker = new OpenFileDialog { Filter = "بسته واژه‌نامه نویسا (*.nvp)|*.nvp|همه فایل‌ها (*.*)|*.*", CheckFileExists = true })
+                    {
+                        if (picker.ShowDialog(dialog) != DialogResult.OK) return;
+                        try
+                        {
+                            OrganizationTerminologyPackage package = OrganizationTerminologyPackage.Import(picker.FileName);
+                            package.Export(OrganizationPackagePath);
+                            _organizationTerminologyPackage = package;
+                            refreshCount();
+                            _status.Text = "بسته سازمانی «" + package.Organization + "» بارگذاری شد؛ فقط " + package.ApprovedEntries.Count + " اصطلاح مصوب در بررسی‌ها اعمال می‌شود.";
+                        }
+                        catch (Exception ex) { MessageBox.Show(dialog, ex.Message, "خطا در ورود بسته سازمانی", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                    }
+                };
                 refreshCount();
+                OrganizationTerminologyPackage existingPackage = GetOrganizationPackage();
+                if (existingPackage != null) count.Text += " • مصوب سازمانی: " + existingPackage.ApprovedEntries.Count;
                 dialog.Controls.AddRange(new Control[] { sourceLabel, sourceBox, preferredLabel, preferredBox,
-                    domainLabel, domainBox, kindBox, save, close, count });
+                    domainLabel, domainBox, kindBox, save, close, count, importOrganization });
                 dialog.AcceptButton = save;
                 dialog.CancelButton = close;
                 dialog.ShowDialog(this);
