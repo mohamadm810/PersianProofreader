@@ -390,6 +390,7 @@ namespace PersianProofreader.AddIn
             _incrementalTimer.Stop();
             _autoAnalysisEnabled = false;
             _pageScanMode = false;
+            _activePageNumber = 0;
             _incrementalRevision++;
             if (_incrementalCancellation != null) _incrementalCancellation.Cancel();
 
