@@ -116,7 +116,7 @@ namespace PersianProofreader.AddIn
             _applyRuleButton = new Button { Text = "اصلاح گروهی موارد قطعی و امن", Enabled = false };
             _paragraphCheckButton = new Button { Text = "بررسی تورفتگی ۱ سانتی‌متر" };
             _paragraphFixButton = new Button { Text = "تنظیم تورفتگی و تراز دوطرفه" };
-            _addToDictionaryButton = new Button { Text = "افزودن واژه به واژه‌نامه شخصی", Visible = false };
+            _addToDictionaryButton = new Button { Text = "افزودن به واژه‌نامه", Visible = false };
             _ignoreIssueButton = new Button { Text = "نادیده گرفتن این مورد", Visible = false, Enabled = false };
             _terminologyButton = new Button { Text = "مدیریت واژه‌نامه تخصصی" };
             _settingsButton = new Button { Text = "تنظیمات ویراستاری" };
@@ -879,7 +879,9 @@ namespace PersianProofreader.AddIn
                 FriendlyRuleName(issue.RuleId, issue.Message), issue.OriginalText,
                 issue.Explanation ?? issue.Message ?? "برای این مورد توضیح بیشتری ثبت نشده است.");
             _suggestions.Items.Clear();
-            foreach (var suggestion in (issue.Suggestions ?? new PersianProofreader.Core.Analysis.CorrectionSuggestion[0])
+            foreach (var suggestion in (issue.Category == IssueCategory.Spelling
+                ? new PersianProofreader.Core.Analysis.CorrectionSuggestion[0]
+                : (issue.Suggestions ?? new PersianProofreader.Core.Analysis.CorrectionSuggestion[0]))
                 .Where(candidateSuggestion => candidateSuggestion != null))
                 _suggestions.Items.Add(new SuggestionListItem(suggestion));
             if (_suggestions.Items.Count > 0) _suggestions.SelectedIndex = 0;
@@ -2335,7 +2337,7 @@ namespace PersianProofreader.AddIn
                 case "NUM-LATIN-DIGITS-IN-PERSIAN": return "رقم لاتین در متن فارسی";
                 case "NUM-ARABIC-DIGITS-IN-PERSIAN": return "رقم عربی به‌جای رقم فارسی";
                 case "NUM-MIXED-DIGITS": return "ترکیب چند نوع رقم در یک عدد";
-                case "SPELL-UNKNOWN-WORD": return "واژه در واژه‌نامه نیست؛ نیازمند بررسی بافت";
+                case "SPELL-UNKNOWN-WORD": return "واژه ناشناخته";
                 case "NUM-DECIMAL-SEPARATOR": return "نشانه اعشار ناهماهنگ";
                 case "PUNC-REVERSED-PERSIAN-GUILLEMETS": return "جهت گیومه‌های فارسی برعکس است";
                 default: return string.IsNullOrWhiteSpace(fallback) ? "ایراد نگارشی" : fallback;
