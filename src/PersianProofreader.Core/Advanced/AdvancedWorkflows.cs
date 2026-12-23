@@ -534,10 +534,18 @@ namespace PersianProofreader.Core.Advanced
             if (string.IsNullOrWhiteSpace(folder)) throw new ArgumentException("Folder is required.", nameof(folder));
             if (!Directory.Exists(folder)) throw new DirectoryNotFoundException(folder);
             var extensions = includeMarkdown ? new[] { ".txt", ".md", ".docx" } : new[] { ".txt", ".docx" };
-            return Directory.EnumerateFiles(folder, "*.*", SearchOption.TopDirectoryOnly)
+            string root = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+            return Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories)
                 .Where(x => extensions.Contains(Path.GetExtension(x), StringComparer.OrdinalIgnoreCase))
                 .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
-                .Select(x => new BatchTextDocument { Name = Path.GetFileName(x), Text = DocxTextExtractor.ReadTextFile(x) }).ToArray();
+                .Select(x => new BatchTextDocument
+                {
+                    // Preserve the relative path so identically named files in different
+                    // subfolders remain distinguishable in the batch report.
+                    Name = x.Substring(root.Length),
+                    Text = DocxTextExtractor.ReadTextFile(x)
+                }).ToArray();
         }
     }
 
