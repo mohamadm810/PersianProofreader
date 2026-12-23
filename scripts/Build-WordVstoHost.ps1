@@ -83,6 +83,11 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyVersion("1.0.0.0")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
 '@
+# Preserve assembly identity while versioning the installed file.
+$buildNumber = 1
+if ($env:GITHUB_RUN_NUMBER) { $buildNumber = [int]$env:GITHUB_RUN_NUMBER }
+if ($buildNumber -lt 1 -or $buildNumber -gt 65534) { throw 'Build number outside file-version range.' }
+$assemblyInfo = $assemblyInfo.Replace('AssemblyFileVersion("1.0.0.0")', ('AssemblyFileVersion("1.0.' + $buildNumber + '.0")'))
 Set-Content -Path (Join-Path $properties 'AssemblyInfo.cs') -Value $assemblyInfo -Encoding UTF8
 
 $programFilesX86 = [Environment]::GetFolderPath('ProgramFilesX86')
