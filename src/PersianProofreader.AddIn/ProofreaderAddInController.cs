@@ -45,6 +45,7 @@ namespace PersianProofreader.AddIn
         public void ApplyParagraphFormatting() { _view.ApplyParagraphFormattingFromRibbon(); }
         public void ApplyParagraphJustification() { _view.ApplyParagraphJustificationFromRibbon(); }
         public void CheckParagraphIndent() { _view.CheckParagraphIndentFromRibbon(); }
+        public void ShowSettings() { _view.ShowSettingsFromRibbon(); }
         public void ToggleTheme() { _view.ToggleThemeFromRibbon(); }
         public string GetThemeRibbonLabel() { return _view.GetThemeRibbonLabel(); }
 
