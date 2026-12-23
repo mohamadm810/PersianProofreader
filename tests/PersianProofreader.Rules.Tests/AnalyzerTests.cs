@@ -47,6 +47,9 @@ namespace PersianProofreader.Rules.Tests
             Assert.AreEqual(3, issue.StartOffset);
             Assert.AreEqual("  ", issue.OriginalText);
             Assert.AreEqual(" ", issue.Suggestions[0].Replacement);
+            Assert.AreEqual(IssueConfidence.ProbableError, issue.Confidence);
+            Assert.IsFalse(issue.CanAutoReplace,
+                "Whitespace cleanup stays user-confirmed until the page/story context proves it is safe.");
         }
 
 
@@ -206,7 +209,9 @@ namespace PersianProofreader.Rules.Tests
             var analyzer = new HalfSpaceAnalyzer();
             var issues = analyzer.Analyze("شهرها دکتر کتاب‌‌ها").ToArray();
             Assert.IsFalse(issues.Any(x => x.RuleId == "ZWNJ-MISSING-PLURAL-HA" && x.OriginalText == "شهرها"));
-            Assert.IsTrue(issues.Any(x => x.RuleId == "ZWNJ-DUPLICATE"));
+            TextIssue duplicate = issues.Single(x => x.RuleId == "ZWNJ-DUPLICATE");
+            Assert.AreEqual(IssueConfidence.CertainError, duplicate.Confidence);
+            Assert.IsTrue(duplicate.CanAutoReplace);
             Assert.IsFalse(issues.Any(x => x.RuleId == "ZWNJ-EXTRA"));
         }
 
@@ -236,6 +241,9 @@ namespace PersianProofreader.Rules.Tests
             CollectionAssert.IsSubsetOf(
                 new[] { "PUNC-ENGLISH-QUESTION", "PUNC-PERSIAN-COMMA", "PUNC-PERSIAN-SEMICOLON" },
                 issues.Select(x => x.RuleId).ToArray());
+            Assert.IsTrue(issues.Where(x => x.RuleId.StartsWith("PUNC-PERSIAN-") ||
+                x.RuleId == "PUNC-ENGLISH-QUESTION").All(x =>
+                x.Confidence == IssueConfidence.ProbableError && !x.CanAutoReplace));
         }
 
 
