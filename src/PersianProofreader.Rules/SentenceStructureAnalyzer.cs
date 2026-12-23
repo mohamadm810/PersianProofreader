@@ -70,7 +70,7 @@ namespace PersianProofreader.Rules
             if (RepeatedConjunction.IsMatch(paragraph)) return false;
 
             MatchCollection words = Words.Matches(paragraph);
-            if (words.Count < 3 || words.Count > 12) return false;
+            if (words.Count < 4 || words.Count > 12) return false;
 
             // A short, verbless final paragraph is more likely to be a heading or caption
             // than a sentence. Avoid asking users to add a full stop to titles.
