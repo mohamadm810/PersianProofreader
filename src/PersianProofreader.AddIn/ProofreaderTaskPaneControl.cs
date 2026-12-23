@@ -3161,6 +3161,12 @@ namespace PersianProofreader.AddIn
                                 _currentIssues = FilterIgnoredIssues(cached.Issues).ToList();
                                 RefreshIssueList(true);
                             }
+                            else
+                            {
+                                // Learning feedback can invalidate the cache. Rebuild the
+                                // active page to restore previously ignored findings.
+                                await AnalyzeCurrentPageAsync();
+                            }
                         }
                         else
                         {
