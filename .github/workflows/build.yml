@@ -289,7 +289,7 @@ jobs:
               $documentHandler -match '!\s*_autoAnalysisEnabled' -or
               $documentHandler -notmatch 'IsSnapshotCurrent\(activeDocument\)' -or
               $snapshotCheck -notmatch 'WordPageRangeCapture\.Capture' -or
-              $snapshotCheck -notmatch '_snapshotDocumentStart' -and $snapshotCheck -notmatch 'Snapshot\.WordStart' -or
+              $snapshotCheck -notmatch '_snapshotDocumentStart' -and $snapshotCheck -notmatch '_snapshot\.WordStart' -or
               $snapshotCheck -notmatch '_snapshot\.Text' -or
               $documentHandler -notmatch '(?s)if \(resumeAutomaticAnalysis\)\s*(?:_\s*=\s*)?AnalyzeCurrentPageAsync\(\)' -or
               $identityFailureHandler -notmatch 'ClearDocumentFindings') {
