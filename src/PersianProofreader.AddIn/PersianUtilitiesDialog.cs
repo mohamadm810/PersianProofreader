@@ -85,6 +85,20 @@ namespace PersianProofreader.AddIn
                     _integerResult.Text = "عدد صحیح معتبر در بازهٔ ۶۴ بیتی وارد کنید.";
             };
             Controls.AddRange(new Control[] { integerLabel, _integer, toWords, _integerResult });
+
+            var pinglishLabel = MakeLabel("تبدیل فینگلیش به فارسی (پیشنهاد اولیه؛ نیازمند بازبینی)", 18, 360);
+            var pinglishInput = MakeInput("salam, chetori?", 18, 386);
+            var convertPinglish = MakeButton("تبدیل", 365, 386);
+            var pinglishResult = MakeResult(18, 422);
+            pinglishResult.Height = 54;
+            pinglishResult.AutoEllipsis = false;
+            pinglishResult.MaximumSize = new Size(484, 54);
+            convertPinglish.Click += (sender, args) =>
+            {
+                try { pinglishResult.Text = PinglishConverter.Convert(pinglishInput.Text); }
+                catch (Exception ex) { pinglishResult.Text = "تبدیل انجام نشد: " + ex.Message; }
+            };
+            Controls.AddRange(new Control[] { pinglishLabel, pinglishInput, convertPinglish, pinglishResult });
         }
 
         private static Label MakeLabel(string text, int left, int top)
