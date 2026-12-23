@@ -235,6 +235,14 @@ namespace PersianProofreader.AddIn
                 _wordEvents.DocumentChange -= Word_DocumentChange;
                 SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;
                 CancelAnalysis();
+                if (_pageCancellation != null)
+                {
+                    // The active page worker owns and disposes its source in its finally
+                    // block. Detach it before cancellation so disposal cannot race that worker.
+                    CancellationTokenSource pendingPage = _pageCancellation;
+                    _pageCancellation = null;
+                    pendingPage.Cancel();
+                }
                 if (_incrementalCancellation != null)
                 {
                     // The running revision owns and disposes its source in its finally
