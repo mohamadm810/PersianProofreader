@@ -42,7 +42,7 @@ namespace PersianProofreader.Core.Tests
                 Assert.ThrowsException<ArgumentException>(() =>
                     store.Record("STYLE", "عبارت", UserDecision.Edited, new string('x', 257)));
                 Assert.ThrowsException<ArgumentException>(() =>
-                    store.Record("STYLE", "عبارت", UserDecision.Edited, "خط اول\\nخط دوم"));
+                    store.Record("STYLE", "عبارت", UserDecision.Edited, "خط اول\nخط دوم"));
                 Assert.IsFalse(File.Exists(path));
                 Assert.AreEqual(1.0, store.GetPriorityMultiplier("STYLE", "عبارت"), 0.000001);
             }
