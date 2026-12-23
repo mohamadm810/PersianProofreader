@@ -681,5 +681,46 @@ namespace PersianProofreader.Core.Tests
             Assert.IsTrue(suggestions.Any(x => x.Original == "انجام پذیرفت" && x.Replacement == "انجام شد"));
             Assert.IsTrue(suggestions.All(x => x.RequiresHumanReview));
         }
+        [TestMethod]
+        public void DocumentQualityReportCalculatesPersianTextDistributionsAndRepeatedPhrases()
+        {
+            const string text = "این متن است. این متن است!\\nواژه واژه.";
+            var issues = new[]
+            {
+                new TextIssue { RuleId = "A", Confidence = IssueConfidence.CertainError },
+                new TextIssue { RuleId = "B", Confidence = IssueConfidence.ProbableError },
+                new TextIssue { RuleId = "C", Confidence = IssueConfidence.Suspicious },
+                new TextIssue { RuleId = "D", Confidence = IssueConfidence.StyleSuggestion }
+            };
+
+            DocumentQualityReport report = DocumentQualityReport.Analyze(text, issues);
+
+            Assert.AreEqual(8, report.WordCount);
+            Assert.AreEqual(3, report.SentenceCount);
+            Assert.AreEqual(2, report.ParagraphCount);
+            Assert.AreEqual(1, report.RepeatedWordCount);
+            Assert.AreEqual(2, report.RepeatedPhraseCount);
+            Assert.AreEqual(3, report.SentenceLengthDistribution["۱ تا ۱۰ واژه"]);
+            Assert.AreEqual(2, report.ParagraphLengthDistribution["۱ تا ۵۰ واژه"]);
+            Assert.AreEqual(1, report.CertainIssueCount);
+            Assert.AreEqual(1, report.ProbableIssueCount);
+            Assert.AreEqual(1, report.SuspiciousIssueCount);
+            Assert.AreEqual(1, report.StyleSuggestionCount);
+            StringAssert.Contains(report.ToPersianText("نمونه"), "نمرهٔ خواناییِ اعتبارسنجی‌شده");
+        }
+
+        [TestMethod]
+        public void DocumentQualityReportHandlesEmptyTextWithoutInventingReadabilityScore()
+        {
+            DocumentQualityReport report = DocumentQualityReport.Analyze(string.Empty);
+
+            Assert.AreEqual(0, report.WordCount);
+            Assert.AreEqual(0, report.SentenceCount);
+            Assert.AreEqual(0, report.ParagraphCount);
+            Assert.AreEqual(0, report.AverageSentenceWords);
+            Assert.AreEqual(0, report.MedianSentenceWords);
+            StringAssert.Contains(report.ToPersianText(), "نمرهٔ خواناییِ اعتبارسنجی‌شده");
+        }
+
     }
 }
