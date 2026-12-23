@@ -129,7 +129,7 @@ namespace PersianProofreader.Core.Advanced
             output.AppendLine();
             output.AppendLine("توزیع طول پاراگراف‌ها");
             foreach (var item in ParagraphLengthDistribution)
-                output.AppendLine("  " + item.Key + ": " + item.Value);
+                output.AppendLine("  " + item.Key + ": " + PersianNumber(item.Value.ToString(CultureInfo.InvariantCulture)));
             output.AppendLine();
             output.AppendLine("تکرارها");
             output.AppendLine("واژهٔ تکراریِ پیاپی: " + PersianNumber(RepeatedWordCount.ToString(CultureInfo.InvariantCulture)));
