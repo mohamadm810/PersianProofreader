@@ -89,8 +89,25 @@ namespace Microsoft.Office.Interop.Word
         CountedCollection ContentControls { get; }
         Range Duplicate { get; }
         ParagraphFormat ParagraphFormat { get; }
+        Bookmarks Bookmarks { get; }
+        object get_Information(WdInformation information);
         void SetRange(int start, int end);
         void Select();
+    }
+
+    public enum WdInformation
+    {
+        wdActiveEndPageNumber = 3
+    }
+
+    public interface Bookmarks
+    {
+        Bookmark get_Item(ref object index);
+    }
+
+    public interface Bookmark
+    {
+        Range Range { get; }
     }
 
     public interface CountedCollection
