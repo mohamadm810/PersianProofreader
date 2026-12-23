@@ -1088,7 +1088,8 @@ if (resumeAutomaticAnalysis)
 
         private List<BatchCandidate> BuildSafeBatchCandidates()
         {
-            if (_snapshot == null || _currentIssues == null)
+            if (_snapshot == null || _currentIssues == null ||
+                _snapshotStoryType != Word.WdStoryType.wdMainTextStory)
                 return new List<BatchCandidate>();
 
             var candidates = _currentIssues
@@ -1205,12 +1206,16 @@ if (resumeAutomaticAnalysis)
                     return true;
                 }
 
-                object openingStart = _snapshot.WordStart + openingIndex;
-                object openingEnd = _snapshot.WordStart + openingIndex + 1;
-                object closingStart = _snapshot.WordStart + closingIndex;
-                object closingEnd = _snapshot.WordStart + closingIndex + 1;
-                openingRange = document.Range(ref openingStart, ref openingEnd);
-                closingRange = document.Range(ref closingStart, ref closingEnd);
+                TextIssue openingIssue = _currentIssues.FirstOrDefault(issue =>
+                    issue.StartOffset == openingIndex && issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS");
+                TextIssue closingIssue = _currentIssues.FirstOrDefault(issue =>
+                    issue.StartOffset == closingIndex && issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS");
+                if (!TryGetCurrentIssueRange(document, _snapshot, openingIssue, out openingRange) ||
+                    !TryGetCurrentIssueRange(document, _snapshot, closingIssue, out closingRange))
+                {
+                    _status.Text = "محدودهٔ جفت گیومه در متن زنده قابل تأیید نیست؛ هیچ اصلاحی انجام نشد.";
+                    return true;
+                }
 
                 if (!string.Equals(openingRange.Text, "»", StringComparison.Ordinal) ||
                     !string.Equals(closingRange.Text, "«", StringComparison.Ordinal))
