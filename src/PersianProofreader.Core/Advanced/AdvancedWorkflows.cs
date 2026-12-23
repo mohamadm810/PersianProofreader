@@ -542,26 +542,81 @@ namespace PersianProofreader.Core.Advanced
             var extensions = includeMarkdown ? new[] { ".txt", ".md", ".docx" } : new[] { ".txt", ".docx" };
             string root = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
                 + Path.DirectorySeparatorChar;
-            return Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories)
-                .Where(x => extensions.Contains(Path.GetExtension(x), StringComparer.OrdinalIgnoreCase))
-                .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
-                .Select(x =>
+            var documents = new List<BatchTextDocument>();
+            CollectFolderDocuments(root.TrimEnd(Path.DirectorySeparatorChar), root, extensions, documents);
+            return documents.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+        }
+
+        private static void CollectFolderDocuments(string directory, string root, string[] extensions,
+            IList<BatchTextDocument> documents)
+        {
+            string relativeDirectory = directory.StartsWith(root, StringComparison.OrdinalIgnoreCase)
+                ? directory.Substring(root.Length) : string.Empty;
+            string[] files;
+            try { files = Directory.GetFiles(directory, "*.*", SearchOption.TopDirectoryOnly); }
+            catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOException ||
+                ex is System.Security.SecurityException)
+            {
+                documents.Add(new BatchTextDocument
                 {
-                    var document = new BatchTextDocument
+                    Name = Path.Combine(relativeDirectory, "[پوشهٔ غیرقابل‌خواندن]"),
+                    ReadError = ex.GetType().Name + ": " + ex.Message
+                });
+                return;
+            }
+
+            foreach (string file in files.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+            {
+                if (!extensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase)) continue;
+                var document = new BatchTextDocument
+                {
+                    // Preserve the relative path so identically named files in different
+                    // subfolders remain distinguishable in the batch report.
+                    Name = file.Substring(root.Length)
+                };
+                try { document.Text = DocxTextExtractor.ReadTextFile(file); }
+                catch (Exception ex)
+                {
+                    // A damaged or inaccessible file must not prevent the remaining
+                    // folder from being processed and reported independently.
+                    document.ReadError = ex.GetType().Name + ": " + ex.Message;
+                }
+                documents.Add(document);
+            }
+
+            string[] directories;
+            try { directories = Directory.GetDirectories(directory, "*", SearchOption.TopDirectoryOnly); }
+            catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOException ||
+                ex is System.Security.SecurityException)
+            {
+                documents.Add(new BatchTextDocument
+                {
+                    Name = Path.Combine(relativeDirectory, "[زیرپوشه‌های غیرقابل‌فهرست]"),
+                    ReadError = ex.GetType().Name + ": " + ex.Message
+                });
+                return;
+            }
+
+            foreach (string child in directories.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    // Do not follow junctions/symlinks: they can escape the selected root
+                    // or create recursive loops in the folder walk.
+                    if ((File.GetAttributes(child) & FileAttributes.ReparsePoint) != 0) continue;
+                }
+                catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOException ||
+                    ex is System.Security.SecurityException)
+                {
+                    documents.Add(new BatchTextDocument
                     {
-                        // Preserve the relative path so identically named files in different
-                        // subfolders remain distinguishable in the batch report.
-                        Name = x.Substring(root.Length)
-                    };
-                    try { document.Text = DocxTextExtractor.ReadTextFile(x); }
-                    catch (Exception ex)
-                    {
-                        // A damaged or inaccessible file must not prevent the remaining
-                        // folder from being processed and reported independently.
-                        document.ReadError = ex.GetType().Name + ": " + ex.Message;
-                    }
-                    return document;
-                }).ToArray();
+                        Name = Path.Combine(child.Substring(root.Length), "[پوشهٔ غیرقابل‌دسترسی]"),
+                        ReadError = ex.GetType().Name + ": " + ex.Message
+                    });
+                    continue;
+                }
+                CollectFolderDocuments(child, root, extensions, documents);
+            }
         }
     }
 
