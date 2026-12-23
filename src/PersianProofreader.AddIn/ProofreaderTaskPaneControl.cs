@@ -6,6 +6,7 @@ using System.IO;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Text;
 using System.Windows.Forms;
 using PersianProofreader.Core.Analysis;
 using PersianProofreader.Core.Advanced;
@@ -54,6 +55,7 @@ namespace PersianProofreader.AddIn
         private int _snapshotDocumentStart;
         private IReadOnlyList<TextIssue> _currentIssues = new TextIssue[0];
         private readonly HashSet<string> _ignoredIssueKeys = new HashSet<string>(StringComparer.Ordinal);
+        private readonly HashSet<string> _permanentIgnoredIssueKeys = new HashSet<string>(StringComparer.Ordinal);
         private string _ignoredDocumentFullName;
         private readonly Word.ApplicationEvents4_Event _wordEvents;
         private readonly System.Windows.Forms.Timer _incrementalTimer;
@@ -67,6 +69,7 @@ namespace PersianProofreader.AddIn
             _word = word ?? throw new ArgumentNullException(nameof(word));
             _bridgeFactory = bridgeFactory ?? throw new ArgumentNullException(nameof(bridgeFactory));
             _preferences = ProofreaderPreferences.Load();
+            LoadPermanentIgnoredIssues();
             _wordEvents = (Word.ApplicationEvents4_Event)_word;
             _wordEvents.WindowSelectionChange += Word_WindowSelectionChange;
             _wordEvents.DocumentChange += Word_DocumentChange;
@@ -2123,11 +2126,67 @@ if (resumeAutomaticAnalysis)
                 (issue.OriginalText ?? string.Empty);
         }
 
+        private static string PermanentIgnoredIssueKey(TextIssue issue)
+        {
+            if (issue == null) return string.Empty;
+            return (issue.RuleId ?? string.Empty) + "\u001f" + (issue.OriginalText ?? string.Empty);
+        }
+
+        private string PermanentIgnoredIssuesPath
+        {
+            get
+            {
+                return Path.Combine(
+                    PersianProofreader.Core.Spelling.ApplicationPaths.RootDirectory,
+                    "ignored-issues.tsv");
+            }
+        }
+
+        private void LoadPermanentIgnoredIssues()
+        {
+            _permanentIgnoredIssueKeys.Clear();
+            string path = PermanentIgnoredIssuesPath;
+            if (!File.Exists(path)) return;
+            foreach (string line in File.ReadAllLines(path, Encoding.UTF8))
+            {
+                if (string.IsNullOrWhiteSpace(line)) continue;
+                try
+                {
+                    string decoded = Encoding.UTF8.GetString(Convert.FromBase64String(line.Trim()));
+                    int separator = decoded.IndexOf('\u001f');
+                    if (separator <= 0 || separator == decoded.Length - 1) continue;
+                    _permanentIgnoredIssueKeys.Add(decoded);
+                }
+                catch (FormatException) { /* Ignore malformed entries without losing the remaining list. */ }
+            }
+        }
+
+        private void SavePermanentIgnoredIssues()
+        {
+            string path = PermanentIgnoredIssuesPath;
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            string temporary = path + ".tmp";
+            string[] lines = _permanentIgnoredIssueKeys.OrderBy(x => x, StringComparer.Ordinal)
+                .Select(x => Convert.ToBase64String(Encoding.UTF8.GetBytes(x))).ToArray();
+            try
+            {
+                File.WriteAllLines(temporary, lines, Encoding.UTF8);
+                if (File.Exists(path)) File.Replace(temporary, path, null);
+                else File.Move(temporary, path);
+            }
+            catch
+            {
+                try { if (File.Exists(temporary)) File.Delete(temporary); } catch { }
+                throw;
+            }
+        }
+
         private IEnumerable<TextIssue> FilterIgnoredIssues(IEnumerable<TextIssue> issues)
         {
             if (issues == null) return Enumerable.Empty<TextIssue>();
-            if (_ignoredIssueKeys.Count == 0 || _snapshot == null) return issues;
-            return issues.Where(issue => !_ignoredIssueKeys.Contains(IgnoredIssueKey(issue, _snapshot)));
+            return issues.Where(issue =>
+                !_permanentIgnoredIssueKeys.Contains(PermanentIgnoredIssueKey(issue)) &&
+                (_snapshot == null || !_ignoredIssueKeys.Contains(IgnoredIssueKey(issue, _snapshot))));
         }
 
         private void IgnoreSelectedIssue_Click(object sender, EventArgs e)
@@ -2147,15 +2206,31 @@ if (resumeAutomaticAnalysis)
                     return;
                 }
 
+                DialogResult ignoreChoice = MessageBox.Show(this,
+                    "برای نادیده‌گرفتن این مورد، «بله» را برای همیشه و در همه سندها انتخاب کنید؛ «خیر» فقط در سند فعلی نادیده می‌گیرد.",
+                    "نوع نادیده‌گرفتن", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question,
+                    MessageBoxDefaultButton.Button2, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
+                if (ignoreChoice == DialogResult.Cancel) return;
                 _ignoredDocumentFullName = _snapshotDocumentFullName;
-                _ignoredIssueKeys.Add(IgnoredIssueKey(selected.Issue, _snapshot));
+                if (ignoreChoice == DialogResult.Yes)
+                {
+                    string permanentKey = PermanentIgnoredIssueKey(selected.Issue);
+                    if (_permanentIgnoredIssueKeys.Add(permanentKey))
+                        SavePermanentIgnoredIssues();
+                }
+                else
+                {
+                    _ignoredIssueKeys.Add(IgnoredIssueKey(selected.Issue, _snapshot));
+                }
                 _currentIssues = FilterIgnoredIssues(_currentIssues).ToList();
                 foreach (CorrectionSuggestion suggestion in selected.Issue.Suggestions ?? new CorrectionSuggestion[0])
                     if (suggestion != null)
                         RecordLearningFeedback(selected.Issue.RuleId, suggestion.Replacement, UserDecision.Rejected);
 
                 RefreshIssueList(true);
-                _status.Text = "این مورد در همین سند نادیده گرفته شد؛ با تغییر متن یا محل آن ممکن است دوباره بررسی شود.";
+                _status.Text = ignoreChoice == DialogResult.Yes
+                    ? "این عبارت برای همین قاعده در همه سندها نادیده گرفته می‌شود."
+                    : "این مورد فقط در سند فعلی نادیده گرفته شد.";
             }
             catch (Exception ex)
             {
