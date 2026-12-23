@@ -136,6 +136,28 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void LearningStoreClearRemovesPersistedAndInMemoryFeedback()
+        {
+            string path = TempFile();
+            try
+            {
+                var store = new LocalLearningStore(path);
+                store.Record("SPELL", "پیشنهاد پذیرفته", UserDecision.Accepted);
+                store.Record("SPELL", "پیشنهاد ردشده", UserDecision.Rejected);
+                Assert.IsTrue(File.Exists(path));
+
+                store.Clear();
+
+                Assert.AreEqual(1.0, store.GetPriorityMultiplier("SPELL", "پیشنهاد پذیرفته"), 0.000001);
+                Assert.AreEqual(1.0, store.GetPriorityMultiplier("SPELL", "پیشنهاد ردشده"), 0.000001);
+                Assert.AreEqual(0, File.ReadAllLines(path).Length);
+                var reloaded = new LocalLearningStore(path);
+                Assert.AreEqual(1.0, reloaded.GetPriorityMultiplier("SPELL", "پیشنهاد پذیرفته"), 0.000001);
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
         public void TerminologyDictionaryFindsWholeTermsAndPersists()
         {
             string path = TempFile();
