@@ -146,9 +146,9 @@ namespace PersianProofreader.Rules
                         // character-level correction: swap the two guillemets.
                         int openingIndex = opens.Pop().Item2;
                         yield return Create("PUNC-REVERSED-PERSIAN-GUILLEMETS", text,
-                            openingIndex, 1, "«", "جهت گیومهٔ باز و بسته برعکس است؛ گیومهٔ باز باید « باشد.");
+                            openingIndex, 1, "«", "جهت گیومهٔ باز و بسته برعکس است؛ گیومهٔ باز باید « باشد.", true);
                         yield return Create("PUNC-REVERSED-PERSIAN-GUILLEMETS", text,
-                            i, 1, "»", "جهت گیومهٔ باز و بسته برعکس است؛ گیومهٔ بسته باید » باشد.");
+                            i, 1, "»", "جهت گیومهٔ باز و بسته برعکس است؛ گیومهٔ بسته باید » باشد.", true);
                     }
                     else if (opens.Count > 0 && opens.Peek().Item1 == '«' && c == '«')
                     {
@@ -157,14 +157,14 @@ namespace PersianProofreader.Rules
                         // that intermediate state so the second correction remains actionable.
                         opens.Pop();
                         yield return Create("PUNC-REVERSED-PERSIAN-GUILLEMETS", text,
-                            i, 1, "»", "این گیومه باید بسته باشد؛ نویسهٔ « را به » تبدیل کنید.");
+                            i, 1, "»", "این گیومه باید بسته باشد؛ نویسهٔ « را به » تبدیل کنید.", true);
                     }
                     else if (opens.Count > 0 && opens.Peek().Item1 == '»' && c == '»')
                     {
                         // Symmetric intermediate state after correcting only the closing side.
                         int openingIndex = opens.Pop().Item2;
                         yield return Create("PUNC-REVERSED-PERSIAN-GUILLEMETS", text,
-                            openingIndex, 1, "«", "این گیومه باید باز باشد؛ نویسهٔ » را به « تبدیل کنید.");
+                            openingIndex, 1, "«", "این گیومه باید باز باشد؛ نویسهٔ » را به « تبدیل کنید.", true);
                     }
                     else
                     {
@@ -218,12 +218,13 @@ namespace PersianProofreader.Rules
         }
 
         private static TextIssue Create(string id, string source, int start, int length,
-            string replacement, string explanation)
+            string replacement, string explanation, bool certainError = false)
         {
             return new TextIssue
             {
                 Id = id, RuleId = id, Category = IssueCategory.Punctuation,
-                Severity = IssueSeverity.Warning, Confidence = IssueConfidence.ProbableError,
+                Severity = IssueSeverity.Warning,
+                Confidence = certainError ? IssueConfidence.CertainError : IssueConfidence.ProbableError,
                 StartOffset = start, Length = length, OriginalText = source.Substring(start, length),
                 Message = "نشانه‌گذاری نیازمند بازبینی است", Explanation = explanation,
                 Suggestions = replacement.Length == 0 || string.Equals(replacement, source.Substring(start, length), StringComparison.Ordinal)
@@ -232,7 +233,7 @@ namespace PersianProofreader.Rules
                     {
                         Replacement = replacement, Description = "اصلاح نشانه‌گذاری", Score = 1.0
                     }},
-                CanAutoReplace = false
+                CanAutoReplace = certainError
             };
         }
 
