@@ -48,8 +48,14 @@ namespace Microsoft.Office.Interop.Word
         Range Range { get; }
     }
 
+    public enum WdStoryType
+    {
+        wdMainTextStory = 1
+    }
+
     public interface Range
     {
+        WdStoryType StoryType { get; }
         int Start { get; }
         int End { get; }
         string Text { get; set; }
