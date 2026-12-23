@@ -684,7 +684,7 @@ namespace PersianProofreader.Core.Tests
         [TestMethod]
         public void DocumentQualityReportCalculatesPersianTextDistributionsAndRepeatedPhrases()
         {
-            const string text = "این متن است. این متن است!\\nواژه واژه.";
+            const string text = "این متن است. این متن است!\nواژه واژه.";
             var issues = new[]
             {
                 new TextIssue { RuleId = "A", Confidence = IssueConfidence.CertainError },
