@@ -176,6 +176,10 @@ namespace PersianProofreader.AddIn
                 ForeColor = Color.FromArgb(91, 108, 126),
                 Font = new Font("Tahoma", 8F, FontStyle.Bold)
             };
+            _issueCount.AccessibleName = "تعداد موارد شناسایی‌شده";
+            _issueCount.AccessibleDescription = "تعداد ایرادهای فهرست‌شده در صفحهٔ جاری.";
+            _customReplacementBox.AccessibleDescription = "جایگزین دلخواه؛ با ثبت آن، ترجیح فقط به‌صورت محلی ذخیره می‌شود.";
+            _applyRuleButton.AccessibleDescription = "اصلاح گروهی فقط برای موارد قطعی و امن، پس از تأیید کاربر.";
             _suggestionHeading = new Label
             {
                 Text = "پیشنهاد اصلاح",
@@ -2427,6 +2431,7 @@ namespace PersianProofreader.AddIn
             AddLayoutRow(footer, 186F, SizeType.Absolute);
             Controls.Add(_layout);
             ApplyAccessibleMetadata(_layout);
+            _status.AccessibleRole = AccessibleRole.StatusBar;
             HandleCreated += (sender, args) =>
             {
                 if (!_pageScanMode || IsDisposed) return;
