@@ -1,14 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using PersianProofreader.Core.Analysis;
 
 namespace PersianProofreader.WordIntegration
 {
     /// <summary>
-    /// Document-scoped cache of independently analyzed Word pages. A page result is
-    /// reusable only when both its absolute range and captured text still match.
-    /// The cache contains no COM objects and is safe to inspect from UI code.
+    /// Document-scoped cache of independently analyzed Word pages. It retains only
+    /// compact page fingerprints and findings, not full page text snapshots, so
+    /// visiting a long document does not duplicate its entire text in memory.
     /// </summary>
     public sealed class WordPageAnalysisCache
     {
@@ -41,9 +43,7 @@ namespace PersianProofreader.WordIntegration
             if (currentPage == null) throw new ArgumentNullException(nameof(currentPage));
 
             WordPageAnalysisResult cached;
-            if (_pages.TryGetValue(pageNumber, out cached) &&
-                cached.Snapshot.WordStart == currentPage.WordStart &&
-                string.Equals(cached.Snapshot.Text, currentPage.Text, StringComparison.Ordinal))
+            if (_pages.TryGetValue(pageNumber, out cached) && cached.Matches(currentPage))
             {
                 result = cached;
                 return true;
@@ -85,17 +85,39 @@ namespace PersianProofreader.WordIntegration
     public sealed class WordPageAnalysisResult
     {
         private readonly IReadOnlyList<TextIssue> _issues;
+        private readonly string _textFingerprint;
 
         public int PageNumber { get; private set; }
-        public WordTextSnapshot Snapshot { get; private set; }
+        public int WordStart { get; private set; }
+        public int TextLength { get; private set; }
         public IReadOnlyList<TextIssue> Issues { get { return _issues; } }
 
         internal WordPageAnalysisResult(int pageNumber, WordTextSnapshot snapshot,
             IEnumerable<TextIssue> issues)
         {
             PageNumber = pageNumber;
-            Snapshot = snapshot ?? throw new ArgumentNullException(nameof(snapshot));
+            if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
+            WordStart = snapshot.WordStart;
+            TextLength = snapshot.Text.Length;
+            _textFingerprint = Fingerprint(snapshot.Text);
             _issues = Array.AsReadOnly(issues.ToArray());
+        }
+
+        internal bool Matches(WordTextSnapshot snapshot)
+        {
+            return snapshot != null &&
+                WordStart == snapshot.WordStart &&
+                TextLength == snapshot.Text.Length &&
+                string.Equals(_textFingerprint, Fingerprint(snapshot.Text), StringComparison.Ordinal);
+        }
+
+        private static string Fingerprint(string text)
+        {
+            using (var sha = SHA256.Create())
+            {
+                byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(text));
+                return Convert.ToBase64String(hash);
+            }
         }
     }
 }
