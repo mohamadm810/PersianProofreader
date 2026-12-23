@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
-using System.Text;
 using PersianProofreader.Core.Analysis;
 
 namespace PersianProofreader.WordIntegration
@@ -115,8 +114,10 @@ namespace PersianProofreader.WordIntegration
         {
             using (var sha = SHA256.Create())
             {
-                // Hash UTF-16 code units so even unusual unpaired surrogate values remain distinct.
-                byte[] hash = sha.ComputeHash(Encoding.Unicode.GetBytes(text));
+                // Hash raw UTF-16 code units so even unusual unpaired surrogate values remain distinct.
+                byte[] bytes = new byte[checked(text.Length * 2)];
+                Buffer.BlockCopy(text.ToCharArray(), 0, bytes, 0, bytes.Length);
+                byte[] hash = sha.ComputeHash(bytes);
                 return Convert.ToBase64String(hash);
             }
         }
