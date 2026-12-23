@@ -34,6 +34,7 @@ namespace PersianProofreader.AddIn
         private readonly Button _analyzeSelectionButton;
         private readonly Button _analyzeParagraphButton;
         private readonly Label _status;
+        private readonly ProgressBar _analysisProgress;
         private readonly ListBox _issues;
         private readonly TextBox _details;
         private readonly ListBox _suggestions;
@@ -83,6 +84,12 @@ namespace PersianProofreader.AddIn
             _analyzeButton = new Button { Text = "بررسی کامل سند", Height = 48, Enabled = true };
             _analyzeSelectionButton = new Button { Text = "بررسی متن انتخاب‌شده", Height = 48 };
             _analyzeParagraphButton = new Button { Text = "بررسی پاراگراف جاری", Height = 36 };
+            _analysisProgress = new ProgressBar
+            {
+                Minimum = 0, Maximum = 100, Value = 0,
+                Dock = DockStyle.Fill, Visible = false,
+                Style = ProgressBarStyle.Continuous
+            };
             _status = new Label
             {
                 Text = "برای شروع، سند را بررسی کنید.",
@@ -358,7 +365,19 @@ namespace PersianProofreader.AddIn
                 if (IsDisposed || token.IsCancellationRequested) return;
                 _status.Text = selectionOnly ? "در حال بررسی متن انتخاب‌شده…" : currentParagraphOnly ? "در حال بررسی پاراگراف جاری…" : "در حال بررسی متن سند…";
 
-                AnalysisResult result = await _bridge.AnalyzeAsync(_snapshot, CreateAnalysisOptions(), token);
+                _analysisProgress.Value = 0;
+                _analysisProgress.Visible = true;
+                var progress = new Progress<AnalysisProgress>(value =>
+                {
+                    if (IsDisposed || _analysisProgress.IsDisposed) return;
+                    _analysisProgress.Value = Math.Max(0, Math.Min(100, value.PercentComplete));
+                    if (value.TotalAnalyzers > 0)
+                        _status.Text = "در حال بررسی " + value.CurrentAnalyzerRuleId +
+                            " — " + value.PercentComplete.ToString() + "٪";
+                });
+                AnalysisResult result = await _bridge.AnalyzeAsync(
+                    _snapshot, CreateAnalysisOptions(), token, progress);
+                _analysisProgress.Value = result.IsCancelled ? _analysisProgress.Value : 100;
 
                 if (IsDisposed) return;
                 if (token.IsCancellationRequested || result.IsCancelled)
@@ -441,6 +460,7 @@ namespace PersianProofreader.AddIn
                 }
                 if (!IsDisposed)
                 {
+                    _analysisProgress.Visible = false;
                     _analyzeButton.Text = "بررسی دوباره";
                     _analyzeSelectionButton.Enabled = true;
                 }
@@ -1783,6 +1803,7 @@ if (resumeAutomaticAnalysis)
             AddLayoutRow(header, 54F, SizeType.Absolute);
             AddLayoutRow(actions, 56F, SizeType.Absolute);
             AddLayoutRow(_status, 30F, SizeType.Absolute);
+            AddLayoutRow(_analysisProgress, 8F, SizeType.Absolute);
             AddLayoutRow(issueHeader, 28F, SizeType.Absolute);
             AddLayoutRow(_issues, 42F, SizeType.Percent);
             AddLayoutRow(_details, 23F, SizeType.Percent);
