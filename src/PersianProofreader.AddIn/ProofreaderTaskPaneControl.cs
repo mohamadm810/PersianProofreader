@@ -2492,20 +2492,27 @@ if (resumeAutomaticAnalysis)
         private void ApplyVisualTheme()
         {
             if (_layout == null) return;
+            bool highContrast = SystemInformation.HighContrast;
             bool dark = _colorTheme == "Dark";
-            bool classic = false;
-            Color page = dark ? Color.FromArgb(22, 30, 41) : Color.FromArgb(244, 247, 250);
-            Color surface = dark ? Color.FromArgb(31, 43, 57) : Color.White;
-            Color raised = dark ? Color.FromArgb(40, 54, 70) : Color.FromArgb(248, 250, 252);
-            Color text = dark ? Color.FromArgb(232, 239, 246) : Color.FromArgb(37, 52, 69);
-            Color muted = dark ? Color.FromArgb(177, 193, 208) : Color.FromArgb(91, 108, 126);
-            Color accent = dark ? Color.FromArgb(36, 166, 157) : Color.FromArgb(14, 116, 144);
-            Color accentText = Color.White;
+            bool classic = highContrast;
+            Color page = highContrast ? SystemColors.Window :
+                (dark ? Color.FromArgb(22, 30, 41) : Color.FromArgb(244, 247, 250));
+            Color surface = highContrast ? SystemColors.Window :
+                (dark ? Color.FromArgb(31, 43, 57) : Color.White);
+            Color raised = highContrast ? SystemColors.Control :
+                (dark ? Color.FromArgb(40, 54, 70) : Color.FromArgb(248, 250, 252));
+            Color text = highContrast ? SystemColors.WindowText :
+                (dark ? Color.FromArgb(232, 239, 246) : Color.FromArgb(37, 52, 69));
+            Color muted = highContrast ? SystemColors.ControlText :
+                (dark ? Color.FromArgb(177, 193, 208) : Color.FromArgb(91, 108, 126));
+            Color accent = highContrast ? SystemColors.Highlight :
+                (dark ? Color.FromArgb(36, 166, 157) : Color.FromArgb(14, 116, 144));
+            Color accentText = highContrast ? SystemColors.HighlightText : Color.White;
             BackColor = page; _layout.BackColor = page;
             ApplyControlPalette(_layout, page, surface, raised, text, muted, accent, accentText, classic);
             StyleButton(_analyzeButton, accent, accentText);
             StyleButton(_applyButton, accent, accentText);
-            StyleButton(_applyRuleButton, dark ? Color.FromArgb(53, 87, 119) : Color.FromArgb(37, 77, 117), Color.White);
+            StyleButton(_applyRuleButton, highContrast ? SystemColors.Highlight : (dark ? Color.FromArgb(53, 87, 119) : Color.FromArgb(37, 77, 117)), accentText);
             StyleButton(_analyzeSelectionButton, raised, text);
             StyleButton(_addToDictionaryButton, raised, text);
             StyleButton(_ignoreIssueButton, raised, text);
@@ -2559,8 +2566,8 @@ if (resumeAutomaticAnalysis)
             {
                 if (control.Name == "ppHeader")
                 {
-                    control.BackColor = _colorTheme == "Dark" ? Color.FromArgb(13, 23, 35) : (classic ? Color.FromArgb(47, 65, 84) : Color.FromArgb(24, 48, 73));
-                    foreach (Control child in control.Controls) child.ForeColor = Color.White;
+                    control.BackColor = SystemInformation.HighContrast ? SystemColors.Highlight : (_colorTheme == "Dark" ? Color.FromArgb(13, 23, 35) : (classic ? Color.FromArgb(47, 65, 84) : Color.FromArgb(24, 48, 73)));
+                    foreach (Control child in control.Controls) child.ForeColor = accentText;
                     continue;
                 }
                 else if (control is TableLayoutPanel || control is Panel || control is FlowLayoutPanel) control.BackColor = page;
