@@ -60,7 +60,9 @@ namespace Microsoft.Office.Interop.Word
         int End { get; }
         string Text { get; set; }
         Paragraphs Paragraphs { get; }
+        Range Duplicate { get; }
         ParagraphFormat ParagraphFormat { get; }
+        void SetRange(int start, int end);
         void Select();
     }
 
