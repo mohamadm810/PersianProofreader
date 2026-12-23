@@ -1066,5 +1066,12 @@ namespace PersianProofreader.Rules.Tests
             Assert.AreEqual(0, issues.Length);
         }
 
+        [TestMethod]
+        public void PersianDigitsAreNotFlaggedForConversion()
+        {
+            foreach (string source in new[] { "عدد ۱۲۳", "عدد ۱۲.۵", "عدد ۱۲,۵", "۶۴ بیت", "عدد ۱۲۳٫۵" })
+                Assert.AreEqual(0, new NumberStyleAnalyzer().Analyze(source).Count(), source);
+        }
+
     }
 }
