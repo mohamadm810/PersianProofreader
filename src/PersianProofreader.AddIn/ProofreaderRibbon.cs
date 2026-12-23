@@ -22,8 +22,8 @@ namespace PersianProofreader.AddIn
             return @"<customUI xmlns=""http://schemas.microsoft.com/office/2009/07/customui"" onLoad=""Ribbon_Load"">
   <ribbon>
     <tabs>
-      <tab id=""tabPersianProofreader"" label=""ویراستار فارسی"" insertAfterMso=""TabReview"">
-        <group id=""grpProofreader"" label=""بازبینی نگارش"">
+      <tab id=""tabPersianProofreader"" label=""نویسا"" insertAfterMso=""TabReview"">
+        <group id=""grpProofreader"" label=""بازبینی نویسا"">
           <button id=""btnToggleProofreader"" label=""بازبینی متن"" imageMso=""SpellingAndGrammar"" size=""large"" onAction=""TogglePane"" screentip=""نمایش ابزار بازبینی فارسی""/>
         </group>
         <group id=""grpParagraphFormat"" label=""قالب‌بندی پاراگراف"">
@@ -101,14 +101,14 @@ namespace PersianProofreader.AddIn
 
         public void ShowAboutLicense(Office.IRibbonControl control)
         {
-            const string notice = "ویراستار فارسی برای Microsoft Word\r\n\r\n" +
+            const string notice = "نویسا برای Microsoft Word\r\n\r\n" +
                 "این نرم‌افزار تحت مجوز GNU General Public License نسخه ۳ (GPL-3.0-only) منتشر می‌شود.\r\n" +
                 "شما مجاز به استفاده، مطالعه، تغییر و بازتوزیع آن مطابق شرایط این مجوز هستید.\r\n\r\n" +
                 "این نرم‌افزار بدون هیچ‌گونه ضمانت، از جمله ضمانت قابلیت فروش یا تناسب برای هدف خاص، ارائه می‌شود.\r\n\r\n" +
                 "متن کامل مجوز: فایل LICENSE در پوشه نصب افزونه\r\n" +
                 "مجوزها و انتساب وابستگی‌ها: فایل LICENSES.md و پوشه data\r\n" +
                 "کد منبع متناظر نسخه توزیعی نیز همراه بسته آفلاین ارائه می‌شود.";
-            MessageBox.Show(notice, "درباره ویراستار فارسی و مجوز نرم‌افزار", MessageBoxButtons.OK, MessageBoxIcon.Information,
+            MessageBox.Show(notice, "درباره نویسا و مجوز نرم‌افزار", MessageBoxButtons.OK, MessageBoxIcon.Information,
                 MessageBoxDefaultButton.Button1, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
         }
 
