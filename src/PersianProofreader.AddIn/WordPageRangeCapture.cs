@@ -12,29 +12,6 @@ namespace PersianProofreader.AddIn
     /// </summary>
     internal static class WordPageRangeCapture
     {
-        internal static int GetActivePageNumber(Word.Selection selection)
-        {
-            if (selection == null) throw new ArgumentNullException(nameof(selection));
-            Word.Range selectionRange = null;
-            Word.Range pageAnchor = null;
-            try
-            {
-                selectionRange = selection.Range;
-                if (selectionRange == null || selectionRange.StoryType != Word.WdStoryType.wdMainTextStory)
-                    return 0;
-                pageAnchor = selectionRange.Duplicate;
-                pageAnchor.Collapse(Word.WdCollapseDirection.wdCollapseStart);
-                return Convert.ToInt32(pageAnchor.get_Information(
-                    Word.WdInformation.wdActiveEndPageNumber),
-                    System.Globalization.CultureInfo.InvariantCulture);
-            }
-            finally
-            {
-                Release(pageAnchor);
-                Release(selectionRange);
-            }
-        }
-
         internal static WordPageRangeSnapshot Capture(Word.Selection selection)
         {
             if (selection == null) throw new ArgumentNullException(nameof(selection));
