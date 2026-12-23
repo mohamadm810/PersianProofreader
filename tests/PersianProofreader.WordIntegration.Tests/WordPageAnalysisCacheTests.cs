@@ -43,6 +43,20 @@ namespace PersianProofreader.WordIntegration.Tests
         }
 
         [TestMethod]
+        public void SameLengthTextChangeInvalidatesCachedPageFingerprint()
+        {
+            var cache = new WordPageAnalysisCache();
+            cache.BeginDocument("doc-A");
+            cache.Store(1, new WordTextSnapshot("متن اصلی", 40),
+                new PersianProofreader.Core.Analysis.TextIssue[0]);
+
+            WordPageAnalysisResult result;
+            Assert.IsFalse(cache.TryGet(1, new WordTextSnapshot("متن تغییر", 40), out result));
+            Assert.IsNull(result);
+            Assert.AreEqual(0, cache.Count);
+        }
+
+        [TestMethod]
         public void RepaginationInvalidatesPageWhenItsAbsoluteRangeMoves()
         {
             var cache = new WordPageAnalysisCache();
