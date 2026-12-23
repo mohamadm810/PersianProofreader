@@ -2012,6 +2012,8 @@ namespace PersianProofreader.AddIn
             return _preferences.CreateAnalysisOptions();
         }
 
+        public void ShowSettingsFromRibbon() { SettingsButton_Click(this, EventArgs.Empty); }
+
         private async void SettingsButton_Click(object sender, EventArgs e)
         {
             using (var dialog = new Form
