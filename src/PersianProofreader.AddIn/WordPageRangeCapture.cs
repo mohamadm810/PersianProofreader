@@ -1,0 +1,73 @@
+using System;
+using System.Runtime.InteropServices;
+using PersianProofreader.WordIntegration;
+using Word = Microsoft.Office.Interop.Word;
+
+namespace PersianProofreader.AddIn
+{
+    /// <summary>
+    /// Captures only the body range of the page containing Word's current caret.
+    /// The built-in \Page bookmark is resolved by Word, so pagination remains
+    /// authoritative and no full-document text read is needed.
+    /// </summary>
+    internal static class WordPageRangeCapture
+    {
+        internal static WordPageRangeSnapshot Capture(Word.Selection selection)
+        {
+            if (selection == null) throw new ArgumentNullException(nameof(selection));
+
+            Word.Range selectionRange = null;
+            Word.Bookmarks bookmarks = null;
+            Word.Bookmark pageBookmark = null;
+            Word.Range pageRange = null;
+            try
+            {
+                selectionRange = selection.Range;
+                if (selectionRange == null)
+                    throw new InvalidOperationException("Word did not provide the active selection range.");
+
+                object bookmarkName = "\\Page";
+                bookmarks = selectionRange.Bookmarks;
+                pageBookmark = bookmarks.get_Item(ref bookmarkName);
+                pageRange = pageBookmark.Range;
+                if (pageRange == null || pageRange.End < pageRange.Start)
+                    throw new InvalidOperationException("Word did not provide a valid active page range.");
+
+                int pageNumber = Convert.ToInt32(
+                    selectionRange.get_Information(Word.WdInformation.wdActiveEndPageNumber),
+                    System.Globalization.CultureInfo.InvariantCulture);
+                if (pageNumber < 1)
+                    throw new InvalidOperationException("Word returned an invalid active page number.");
+
+                var snapshot = new WordTextSnapshot(pageRange.Text ?? string.Empty, pageRange.Start);
+                return new WordPageRangeSnapshot(pageNumber, snapshot);
+            }
+            finally
+            {
+                Release(pageRange);
+                Release(pageBookmark);
+                Release(bookmarks);
+                Release(selectionRange);
+            }
+        }
+
+        private static void Release(object value)
+        {
+            if (value != null && Marshal.IsComObject(value))
+                Marshal.ReleaseComObject(value);
+        }
+    }
+
+    internal sealed class WordPageRangeSnapshot
+    {
+        internal int PageNumber { get; private set; }
+        internal WordTextSnapshot Snapshot { get; private set; }
+
+        internal WordPageRangeSnapshot(int pageNumber, WordTextSnapshot snapshot)
+        {
+            if (pageNumber < 1) throw new ArgumentOutOfRangeException(nameof(pageNumber));
+            PageNumber = pageNumber;
+            Snapshot = snapshot ?? throw new ArgumentNullException(nameof(snapshot));
+        }
+    }
+}
