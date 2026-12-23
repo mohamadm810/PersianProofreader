@@ -20,10 +20,11 @@ namespace PersianProofreader.Rules
         private readonly IWordDictionary _fallbackDictionary;
         private readonly ISpellingSuggestionService _fallbackSuggestions;
         private readonly IPersianTokenizer _tokenizer;
+        private readonly bool _generateSuggestions;
 
         public SpellAnalyzer(IWordDictionary dictionary, IPersonalVocabulary personalVocabulary,
             ISpellingSuggestionService suggestions, IPersianTokenizer tokenizer = null,
-            IWordDictionary fallbackDictionary = null, ISpellingSuggestionService fallbackSuggestions = null)
+            IWordDictionary fallbackDictionary = null, ISpellingSuggestionService fallbackSuggestions = null, bool generateSuggestions = true)
         {
             _dictionary = dictionary ?? throw new ArgumentNullException(nameof(dictionary));
             _personalVocabulary = personalVocabulary;
@@ -31,6 +32,7 @@ namespace PersianProofreader.Rules
             _fallbackDictionary = fallbackDictionary;
             _fallbackSuggestions = fallbackSuggestions;
             _tokenizer = tokenizer ?? new DefaultPersianTokenizer();
+            _generateSuggestions = generateSuggestions;
         }
 
         public override string AnalyzerId { get { return "SPELL-UNKNOWN-WORD"; } }
@@ -56,8 +58,8 @@ namespace PersianProofreader.Rules
             var tokens = sourceTokens
                 .Where(x => x.Type == PersianTokenType.Word && ContainsPersianLetter(x.Value))
                 .ToArray();
-            var counts = tokens.GroupBy(x => Normalize(x.Value), StringComparer.Ordinal)
-                .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+            var counts = _generateSuggestions ? tokens.GroupBy(x => Normalize(x.Value), StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal) : null;
 
             var suggestionCache = new Dictionary<string, CorrectionSuggestion[]>(StringComparer.Ordinal);
             for (int tokenIndex = 0; tokenIndex < tokens.Length; tokenIndex++)
@@ -72,7 +74,7 @@ namespace PersianProofreader.Rules
 
                 if (!suggestionCache.TryGetValue(word, out CorrectionSuggestion[] suggestions))
                 {
-                    suggestions = BuildDocumentRankedSuggestions(word, counts);
+                    suggestions = _generateSuggestions ? BuildDocumentRankedSuggestions(word, counts) : new CorrectionSuggestion[0];
                     suggestionCache.Add(word, suggestions);
                 }
                 yield return new TextIssue
