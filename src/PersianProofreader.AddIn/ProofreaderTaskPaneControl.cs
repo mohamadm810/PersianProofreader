@@ -324,7 +324,8 @@ namespace PersianProofreader.AddIn
                 AnalysisResult result = await _bridge.AnalyzeAsync(page.Snapshot, CreateAnalysisOptions(), token,
                     new Progress<AnalysisProgress>(value =>
                     {
-                        if (IsDisposed || _analysisProgress.IsDisposed) return;
+                        if (IsDisposed || _analysisProgress.IsDisposed || token.IsCancellationRequested ||
+                            scanRevision != _pageScanRevision) return;
                         _analysisProgress.Value = Math.Max(0, Math.Min(100, value.PercentComplete));
                     }));
                 if (IsDisposed || token.IsCancellationRequested || scanRevision != _pageScanRevision || result.IsCancelled) return;
