@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 using PersianProofreader.WordIntegration;
+using PersianProofreader.Core.Analysis;
 using Word = Microsoft.Office.Interop.Word;
 
 namespace PersianProofreader.AddIn
@@ -66,6 +67,50 @@ namespace PersianProofreader.AddIn
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Resolves one issue inside its own story. The returned range is validated
+        /// against the exact original text and belongs to the caller.
+        /// </summary>
+        public static bool TryResolveIssueRange(Word.Document document,
+            WordStoryTextSnapshot storySnapshot, TextIssue issue, out Word.Range issueRange)
+        {
+            issueRange = null;
+            if (storySnapshot == null || issue == null ||
+                !issue.IsValidFor(storySnapshot.TextSnapshot.Text))
+                return false;
+
+            Word.Range storyRange = null;
+            try
+            {
+                if (!TryResolve(document, storySnapshot, out storyRange))
+                    return false;
+
+                int start = storySnapshot.TextSnapshot.GetAbsoluteStart(issue);
+                int end = storySnapshot.TextSnapshot.GetAbsoluteEnd(issue);
+                storyRange.SetRange(start, end);
+                if (!string.Equals(storyRange.Text ?? string.Empty,
+                    issue.OriginalText, StringComparison.Ordinal))
+                    return false;
+
+                issueRange = storyRange.Duplicate;
+                storyRange = null;
+                return issueRange != null;
+            }
+            catch
+            {
+                if (issueRange != null)
+                {
+                    SafeRelease(issueRange);
+                    issueRange = null;
+                }
+                return false;
+            }
+            finally
+            {
+                SafeRelease(storyRange);
+            }
         }
 
         private static void SafeRelease(object value)
