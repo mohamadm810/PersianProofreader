@@ -914,7 +914,14 @@ namespace PersianProofreader.Rules.Tests
             const string source = "\u064A \u0643 \u0649 \u0640 \u064E \u200B";
             var issues = new ArabicCharacterAnalyzer().Analyze(source).ToArray();
             Assert.AreEqual(6, issues.Length);
-            Assert.IsTrue(issues.All(x => x.Severity == IssueSeverity.Information &&
+            var certain = issues.Where(x => x.RuleId == "CHAR-ARABIC-YEH" ||
+                x.RuleId == "CHAR-ARABIC-KAF").ToArray();
+            Assert.AreEqual(2, certain.Length);
+            Assert.IsTrue(certain.All(x => x.Severity == IssueSeverity.Warning &&
+                x.Confidence == IssueConfidence.CertainError && x.CanAutoReplace));
+            var reviewOnly = issues.Except(certain).ToArray();
+            Assert.AreEqual(4, reviewOnly.Length);
+            Assert.IsTrue(reviewOnly.All(x => x.Severity == IssueSeverity.Information &&
                 x.Confidence == IssueConfidence.Suspicious && !x.CanAutoReplace));
         }
 
