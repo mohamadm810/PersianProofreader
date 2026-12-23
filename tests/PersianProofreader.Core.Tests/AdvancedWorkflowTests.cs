@@ -710,6 +710,16 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void DocumentQualityReportCountsPersianHalfSpaceCompoundsAsSingleWordsAndUsesPersianDigits()
+        {
+            DocumentQualityReport report = DocumentQualityReport.Analyze("می‌روم و کتاب‌خانهٔ بزرگ است.");
+
+            Assert.AreEqual(5, report.WordCount);
+            StringAssert.Contains(report.ToPersianText(), "واژه: ۵");
+            StringAssert.Contains(report.ToPersianText(), "جمله: ۱");
+        }
+
+        [TestMethod]
         public void DocumentQualityReportHandlesEmptyTextWithoutInventingReadabilityScore()
         {
             DocumentQualityReport report = DocumentQualityReport.Analyze(string.Empty);
