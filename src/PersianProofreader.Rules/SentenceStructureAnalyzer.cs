@@ -9,7 +9,6 @@ namespace PersianProofreader.Rules
 {
     public sealed class SentenceStructureAnalyzer : TextAnalyzerBase
     {
-        private const int LongSentenceWordThreshold = 40;
         private static readonly Regex Words = new Regex(@"[\u0621-\u063A\u0641-\u064A\u066E-\u06D3\u06FA-\u06FC]+(?:\u200C[\u0621-\u063A\u0641-\u064A\u066E-\u06D3\u06FA-\u06FC]+)*", RegexOptions.Compiled);
         private static readonly Regex RepeatedConjunction = new Regex(
             @"(?<![\u0600-\u06FF])و\s+و(?![\u0600-\u06FF])", RegexOptions.Compiled);
@@ -24,17 +23,6 @@ namespace PersianProofreader.Rules
             foreach (Match m in RepeatedConjunction.Matches(text))
                 yield return Create("STRUCT-REPEATED-CONJUNCTION", text, m.Index, m.Length,
                     "تکرار حرف ربط", "حرف ربط «و» پشت سر هم تکرار شده است.", string.Empty);
-
-            int sentenceStart = 0;
-            for (int i = 0; i < text.Length; i++)
-            {
-                if (!IsTerminator(text[i])) continue;
-                AddLongSentenceIfNeeded(text, sentenceStart, i + 1, out TextIssue issue);
-                if (issue != null) yield return issue;
-                sentenceStart = i + 1;
-            }
-            AddLongSentenceIfNeeded(text, sentenceStart, text.Length, out TextIssue finalIssue);
-            if (finalIssue != null) yield return finalIssue;
 
             int last = text.Length - 1;
             while (last >= 0 && char.IsWhiteSpace(text[last])) last--;
@@ -55,27 +43,6 @@ namespace PersianProofreader.Rules
                     CanAutoReplace = false
                 };
             }
-        }
-
-        private static void AddLongSentenceIfNeeded(string text, int start, int end, out TextIssue issue)
-        {
-            while (start < end && char.IsWhiteSpace(text[start])) start++;
-            while (end > start && char.IsWhiteSpace(text[end - 1])) end--;
-            if (end <= start)
-            {
-                issue = null;
-                return;
-            }
-
-            string sentence = text.Substring(start, end - start);
-            if (Words.Matches(sentence).Count <= LongSentenceWordThreshold)
-            {
-                issue = null;
-                return;
-            }
-
-            issue = Create("STRUCT-LONG-SENTENCE", text, start, end - start,
-                "جمله طولانی", "جمله بیش از ۴۰ واژه دارد و بهتر است از نظر خوانایی بازبینی شود.", string.Empty);
         }
 
         private static TextIssue Create(string id, string source, int start, int length,
