@@ -19,7 +19,9 @@ namespace PersianProofreader.Rules.Tests
             Assert.IsTrue(issues.Any(x => x.OriginalText == "ي" && x.Suggestions.Any(s => s.Replacement == "ی")));
             Assert.IsTrue(issues.Any(x => x.OriginalText == "ﺍ" && x.Suggestions.Any(s => s.Replacement == "ا")));
             Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
-            Assert.IsTrue(issues.All(x => !x.CanAutoReplace),
+            Assert.IsTrue(issues.Single(x => x.OriginalText == "ك").CanAutoReplace);
+            Assert.IsTrue(issues.Single(x => x.OriginalText == "ي").CanAutoReplace);
+            Assert.IsFalse(issues.Single(x => x.OriginalText == "ﺍ").CanAutoReplace,
                 "Presentation-form compatibility suggestions must remain review-only.");
         }
 
