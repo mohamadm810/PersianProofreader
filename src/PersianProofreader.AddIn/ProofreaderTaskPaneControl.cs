@@ -2066,6 +2066,12 @@ if (resumeAutomaticAnalysis)
             _analyzeParagraphButton.Margin = new Padding(0, 1, 0, 1);
             _personalDictionaryButton.Margin = new Padding(0, 1, 0, 1);
             footer.Controls.Add(_analyzeParagraphButton);
+            footer.Controls.Add(new Label
+            {
+                Text = "اصلاح دستی برای یادگیری محلی:",
+                Width = 320, Height = 20, TextAlign = ContentAlignment.MiddleRight,
+                ForeColor = Color.FromArgb(70, 85, 100)
+            });
             footer.Controls.Add(_customReplacementBox);
             footer.Controls.Add(_applyCustomReplacementButton);
             footer.Controls.Add(_applyButton);
