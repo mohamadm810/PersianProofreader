@@ -331,7 +331,14 @@ namespace PersianProofreader.AddIn
                 if (_currentIssues.Count == 0) _details.Text = "در این صفحه موردی پیدا نشد.";
             }
             catch (OperationCanceledException) { }
-            catch (Exception ex) { if (!IsDisposed) _status.Text = "بررسی صفحه انجام نشد: " + ex.Message; }
+            catch (Exception ex)
+            {
+                if (!IsDisposed)
+                {
+                    ClearDocumentFindings();
+                    _status.Text = "بررسی صفحه انجام نشد: " + ex.Message;
+                }
+            }
             finally
             {
                 SafeReleaseComObject(selection);
