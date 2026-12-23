@@ -500,6 +500,7 @@ namespace PersianProofreader.Core.Advanced
     {
         public string Name { get; set; }
         public string Text { get; set; }
+        public string ReadError { get; set; }
     }
     public sealed class BatchDocumentResult<T>
     {
@@ -522,6 +523,11 @@ namespace PersianProofreader.Core.Advanced
             {
                 if (cancellationToken.IsCancellationRequested) break;
                 if (document == null) { output.Add(new BatchDocumentResult<T> { Name = "(null)", Error = "Document entry is null." }); continue; }
+                if (!string.IsNullOrWhiteSpace(document.ReadError))
+                {
+                    output.Add(new BatchDocumentResult<T> { Name = document.Name, Error = document.ReadError });
+                    continue;
+                }
                 try { output.Add(new BatchDocumentResult<T> { Name = document.Name, Result = processor(document.Text ?? string.Empty) }); }
                 catch (OperationCanceledException) { throw; }
                 catch (Exception ex) { output.Add(new BatchDocumentResult<T> { Name = document.Name, Error = ex.GetType().Name + ": " + ex.Message }); }
@@ -539,12 +545,22 @@ namespace PersianProofreader.Core.Advanced
             return Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories)
                 .Where(x => extensions.Contains(Path.GetExtension(x), StringComparer.OrdinalIgnoreCase))
                 .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
-                .Select(x => new BatchTextDocument
+                .Select(x =>
                 {
-                    // Preserve the relative path so identically named files in different
-                    // subfolders remain distinguishable in the batch report.
-                    Name = x.Substring(root.Length),
-                    Text = DocxTextExtractor.ReadTextFile(x)
+                    var document = new BatchTextDocument
+                    {
+                        // Preserve the relative path so identically named files in different
+                        // subfolders remain distinguishable in the batch report.
+                        Name = x.Substring(root.Length)
+                    };
+                    try { document.Text = DocxTextExtractor.ReadTextFile(x); }
+                    catch (Exception ex)
+                    {
+                        // A damaged or inaccessible file must not prevent the remaining
+                        // folder from being processed and reported independently.
+                        document.ReadError = ex.GetType().Name + ": " + ex.Message;
+                    }
+                    return document;
                 }).ToArray();
         }
     }
