@@ -117,7 +117,7 @@ namespace PersianProofreader.AddIn
             _paragraphCheckButton = new Button { Text = "بررسی تورفتگی ۱ سانتی‌متر" };
             _paragraphFixButton = new Button { Text = "تنظیم تورفتگی و تراز دوطرفه" };
             _addToDictionaryButton = new Button { Text = "افزودن به واژه‌نامه", Visible = false };
-            _ignoreIssueButton = new Button { Text = "نادیده گرفتن این مورد", Visible = false, Enabled = false };
+            _ignoreIssueButton = new Button { Text = "نادیده گرفتن موارد مشابه", Visible = false, Enabled = false };
             _terminologyButton = new Button { Text = "مدیریت واژه‌نامه تخصصی" };
             _settingsButton = new Button { Text = "تنظیمات ویراستاری" };
             _personalDictionaryButton = new Button { Text = "مدیریت واژه‌نامه شخصی" };
@@ -2339,17 +2339,12 @@ namespace PersianProofreader.AddIn
 
 
 
-        private string IgnoredIssueKey(TextIssue issue, WordTextSnapshot snapshot)
+        private static string IgnoredIssueKey(TextIssue issue, WordTextSnapshot snapshot)
         {
+            // Ignore the same rule and exact text throughout this document, even
+            // after earlier edits shift Word offsets. Different rules remain independent.
             if (issue == null || snapshot == null) return string.Empty;
-            int absoluteStart;
-            try { absoluteStart = snapshot.GetAbsoluteStart(issue); }
-            catch (ArgumentException) { return string.Empty; }
-            catch (InvalidOperationException) { return string.Empty; }
-            catch (OverflowException) { return string.Empty; }
-            return issue.RuleId + "\u001f" +
-                absoluteStart.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\u001f" +
-                (issue.OriginalText ?? string.Empty);
+            return issue.RuleId + "\u001f" + (issue.OriginalText ?? string.Empty);
         }
 
         private IEnumerable<TextIssue> FilterIgnoredIssues(IEnumerable<TextIssue> issues)
@@ -2384,7 +2379,7 @@ namespace PersianProofreader.AddIn
                         RecordLearningFeedback(selected.Issue.RuleId, suggestion.Replacement, UserDecision.Rejected);
 
                 RefreshIssueList(true);
-                _status.Text = "این مورد در همین سند نادیده گرفته شد؛ با تغییر متن یا محل آن ممکن است دوباره بررسی شود.";
+                _status.Text = "موارد مشابه این قاعده در همین سند نادیده گرفته شدند.";
             }
             catch (Exception ex)
             {
