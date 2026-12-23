@@ -2197,7 +2197,12 @@ namespace PersianProofreader.AddIn
             bool dark = _colorTheme == "Dark";
             Color background = selected ? (dark ? Color.FromArgb(45, 77, 91) : Color.FromArgb(224, 240, 248)) : (dark ? Color.FromArgb(31, 43, 57) : Color.White);
             Color foreground = selected ? (dark ? Color.White : Color.FromArgb(18, 68, 96)) : (dark ? Color.FromArgb(232, 239, 246) : Color.FromArgb(37, 52, 69));
-            Color marker = item.Issue.Severity == IssueSeverity.Error
+            if (SystemInformation.HighContrast)
+            {
+                background = selected ? SystemColors.Highlight : SystemColors.Window;
+                foreground = selected ? SystemColors.HighlightText : SystemColors.WindowText;
+            }
+            Color marker = SystemInformation.HighContrast ? foreground : item.Issue.Severity == IssueSeverity.Error
                 ? Color.FromArgb(194, 59, 59)
                 : item.Issue.Severity == IssueSeverity.Warning
                     ? Color.FromArgb(214, 143, 40)
