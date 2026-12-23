@@ -41,6 +41,25 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void OnlyCertainRuleFindingsAreEligibleForAutomaticReplacement()
+        {
+            var issues = new[]
+            {
+                new ArabicCharacterAnalyzer().Analyze("ي ک").ToArray(),
+                new HalfSpaceAnalyzer().Analyze("کتاب‌‌ها").ToArray(),
+                new WhitespaceAnalyzer().Analyze("الف  ب").ToArray(),
+                new PunctuationAnalyzer().Analyze("متن? و »عبارت«").ToArray()
+            }.SelectMany(items => items).ToArray();
+
+            Assert.IsTrue(issues.Any(issue => issue.CanAutoReplace));
+            Assert.IsTrue(issues.Where(issue => issue.CanAutoReplace).All(issue =>
+                issue.Confidence == IssueConfidence.CertainError),
+                "A probable, suspicious or stylistic finding must never enter bulk automatic correction.");
+            Assert.IsFalse(issues.Any(issue => issue.Confidence == IssueConfidence.ProbableError &&
+                issue.CanAutoReplace));
+        }
+
+        [TestMethod]
         public void RepeatedSpacesAreReportedAtExactOffset()
         {
             var issue = new WhitespaceAnalyzer().Analyze("الف  ب").Single();
