@@ -155,6 +155,19 @@ namespace PersianProofreader.AddIn
             foreach (IssueCategory category in Enum.GetValues(typeof(IssueCategory)))
                 _categoryFilter.Items.Add(new CategoryFilterItem(category, FriendlyCategoryName(category)));
             _categoryFilter.SelectedIndex = 0;
+            _issues.AccessibleName = "موارد شناسایی‌شده";
+            _issues.AccessibleDescription = "فهرست ایرادهای صفحهٔ جاری؛ با کلیدهای جهت‌نما مورد موردنظر را انتخاب کنید."; 
+            _suggestions.AccessibleName = "پیشنهادهای اصلاح";
+            _suggestions.AccessibleDescription = "پیشنهادهای مربوط به مورد انتخاب‌شده؛ برای انتخاب از کلیدهای جهت‌نما استفاده کنید."; 
+            _details.AccessibleName = "توضیحات ایراد انتخاب‌شده";
+            _details.AccessibleDescription = "شرح قاعده و نمونهٔ متن دارای ایراد."; 
+            _analysisProgress.AccessibleName = "پیشرفت بررسی صفحه";
+            _analysisProgress.AccessibleDescription = "درصد پیشرفت بررسی صفحهٔ جاری."; 
+            _categoryFilter.AccessibleName = "فیلتر دسته‌بندی ایرادها";
+            _categoryFilter.AccessibleDescription = "با انتخاب دسته، فهرست ایرادها محدود می‌شود."; 
+            _status.AccessibleName = "وضعیت بررسی";
+            _status.AccessibleDescription = "وضعیت جاری عملیات نویسا."; 
+            _status.AccessibleRole = AccessibleRole.StatusBar;
             _issueCount = new Label
             {
                 Text = "۰ مورد",
@@ -2431,6 +2444,9 @@ namespace PersianProofreader.AddIn
         {
             if (root == null) return;
 
+            // TabIndex is local to each container. Assign it in the order controls
+            // are added so keyboard traversal remains deterministic in RTL layouts.
+            int nextTabIndex = 0;
             foreach (Control control in root.Controls)
             {
                 if (string.IsNullOrWhiteSpace(control.AccessibleName))
@@ -2473,6 +2489,9 @@ namespace PersianProofreader.AddIn
                     control.AccessibleRole = AccessibleRole.StaticText;
                     control.TabStop = false;
                 }
+
+                if (control.TabStop && control.Visible)
+                    control.TabIndex = nextTabIndex++;
 
                 if (control.HasChildren)
                     ApplyAccessibleMetadata(control);
