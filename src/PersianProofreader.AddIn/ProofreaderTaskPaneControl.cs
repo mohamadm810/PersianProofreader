@@ -2069,7 +2069,7 @@ if (resumeAutomaticAnalysis)
                 MaximizeBox = false,
                 RightToLeft = RightToLeft.Yes,
                 RightToLeftLayout = true,
-                ClientSize = new Size(470, 520),
+                ClientSize = new Size(470, 560),
                 Font = new Font("Tahoma", 9F)
             })
             {
@@ -2096,10 +2096,27 @@ if (resumeAutomaticAnalysis)
                 var maxSuggestions = new NumericUpDown { Left = 238, Top = 360, Width = 210, Minimum = 0, Maximum = 100, Value = _preferences.MaximumSuggestions };
                 var informational = new CheckBox { Text = "نمایش هشدارها و پیشنهادهای اطلاعاتی", Left = 18, Top = 398, Width = 430, Height = 25, Checked = _preferences.IncludeInformational, TextAlign = ContentAlignment.MiddleRight };
                 var automatic = new CheckBox { Text = "بازبینی خودکار پس از ویرایش متن", Left = 18, Top = 428, Width = 430, Height = 25, Checked = _preferences.AutomaticRecheck, TextAlign = ContentAlignment.MiddleRight };
-                var save = new Button { Text = "ذخیره تنظیمات", Left = 238, Top = 474, Width = 210, Height = 30, DialogResult = DialogResult.OK };
-                var cancel = new Button { Text = "انصراف", Left = 18, Top = 474, Width = 210, Height = 30, DialogResult = DialogResult.Cancel };
+                var resetLearning = new Button { Text = "پاک‌کردن حافظه یادگیری", Left = 18, Top = 474, Width = 430, Height = 30 };
+                resetLearning.Click += (resetSender, resetArgs) =>
+                {
+                    if (MessageBox.Show("همه ترجیحات یادگیری محلی پاک شود؟ این کار قابل بازگشت نیست.",
+                        "پاک‌کردن حافظه یادگیری", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+                        MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                    try
+                    {
+                        GetLearningStore().Clear();
+                        _learningStore = null;
+                        _status.Text = "حافظه یادگیری محلی پاک شد.";
+                    }
+                    catch (Exception resetException)
+                    {
+                        _status.Text = "پاک‌کردن حافظه یادگیری انجام نشد: " + resetException.Message;
+                    }
+                };
+                var save = new Button { Text = "ذخیره تنظیمات", Left = 238, Top = 514, Width = 210, Height = 30, DialogResult = DialogResult.OK };
+                var cancel = new Button { Text = "انصراف", Left = 18, Top = 514, Width = 210, Height = 30, DialogResult = DialogResult.Cancel };
                 dialog.Controls.AddRange(new Control[] { categoryLabel, categories, confidenceLabel, confidence,
-                    maxIssuesLabel, maxIssues, maxSuggestionsLabel, maxSuggestions, informational, automatic, save, cancel });
+                    maxIssuesLabel, maxIssues, maxSuggestionsLabel, maxSuggestions, informational, automatic, resetLearning, save, cancel });
                 dialog.AcceptButton = save;
                 dialog.CancelButton = cancel;
                 ApplyDialogPalette(dialog);
