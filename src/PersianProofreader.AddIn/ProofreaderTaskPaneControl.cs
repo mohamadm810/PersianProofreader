@@ -948,6 +948,8 @@ if (resumeAutomaticAnalysis)
             _autoAnalysisEnabled = false;
             _incrementalRevision++;
             _snapshot = null;
+            _storySnapshots = null;
+            _issueStories.Clear();
             _snapshotStoryType = Word.WdStoryType.wdMainTextStory;
             _snapshotCurrentParagraphOnly = false;
             _ignoredIssueKeys.Clear();
