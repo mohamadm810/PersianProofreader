@@ -2237,6 +2237,64 @@ if (resumeAutomaticAnalysis)
             AddLayoutRow(_suggestions, 19F, SizeType.Percent);
             AddLayoutRow(footer, 186F, SizeType.Absolute);
             Controls.Add(_layout);
+            ApplyAccessibleMetadata(_layout);
+        }
+
+        /// <summary>
+        /// Gives the task pane a predictable keyboard and screen-reader surface.
+        /// Explicit names already assigned by a control are preserved; otherwise its
+        /// visible Persian caption is used as the accessible name.
+        /// </summary>
+        private static void ApplyAccessibleMetadata(Control root)
+        {
+            if (root == null) return;
+
+            foreach (Control control in root.Controls)
+            {
+                if (string.IsNullOrWhiteSpace(control.AccessibleName))
+                {
+                    string caption = control.Text;
+                    if (string.IsNullOrWhiteSpace(caption))
+                        caption = control.Name;
+                    if (!string.IsNullOrWhiteSpace(caption))
+                        control.AccessibleName = caption.Trim();
+                }
+
+                if (control is Button)
+                {
+                    control.AccessibleRole = AccessibleRole.PushButton;
+                    control.TabStop = true;
+                }
+                else if (control is TextBox)
+                {
+                    control.AccessibleRole = AccessibleRole.Text;
+                    control.TabStop = true;
+                }
+                else if (control is ListBox)
+                {
+                    control.AccessibleRole = AccessibleRole.List;
+                    control.TabStop = true;
+                }
+                else if (control is ComboBox)
+                {
+                    control.AccessibleRole = AccessibleRole.ComboBox;
+                    control.TabStop = true;
+                }
+                else if (control is ProgressBar)
+                {
+                    control.AccessibleRole = AccessibleRole.ProgressBar;
+                    if (string.IsNullOrWhiteSpace(control.AccessibleDescription))
+                        control.AccessibleDescription = "پیشرفت بررسی سند";
+                }
+                else if (control is Label)
+                {
+                    control.AccessibleRole = AccessibleRole.StaticText;
+                    control.TabStop = false;
+                }
+
+                if (control.HasChildren)
+                    ApplyAccessibleMetadata(control);
+            }
         }
 
         private AnalysisOptions CreateAnalysisOptions()
