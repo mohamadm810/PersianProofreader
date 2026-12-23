@@ -1,4 +1,4 @@
-# Persian Proofreader
+# نویسا | Nevisa
 
 افزونه ویراستاری فارسی آفلاین برای Microsoft Word 2021 نسخه ۶۴ بیتی؛ هدف اجرا روی Windows 10 با VSTO و .NET Framework 4.8 است.
 
