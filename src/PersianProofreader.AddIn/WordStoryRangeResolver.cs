@@ -95,7 +95,6 @@ namespace PersianProofreader.AddIn
                     return false;
 
                 issueRange = storyRange.Duplicate;
-                storyRange = null;
                 return issueRange != null;
             }
             catch
