@@ -16,7 +16,7 @@ namespace PersianProofreader.Core.Utilities
             {
                 { "salam", "سلام" }, { "salaam", "سلام" }, { "slm", "سلام" },
                 { "khodahafez", "خداحافظ" }, { "khodafez", "خداحافظ" },
-                { "merci", "مرسی" }, { "mersi", "مرسی" },
+                { "mersi", "مرسی" },
                 { "chetori", "چطوری" }, { "chetore", "چطوره" },
                 { "khoob", "خوب" }, { "khub", "خوب" }, { "khobi", "خوبی" },
                 { "man", "من" }, { "to", "تو" }, { "shoma", "شما" },
