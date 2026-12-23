@@ -1177,7 +1177,26 @@ namespace PersianProofreader.AddIn
             if (_pageScanMode)
             {
                 if (_cancellation != null) { _incrementalTimer.Start(); return; }
-                await AnalyzeCurrentPageAsync();
+                bool pageChanged = _activePageNumber == 0;
+                Word.Selection visibleSelection = null;
+                try
+                {
+                    visibleSelection = _word.Selection;
+                    int visiblePage = WordPageRangeCapture.GetActivePageNumber(visibleSelection);
+                    pageChanged = pageChanged || (visiblePage > 0 && visiblePage != _activePageNumber);
+                }
+                catch
+                {
+                    // A transient Word COM failure must not discard the current page's results.
+                }
+                finally { SafeReleaseComObject(visibleSelection); }
+
+                if (_pageScanRequested || pageChanged)
+                {
+                    _pageScanRequested = false;
+                    await AnalyzeCurrentPageAsync();
+                }
+                if (!IsDisposed && _pageScanMode) _incrementalTimer.Start();
                 return;
             }
             if (!_autoAnalysisEnabled || _snapshot == null) return;
