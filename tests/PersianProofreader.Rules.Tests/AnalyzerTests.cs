@@ -661,13 +661,11 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
-        public void SentenceStructureAnalyzerUsesFortyWordThreshold()
+        public void SentenceStructureAnalyzerDoesNotFlagLongSentences()
         {
-            string source = string.Join(" ", Enumerable.Repeat("واژه", 41)) + ".";
-            var issue = new SentenceStructureAnalyzer().Analyze(source)
-                .Single(x => x.RuleId == "STRUCT-LONG-SENTENCE");
-            Assert.AreEqual(source, issue.OriginalText);
-            Assert.AreEqual(PersianProofreader.Core.Analysis.IssueConfidence.Suspicious, issue.Confidence);
+            string source = string.Join(" ", Enumerable.Repeat("واژه", 80)) + ".";
+            Assert.IsFalse(new SentenceStructureAnalyzer().Analyze(source)
+                .Any(x => x.RuleId == "STRUCT-LONG-SENTENCE"));
         }
 
 
