@@ -63,7 +63,7 @@ namespace PersianProofreader.Rules
 
         private static bool LooksLikeHeading(string text, int lastContentIndex)
         {
-            int paragraphStart = Math.Max(text.LastIndexOf('\\r', lastContentIndex), text.LastIndexOf('\\n', lastContentIndex)) + 1;
+            int paragraphStart = Math.Max(text.LastIndexOf('\r', lastContentIndex), text.LastIndexOf('\n', lastContentIndex)) + 1;
             string paragraph = text.Substring(paragraphStart, lastContentIndex - paragraphStart + 1).Trim();
             if (paragraph.Length == 0 || paragraph.Length > 100) return false;
             if (paragraph.IndexOfAny(new[] { '.', '!', '?', '؟', '،', '؛', ':' }) >= 0) return false;
