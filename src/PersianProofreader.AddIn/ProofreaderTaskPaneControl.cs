@@ -626,7 +626,7 @@ namespace PersianProofreader.AddIn
                     ? "سند فعال تغییر کرد؛ بررسی سند جدید آغاز می‌شود…"
                     : "سند فعال تغییر کرد؛ نتایج سند قبلی پاک شد. برای بررسی سند جدید، فرمان بررسی را اجرا کنید.";
                 if (resumeAutomaticAnalysis)
-                    AnalyzeAsync(false);
+                    await AnalyzeAsync(false);
             }
             catch (Exception ex)
             {
