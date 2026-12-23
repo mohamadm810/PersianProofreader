@@ -1177,7 +1177,7 @@ namespace PersianProofreader.AddIn
             if (_pageScanMode)
             {
                 if (_cancellation != null) { _incrementalTimer.Start(); return; }
-                bool pageChanged = _activePageNumber == 0;
+                bool pageChanged = false;
                 Word.Selection visibleSelection = null;
                 try
                 {
