@@ -366,6 +366,11 @@ namespace PersianProofreader.AddIn
                 return;
             }
 
+            // A manual whole-document scan supersedes any page worker. Its result must
+            // never be published over the new document-wide findings.
+            ++_pageScanRevision;
+            if (_pageCancellation != null) _pageCancellation.Cancel();
+
             // Invalidate previous findings before attempting capture, including when
             // the selection is empty or the active document has disappeared.
             _snapshot = null;
