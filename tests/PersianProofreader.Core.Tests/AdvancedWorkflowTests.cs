@@ -576,6 +576,22 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void AcademicStyleAdvisorProvidesDistinctFormalAndFluentProfiles()
+        {
+            var formal = AcademicStyleAdvisor.Analyze("میخوام این کار واسه فردا انجام بشه.", "رسمی");
+            Assert.IsTrue(formal.Any(x => x.Original == "میخوام" && x.Replacement == "می‌خواهم"));
+            Assert.IsTrue(formal.Any(x => x.Original == "واسه" && x.Replacement == "برای"));
+            Assert.IsTrue(formal.All(x => x.Style == "رسمی" && x.RequiresHumanReview));
+
+            var fluent = AcademicStyleAdvisor.Analyze("لازم به ذکر است که این روش به این دلیل که ساده است.", "روان");
+            Assert.IsTrue(fluent.Any(x => x.Original == "لازم به ذکر است که"));
+            Assert.IsTrue(fluent.Any(x => x.Original == "به این دلیل که" && x.Replacement == "چون"));
+            Assert.IsTrue(fluent.All(x => x.Style == "روان" && x.RequiresHumanReview));
+
+            Assert.ThrowsException<ArgumentException>(() => AcademicStyleAdvisor.Analyze("متن", "تبلیغاتی"));
+        }
+
+        [TestMethod]
         public void AcademicStyleAdvisorSuggestsDirectAcademicPhrasingAndKeepsExactOffsets()
         {
             const string text = "نمونه مورد بررسی قرار گرفت و آزمایش در حال حاضر انجام پذیرفت.";
