@@ -1627,8 +1627,20 @@ if (resumeAutomaticAnalysis)
                 applied = true; // The document has changed even if optional feedback persistence fails.
                 try
                 {
-                    RecordLearningFeedback(issueItem.Issue.RuleId,
-                        suggestionItem.Suggestion.Replacement, suggestionItem.IsCustom ? UserDecision.Edited : UserDecision.Accepted);
+                    if (suggestionItem.IsCustom)
+                    {
+                        // Store the exact source phrase as the key and the user's chosen
+                        // replacement as the preference; do not fingerprint the custom
+                        // replacement itself as though it were the analyzer's suggestion.
+                        GetLearningStore().Record(issueItem.Issue.RuleId,
+                            issueItem.Issue.OriginalText, UserDecision.Edited,
+                            suggestionItem.Suggestion.Replacement);
+                    }
+                    else
+                    {
+                        RecordLearningFeedback(issueItem.Issue.RuleId,
+                            suggestionItem.Suggestion.Replacement, UserDecision.Accepted);
+                    }
                 }
                 catch (Exception feedbackException)
                 {
