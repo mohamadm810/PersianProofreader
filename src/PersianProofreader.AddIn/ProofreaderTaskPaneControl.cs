@@ -2505,7 +2505,7 @@ namespace PersianProofreader.AddIn
                     control.TabStop = false;
                 }
 
-                if (control.TabStop && control.Visible)
+                if (control.TabStop)
                     control.TabIndex = nextTabIndex++;
 
                 if (control.HasChildren)
