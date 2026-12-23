@@ -3192,13 +3192,14 @@ namespace PersianProofreader.AddIn
             public override string ToString() { return _label; }
         }
 
-        private void AddToPersonalDictionary_Click(object sender, EventArgs e)
+        private async void AddToPersonalDictionary_Click(object sender, EventArgs e)
         {
             var selected = _issues.SelectedItem as IssueListItem;
             if (selected == null || selected.Issue.Category != IssueCategory.Spelling) return;
 
             Word.Document document = null;
             Word.Range range = null;
+            bool reanalyzeActivePage = false;
             try
             {
                 document = _word.ActiveDocument;
@@ -3212,38 +3213,54 @@ namespace PersianProofreader.AddIn
                 string path = PersianProofreader.Core.Spelling.ApplicationPaths.PersonalVocabularyPath;
                 var vocabulary = PersianProofreader.Core.Spelling.PersonalVocabulary.Load(path);
                 bool added = vocabulary.Add(selected.Issue.OriginalText);
-                if (added) vocabulary.Save(path);
+                if (added)
+                {
+                    vocabulary.Save(path);
+                    // A vocabulary change can affect spelling findings on every page.
+                    // Drop all page results, then rebuild only the page currently in view.
+                    _pageAnalysisCache.Clear();
+                    _bridge = null;
+                    _bridgeInitializationTask = null;
+                    reanalyzeActivePage = true;
+                }
                 foreach (CorrectionSuggestion suggestion in selected.Issue.Suggestions ?? new CorrectionSuggestion[0])
                     if (suggestion != null)
                         RecordLearningFeedback(selected.Issue.RuleId, suggestion.Replacement, UserDecision.Rejected);
 
-                _bridge = null; // Rebuild the analyser with the updated personal dictionary.
-                _bridgeInitializationTask = null;
-                _snapshot = null;
-                _snapshotDocumentText = null;
-                _snapshotDocumentFullName = null;
-                _currentIssues = new TextIssue[0];
-                _issues.Items.Clear();
-                _suggestions.Items.Clear();
-                _details.Clear();
-                _applyButton.Enabled = false;
-                _applyRuleButton.Enabled = false;
-                _addToDictionaryButton.Visible = false;
-                _ignoreIssueButton.Visible = false;
-                _ignoreIssueButton.Enabled = false;
-                _status.Text = added
-                    ? "واژه «" + selected.Issue.OriginalText + "» به واژه‌نامه شخصی افزوده شد؛ دوباره بررسی کنید."
-                    : "این واژه از قبل در واژه‌نامه شخصی ثبت شده است.";
+                if (added)
+                {
+                    _snapshot = null;
+                    _snapshotDocumentText = null;
+                    _snapshotDocumentFullName = null;
+                    _currentIssues = new TextIssue[0];
+                    _issues.Items.Clear();
+                    _suggestions.Items.Clear();
+                    _details.Clear();
+                    _applyButton.Enabled = false;
+                    _applyRuleButton.Enabled = false;
+                    _addToDictionaryButton.Visible = false;
+                    _ignoreIssueButton.Visible = false;
+                    _ignoreIssueButton.Enabled = false;
+                    _status.Text = "واژه «" + selected.Issue.OriginalText + "» افزوده شد؛ صفحهٔ جاری دوباره بررسی می‌شود…";
+                }
+                else
+                {
+                    _status.Text = "این واژه از قبل در واژه‌نامه شخصی ثبت شده است.";
+                }
             }
             catch (Exception ex)
             {
                 _status.Text = "ذخیره واژه انجام نشد: " + ex.Message;
+                reanalyzeActivePage = false;
             }
             finally
             {
                 if (range != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(range);
                 if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
             }
+
+            if (reanalyzeActivePage && !IsDisposed)
+                await AnalyzeCurrentPageAsync();
         }
 
         private async void PersonalDictionaryButton_Click(object sender, EventArgs e)
