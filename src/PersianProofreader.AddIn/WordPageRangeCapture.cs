@@ -17,13 +17,15 @@ namespace PersianProofreader.AddIn
             if (selection == null) throw new ArgumentNullException(nameof(selection));
 
             Word.Range selectionRange = null;
+            Word.Document document = null;
             Word.Bookmarks bookmarks = null;
             Word.Bookmark pageBookmark = null;
             Word.Range pageRange = null;
             try
             {
                 selectionRange = selection.Range;
-                if (selectionRange == null)
+                document = selection.Document;
+                if (selectionRange == null || document == null)
                     throw new InvalidOperationException("Word did not provide the active selection range.");
 
                 // Page-mode offsets are resolved against the main story. Never treat a
@@ -32,7 +34,7 @@ namespace PersianProofreader.AddIn
                     throw new InvalidOperationException("برای بررسی صفحه، نشانگر را در متن اصلی سند قرار دهید.");
 
                 object bookmarkName = "\\Page";
-                bookmarks = selectionRange.Bookmarks;
+                bookmarks = document.Bookmarks;
                 pageBookmark = bookmarks.get_Item(ref bookmarkName);
                 pageRange = pageBookmark.Range;
                 if (pageRange == null || pageRange.End < pageRange.Start)
@@ -53,6 +55,7 @@ namespace PersianProofreader.AddIn
                 Release(pageBookmark);
                 Release(bookmarks);
                 Release(selectionRange);
+                Release(document);
             }
         }
 
