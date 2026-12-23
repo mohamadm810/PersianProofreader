@@ -45,7 +45,7 @@ namespace PersianProofreader.Core.Advanced
             if (decision == UserDecision.Edited && string.IsNullOrEmpty(editedReplacement))
                 throw new ArgumentException("An edited replacement is required for Edited feedback.", nameof(editedReplacement));
             if (decision == UserDecision.Edited &&
-                (editedReplacement.Length > 256 || editedReplacement.IndexOfAny(new[] { '\\r', '\\n' }) >= 0))
+                (editedReplacement.Length > 256 || editedReplacement.IndexOfAny(new[] { '\r', '\n' }) >= 0))
                 throw new ArgumentException("A learned replacement must be a single line of at most 256 characters.", nameof(editedReplacement));
 
             var item = new SuggestionFeedback
