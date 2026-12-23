@@ -19,13 +19,16 @@ namespace PersianProofreader.AddIn
         private readonly Button _batchButton;
         private readonly Button _compareButton;
         private readonly Button _styleButton;
+        private readonly Button _selectionStyleButton;
+        private readonly string _selectedWordText;
         private readonly Button _cancelButton;
         private readonly TextBox _output;
         private readonly ProgressBar _progress;
         private CancellationTokenSource _cancellation;
 
-        public AdvancedWorkflowsDialog()
+        public AdvancedWorkflowsDialog(string selectedWordText = null)
         {
+            _selectedWordText = selectedWordText ?? string.Empty;
             Text = "ابزارهای پیشرفته نویسا";
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.Sizable;
@@ -37,7 +40,8 @@ namespace PersianProofreader.AddIn
 
             _batchButton = new Button { Text = "بررسی دسته‌ای پوشهٔ متن‌ها", Dock = DockStyle.Fill };
             _compareButton = new Button { Text = "مقایسهٔ دو سند متنی", Dock = DockStyle.Fill };
-            _styleButton = new Button { Text = "پیشنهاد نثر علمی", Dock = DockStyle.Fill };
+            _styleButton = new Button { Text = "پیشنهاد نثر علمی از فایل", Dock = DockStyle.Fill };
+            _selectionStyleButton = new Button { Text = "تحلیل متن انتخاب‌شده در Word", Dock = DockStyle.Fill, Enabled = !string.IsNullOrWhiteSpace(_selectedWordText) };
             _cancelButton = new Button { Text = "لغو عملیات", Dock = DockStyle.Fill, Enabled = false };
             _progress = new ProgressBar { Dock = DockStyle.Fill, Minimum = 0, Maximum = 100 };
             _output = new TextBox
@@ -47,15 +51,17 @@ namespace PersianProofreader.AddIn
                 RightToLeft = RightToLeft.Yes, Font = new System.Drawing.Font("Tahoma", 9F)
             };
 
-            var actions = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1 };
-            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34));
-            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 27));
-            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 23));
-            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16));
+            var actions = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 5, RowCount = 1 };
+            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 22));
+            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 22));
+            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 19));
+            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 12));
             actions.Controls.Add(_batchButton, 0, 0);
             actions.Controls.Add(_compareButton, 1, 0);
             actions.Controls.Add(_styleButton, 2, 0);
-            actions.Controls.Add(_cancelButton, 3, 0);
+            actions.Controls.Add(_selectionStyleButton, 3, 0);
+            actions.Controls.Add(_cancelButton, 4, 0);
 
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3, ColumnCount = 1, Padding = new Padding(10) };
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
@@ -69,6 +75,7 @@ namespace PersianProofreader.AddIn
             _batchButton.Click += async (s, e) => await RunBatchAsync();
             _compareButton.Click += (s, e) => CompareDocuments();
             _styleButton.Click += (s, e) => AnalyzeAcademicStyle();
+            _selectionStyleButton.Click += (s, e) => AnalyzeSelectedWordText();
             _cancelButton.Click += (s, e) => _cancellation?.Cancel();
             FormClosed += (s, e) => _cancellation?.Cancel();
         }
@@ -228,11 +235,39 @@ namespace PersianProofreader.AddIn
             }
         }
 
+
+        private void AnalyzeSelectedWordText()
+        {
+            if (string.IsNullOrWhiteSpace(_selectedWordText)) return;
+            try
+            {
+                IReadOnlyList<StyleRewriteSuggestion> suggestions =
+                    AcademicStyleAdvisor.Analyze(_selectedWordText, "علمی");
+                var report = new StringBuilder();
+                report.AppendLine("پیشنهادهای نثر علمی برای متن انتخاب‌شده در Word");
+                report.AppendLine("طول متن: " + _selectedWordText.Length + " نویسه");
+                report.AppendLine("تعداد پیشنهادها: " + suggestions.Count);
+                report.AppendLine("متن سند تغییر نکرده است؛ پیشنهادها فقط برای بازبینی نمایش داده می‌شوند.");
+                report.AppendLine();
+                foreach (StyleRewriteSuggestion item in suggestions)
+                {
+                    report.AppendLine("«" + item.Original + "» ← «" + item.Replacement + "»");
+                    report.AppendLine(item.Explanation);
+                    report.AppendLine();
+                }
+                _output.Text = suggestions.Count == 0
+                    ? "برای متن انتخاب‌شده پیشنهاد سبکی شناخته‌شده‌ای پیدا نشد."
+                    : report.ToString();
+            }
+            catch (Exception ex) { ShowError("تحلیل متن انتخاب‌شده انجام نشد: " + ex.Message); }
+        }
+
         private void SetBusy(bool busy)
         {
             _batchButton.Enabled = !busy;
             _compareButton.Enabled = !busy;
             _styleButton.Enabled = !busy;
+            _selectionStyleButton.Enabled = !busy && !string.IsNullOrWhiteSpace(_selectedWordText);
             _cancelButton.Enabled = busy;
             if (!busy) _progress.Value = 0;
         }
