@@ -2804,9 +2804,14 @@ namespace PersianProofreader.AddIn
                 Button button = control as Button;
                 if (button != null)
                 {
-                    button.FlatStyle = FlatStyle.Flat;
-                    button.FlatAppearance.BorderSize = 1;
-                    button.FlatAppearance.BorderColor = SystemInformation.HighContrast ? SystemColors.WindowText : Color.FromArgb(116, 132, 148);
+                    // Let Windows draw the control in High Contrast mode so hover,
+                    // focus and pressed states use the active system color scheme.
+                    button.FlatStyle = SystemInformation.HighContrast ? FlatStyle.System : FlatStyle.Flat;
+                    if (!SystemInformation.HighContrast)
+                    {
+                        button.FlatAppearance.BorderSize = 1;
+                        button.FlatAppearance.BorderColor = Color.FromArgb(116, 132, 148);
+                    }
                 }
                 if (control.HasChildren) SetClassicButtonBorders(control);
             }
