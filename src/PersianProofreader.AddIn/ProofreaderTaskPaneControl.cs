@@ -797,8 +797,9 @@ namespace PersianProofreader.AddIn
             return output.OrderBy(x => x.StartOffset).ThenBy(x => x.RuleId == "TERMINOLOGY" ? 1 : 0).ToArray();
         }
 
-        private void TerminologyButton_Click(object sender, EventArgs e)
+        private async void TerminologyButton_Click(object sender, EventArgs e)
         {
+            bool changed = false;
             using (var dialog = new Form
             {
                 Text = "مدیریت واژه‌نامه تخصصی",
@@ -841,9 +842,10 @@ namespace PersianProofreader.AddIn
                             Domain = domainBox.Text,
                             Kind = (TerminologyKind)kindBox.SelectedIndex
                         });
+                        changed = true;
                         sourceBox.Clear(); preferredBox.Clear();
                         refreshCount();
-                        _status.Text = "مدخل واژه‌نامه تخصصی ذخیره شد؛ برای به‌روزرسانی موارد، سند را دوباره بررسی کنید.";
+                        _status.Text = "مدخل واژه‌نامه تخصصی ذخیره شد؛ نتایج پس از بستن پنجره به‌روزرسانی می‌شوند.";
                     }
                     catch (Exception ex) { MessageBox.Show(dialog, ex.Message, "خطا", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
                 };
@@ -857,6 +859,7 @@ namespace PersianProofreader.AddIn
                             OrganizationTerminologyPackage package = OrganizationTerminologyPackage.Import(picker.FileName);
                             package.Export(OrganizationPackagePath);
                             _organizationTerminologyPackage = package;
+                            changed = true;
                             refreshCount();
                             _status.Text = "بسته سازمانی «" + package.Organization + "» بارگذاری شد؛ فقط " + package.ApprovedEntries.Count + " اصطلاح مصوب در بررسی‌ها اعمال می‌شود.";
                         }
@@ -887,6 +890,7 @@ namespace PersianProofreader.AddIn
                                     else if (!Enum.TryParse(fields[3], true, out kind) || !Enum.IsDefined(typeof(TerminologyKind), kind))
                                     { skipped++; continue; }
                                     if (!bool.TryParse(fields[4], out bool caseSensitive)) { skipped++; continue; }
+                                    changed = true;
                                     GetTerminologyDictionary().AddOrUpdate(new TerminologyEntry
                                     {
                                         Source = fields[0], Preferred = fields[1], Domain = fields[2],
@@ -928,6 +932,17 @@ namespace PersianProofreader.AddIn
                 dialog.AcceptButton = save;
                 dialog.CancelButton = close;
                 dialog.ShowDialog(this);
+            }
+            if (changed)
+            {
+                _pageAnalysisCache.Clear();
+                ++_pageScanRevision;
+                if (_pageCancellation != null) _pageCancellation.Cancel();
+                if (_snapshot != null)
+                {
+                    if (_pageScanMode) await AnalyzeCurrentPageAsync();
+                    else await AnalyzeAsync(false);
+                }
             }
         }
 
