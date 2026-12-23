@@ -277,6 +277,19 @@ jobs:
               $capture -notmatch 'Release\(pageAnchor\)') {
             throw "The page cache key must match the first page returned by Word's \\Page bookmark, even for a multi-page selection."
           }
+          $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
+          $watchStart = $pane.IndexOf("private async void IncrementalTimer_Tick")
+          $watchEnd = $pane.IndexOf("private ", $watchStart + 1)
+          if ($capture -notmatch 'internal static int GetActivePageNumber' -or
+              $watchStart -lt 0 -or $watchEnd -le $watchStart) {
+            throw "Page watcher must obtain the active page without capturing the whole document."
+          }
+          $watcher = $pane.Substring($watchStart, $watchEnd - $watchStart)
+          if ($watcher -notmatch 'WordPageRangeCapture\.GetActivePageNumber' -or
+              $watcher -notmatch '_pageScanRequested \|\| pageChanged' -or
+              $watcher -notmatch 'if \(!IsDisposed && _pageScanMode\) _incrementalTimer\.Start\(\)') {
+            throw "Scrolling to a new page must trigger only that page's scan, while unchanged pages remain cached."
+          }
       - name: Guard session-scoped ignore and manual-only document switching
         shell: pwsh
         run: |
