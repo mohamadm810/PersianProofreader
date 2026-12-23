@@ -579,15 +579,15 @@ namespace PersianProofreader.Core.Tests
                 using (var archive = new ZipArchive(file, ZipArchiveMode.Create, false))
                 using (var writer = new StreamWriter(archive.CreateEntry("word/document.xml").Open(), new UTF8Encoding(false)))
                 {
-                    writer.Write("<?xml version=\\"1.0\\" encoding=\\"UTF-8\\"?>" +
-                        "<w:document xmlns:w=\\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\\"><w:body>" +
+                    writer.Write("<?xml version=\"1.0\" encoding=\"UTF-8\"?>" +
+                        "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>" +
                         "<w:p><w:r><w:t>سلام</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t>دنیا</w:t><w:br/><w:t>خط دوم</w:t></w:r></w:p>" +
                         "<w:tbl><w:tr><w:tc><w:p><w:r><w:t>خانه جدول</w:t></w:r></w:p></w:tc></w:tr></w:tbl>" +
                         "</w:body></w:document>");
                 }
 
                 string text = DocxTextExtractor.Read(path);
-                StringAssert.Contains(text, "سلام\\tدنیا\\nخط دوم");
+                StringAssert.Contains(text, "سلام\tدنیا\nخط دوم");
                 StringAssert.Contains(text, "خانه جدول");
             }
             finally { if (File.Exists(path)) File.Delete(path); }
@@ -607,7 +607,7 @@ namespace PersianProofreader.Core.Tests
                 using (var file = new FileStream(docx, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
                 using (var archive = new ZipArchive(file, ZipArchiveMode.Create, false))
                 using (var writer = new StreamWriter(archive.CreateEntry("word/document.xml").Open(), new UTF8Encoding(false)))
-                    writer.Write("<w:document xmlns:w=\\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\\"><w:body><w:p><w:r><w:t>متن Word</w:t></w:r></w:p></w:body></w:document>");
+                    writer.Write("<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body><w:p><w:r><w:t>متن Word</w:t></w:r></w:p></w:body></w:document>");
 
                 var documents = BatchTextProcessor.ReadTextFolder(folder);
                 Assert.AreEqual(3, documents.Count);
