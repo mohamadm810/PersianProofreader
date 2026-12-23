@@ -1,0 +1,101 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using PersianProofreader.Core.Analysis;
+
+namespace PersianProofreader.WordIntegration
+{
+    /// <summary>
+    /// Document-scoped cache of independently analyzed Word pages. A page result is
+    /// reusable only when both its absolute range and captured text still match.
+    /// The cache contains no COM objects and is safe to inspect from UI code.
+    /// </summary>
+    public sealed class WordPageAnalysisCache
+    {
+        private readonly Dictionary<int, WordPageAnalysisResult> _pages =
+            new Dictionary<int, WordPageAnalysisResult>();
+        private string _documentIdentity;
+
+        public string DocumentIdentity { get { return _documentIdentity; } }
+        public int Count { get { return _pages.Count; } }
+        public IReadOnlyList<int> CachedPageNumbers
+        {
+            get { return Array.AsReadOnly(_pages.Keys.OrderBy(x => x).ToArray()); }
+        }
+
+        public void BeginDocument(string documentIdentity)
+        {
+            if (string.IsNullOrWhiteSpace(documentIdentity))
+                throw new ArgumentException("A document identity is required.", nameof(documentIdentity));
+            if (!string.Equals(_documentIdentity, documentIdentity, StringComparison.Ordinal))
+            {
+                _pages.Clear();
+                _documentIdentity = documentIdentity;
+            }
+        }
+
+        public bool TryGet(int pageNumber, WordTextSnapshot currentPage,
+            out WordPageAnalysisResult result)
+        {
+            if (pageNumber < 1) throw new ArgumentOutOfRangeException(nameof(pageNumber));
+            if (currentPage == null) throw new ArgumentNullException(nameof(currentPage));
+
+            WordPageAnalysisResult cached;
+            if (_pages.TryGetValue(pageNumber, out cached) &&
+                cached.Snapshot.WordStart == currentPage.WordStart &&
+                string.Equals(cached.Snapshot.Text, currentPage.Text, StringComparison.Ordinal))
+            {
+                result = cached;
+                return true;
+            }
+
+            // A page number can be reused after repagination. Never return findings
+            // belonging to the old range/text under the new page identity.
+            _pages.Remove(pageNumber);
+            result = null;
+            return false;
+        }
+
+        public void Store(int pageNumber, WordTextSnapshot snapshot, IEnumerable<TextIssue> issues)
+        {
+            if (pageNumber < 1) throw new ArgumentOutOfRangeException(nameof(pageNumber));
+            if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
+            if (issues == null) throw new ArgumentNullException(nameof(issues));
+
+            TextIssue[] copy = issues.ToArray();
+            if (copy.Any(issue => issue == null || !issue.IsValidFor(snapshot.Text)))
+                throw new ArgumentException("Every issue must belong to the supplied page snapshot.", nameof(issues));
+            _pages[pageNumber] = new WordPageAnalysisResult(pageNumber, snapshot, copy);
+        }
+
+        public void Invalidate(int pageNumber)
+        {
+            if (pageNumber < 1) throw new ArgumentOutOfRangeException(nameof(pageNumber));
+            _pages.Remove(pageNumber);
+        }
+
+        public void Clear()
+        {
+            _pages.Clear();
+            _documentIdentity = null;
+        }
+    }
+
+    /// <summary>An immutable analysis result for exactly one Word page.</summary>
+    public sealed class WordPageAnalysisResult
+    {
+        private readonly IReadOnlyList<TextIssue> _issues;
+
+        public int PageNumber { get; private set; }
+        public WordTextSnapshot Snapshot { get; private set; }
+        public IReadOnlyList<TextIssue> Issues { get { return _issues; } }
+
+        internal WordPageAnalysisResult(int pageNumber, WordTextSnapshot snapshot,
+            IEnumerable<TextIssue> issues)
+        {
+            PageNumber = pageNumber;
+            Snapshot = snapshot ?? throw new ArgumentNullException(nameof(snapshot));
+            _issues = Array.AsReadOnly(issues.ToArray());
+        }
+    }
+}
