@@ -76,7 +76,6 @@ namespace PersianProofreader.AddIn
         private bool _pageScanMode = true;
         private int _activePageNumber;
         private int _pageScanRevision;
-        private bool _pageScanRequested = true;
         private CancellationTokenSource _pageCancellation;
 
         public ProofreaderTaskPaneControl(Word.Application word, Func<WordDocumentBridge> bridgeFactory)
@@ -1097,7 +1096,6 @@ namespace PersianProofreader.AddIn
         {
             if (IsDisposed || !_pageScanMode || _refreshingAfterEdit) return;
             // Debounce caret movement; capture only the active page after the user pauses.
-            _pageScanRequested = true;
             _incrementalTimer.Stop();
             _incrementalTimer.Start();
         }
@@ -1105,7 +1103,6 @@ namespace PersianProofreader.AddIn
         private void QueueIncrementalRefresh()
         {
             if (IsDisposed || (!_pageScanMode && (!_autoAnalysisEnabled || _snapshot == null)) || _refreshingAfterEdit) return;
-            if (_pageScanMode) _pageScanRequested = true;
             _incrementalTimer.Stop();
             _incrementalTimer.Start();
         }
@@ -1177,26 +1174,7 @@ namespace PersianProofreader.AddIn
             if (_pageScanMode)
             {
                 if (_cancellation != null) { _incrementalTimer.Start(); return; }
-                bool pageChanged = false;
-                Word.Selection visibleSelection = null;
-                try
-                {
-                    visibleSelection = _word.Selection;
-                    int visiblePage = WordPageRangeCapture.GetActivePageNumber(visibleSelection);
-                    pageChanged = pageChanged || (visiblePage > 0 && visiblePage != _activePageNumber);
-                }
-                catch
-                {
-                    // A transient Word COM failure must not discard the current page's results.
-                }
-                finally { SafeReleaseComObject(visibleSelection); }
-
-                if (_pageScanRequested || pageChanged)
-                {
-                    _pageScanRequested = false;
-                    await AnalyzeCurrentPageAsync();
-                }
-                if (!IsDisposed && _pageScanMode) _incrementalTimer.Start();
+                await AnalyzeCurrentPageAsync();
                 return;
             }
             if (!_autoAnalysisEnabled || _snapshot == null) return;
@@ -2490,7 +2468,6 @@ namespace PersianProofreader.AddIn
             HandleCreated += (sender, args) =>
             {
                 if (!_pageScanMode || IsDisposed) return;
-                _pageScanRequested = true;
                 _incrementalTimer.Stop();
                 _incrementalTimer.Start();
             };
