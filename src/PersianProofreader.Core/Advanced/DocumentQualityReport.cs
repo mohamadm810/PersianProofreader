@@ -41,21 +41,26 @@ namespace PersianProofreader.Core.Advanced
             int[] orderedSentenceWords = sentenceWords.OrderBy(x => x).ToArray();
             int[] paragraphWords = Regex.Split(text, @"\r\n|\r|\n")
                 .Select(CountWords).Where(x => x > 0).ToArray();
-            string[] tokens = Regex.Matches(text, @"[\p{L}\p{N}]+").Cast<Match>()
-                .Select(x => NormalizeToken(x.Value)).ToArray();
+            string[][] sentenceTokens = sentences.Select(sentence =>
+                Regex.Matches(sentence, @"[\p{L}\p{N}]+").Cast<Match>()
+                    .Select(x => NormalizeToken(x.Value)).ToArray()).ToArray();
+            string[] tokens = sentenceTokens.SelectMany(x => x).ToArray();
 
             int repeatedWords = 0;
-            for (int i = 1; i < tokens.Length; i++)
-                if (string.Equals(tokens[i], tokens[i - 1], StringComparison.OrdinalIgnoreCase))
-                    repeatedWords++;
-
             var phraseCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i + 1 < tokens.Length; i++)
+            foreach (string[] group in sentenceTokens)
             {
-                string phrase = tokens[i] + "\u001f" + tokens[i + 1];
-                int count;
-                phraseCounts.TryGetValue(phrase, out count);
-                phraseCounts[phrase] = count + 1;
+                for (int i = 1; i < group.Length; i++)
+                    if (string.Equals(group[i], group[i - 1], StringComparison.OrdinalIgnoreCase))
+                        repeatedWords++;
+
+                for (int i = 0; i + 1 < group.Length; i++)
+                {
+                    string phrase = group[i] + "\u001f" + group[i + 1];
+                    int count;
+                    phraseCounts.TryGetValue(phrase, out count);
+                    phraseCounts[phrase] = count + 1;
+                }
             }
 
             var result = new DocumentQualityReport
