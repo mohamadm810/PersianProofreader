@@ -60,10 +60,19 @@ namespace Microsoft.Office.Interop.Word
         int End { get; }
         string Text { get; set; }
         Paragraphs Paragraphs { get; }
+        CountedCollection Fields { get; }
+        CountedCollection Hyperlinks { get; }
+        CountedCollection OMaths { get; }
+        CountedCollection ContentControls { get; }
         Range Duplicate { get; }
         ParagraphFormat ParagraphFormat { get; }
         void SetRange(int start, int end);
         void Select();
+    }
+
+    public interface CountedCollection
+    {
+        int Count { get; }
     }
 
     public interface Paragraphs
