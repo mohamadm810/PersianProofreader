@@ -38,6 +38,7 @@ namespace Microsoft.Office.Interop.Word
     public interface Document
     {
         string FullName { get; }
+        Bookmarks Bookmarks { get; }
         Range Content { get; }
         StoryRanges StoryRanges { get; }
         Paragraphs Paragraphs { get; }
@@ -46,6 +47,7 @@ namespace Microsoft.Office.Interop.Word
 
     public interface Selection
     {
+        Document Document { get; }
         Range Range { get; }
     }
 
