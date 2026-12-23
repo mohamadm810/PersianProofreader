@@ -359,27 +359,23 @@ namespace PersianProofreader.AddIn
             catch (OperationCanceledException) { }
             catch (Exception ex)
             {
-                if (!IsDisposed)
+                // A superseded worker must not overwrite the status or findings of the
+                // page that is now active. Only the current revision may publish failure.
+                if (!IsDisposed && (scanRevision == 0 || scanRevision == _pageScanRevision))
                 {
-                    // A page-local failure must not discard cached results for other pages.
-                    // Also ignore late failures from a superseded page worker so they cannot
-                    // erase the findings currently displayed for a newer page.
-                    if (scanRevision == 0 || scanRevision == _pageScanRevision)
-                    {
-                        _snapshot = null;
-                        _storySnapshots = null;
-                        _issueStories.Clear();
-                        _currentIssues = new List<TextIssue>();
-                        _issues.Items.Clear();
-                        _suggestions.Items.Clear();
-                        _details.Clear();
-                        _applyButton.Enabled = false;
-                        _applyRuleButton.Enabled = false;
-                        _ignoreIssueButton.Enabled = false;
-                        _ignoreIssueButton.Visible = false;
-                        _addToDictionaryButton.Visible = false;
-                        _analysisProgress.Visible = false;
-                    }
+                    _snapshot = null;
+                    _storySnapshots = null;
+                    _issueStories.Clear();
+                    _currentIssues = new List<TextIssue>();
+                    _issues.Items.Clear();
+                    _suggestions.Items.Clear();
+                    _details.Clear();
+                    _applyButton.Enabled = false;
+                    _applyRuleButton.Enabled = false;
+                    _ignoreIssueButton.Enabled = false;
+                    _ignoreIssueButton.Visible = false;
+                    _addToDictionaryButton.Visible = false;
+                    _analysisProgress.Visible = false;
                     _status.Text = "بررسی صفحه انجام نشد: " + ex.Message;
                 }
             }
