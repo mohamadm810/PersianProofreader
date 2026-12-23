@@ -94,7 +94,14 @@ namespace Microsoft.Office.Interop.Word
         Bookmarks Bookmarks { get; }
         object get_Information(WdInformation information);
         void SetRange(int start, int end);
+        void Collapse(WdCollapseDirection direction);
         void Select();
+    }
+
+    public enum WdCollapseDirection
+    {
+        wdCollapseEnd = 0,
+        wdCollapseStart = 1
     }
 
     public enum WdInformation
