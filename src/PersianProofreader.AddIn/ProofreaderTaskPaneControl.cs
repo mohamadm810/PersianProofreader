@@ -386,7 +386,7 @@ namespace PersianProofreader.AddIn
                 AnalysisResult result;
                 List<TextIssue> analyzedIssues = new List<TextIssue>();
                 int analyzerErrors = 0;
-                long elapsedMilliseconds = 0;
+                double elapsedMilliseconds = 0;
                 if (_storySnapshots != null)
                 {
                     var storyProgress = new Progress<WordStoryAnalysisProgress>(value =>
@@ -1380,14 +1380,14 @@ if (resumeAutomaticAnalysis)
 
         private List<BatchCandidate> BuildSafeBatchCandidates()
         {
-            if (_snapshot == null || issues == null)
+            if (_snapshot == null || _currentIssues == null)
                 return new List<BatchCandidate>();
             if (_storySnapshots != null)
             {
                 var all = new List<BatchCandidate>();
                 foreach (var story in _storySnapshots.Stories)
                 {
-                    var issues = issues.Where(x => _issueStories.ContainsKey(x) &&
+                    var issues = _currentIssues.Where(x => _issueStories.ContainsKey(x) &&
                         ReferenceEquals(_issueStories[x], story)).ToList();
                     all.AddRange(BuildSafeBatchCandidatesForStory(story.TextSnapshot, issues));
                 }
@@ -1395,7 +1395,7 @@ if (resumeAutomaticAnalysis)
             }
             if (_snapshotStoryType != Word.WdStoryType.wdMainTextStory)
                 return new List<BatchCandidate>();
-            return BuildSafeBatchCandidatesForStory(_snapshot, issues);
+            return BuildSafeBatchCandidatesForStory(_snapshot, _currentIssues);
         }
 
         private static List<BatchCandidate> BuildSafeBatchCandidatesForStory(
