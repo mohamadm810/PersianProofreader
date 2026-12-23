@@ -115,7 +115,8 @@ namespace PersianProofreader.WordIntegration
         {
             using (var sha = SHA256.Create())
             {
-                byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(text));
+                // Hash UTF-16 code units so even unusual unpaired surrogate values remain distinct.
+                byte[] hash = sha.ComputeHash(Encoding.Unicode.GetBytes(text));
                 return Convert.ToBase64String(hash);
             }
         }
