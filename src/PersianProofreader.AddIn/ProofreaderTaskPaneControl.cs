@@ -2324,7 +2324,7 @@ if (resumeAutomaticAnalysis)
                 }
                 var remove = new Button { Text = "حذف مورد انتخاب‌شده", Left = 244, Top = 326, Width = 220, Height = 30 };
                 var close = new Button { Text = "بستن", Left = 14, Top = 326, Width = 220, Height = 30, DialogResult = DialogResult.OK };
-                remove.Click += (sender, args) =>
+                remove.Click += (removeSender, removeArgs) =>
                 {
                     var item = entries.SelectedItem as IgnoredEntryItem;
                     if (item == null) return;
@@ -2852,7 +2852,6 @@ if (resumeAutomaticAnalysis)
                     return;
 
                 int changed = ProcessParagraphIndentation(document, true, out scanned);
-                int justifiedScanned;
                 int justified = ProcessParagraphJustification(document, true, out justifiedScanned);
                 _status.Text = "تورفتگی " + changed + " پاراگراف تنظیم و تراز دوطرفه " +
                     justified + " پاراگراف اعمال شد؛ عنوان‌ها و تیترها دست‌نخورده ماندند.";
