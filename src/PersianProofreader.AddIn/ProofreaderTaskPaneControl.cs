@@ -1615,7 +1615,7 @@ namespace PersianProofreader.AddIn
         {
             var candidates = issues
                 .Where(issue => issue.RuleId != "PUNC-REVERSED-PERSIAN-GUILLEMETS" &&
-                    issue.CanAutoReplace && issue.Confidence >= IssueConfidence.ProbableError &&
+                    issue.CanAutoReplace && issue.Confidence == IssueConfidence.CertainError &&
                     issue.HasSuggestions && issue.IsValidFor(snapshot.Text))
                 .Select(issue => new BatchCandidate(issue,
                     issue.Suggestions.OrderByDescending(item => item.Score).First()))
