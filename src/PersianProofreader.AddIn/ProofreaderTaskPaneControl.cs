@@ -256,6 +256,8 @@ namespace PersianProofreader.AddIn
                     _snapshot.WordStart == page.Snapshot.WordStart &&
                     string.Equals(_snapshot.Text, page.Snapshot.Text, StringComparison.Ordinal);
                 _pageAnalysisCache.BeginDocument(documentName);
+                if (sameDisplayedPage && _pageCancellation != null && !_pageCancellation.IsCancellationRequested)
+                    return;
                 _pageScanMode = true;
                 _activePageNumber = page.PageNumber;
                 _snapshotDocumentFullName = documentName;
@@ -968,7 +970,7 @@ namespace PersianProofreader.AddIn
 
         private void Word_DocumentChange()
         {
-            if (IsDisposed || _snapshot == null || _refreshingAfterEdit) return;
+            if (IsDisposed || _refreshingAfterEdit) return;
 
             // A document switch must invalidate the old issue list even when the user
             // has disabled automatic rechecking. The event runs on Word's STA, so COM
@@ -990,11 +992,9 @@ namespace PersianProofreader.AddIn
                     return;
                 }
 
-                _status.Text = resumeAutomaticAnalysis
-                    ? "سند فعال تغییر کرد؛ بررسی سند جدید آغاز می‌شود…"
-                    : "سند فعال تغییر کرد؛ نتایج سند قبلی پاک شد. برای بررسی سند جدید، فرمان بررسی را اجرا کنید.";
-if (resumeAutomaticAnalysis)
-                    _ = AnalyzeAsync(false);
+                _status.Text = "سند فعال تغییر کرد؛ صفحهٔ جاری آمادهٔ بررسی است.";
+                if (resumeAutomaticAnalysis)
+                    _ = AnalyzeCurrentPageAsync();
             }
             catch (Exception ex)
             {
