@@ -533,11 +533,11 @@ namespace PersianProofreader.Core.Advanced
         {
             if (string.IsNullOrWhiteSpace(folder)) throw new ArgumentException("Folder is required.", nameof(folder));
             if (!Directory.Exists(folder)) throw new DirectoryNotFoundException(folder);
-            var extensions = includeMarkdown ? new[] { ".txt", ".md" } : new[] { ".txt" };
+            var extensions = includeMarkdown ? new[] { ".txt", ".md", ".docx" } : new[] { ".txt", ".docx" };
             return Directory.EnumerateFiles(folder, "*.*", SearchOption.TopDirectoryOnly)
                 .Where(x => extensions.Contains(Path.GetExtension(x), StringComparer.OrdinalIgnoreCase))
                 .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
-                .Select(x => new BatchTextDocument { Name = Path.GetFileName(x), Text = File.ReadAllText(x, Encoding.UTF8) }).ToArray();
+                .Select(x => new BatchTextDocument { Name = Path.GetFileName(x), Text = DocxTextExtractor.ReadTextFile(x) }).ToArray();
         }
     }
 
