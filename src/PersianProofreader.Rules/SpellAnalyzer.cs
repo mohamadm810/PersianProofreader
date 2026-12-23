@@ -62,15 +62,21 @@ namespace PersianProofreader.Rules
                 .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal) : null;
 
             var suggestionCache = new Dictionary<string, CorrectionSuggestion[]>(StringComparer.Ordinal);
+            var knownWords = new Dictionary<string, bool>(StringComparer.Ordinal);
             for (int tokenIndex = 0; tokenIndex < tokens.Length; tokenIndex++)
             {
                 if (cancellationToken.IsCancellationRequested) yield break;
                 PersianToken token = tokens[tokenIndex];
                 string word = Normalize(token.Value);
-                if (word.Length < 2 || _dictionary.Contains(word) ||
-                    (_fallbackDictionary != null && _fallbackDictionary.Contains(word))) continue;
-                if (_personalVocabulary != null && _personalVocabulary.Contains(word)) continue;
-                if (IsKnownAffixedWord(word)) continue;
+                if (!knownWords.TryGetValue(word, out bool known))
+                {
+                    known = word.Length < 2 || _dictionary.Contains(word) ||
+                        (_fallbackDictionary != null && _fallbackDictionary.Contains(word)) ||
+                        (_personalVocabulary != null && _personalVocabulary.Contains(word)) ||
+                        IsKnownAffixedWord(word);
+                    knownWords.Add(word, known);
+                }
+                if (known) continue;
 
                 if (!suggestionCache.TryGetValue(word, out CorrectionSuggestion[] suggestions))
                 {
