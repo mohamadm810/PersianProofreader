@@ -1097,6 +1097,7 @@ namespace PersianProofreader.AddIn
         {
             if (IsDisposed || !_pageScanMode || _refreshingAfterEdit) return;
             // Debounce caret movement; capture only the active page after the user pauses.
+            _pageScanRequested = true;
             _incrementalTimer.Stop();
             _incrementalTimer.Start();
         }
