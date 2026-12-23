@@ -364,7 +364,7 @@ namespace PersianProofreader.AddIn
                     // A page-local failure must not discard cached results for other pages.
                     // Also ignore late failures from a superseded page worker so they cannot
                     // erase the findings currently displayed for a newer page.
-                    if (scanRevision != 0 && scanRevision == _pageScanRevision)
+                    if (scanRevision == 0 || scanRevision == _pageScanRevision)
                     {
                         _snapshot = null;
                         _storySnapshots = null;
