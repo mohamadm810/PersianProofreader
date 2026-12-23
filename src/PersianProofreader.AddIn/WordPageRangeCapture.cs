@@ -26,6 +26,11 @@ namespace PersianProofreader.AddIn
                 if (selectionRange == null)
                     throw new InvalidOperationException("Word did not provide the active selection range.");
 
+                // Page-mode offsets are resolved against the main story. Never treat a
+                // header, footer or text-frame offset as a body offset.
+                if (selectionRange.StoryType != Word.WdStoryType.wdMainTextStory)
+                    throw new InvalidOperationException("برای بررسی صفحه، نشانگر را در متن اصلی سند قرار دهید.");
+
                 object bookmarkName = "\\Page";
                 bookmarks = selectionRange.Bookmarks;
                 pageBookmark = bookmarks.get_Item(ref bookmarkName);
