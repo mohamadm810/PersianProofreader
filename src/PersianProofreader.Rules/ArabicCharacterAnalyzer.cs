@@ -93,7 +93,7 @@ namespace PersianProofreader.Rules
                         Description = replacement.Length == 0 ? "حذف نویسه" : "جایگزینی با نویسه معیار",
                         Score = 1.0
                     }},
-                    CanAutoReplace = false
+                    CanAutoReplace = certainPersianLetterMapping
                 };
             }
         }
