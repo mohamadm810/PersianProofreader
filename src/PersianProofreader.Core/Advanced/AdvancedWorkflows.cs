@@ -111,6 +111,23 @@ namespace PersianProofreader.Core.Advanced
             }
         }
 
+        /// <summary>Clears all locally stored feedback, preserving the profile file atomically.</summary>
+        public void Clear()
+        {
+            lock (_gate)
+            {
+                if (_items.Count == 0 && !File.Exists(_path)) return;
+                var previous = _items.ToArray();
+                _items.Clear();
+                try { Persist(); }
+                catch
+                {
+                    _items.AddRange(previous);
+                    throw;
+                }
+            }
+        }
+
         public double GetPriorityMultiplier(string ruleId, string suggestion)
         {
             if (string.IsNullOrWhiteSpace(ruleId) || string.IsNullOrEmpty(suggestion)) return 1.0;
