@@ -1055,6 +1055,22 @@ if (resumeAutomaticAnalysis)
                 return;
             }
 
+            if (_storySnapshots != null)
+            {
+                // Incremental merging is main-story only. Re-scan all stories when
+                // any story changes, including changes outside document.Content.
+                Word.Document live = null;
+                bool unchanged = false;
+                try
+                {
+                    live = _word.ActiveDocument;
+                    unchanged = live != null && IsSnapshotCurrent(live);
+                }
+                catch { }
+                finally { SafeReleaseComObject(live); }
+                if (!unchanged) await AnalyzeAsync(false);
+                return;
+            }
             if (currentSnapshot == null || string.Equals(currentSnapshot.Text, _snapshot.Text, StringComparison.Ordinal))
                 return;
 
@@ -1301,11 +1317,16 @@ if (resumeAutomaticAnalysis)
                 // the original selection to remain active would prevent applying it.
                 if (_storySnapshots != null)
                 {
+                    // Re-capture also detects newly added or removed stories.
+                    var liveStories = WordStorySnapshotCapture.Capture(document);
+                    if (liveStories.Stories.Count != _storySnapshots.Stories.Count) return false;
                     foreach (var story in _storySnapshots.Stories)
                     {
-                        Word.Range resolved;
-                        if (!WordStoryRangeResolver.TryResolve(document, story, out resolved)) return false;
-                        SafeReleaseComObject(resolved);
+                        var live = liveStories.Stories.FirstOrDefault(x =>
+                            x.StoryType == story.StoryType && x.StoryIndex == story.StoryIndex);
+                        if (live == null || live.TextSnapshot.WordStart != story.TextSnapshot.WordStart ||
+                            !string.Equals(live.TextSnapshot.Text, story.TextSnapshot.Text, StringComparison.Ordinal))
+                            return false;
                     }
                     return true;
                 }
@@ -1447,8 +1468,14 @@ if (resumeAutomaticAnalysis)
                 selectedIssue.RuleId != "PUNC-REVERSED-PERSIAN-GUILLEMETS")
                 return false;
 
+            WordStoryTextSnapshot selectedStory;
+            _issueStories.TryGetValue(selectedIssue, out selectedStory);
+            WordTextSnapshot pairSnapshot = selectedStory == null ? _snapshot : selectedStory.TextSnapshot;
+            var pairIssues = selectedStory == null ? _currentIssues :
+                _currentIssues.Where(x => _issueStories.ContainsKey(x) &&
+                    ReferenceEquals(_issueStories[x], selectedStory)).ToList();
             Tuple<int, int> pair = ReversedGuillemetPairPlanner
-                .FindCompletePairs(_snapshot.Text, _currentIssues)
+                .FindCompletePairs(pairSnapshot.Text, pairIssues)
                 .FirstOrDefault(candidate => candidate.Item1 == selectedIssue.StartOffset ||
                     candidate.Item2 == selectedIssue.StartOffset);
             if (pair == null)
@@ -1477,9 +1504,9 @@ if (resumeAutomaticAnalysis)
                     return true;
                 }
 
-                TextIssue openingIssue = _currentIssues.FirstOrDefault(issue =>
+                TextIssue openingIssue = pairIssues.FirstOrDefault(issue =>
                     issue.StartOffset == openingIndex && issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS");
-                TextIssue closingIssue = _currentIssues.FirstOrDefault(issue =>
+                TextIssue closingIssue = pairIssues.FirstOrDefault(issue =>
                     issue.StartOffset == closingIndex && issue.RuleId == "PUNC-REVERSED-PERSIAN-GUILLEMETS");
                 if (!TryGetCurrentIssueRange(document, _snapshot, openingIssue, out openingRange) ||
                     !TryGetCurrentIssueRange(document, _snapshot, closingIssue, out closingRange))
@@ -1789,6 +1816,16 @@ if (resumeAutomaticAnalysis)
             _applyButton.Enabled = false;
             _applyRuleButton.Enabled = false;
             _status.Text = "اصلاح انجام شد؛ فهرست ایرادها بدون بستن پنل در حال بازسازی است…";
+
+            // A story-aware scan must rebuild all identities after a mutation.
+            if (_storySnapshots != null)
+            {
+                _refreshingAfterEdit = false;
+                _issues.Enabled = true;
+                _suggestions.Enabled = true;
+                await AnalyzeAsync(false);
+                return;
+            }
 
             bool committed = false;
             try
