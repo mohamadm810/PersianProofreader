@@ -2490,6 +2490,7 @@ namespace PersianProofreader.AddIn
             HandleCreated += (sender, args) =>
             {
                 if (!_pageScanMode || IsDisposed) return;
+                _pageScanRequested = true;
                 _incrementalTimer.Stop();
                 _incrementalTimer.Start();
             };
