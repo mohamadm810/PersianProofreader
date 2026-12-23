@@ -32,6 +32,8 @@ namespace PersianProofreader.AddIn
             _selectedWordText = selectedWordText ?? string.Empty;
             Text = "ابزارهای پیشرفته نویسا";
             StartPosition = FormStartPosition.CenterParent;
+            AutoScaleMode = AutoScaleMode.Dpi;
+            AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
             FormBorderStyle = FormBorderStyle.Sizable;
             MinimumSize = new System.Drawing.Size(620, 420);
             Size = new System.Drawing.Size(760, 540);
