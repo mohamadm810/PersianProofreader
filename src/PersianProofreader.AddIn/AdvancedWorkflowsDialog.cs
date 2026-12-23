@@ -20,6 +20,7 @@ namespace PersianProofreader.AddIn
         private readonly Button _compareButton;
         private readonly Button _styleButton;
         private readonly Button _selectionStyleButton;
+        private readonly ComboBox _styleProfile;
         private readonly string _selectedWordText;
         private readonly Button _cancelButton;
         private readonly TextBox _output;
@@ -42,6 +43,9 @@ namespace PersianProofreader.AddIn
             _compareButton = new Button { Text = "مقایسهٔ دو سند متنی", Dock = DockStyle.Fill };
             _styleButton = new Button { Text = "پیشنهاد نثر علمی از فایل", Dock = DockStyle.Fill };
             _selectionStyleButton = new Button { Text = "تحلیل متن انتخاب‌شده در Word", Dock = DockStyle.Fill, Enabled = !string.IsNullOrWhiteSpace(_selectedWordText) };
+            _styleProfile = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 180 };
+            _styleProfile.Items.AddRange(new object[] { "علمی", "رسمی", "روان" });
+            _styleProfile.SelectedIndex = 0;
             _cancelButton = new Button { Text = "لغو عملیات", Dock = DockStyle.Fill, Enabled = false };
             _progress = new ProgressBar { Dock = DockStyle.Fill, Minimum = 0, Maximum = 100 };
             _output = new TextBox
@@ -63,13 +67,19 @@ namespace PersianProofreader.AddIn
             actions.Controls.Add(_selectionStyleButton, 3, 0);
             actions.Controls.Add(_cancelButton, 4, 0);
 
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3, ColumnCount = 1, Padding = new Padding(10) };
+            var profileRow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = false };
+            profileRow.Controls.Add(new Label { Text = "سبک بازنویسی:", AutoSize = true, Padding = new Padding(0, 7, 6, 0) });
+            profileRow.Controls.Add(_styleProfile);
+
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 4, ColumnCount = 1, Padding = new Padding(10) };
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.Controls.Add(actions, 0, 0);
-            layout.Controls.Add(_progress, 0, 1);
-            layout.Controls.Add(_output, 0, 2);
+            layout.Controls.Add(profileRow, 0, 1);
+            layout.Controls.Add(_progress, 0, 2);
+            layout.Controls.Add(_output, 0, 3);
             Controls.Add(layout);
 
             _batchButton.Click += async (s, e) => await RunBatchAsync();
@@ -214,9 +224,9 @@ namespace PersianProofreader.AddIn
                 try
                 {
                     string text = File.ReadAllText(picker.FileName, Encoding.UTF8);
-                    IReadOnlyList<StyleRewriteSuggestion> suggestions = AcademicStyleAdvisor.Analyze(text, "علمی");
+                    IReadOnlyList<StyleRewriteSuggestion> suggestions = AcademicStyleAdvisor.Analyze(text, SelectedStyleProfile);
                     var report = new StringBuilder();
-                    report.AppendLine("پیشنهادهای محافظه‌کارانهٔ نثر علمی");
+                    report.AppendLine("پیشنهادهای بازنویسی سبک «" + SelectedStyleProfile + "»");
                     report.AppendLine(Path.GetFileName(picker.FileName));
                     report.AppendLine("تعداد پیشنهادها: " + suggestions.Count);
                     report.AppendLine("هیچ تغییری روی فایل اعمال نشده است؛ تمام پیشنهادها نیازمند بازبینی انسانی هستند.");
@@ -242,9 +252,9 @@ namespace PersianProofreader.AddIn
             try
             {
                 IReadOnlyList<StyleRewriteSuggestion> suggestions =
-                    AcademicStyleAdvisor.Analyze(_selectedWordText, "علمی");
+                    AcademicStyleAdvisor.Analyze(_selectedWordText, SelectedStyleProfile);
                 var report = new StringBuilder();
-                report.AppendLine("پیشنهادهای نثر علمی برای متن انتخاب‌شده در Word");
+                report.AppendLine("پیشنهادهای سبک «" + SelectedStyleProfile + "» برای متن انتخاب‌شده در Word");
                 report.AppendLine("طول متن: " + _selectedWordText.Length + " نویسه");
                 report.AppendLine("تعداد پیشنهادها: " + suggestions.Count);
                 report.AppendLine("متن سند تغییر نکرده است؛ پیشنهادها فقط برای بازبینی نمایش داده می‌شوند.");
@@ -260,6 +270,11 @@ namespace PersianProofreader.AddIn
                     : report.ToString();
             }
             catch (Exception ex) { ShowError("تحلیل متن انتخاب‌شده انجام نشد: " + ex.Message); }
+        }
+
+        private string SelectedStyleProfile
+        {
+            get { return Convert.ToString(_styleProfile.SelectedItem) ?? "علمی"; }
         }
 
         private void SetBusy(bool busy)
