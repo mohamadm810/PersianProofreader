@@ -273,6 +273,12 @@ jobs:
               $keyBuilder -notmatch 'issue\.OriginalText') {
             throw "Ignored findings must be scoped by rule, absolute location, and exact original text."
           }
+          $snapshotCheckStart = $pane.IndexOf("private bool IsSnapshotCurrent")
+          $snapshotCheckEnd = $pane.IndexOf("private ", $snapshotCheckStart + 1)
+          if ($snapshotCheckStart -lt 0 -or $snapshotCheckEnd -le $snapshotCheckStart) {
+            throw "Could not locate the live snapshot validator."
+          }
+          $snapshotCheck = $pane.Substring($snapshotCheckStart, $snapshotCheckEnd - $snapshotCheckStart)
           $catchStart = $documentHandler.IndexOf("catch (Exception ex)")
           $finallyStart = $documentHandler.IndexOf("finally", $catchStart)
           if ($catchStart -lt 0 -or $finallyStart -le $catchStart) {
@@ -281,9 +287,10 @@ jobs:
           $identityFailureHandler = $documentHandler.Substring($catchStart, $finallyStart - $catchStart)
           if ($documentHandler -notmatch 'ClearDocumentFindings' -or
               $documentHandler -match '!\s*_autoAnalysisEnabled' -or
-              $documentHandler -notmatch 'activeDocument\.Content' -or
-              $documentHandler -notmatch '_snapshotDocumentText' -or
-              $documentHandler -notmatch '_snapshotDocumentStart' -or
+              $documentHandler -notmatch 'IsSnapshotCurrent\(activeDocument\)' -or
+              $snapshotCheck -notmatch 'document\.Content' -or
+              $snapshotCheck -notmatch '_snapshotDocumentText' -or
+              $snapshotCheck -notmatch '_snapshotDocumentStart' -or
               $documentHandler -notmatch '(?s)if \(resumeAutomaticAnalysis\)\s*(?:_\s*=\s*)?AnalyzeAsync\(false\)' -or
               $identityFailureHandler -notmatch 'ClearDocumentFindings') {
             throw "Document switches must compare the complete snapshot and fail closed by clearing stale findings even when identity inspection fails."
