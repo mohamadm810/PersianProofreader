@@ -1864,17 +1864,8 @@ namespace PersianProofreader.AddIn
             headerText.Controls.Add(subtitle);
             headerText.Controls.Add(title);
             header.Controls.Add(headerText);
-            _settingsButton.Text = "⚙";
-            _settingsButton.Font = new Font("Segoe UI Symbol", 13F, FontStyle.Regular);
-            _settingsButton.TextAlign = ContentAlignment.MiddleCenter;
             var headerTips = new ToolTip();
-            headerTips.SetToolTip(_settingsButton, "تنظیمات ویراستاری");
             header.Disposed += (sender, args) => headerTips.Dispose();
-            _settingsButton.AccessibleName = "تنظیمات ویراستاری";
-            _settingsButton.Dock = DockStyle.Right;
-            _settingsButton.Width = 34;
-            _settingsButton.Margin = Padding.Empty;
-            header.Controls.Add(_settingsButton);
             var themeButton = new Button
             {
                 Text = "☾", Dock = DockStyle.Right, Width = 34,
