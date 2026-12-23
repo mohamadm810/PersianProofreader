@@ -2622,8 +2622,17 @@ namespace PersianProofreader.AddIn
                 {
                     updated.Save();
                     _preferences = updated;
-                    _status.Text = "تنظیمات ویراستاری ذخیره شد؛ نتایج سند در حال به‌روزرسانی است…";
-                    if (_snapshot != null) await AnalyzeAsync(false);
+                    // Cached findings were produced with the previous analysis options.
+                    // Invalidate every page, but recheck only the active page in page mode.
+                    _pageAnalysisCache.Clear();
+                    ++_pageScanRevision;
+                    if (_pageCancellation != null) _pageCancellation.Cancel();
+                    _status.Text = "تنظیمات ویراستاری ذخیره شد؛ نتایج در حال به‌روزرسانی است…";
+                    if (_snapshot != null)
+                    {
+                        if (_pageScanMode) await AnalyzeCurrentPageAsync();
+                        else await AnalyzeAsync(false);
+                    }
                 }
                 catch (Exception ex)
                 {
