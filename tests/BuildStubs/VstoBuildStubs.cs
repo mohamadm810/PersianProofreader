@@ -39,6 +39,7 @@ namespace Microsoft.Office.Interop.Word
     {
         string FullName { get; }
         Range Content { get; }
+        StoryRanges StoryRanges { get; }
         Paragraphs Paragraphs { get; }
         Range Range(ref object start, ref object end);
     }
@@ -50,12 +51,34 @@ namespace Microsoft.Office.Interop.Word
 
     public enum WdStoryType
     {
-        wdMainTextStory = 1
+        wdMainTextStory = 1,
+        wdFootnotesStory = 2,
+        wdEndnotesStory = 3,
+        wdCommentsStory = 4,
+        wdTextFrameStory = 5,
+        wdEvenPagesHeaderStory = 6,
+        wdPrimaryHeaderStory = 7,
+        wdFirstPageHeaderStory = 8,
+        wdEvenPagesFooterStory = 9,
+        wdPrimaryFooterStory = 10,
+        wdFirstPageFooterStory = 11,
+        wdFootnoteSeparatorStory = 12,
+        wdFootnoteContinuationSeparatorStory = 13,
+        wdFootnoteContinuationNoticeStory = 14,
+        wdEndnoteSeparatorStory = 15,
+        wdEndnoteContinuationSeparatorStory = 16,
+        wdEndnoteContinuationNoticeStory = 17
+    }
+
+    public interface StoryRanges
+    {
+        Range this[WdStoryType storyType] { get; }
     }
 
     public interface Range
     {
         WdStoryType StoryType { get; }
+        Range NextStoryRange { get; }
         int Start { get; }
         int End { get; }
         string Text { get; set; }
