@@ -24,7 +24,7 @@ namespace PersianProofreader.AddIn
             MaximizeBox = false;
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
-            ClientSize = new Size(520, 390);
+            ClientSize = new Size(520, 500);
             Font = new Font("Tahoma", 9F);
             BackColor = Color.FromArgb(247, 249, 252);
 
