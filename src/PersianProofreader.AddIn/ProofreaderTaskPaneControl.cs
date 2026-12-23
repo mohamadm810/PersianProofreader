@@ -54,6 +54,8 @@ namespace PersianProofreader.AddIn
         private string _snapshotDocumentFullName;
         private string _snapshotDocumentText;
         private int _snapshotDocumentStart;
+        private Word.WdStoryType _snapshotStoryType = Word.WdStoryType.wdMainTextStory;
+        private bool _snapshotCurrentParagraphOnly;
         private IReadOnlyList<TextIssue> _currentIssues = new TextIssue[0];
         private readonly HashSet<string> _ignoredIssueKeys = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> _permanentIgnoredIssueKeys = new HashSet<string>(StringComparer.Ordinal);
@@ -264,13 +266,6 @@ namespace PersianProofreader.AddIn
                 {
                     selection = _word.Selection;
                     selectionRange = selection.Range;
-                    // Document.Range resolves main-story offsets only. Do not map
-                    // footnote, header or other story offsets onto the main body.
-                    if (selectionRange.StoryType != Word.WdStoryType.wdMainTextStory)
-                    {
-                        _status.Text = "بررسی انتخاب و پاراگراف فعلاً فقط در متن اصلی سند پشتیبانی می‌شود.";
-                        return;
-                    }
                     if (currentParagraphOnly)
                     {
                         selectedParagraphs = selectionRange.Paragraphs;
@@ -319,6 +314,8 @@ namespace PersianProofreader.AddIn
                     _snapshotDocumentStart = sourceRange.Start;
                 }
                 _snapshot = new WordTextSnapshot(capturedAnalysisText, sourceRange.Start);
+                _snapshotStoryType = sourceRange.StoryType;
+                _snapshotCurrentParagraphOnly = currentParagraphOnly;
                 if (fullDocumentRange != null)
                 {
                     SafeReleaseComObject(fullDocumentRange);
@@ -659,21 +656,8 @@ namespace PersianProofreader.AddIn
             {
                 activeDocument = _word.ActiveDocument;
                 string activeName = activeDocument == null ? null : activeDocument.FullName;
-                bool sameSnapshot = string.Equals(activeName, _snapshotDocumentFullName, StringComparison.Ordinal);
-                Word.Range activeContent = null;
-                try
-                {
-                    if (sameSnapshot && activeDocument != null)
-                    {
-                        activeContent = activeDocument.Content;
-                        sameSnapshot = activeContent.Start == _snapshotDocumentStart &&
-                            string.Equals(activeContent.Text ?? string.Empty, _snapshotDocumentText, StringComparison.Ordinal);
-                    }
-                }
-                finally
-                {
-                    SafeReleaseComObject(activeContent);
-                }
+                bool sameSnapshot = string.Equals(activeName, _snapshotDocumentFullName, StringComparison.Ordinal) &&
+                    activeDocument != null && IsSnapshotCurrent(activeDocument);
                 if (sameSnapshot) return;
 
                 ClearDocumentFindings();
@@ -746,6 +730,8 @@ if (resumeAutomaticAnalysis)
             _autoAnalysisEnabled = false;
             _incrementalRevision++;
             _snapshot = null;
+            _snapshotStoryType = Word.WdStoryType.wdMainTextStory;
+            _snapshotCurrentParagraphOnly = false;
             _ignoredIssueKeys.Clear();
             _ignoredDocumentFullName = null;
             _snapshotDocumentFullName = null;
@@ -996,45 +982,91 @@ if (resumeAutomaticAnalysis)
 
             object start = snapshot.GetAbsoluteStart(issue);
             object end = snapshot.GetAbsoluteEnd(issue);
-            Word.Range candidate = document.Range(ref start, ref end);
-            string currentText;
+            Word.Range candidate = null;
+            Word.Selection liveSelection = null;
+            Word.Range liveSelectionRange = null;
             try
             {
-                currentText = candidate.Text ?? string.Empty;
-            }
-            catch
-            {
-                System.Runtime.InteropServices.Marshal.ReleaseComObject(candidate);
-                throw;
-            }
+                if (_snapshotStoryType == Word.WdStoryType.wdMainTextStory)
+                {
+                    candidate = document.Range(ref start, ref end);
+                }
+                else
+                {
+                    liveSelection = _word.Selection;
+                    liveSelectionRange = liveSelection.Range;
+                    if (liveSelectionRange.StoryType != _snapshotStoryType)
+                        return false;
+                    candidate = liveSelectionRange.Duplicate;
+                    candidate.SetRange(Convert.ToInt32(start, System.Globalization.CultureInfo.InvariantCulture),
+                        Convert.ToInt32(end, System.Globalization.CultureInfo.InvariantCulture));
+                }
 
-            if (!string.Equals(currentText, issue.OriginalText, StringComparison.Ordinal))
-            {
-                System.Runtime.InteropServices.Marshal.ReleaseComObject(candidate);
-                return false;
-            }
+                string currentText = candidate.Text ?? string.Empty;
+                if (!string.Equals(currentText, issue.OriginalText, StringComparison.Ordinal))
+                    return false;
 
-            currentRange = candidate;
-            return true;
+                currentRange = candidate;
+                candidate = null;
+                return true;
+            }
+            finally
+            {
+                SafeReleaseComObject(candidate);
+                SafeReleaseComObject(liveSelectionRange);
+                SafeReleaseComObject(liveSelection);
+            }
         }
 
         private bool IsSnapshotCurrent(Word.Document document)
         {
-            // Do not retain a Word.Document RCW across scans: Word owns the COM lifetime.
-            // Compare the full main-story snapshot and its origin, not only the selected
-            // phrase, so repeated text at a shifted offset cannot validate stale findings.
+            // Every scan is tied to both the active document and its captured main-story
+            // guard. Non-main stories additionally validate the live selected story range.
             if (!string.Equals(document.FullName, _snapshotDocumentFullName, StringComparison.Ordinal))
                 return false;
 
             Word.Range liveContent = null;
+            Word.Selection liveSelection = null;
+            Word.Range liveSelectionRange = null;
+            Word.Paragraphs paragraphs = null;
+            Word.Paragraph paragraph = null;
+            Word.Range paragraphRange = null;
             try
             {
                 liveContent = document.Content;
-                return liveContent.Start == _snapshotDocumentStart &&
-                    string.Equals(liveContent.Text ?? string.Empty, _snapshotDocumentText, StringComparison.Ordinal);
+                if (liveContent.Start != _snapshotDocumentStart ||
+                    !string.Equals(liveContent.Text ?? string.Empty, _snapshotDocumentText, StringComparison.Ordinal))
+                    return false;
+
+                if (_snapshotStoryType == Word.WdStoryType.wdMainTextStory)
+                    return true;
+
+                liveSelection = _word.Selection;
+                liveSelectionRange = liveSelection.Range;
+                if (liveSelectionRange.StoryType != _snapshotStoryType)
+                    return false;
+
+                if (_snapshotCurrentParagraphOnly)
+                {
+                    paragraphs = liveSelectionRange.Paragraphs;
+                    if (paragraphs == null || paragraphs.Count < 1) return false;
+                    paragraph = paragraphs[1];
+                    paragraphRange = paragraph.Range;
+                    return paragraphRange.Start == _snapshot.WordStart &&
+                        string.Equals(paragraphRange.Text ?? string.Empty, _snapshot.Text, StringComparison.Ordinal);
+                }
+
+                return liveSelectionRange.Start == _snapshot.WordStart &&
+                    liveSelectionRange.End == _snapshot.WordEnd &&
+                    string.Equals(liveSelectionRange.Text ?? string.Empty, _snapshot.Text, StringComparison.Ordinal);
             }
             finally
             {
+                SafeReleaseComObject(paragraphRange);
+                SafeReleaseComObject(paragraph);
+                SafeReleaseComObject(paragraphs);
+                SafeReleaseComObject(liveSelectionRange);
+                SafeReleaseComObject(liveSelection);
                 SafeReleaseComObject(liveContent);
             }
         }
