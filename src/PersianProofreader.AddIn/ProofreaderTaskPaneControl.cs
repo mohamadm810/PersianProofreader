@@ -2565,6 +2565,13 @@ if (resumeAutomaticAnalysis)
                     "نوع نادیده‌گرفتن", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question,
                     MessageBoxDefaultButton.Button2, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
                 if (ignoreChoice == DialogResult.Cancel) return;
+                // Treat an explicit ignore as negative feedback for the available
+                // alternatives. The issue itself is still handled by the chosen
+                // document-only/permanent ignore policy below.
+                RecordLearningFeedbackBatch((selected.Issue.Suggestions ??
+                    new PersianProofreader.Core.Analysis.CorrectionSuggestion[0])
+                    .Where(x => x != null && !string.IsNullOrEmpty(x.Replacement))
+                    .Select(x => Tuple.Create(selected.Issue.RuleId, x.Replacement, UserDecision.Rejected)));
                 _ignoredDocumentFullName = _snapshotDocumentFullName;
                 if (ignoreChoice == DialogResult.Yes)
                 {
