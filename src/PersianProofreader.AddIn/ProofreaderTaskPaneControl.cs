@@ -2828,7 +2828,10 @@ if (resumeAutomaticAnalysis)
                     return;
 
                 int changed = ProcessParagraphIndentation(document, true, out scanned);
-                _status.Text = "تورفتگی سطر اول " + changed + " پاراگراف تنظیم شد؛ تراز متن تغییر نکرد.";
+                int justifiedScanned;
+                int justified = ProcessParagraphJustification(document, true, out justifiedScanned);
+                _status.Text = "تورفتگی " + changed + " پاراگراف تنظیم و تراز دوطرفه " +
+                    justified + " پاراگراف اعمال شد؛ عنوان‌ها و تیترها دست‌نخورده ماندند.";
             }
             catch (Exception ex) { _status.Text = "اصلاح تورفتگی انجام نشد: " + ex.Message; }
             finally
@@ -2964,7 +2967,7 @@ if (resumeAutomaticAnalysis)
                         paragraph = paragraphs[i];
                         range = paragraph.Range;
                         string paragraphText = (range.Text ?? string.Empty).Trim('\r', '\n', '\a', ' ', '\t');
-                        if (paragraphText.Length == 0) continue;
+                        if (paragraphText.Length == 0 || IsTitleOrHeadingParagraph(range)) continue;
                         scanned++;
                         format = range.ParagraphFormat;
                         bool needsIndent = Math.Abs(format.FirstLineIndent - StandardFirstLineIndentPoints) > 0.75f;
