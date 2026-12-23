@@ -262,7 +262,8 @@ jobs:
               $failureHandler -notmatch 'scanRevision == 0 \|\| scanRevision == _pageScanRevision' -or
               $failureHandler -match 'ClearDocumentFindings\(' -or
               $failureHandler -notmatch '_currentIssues = new List<TextIssue>\(\)' -or
-              $failureHandler -notmatch '_snapshot = null') {
+              $failureHandler -notmatch '_snapshot = null' -or
+              $failureHandler -notmatch 'if \(!IsDisposed && \(scanRevision == 0 \|\| scanRevision == _pageScanRevision\)\)[\s\S]*?_status\.Text = "بررسی صفحه انجام نشد:') {
             throw "A failed page scan must clear only its own visible stale findings, preserve other cached pages, and ignore superseded workers."
           }
       - name: Guard page identity for multi-page Word selections
