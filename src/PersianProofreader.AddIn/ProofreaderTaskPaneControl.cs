@@ -1263,6 +1263,13 @@ namespace PersianProofreader.AddIn
                 _status.Text = "این پیشنهاد تغییری در متن ایجاد نمی‌کند.";
                 return;
             }
+            if (MessageBox.Show("«" + issueItem.Issue.OriginalText + "»  ←  «" +
+                (suggestionItem.Suggestion.Replacement ?? string.Empty) + "»",
+                "پیش‌نمایش اصلاح", MessageBoxButtons.YesNo, MessageBoxIcon.Question,
+                MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+
+            Word.UndoRecord singleUndo = null;
+            bool singleUndoStarted = false;
             Word.Document document = null;
             Word.Range range = null;
             bool applied = false;
@@ -1286,6 +1293,9 @@ namespace PersianProofreader.AddIn
                     _status.Text = "متن محل اصلاح تغییر کرده است؛ هیچ تغییری اعمال نشد.";
                     return;
                 }
+                singleUndo = _word.UndoRecord;
+                singleUndo.StartCustomRecord("ویراستار فارسی - اصلاح");
+                singleUndoStarted = true;
                 range.Text = suggestionItem.Suggestion.Replacement ?? string.Empty;
                 applied = true; // The document has changed even if optional feedback persistence fails.
                 try
@@ -1337,6 +1347,12 @@ namespace PersianProofreader.AddIn
             }
             finally
             {
+                if (singleUndoStarted)
+                {
+                    try { singleUndo.EndCustomRecord(); }
+                    catch { postApplyWarning = "پایان ثبت Undo با خطا مواجه شد؛ وضعیت سند را بررسی کنید."; }
+                }
+                SafeReleaseComObject(singleUndo);
                 SafeReleaseComObject(range);
                 SafeReleaseComObject(document);
             }
