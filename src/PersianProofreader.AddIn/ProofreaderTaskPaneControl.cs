@@ -71,6 +71,11 @@ namespace PersianProofreader.AddIn
         private int _incrementalRevision;
         private bool _autoAnalysisEnabled;
         private bool _refreshingAfterEdit;
+        private readonly WordPageAnalysisCache _pageAnalysisCache = new WordPageAnalysisCache();
+        private bool _pageScanMode = true;
+        private int _activePageNumber;
+        private int _pageScanRevision;
+        private CancellationTokenSource _pageCancellation;
 
         public ProofreaderTaskPaneControl(Word.Application word, Func<WordDocumentBridge> bridgeFactory)
         {
@@ -87,8 +92,8 @@ namespace PersianProofreader.AddIn
             BackColor = Color.White;
             Font = new Font("Tahoma", 9F);
 
-            _analyzeButton = new Button { Text = "بررسی کامل سند", Height = 48, Enabled = true };
-            _analyzeSelectionButton = new Button { Text = "بررسی متن انتخاب‌شده", Height = 48 };
+            _analyzeButton = new Button { Text = "بررسی صفحه جاری", Height = 48, Enabled = true };
+            _analyzeSelectionButton = new Button { Text = "بررسی کل سند", Height = 48 };
             _analyzeParagraphButton = new Button { Text = "بررسی پاراگراف جاری", Height = 36 };
             _analysisProgress = new ProgressBar
             {
@@ -221,17 +226,112 @@ namespace PersianProofreader.AddIn
 
         private async void AnalyzeButton_Click(object sender, EventArgs e)
         {
-            await AnalyzeAsync(false);
+            await AnalyzeCurrentPageAsync();
         }
 
         private async void AnalyzeSelectionButton_Click(object sender, EventArgs e)
         {
-            await AnalyzeAsync(true);
+            await AnalyzeAsync(false);
         }
 
         private async void AnalyzeParagraphButton_Click(object sender, EventArgs e)
         {
             await AnalyzeAsync(false, true);
+        }
+
+        private async Task AnalyzeCurrentPageAsync()
+        {
+            if (IsDisposed || _refreshingAfterEdit || _cancellation != null) return;
+            Word.Document document = null;
+            Word.Selection selection = null;
+            CancellationTokenSource cancellation = null;
+            try
+            {
+                document = _word.ActiveDocument;
+                if (document == null) { _status.Text = "سند فعالی وجود ندارد."; return; }
+                string documentName = document.FullName;
+                selection = _word.Selection;
+                WordPageRangeSnapshot page = WordPageRangeCapture.Capture(selection);
+                _pageAnalysisCache.BeginDocument(documentName);
+                _pageScanMode = true;
+                _activePageNumber = page.PageNumber;
+                _snapshotDocumentFullName = documentName;
+                _snapshotDocumentText = page.Snapshot.Text;
+                _snapshotDocumentStart = page.Snapshot.WordStart;
+                _snapshot = page.Snapshot;
+                _snapshotStoryType = Word.WdStoryType.wdMainTextStory;
+                _snapshotCurrentParagraphOnly = false;
+                _storySnapshots = null;
+                _issueStories.Clear();
+
+                WordPageAnalysisResult cached;
+                if (_pageAnalysisCache.TryGet(page.PageNumber, page.Snapshot, out cached))
+                {
+                    _currentIssues = FilterIgnoredIssues(cached.Issues).ToList();
+                    RefreshIssueList(true);
+                    _status.Text = "صفحهٔ " + ToPersianDigits(page.PageNumber.ToString()) + " • نتیجهٔ ذخیره‌شده • " +
+                        ToPersianDigits(_currentIssues.Count.ToString()) + " مورد";
+                    return;
+                }
+
+                int revision = ++_pageScanRevision;
+                if (_pageCancellation != null) _pageCancellation.Cancel();
+                cancellation = new CancellationTokenSource();
+                _pageCancellation = cancellation;
+                CancellationToken token = cancellation.Token;
+                _status.Text = "در حال بررسی صفحهٔ " + ToPersianDigits(page.PageNumber.ToString()) + "…";
+                _analysisProgress.Value = 0;
+                _analysisProgress.Visible = true;
+                await EnsureBridgeAsync();
+                if (IsDisposed || token.IsCancellationRequested || revision != _pageScanRevision) return;
+
+                AnalysisResult result = await _bridge.AnalyzeAsync(page.Snapshot, CreateAnalysisOptions(), token,
+                    new Progress<AnalysisProgress>(value =>
+                    {
+                        if (IsDisposed || _analysisProgress.IsDisposed) return;
+                        _analysisProgress.Value = Math.Max(0, Math.Min(100, value.PercentComplete));
+                    }));
+                if (IsDisposed || token.IsCancellationRequested || revision != _pageScanRevision || result.IsCancelled) return;
+
+                Word.Document verifyDocument = null;
+                Word.Selection verifySelection = null;
+                bool stillCurrent = false;
+                try
+                {
+                    verifyDocument = _word.ActiveDocument;
+                    verifySelection = _word.Selection;
+                    if (verifyDocument != null && string.Equals(verifyDocument.FullName, documentName, StringComparison.Ordinal))
+                    {
+                        WordPageRangeSnapshot live = WordPageRangeCapture.Capture(verifySelection);
+                        stillCurrent = live.PageNumber == page.PageNumber && live.Snapshot.WordStart == page.Snapshot.WordStart &&
+                            string.Equals(live.Snapshot.Text, page.Snapshot.Text, StringComparison.Ordinal);
+                    }
+                }
+                finally { SafeReleaseComObject(verifySelection); SafeReleaseComObject(verifyDocument); }
+                if (!stillCurrent) return;
+
+                ApplyLearningPreferences(result.Issues);
+                var issues = AddTerminologyIssues(page.Snapshot.Text, result.Issues).ToList();
+                _pageAnalysisCache.Store(page.PageNumber, page.Snapshot, issues);
+                _currentIssues = FilterIgnoredIssues(issues).ToList();
+                _analysisProgress.Value = 100;
+                RefreshIssueList(true);
+                _status.Text = "بررسی صفحهٔ " + ToPersianDigits(page.PageNumber.ToString()) + " تمام شد • " +
+                    ToPersianDigits(_currentIssues.Count.ToString()) + " مورد • " + result.ElapsedMilliseconds.ToString("N0") + " میلی‌ثانیه";
+                if (_currentIssues.Count == 0) _details.Text = "در این صفحه موردی پیدا نشد.";
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex) { if (!IsDisposed) _status.Text = "بررسی صفحه انجام نشد: " + ex.Message; }
+            finally
+            {
+                SafeReleaseComObject(selection);
+                SafeReleaseComObject(document);
+                if (cancellation != null)
+                {
+                    if (ReferenceEquals(_pageCancellation, cancellation)) _pageCancellation = null;
+                    cancellation.Dispose();
+                }
+            }
         }
 
         private async Task AnalyzeAsync(bool selectionOnly, bool currentParagraphOnly = false)
@@ -260,6 +360,7 @@ namespace PersianProofreader.AddIn
             // successful full-document scan re-enables automatic incremental updates.
             _incrementalTimer.Stop();
             _autoAnalysisEnabled = false;
+            _pageScanMode = false;
             _incrementalRevision++;
             if (_incrementalCancellation != null) _incrementalCancellation.Cancel();
 
@@ -909,16 +1010,15 @@ if (resumeAutomaticAnalysis)
 
         private void Word_WindowSelectionChange(Word.Selection selection)
         {
-            if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null || _refreshingAfterEdit) return;
-            // Word raises this event for caret movement as well as edits. Delay the COM
-            // snapshot until the user pauses, avoiding a full-document read on every key.
+            if (IsDisposed || !_pageScanMode || _refreshingAfterEdit) return;
+            // Debounce caret movement; capture only the active page after the user pauses.
             _incrementalTimer.Stop();
             _incrementalTimer.Start();
         }
 
         private void QueueIncrementalRefresh()
         {
-            if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null || _refreshingAfterEdit) return;
+            if (IsDisposed || (!_pageScanMode && (!_autoAnalysisEnabled || _snapshot == null)) || _refreshingAfterEdit) return;
             _incrementalTimer.Stop();
             _incrementalTimer.Start();
         }
@@ -946,6 +1046,11 @@ if (resumeAutomaticAnalysis)
         private void ClearDocumentFindings()
         {
             _autoAnalysisEnabled = false;
+            _pageScanMode = true;
+            _activePageNumber = 0;
+            _pageAnalysisCache.Clear();
+            _pageScanRevision++;
+            if (_pageCancellation != null) _pageCancellation.Cancel();
             _incrementalRevision++;
             _snapshot = null;
             _storySnapshots = null;
@@ -966,7 +1071,7 @@ if (resumeAutomaticAnalysis)
             _addToDictionaryButton.Visible = false;
             _ignoreIssueButton.Visible = false;
             _ignoreIssueButton.Enabled = false;
-            _analyzeButton.Text = "بررسی کامل سند";
+            _analyzeButton.Text = "بررسی صفحه جاری";
             _analyzeSelectionButton.Enabled = true;
 
             if (_incrementalCancellation != null)
@@ -981,7 +1086,14 @@ if (resumeAutomaticAnalysis)
         private async void IncrementalTimer_Tick(object sender, EventArgs e)
         {
             _incrementalTimer.Stop();
-            if (IsDisposed || !_autoAnalysisEnabled || _snapshot == null || _refreshingAfterEdit) return;
+            if (IsDisposed || _refreshingAfterEdit) return;
+            if (_pageScanMode)
+            {
+                if (_cancellation != null) { _incrementalTimer.Start(); return; }
+                await AnalyzeCurrentPageAsync();
+                return;
+            }
+            if (!_autoAnalysisEnabled || _snapshot == null) return;
             if (_cancellation != null)
             {
                 _incrementalTimer.Start();
@@ -1296,8 +1408,22 @@ if (resumeAutomaticAnalysis)
 
         private bool IsSnapshotCurrent(Word.Document document)
         {
-            // Every scan is tied to both the active document and its captured main-story
-            // guard. Non-main stories additionally validate the live selected story range.
+            // Page mode validates only the active page; no document.Content read is performed.
+            if (_pageScanMode)
+            {
+                if (!string.Equals(document.FullName, _snapshotDocumentFullName, StringComparison.Ordinal)) return false;
+                Word.Selection pageSelection = null;
+                try
+                {
+                    pageSelection = _word.Selection;
+                    WordPageRangeSnapshot livePage = WordPageRangeCapture.Capture(pageSelection);
+                    return livePage.PageNumber == _activePageNumber && livePage.Snapshot.WordStart == _snapshot.WordStart &&
+                        string.Equals(livePage.Snapshot.Text, _snapshot.Text, StringComparison.Ordinal);
+                }
+                finally { SafeReleaseComObject(pageSelection); }
+            }
+
+            // Full-document scans retain the existing whole-story stale-result guard.
             if (!string.Equals(document.FullName, _snapshotDocumentFullName, StringComparison.Ordinal))
                 return false;
 
@@ -1835,6 +1961,17 @@ if (resumeAutomaticAnalysis)
             _applyButton.Enabled = false;
             _applyRuleButton.Enabled = false;
             _status.Text = "اصلاح انجام شد؛ فهرست ایرادها بدون بستن پنل در حال بازسازی است…";
+
+            // A page edit invalidates and rechecks only its own page.
+            if (_pageScanMode)
+            {
+                if (_activePageNumber > 0) _pageAnalysisCache.Invalidate(_activePageNumber);
+                _refreshingAfterEdit = false;
+                _issues.Enabled = true;
+                _suggestions.Enabled = true;
+                await AnalyzeCurrentPageAsync();
+                return;
+            }
 
             // A story-aware scan must rebuild all identities after a mutation.
             if (_storySnapshots != null)
