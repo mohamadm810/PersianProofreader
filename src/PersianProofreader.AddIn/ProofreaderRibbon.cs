@@ -31,8 +31,8 @@ namespace PersianProofreader.AddIn
           <button id=""btnJustify"" label=""تراز دوطرفه"" imageMso=""AlignJustify"" size=""large"" onAction=""JustifyParagraphs""/>
           <button id=""btnCheckIndent"" label=""بررسی تورفتگی"" imageMso=""ParagraphDialog"" onAction=""CheckParagraphIndent""/>
         </group>
-        <group id=""grpPreferences"" label=""تنظیمات سریع"">
-          <button id=""btnToggleTheme"" imageMso=""Sun"" getLabel=""GetThemeLabel"" showLabel=""true"" size=""large"" onAction=""ToggleTheme"" screentip=""تغییر پوسته شب و روز"" supertip=""برای جابه‌جایی بین پوسته روشن و تیره کلیک کنید."" />
+        <group id=""grpPreferences"" label=""تنظیمات"">
+          <button id=""btnSettings"" label=""تنظیمات"" imageMso=""ControlProperties"" size=""large"" onAction=""ShowSettings""/>
         </group>
         <group id=""grpAbout"" label=""درباره و مجوز"">
           <button id=""btnAboutLicense"" label=""درباره نویسا"" imageMso=""Info"" onAction=""ShowAboutLicense"" screentip=""اطلاعات نسخه و مجوزهای نرم‌افزار""/>
@@ -41,6 +41,13 @@ namespace PersianProofreader.AddIn
     </tabs>
   </ribbon>
 </customUI>";
+        }
+
+        public void ShowSettings(Office.IRibbonControl control)
+        {
+            var controller = _controllerProvider();
+            if (controller == null) { ShowNotReady(); return; }
+            controller.ShowSettings();
         }
 
         public void Ribbon_Load(Office.IRibbonUI ribbonUi) { _ribbon = ribbonUi; }
