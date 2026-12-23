@@ -41,6 +41,8 @@ namespace PersianProofreader.AddIn
         private readonly TextBox _details;
         private readonly ListBox _suggestions;
         private readonly Button _applyButton;
+        private readonly TextBox _customReplacementBox;
+        private readonly Button _applyCustomReplacementButton;
         private readonly Button _applyRuleButton;
         private readonly Button _addToDictionaryButton;
         private readonly Button _ignoreIssueButton;
@@ -179,6 +181,11 @@ namespace PersianProofreader.AddIn
             _analyzeParagraphButton.Click += AnalyzeParagraphButton_Click;
             _issues.SelectedIndexChanged += Issues_SelectedIndexChanged;
             _suggestions.SelectedIndexChanged += (s, e) => _applyButton.Enabled = CanApplySelectedSuggestion();
+            _customReplacementBox.TextChanged += (s, e) => _applyCustomReplacementButton.Enabled =
+                !string.IsNullOrWhiteSpace(_customReplacementBox.Text) && _issues.SelectedItem is IssueListItem;
+            _issues.SelectedIndexChanged += (s, e) => _applyCustomReplacementButton.Enabled =
+                !string.IsNullOrWhiteSpace(_customReplacementBox.Text) && _issues.SelectedItem is IssueListItem;
+            _applyCustomReplacementButton.Click += ApplyCustomReplacement_Click;
             _categoryFilter.SelectedIndexChanged += (s, e) => RefreshIssueList(false);
             _applyButton.Click += ApplySuggestion_Click;
             _applyRuleButton.Click += ApplyRuleSuggestions_Click;
@@ -1537,6 +1544,33 @@ if (resumeAutomaticAnalysis)
             catch { /* Cleanup must not mask the primary Word operation. */ }
         }
 
+        private async void ApplyCustomReplacement_Click(object sender, EventArgs e)
+        {
+            var issueItem = _issues.SelectedItem as IssueListItem;
+            string replacement = _customReplacementBox.Text;
+            if (issueItem == null || _snapshot == null || string.IsNullOrWhiteSpace(replacement))
+            {
+                _status.Text = "ابتدا یک ایراد را انتخاب و متن اصلاح دستی را وارد کنید.";
+                return;
+            }
+            if (string.Equals(issueItem.Issue.OriginalText, replacement, StringComparison.Ordinal))
+            {
+                _status.Text = "متن اصلاح دستی با متن فعلی یکسان است.";
+                return;
+            }
+
+            var customSuggestion = new CorrectionSuggestion
+            {
+                Replacement = replacement,
+                Description = "ویرایش دستی شما؛ برای یادگیری محلی ثبت می‌شود.",
+                Score = 1.0
+            };
+            _suggestions.Items.Add(new SuggestionListItem(customSuggestion, true));
+            _suggestions.SelectedIndex = _suggestions.Items.Count - 1;
+            await Task.Yield();
+            ApplySuggestion_Click(sender, e);
+        }
+
         private async void ApplySuggestion_Click(object sender, EventArgs e)
         {
             if (_refreshingAfterEdit) return;
@@ -1592,7 +1626,7 @@ if (resumeAutomaticAnalysis)
                 try
                 {
                     RecordLearningFeedback(issueItem.Issue.RuleId,
-                        suggestionItem.Suggestion.Replacement, UserDecision.Accepted);
+                        suggestionItem.Suggestion.Replacement, suggestionItem.IsCustom ? UserDecision.Edited : UserDecision.Accepted);
                 }
                 catch (Exception feedbackException)
                 {
@@ -1999,6 +2033,10 @@ if (resumeAutomaticAnalysis)
                 Padding = new Padding(0),
                 BackColor = Color.Transparent
             };
+            _customReplacementBox.Height = 27;
+            _customReplacementBox.Width = 320;
+            _applyCustomReplacementButton.Height = 27;
+            _applyCustomReplacementButton.Width = 320;
             _applyButton.Height = 27;
             _applyRuleButton.Height = 27;
             _addToDictionaryButton.Height = 27;
@@ -2015,6 +2053,8 @@ if (resumeAutomaticAnalysis)
             _ignoreIssueButton.Width = 320;
             _terminologyButton.Height = 27;
             _terminologyButton.Width = 320;
+            _customReplacementBox.Margin = new Padding(0, 1, 0, 1);
+            _applyCustomReplacementButton.Margin = new Padding(0, 1, 0, 1);
             _applyButton.Margin = new Padding(0, 1, 0, 1);
             _applyRuleButton.Margin = new Padding(0, 1, 0, 1);
             _addToDictionaryButton.Margin = new Padding(0, 1, 0, 1);
@@ -2024,6 +2064,8 @@ if (resumeAutomaticAnalysis)
             _analyzeParagraphButton.Margin = new Padding(0, 1, 0, 1);
             _personalDictionaryButton.Margin = new Padding(0, 1, 0, 1);
             footer.Controls.Add(_analyzeParagraphButton);
+            footer.Controls.Add(_customReplacementBox);
+            footer.Controls.Add(_applyCustomReplacementButton);
             footer.Controls.Add(_applyButton);
             footer.Controls.Add(_applyRuleButton);
             footer.Controls.Add(_addToDictionaryButton);
@@ -3292,7 +3334,12 @@ if (resumeAutomaticAnalysis)
         private sealed class SuggestionListItem
         {
             public CorrectionSuggestion Suggestion { get; private set; }
-            public SuggestionListItem(CorrectionSuggestion suggestion) { Suggestion = suggestion; }
+            public bool IsCustom { get; private set; }
+            public SuggestionListItem(CorrectionSuggestion suggestion, bool isCustom = false)
+            {
+                Suggestion = suggestion;
+                IsCustom = isCustom;
+            }
             public override string ToString()
             {
                 return (Suggestion.Replacement ?? string.Empty) +
