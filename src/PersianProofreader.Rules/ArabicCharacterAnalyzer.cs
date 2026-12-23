@@ -78,6 +78,10 @@ namespace PersianProofreader.Rules
                 }
 
                 if (id == null) continue;
+                // Arabic quotations may intentionally retain Arabic Yeh/Kaf.
+                // Keep automatic normalization outside explicit quoted spans only.
+                if ((id == "CHAR-ARABIC-YEH" || id == "CHAR-ARABIC-KAF") &&
+                    IsInsideQuotedSpan(text, i)) continue;
                 bool certainPersianLetterMapping = id == "CHAR-ARABIC-YEH" || id == "CHAR-ARABIC-KAF";
                 yield return new TextIssue
                 {
@@ -96,6 +100,30 @@ namespace PersianProofreader.Rules
                     CanAutoReplace = certainPersianLetterMapping
                 };
             }
+        }
+
+        private static bool IsInsideQuotedSpan(string text, int index)
+        {
+            var openings = new System.Collections.Generic.Stack<char>();
+            for (int i = 0; i <= index && i < text.Length; i++)
+            {
+                char current = text[i];
+                if (current == '"')
+                {
+                    if (openings.Count > 0 && openings.Peek() == '"') openings.Pop();
+                    else openings.Push('"');
+                }
+                else if (current == '«' || current == '“' || current == '‘')
+                {
+                    openings.Push(current);
+                }
+                else if (current == '»' || current == '”' || current == '’')
+                {
+                    char expected = current == '»' ? '«' : current == '”' ? '“' : '‘';
+                    if (openings.Count > 0 && openings.Peek() == expected) openings.Pop();
+                }
+            }
+            return openings.Count > 0;
         }
 
         private static bool IsTanwinOnPersianAlef(string text, int index)
