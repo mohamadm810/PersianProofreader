@@ -576,6 +576,18 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void AcademicStyleAdvisorDoesNotMatchPhrasesInsideLargerWords()
+        {
+            var suggestions = AcademicStyleAdvisor.Analyze("این متن نمی باشد و عبارت می باشد جداگانه آمده است.");
+            Assert.AreEqual(1, suggestions.Count);
+            Assert.AreEqual("می باشد", suggestions[0].Original);
+            Assert.AreEqual("است", suggestions[0].Replacement);
+            Assert.AreEqual("عبارت می باشد جداگانه آمده است.".IndexOf("می باشد", StringComparison.Ordinal) +
+                "این متن نمی باشد و عبارت می باشد جداگانه آمده است.".IndexOf("عبارت", StringComparison.Ordinal),
+                suggestions[0].Start);
+        }
+
+        [TestMethod]
         public void AcademicStyleAdvisorProvidesDistinctFormalAndFluentProfiles()
         {
             var formal = AcademicStyleAdvisor.Analyze("میخوام این کار واسه فردا انجام بشه.", "رسمی");
