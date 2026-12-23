@@ -605,12 +605,21 @@ namespace PersianProofreader.Core.Advanced
                 {
                     int at = text.IndexOf(rule.Item1, from, StringComparison.Ordinal);
                     if (at < 0) break;
-                    results.Add(new StyleRewriteSuggestion { Start=at, Length=rule.Item1.Length, Original=rule.Item1,
-                        Replacement=rule.Item2, Explanation=rule.Item3, Style=style, RequiresHumanReview=true });
-                    from = at + rule.Item1.Length;
+                    int end = at + rule.Item1.Length;
+                    bool leftBoundary = at == 0 || !IsWordCharacter(text[at - 1]);
+                    bool rightBoundary = end == text.Length || !IsWordCharacter(text[end]);
+                    if (leftBoundary && rightBoundary)
+                        results.Add(new StyleRewriteSuggestion { Start=at, Length=rule.Item1.Length, Original=rule.Item1,
+                            Replacement=rule.Item2, Explanation=rule.Item3, Style=style, RequiresHumanReview=true });
+                    from = end;
                 }
             }
             return results.OrderBy(x => x.Start).ToArray();
+        }
+
+        private static bool IsWordCharacter(char value)
+        {
+            return char.IsLetterOrDigit(value) || value == '\\u200C' || value == '\\u200D';
         }
     }
 }
