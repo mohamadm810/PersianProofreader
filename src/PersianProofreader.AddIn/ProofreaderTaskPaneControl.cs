@@ -625,10 +625,8 @@ namespace PersianProofreader.AddIn
                 _status.Text = resumeAutomaticAnalysis
                     ? "سند فعال تغییر کرد؛ بررسی سند جدید آغاز می‌شود…"
                     : "سند فعال تغییر کرد؛ نتایج سند قبلی پاک شد. برای بررسی سند جدید، فرمان بررسی را اجرا کنید.";
-#pragma warning disable CS4014 // Word event handlers intentionally launch background analysis without blocking the STA.
-                if (resumeAutomaticAnalysis)
-                    AnalyzeAsync(false);
-#pragma warning restore CS4014
+if (resumeAutomaticAnalysis)
+                    _ = AnalyzeAsync(false);
             }
             catch (Exception ex)
             {
