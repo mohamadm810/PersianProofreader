@@ -2813,16 +2813,19 @@ if (resumeAutomaticAnalysis)
                 if (document == null) { _status.Text = "سند فعالی وجود ندارد."; return; }
                 int scanned;
                 int needsFix = ProcessParagraphIndentation(document, false, out scanned);
-                if (needsFix == 0)
+                int justifiedScanned;
+                int needsJustify = ProcessParagraphJustification(document, false, out justifiedScanned);
+                if (needsFix == 0 && needsJustify == 0)
                 {
-                    _status.Text = "تورفتگی سطر اول تمام پاراگراف‌های غیرخالی روی ۱ سانتی‌متر است.";
+                    _status.Text = "تورفتگی و تراز پاراگراف‌های متن اصلی درست است؛ عنوان‌ها و تیترها دست‌نخورده ماندند.";
                     return;
                 }
 
                 string prompt = "تورفتگی سطر اول " + needsFix + " پاراگراف از " + scanned +
-                    " پاراگراف غیرخالی روی ۱ سانتی‌متر تنظیم شود؟" +
+                    " پاراگراف بدنه روی ۱ سانتی‌متر تنظیم و تراز دوطرفه " + needsJustify +
+                    " پاراگراف از " + justifiedScanned + " پاراگراف بدنه اعمال شود؟" +
                     Environment.NewLine + Environment.NewLine +
-                    "این کار فقط تورفتگی سطر اول را تغییر می‌دهد و تراز متن را دست‌نخورده می‌گذارد.";
+                    "عنوان‌ها و تیترها تغییر نمی‌کنند.";
                 if (MessageBox.Show(prompt, "تأیید اصلاح تورفتگی",
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                     return;
