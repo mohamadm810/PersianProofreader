@@ -288,12 +288,12 @@ jobs:
           if ($documentHandler -notmatch 'ClearDocumentFindings' -or
               $documentHandler -match '!\s*_autoAnalysisEnabled' -or
               $documentHandler -notmatch 'IsSnapshotCurrent\(activeDocument\)' -or
-              $snapshotCheck -notmatch 'document\.Content' -or
-              $snapshotCheck -notmatch '_snapshotDocumentText' -or
-              $snapshotCheck -notmatch '_snapshotDocumentStart' -or
-              $documentHandler -notmatch '(?s)if \(resumeAutomaticAnalysis\)\s*(?:_\s*=\s*)?AnalyzeAsync\(false\)' -or
+              $snapshotCheck -notmatch 'WordPageRangeCapture\.Capture' -or
+              $snapshotCheck -notmatch '_snapshotDocumentStart' -and $snapshotCheck -notmatch 'Snapshot\.WordStart' -or
+              $snapshotCheck -notmatch '_snapshot\.Text' -or
+              $documentHandler -notmatch '(?s)if \(resumeAutomaticAnalysis\)\s*(?:_\s*=\s*)?AnalyzeCurrentPageAsync\(\)' -or
               $identityFailureHandler -notmatch 'ClearDocumentFindings') {
-            throw "Document switches must compare the complete snapshot and fail closed by clearing stale findings even when identity inspection fails."
+            throw "Document switches must validate the active page and clear stale findings on identity failure."
           }
       - name: Guard verified paired-guillemet rollback
         shell: pwsh
