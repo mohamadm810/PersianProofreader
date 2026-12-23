@@ -31,6 +31,7 @@ namespace PersianProofreader.AddIn
         private string _colorTheme = "Light";
         private readonly Button _analyzeButton;
         private readonly Button _analyzeSelectionButton;
+        private readonly Button _analyzeParagraphButton;
         private readonly Label _status;
         private readonly ListBox _issues;
         private readonly TextBox _details;
@@ -77,6 +78,7 @@ namespace PersianProofreader.AddIn
 
             _analyzeButton = new Button { Text = "بررسی کامل سند", Height = 48, Enabled = true };
             _analyzeSelectionButton = new Button { Text = "بررسی متن انتخاب‌شده", Height = 48 };
+            _analyzeParagraphButton = new Button { Text = "بررسی پاراگراف جاری", Height = 36 };
             _status = new Label
             {
                 Text = "برای شروع، سند را بررسی کنید.",
@@ -145,6 +147,7 @@ namespace PersianProofreader.AddIn
 
             StyleButton(_analyzeButton, Color.FromArgb(14, 116, 144), Color.White);
             StyleButton(_analyzeSelectionButton, Color.FromArgb(225, 235, 243), Color.FromArgb(34, 57, 78));
+            StyleButton(_analyzeParagraphButton, Color.FromArgb(225, 235, 243), Color.FromArgb(34, 57, 78));
             StyleButton(_paragraphCheckButton, Color.FromArgb(239, 244, 248), Color.FromArgb(44, 69, 92));
             StyleButton(_paragraphFixButton, Color.FromArgb(239, 244, 248), Color.FromArgb(44, 69, 92));
             StyleButton(_applyButton, Color.FromArgb(14, 116, 144), Color.White);
@@ -160,6 +163,7 @@ namespace PersianProofreader.AddIn
             ApplyVisualTheme();
             _analyzeButton.Click += AnalyzeButton_Click;
             _analyzeSelectionButton.Click += AnalyzeSelectionButton_Click;
+            _analyzeParagraphButton.Click += AnalyzeParagraphButton_Click;
             _issues.SelectedIndexChanged += Issues_SelectedIndexChanged;
             _suggestions.SelectedIndexChanged += (s, e) => _applyButton.Enabled = CanApplySelectedSuggestion();
             _categoryFilter.SelectedIndexChanged += (s, e) => RefreshIssueList(false);
@@ -201,7 +205,12 @@ namespace PersianProofreader.AddIn
             await AnalyzeAsync(true);
         }
 
-        private async Task AnalyzeAsync(bool selectionOnly)
+        private async void AnalyzeParagraphButton_Click(object sender, EventArgs e)
+        {
+            await AnalyzeAsync(false, true);
+        }
+
+        private async Task AnalyzeAsync(bool selectionOnly, bool currentParagraphOnly = false)
         {
             if (_cancellation != null)
             {
@@ -230,7 +239,10 @@ namespace PersianProofreader.AddIn
 
             Word.Selection selection = null;
             Word.Range sourceRange = null;
+            Word.Range selectionRange = null;
             Word.Range fullDocumentRange = null;
+            Word.Paragraphs selectedParagraphs = null;
+            Word.Paragraph selectedParagraph = null;
             Word.Document document = null;
             try
             {
@@ -238,20 +250,40 @@ namespace PersianProofreader.AddIn
                 if (document == null) { _status.Text = "سند فعالی وجود ندارد."; return; }
 
                 // Capture only on Word's UI/STA thread. The worker receives plain text only.
-                if (selectionOnly)
+                if (selectionOnly || currentParagraphOnly)
                 {
                     selection = _word.Selection;
-                    sourceRange = selection.Range;
+                    selectionRange = selection.Range;
                     // Document.Range resolves main-story offsets only. Do not map
                     // footnote, header or other story offsets onto the main body.
-                    if (sourceRange.StoryType != Word.WdStoryType.wdMainTextStory)
+                    if (selectionRange.StoryType != Word.WdStoryType.wdMainTextStory)
                     {
-                        _status.Text = "بررسی انتخاب فعلاً فقط در متن اصلی سند پشتیبانی می‌شود.";
+                        _status.Text = "بررسی انتخاب و پاراگراف فعلاً فقط در متن اصلی سند پشتیبانی می‌شود.";
                         return;
                     }
-                    if (sourceRange.Start == sourceRange.End)
+                    if (currentParagraphOnly)
                     {
-                        _status.Text = "ابتدا بخشی از متن را در Word انتخاب کنید.";
+                        selectedParagraphs = selectionRange.Paragraphs;
+                        if (selectedParagraphs == null || selectedParagraphs.Count < 1)
+                        {
+                            _status.Text = "پاراگراف جاری در دسترس نیست.";
+                            return;
+                        }
+                        selectedParagraph = selectedParagraphs[1];
+                        sourceRange = selectedParagraph.Range;
+                        SafeReleaseComObject(selectionRange);
+                        selectionRange = null;
+                    }
+                    else
+                    {
+                        sourceRange = selectionRange;
+                        selectionRange = null;
+                    }
+                    if (sourceRange == null || sourceRange.Start == sourceRange.End)
+                    {
+                        _status.Text = currentParagraphOnly
+                            ? "پاراگراف جاری خالی است."
+                            : "ابتدا بخشی از متن را در Word انتخاب کنید.";
                         return;
                     }
                 }
@@ -264,7 +296,7 @@ namespace PersianProofreader.AddIn
                 // The latter prevents a duplicate phrase at a shifted offset from making
                 // an old selection result appear current after edits elsewhere in Word.
                 string capturedAnalysisText = sourceRange.Text ?? string.Empty;
-                if (selectionOnly)
+                if (selectionOnly || currentParagraphOnly)
                 {
                     fullDocumentRange = document.Content;
                     _snapshotDocumentText = fullDocumentRange.Text ?? string.Empty;
@@ -317,7 +349,7 @@ namespace PersianProofreader.AddIn
                 await EnsureBridgeAsync();
 
                 if (IsDisposed || token.IsCancellationRequested) return;
-                _status.Text = selectionOnly ? "در حال بررسی متن انتخاب‌شده…" : "در حال بررسی متن سند…";
+                _status.Text = selectionOnly ? "در حال بررسی متن انتخاب‌شده…" : currentParagraphOnly ? "در حال بررسی پاراگراف جاری…" : "در حال بررسی متن سند…";
 
                 AnalysisResult result = await _bridge.AnalyzeAsync(_snapshot, CreateAnalysisOptions(), token);
 
@@ -348,7 +380,7 @@ namespace PersianProofreader.AddIn
                 ApplyLearningPreferences(result.Issues);
                 _currentIssues = FilterIgnoredIssues(AddTerminologyIssues(_snapshot.Text, result.Issues)).ToList();
                 RefreshIssueList(true);
-                if (!selectionOnly)
+                if (!selectionOnly && !currentParagraphOnly)
                 {
                     if (_preferences.AutomaticRecheck)
                     {
@@ -383,6 +415,12 @@ namespace PersianProofreader.AddIn
             {
                 if (sourceRange != null)
                     SafeReleaseComObject(sourceRange);
+                if (selectionRange != null)
+                    SafeReleaseComObject(selectionRange);
+                if (selectedParagraph != null)
+                    SafeReleaseComObject(selectedParagraph);
+                if (selectedParagraphs != null)
+                    SafeReleaseComObject(selectedParagraphs);
                 if (fullDocumentRange != null)
                     SafeReleaseComObject(fullDocumentRange);
                 if (selection != null)
@@ -1694,6 +1732,8 @@ if (resumeAutomaticAnalysis)
             _applyRuleButton.Height = 27;
             _addToDictionaryButton.Height = 27;
             _ignoreIssueButton.Height = 27;
+            _analyzeParagraphButton.Height = 27;
+            _analyzeParagraphButton.Width = 320;
             _settingsButton.Height = 27;
             _settingsButton.Width = 320;
             _personalDictionaryButton.Height = 27;
@@ -1709,8 +1749,10 @@ if (resumeAutomaticAnalysis)
             _addToDictionaryButton.Margin = new Padding(0, 1, 0, 1);
             _ignoreIssueButton.Margin = new Padding(0, 1, 0, 1);
             _terminologyButton.Margin = new Padding(0, 1, 0, 1);
+            _analyzeParagraphButton.Margin = new Padding(0, 1, 0, 1);
             _settingsButton.Margin = new Padding(0, 1, 0, 1);
             _personalDictionaryButton.Margin = new Padding(0, 1, 0, 1);
+            footer.Controls.Add(_analyzeParagraphButton);
             footer.Controls.Add(_applyButton);
             footer.Controls.Add(_applyRuleButton);
             footer.Controls.Add(_addToDictionaryButton);
