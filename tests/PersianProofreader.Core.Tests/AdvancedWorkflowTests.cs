@@ -398,6 +398,26 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void BatchProcessorPropagatesCancellationRaisedDuringDocumentProcessing()
+        {
+            var docs = new[]
+            {
+                new BatchTextDocument { Name = "cancel.txt", Text = "cancel" },
+                new BatchTextDocument { Name = "later.txt", Text = "later" }
+            };
+            using (var source = new CancellationTokenSource())
+            {
+                Assert.ThrowsException<OperationCanceledException>(() =>
+                    BatchTextProcessor.Process(docs, text =>
+                    {
+                        source.Cancel();
+                        source.Token.ThrowIfCancellationRequested();
+                        return text;
+                    }, source.Token));
+            }
+        }
+
+        [TestMethod]
         public void IncrementalPlannerExpandsAndMergesDirtyRangesToParagraphs()
         {
             string text = "paragraph one\r\nparagraph two\nparagraph three";
