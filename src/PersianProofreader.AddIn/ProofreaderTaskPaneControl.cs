@@ -59,6 +59,7 @@ namespace PersianProofreader.AddIn
         private int _snapshotDocumentStart;
         private Word.WdStoryType _snapshotStoryType = Word.WdStoryType.wdMainTextStory;
         private bool _snapshotCurrentParagraphOnly;
+        private bool _snapshotSelectionOnly;
         private IReadOnlyList<TextIssue> _currentIssues = new TextIssue[0];
         private readonly HashSet<string> _ignoredIssueKeys = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> _permanentIgnoredIssueKeys = new HashSet<string>(StringComparer.Ordinal);
@@ -326,6 +327,7 @@ namespace PersianProofreader.AddIn
                 _snapshot = new WordTextSnapshot(capturedAnalysisText, sourceRange.Start);
                 _snapshotStoryType = sourceRange.StoryType;
                 _snapshotCurrentParagraphOnly = currentParagraphOnly;
+                _snapshotSelectionOnly = selectionOnly;
                 if (fullDocumentRange != null)
                 {
                     SafeReleaseComObject(fullDocumentRange);
@@ -907,6 +909,7 @@ if (resumeAutomaticAnalysis)
             _snapshot = null;
             _snapshotStoryType = Word.WdStoryType.wdMainTextStory;
             _snapshotCurrentParagraphOnly = false;
+            _snapshotSelectionOnly = false;
             _ignoredIssueKeys.Clear();
             _ignoredDocumentFullName = null;
             _snapshotDocumentFullName = null;
@@ -1240,7 +1243,11 @@ if (resumeAutomaticAnalysis)
                     !string.Equals(liveContent.Text ?? string.Empty, _snapshotDocumentText, StringComparison.Ordinal))
                     return false;
 
-                if (_snapshotStoryType == Word.WdStoryType.wdMainTextStory)
+                // A full-document scan is independent of the current selection.
+                // Selection and paragraph scans must also validate the live range,
+                // even when it belongs to the main story.
+                if (_snapshotStoryType == Word.WdStoryType.wdMainTextStory &&
+                    !_snapshotCurrentParagraphOnly && !_snapshotSelectionOnly)
                     return true;
 
                 liveSelection = _word.Selection;
