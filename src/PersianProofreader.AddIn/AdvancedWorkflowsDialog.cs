@@ -85,7 +85,7 @@ namespace PersianProofreader.AddIn
                     var engine = new AnalysisEngine(PersianAnalyzerFactory.Create());
                     var options = new ProofreaderPreferences().CreateAnalysisOptions();
                     var token = _cancellation.Token;
-                    var progress = new Progress<int>(value => _progress.Value = Math.Max(0, Math.Min(100, value)));
+                    IProgress<int> progress = new Progress<int>(value => _progress.Value = Math.Max(0, Math.Min(100, value)));
                     int completed = 0;
                     var results = await Task.Run(() => BatchTextProcessor.Process(documents, text =>
                     {
