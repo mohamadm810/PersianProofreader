@@ -330,7 +330,7 @@ jobs:
           }
           $ignoreHandler = $pane.Substring($ignoreStart, $ignoreEnd - $ignoreStart)
           $documentHandler = $pane.Substring($documentStart, $documentEnd - $documentStart)
-          $keyStart = $pane.IndexOf("private string IgnoredIssueKey")
+          $keyStart = $pane.IndexOf("private static string IgnoredIssueKey")
           $keyEnd = $pane.IndexOf("private IEnumerable<TextIssue> FilterIgnoredIssues", $keyStart)
           if ($keyStart -lt 0 -or $keyEnd -le $keyStart) {
             throw "Could not locate the ignored-issue fingerprint."
@@ -344,9 +344,9 @@ jobs:
             throw "Ignoring a finding must revalidate the live document/range and must not mutate document text."
           }
           if ($keyBuilder -notmatch 'issue\.RuleId' -or
-              $keyBuilder -notmatch 'absoluteStart' -or
+              $keyBuilder -match 'absoluteStart' -or
               $keyBuilder -notmatch 'issue\.OriginalText') {
-            throw "Ignored findings must be scoped by rule, absolute location, and exact original text."
+            throw "Ignored findings must match rule and exact original text across the document."
           }
           $catchStart = $documentHandler.IndexOf("catch (Exception ex)")
           $finallyStart = $documentHandler.IndexOf("finally", $catchStart)
