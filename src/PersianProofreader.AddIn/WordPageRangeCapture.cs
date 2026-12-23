@@ -21,6 +21,7 @@ namespace PersianProofreader.AddIn
             Word.Bookmarks bookmarks = null;
             Word.Bookmark pageBookmark = null;
             Word.Range pageRange = null;
+            Word.Range pageAnchor = null;
             try
             {
                 selectionRange = selection.Range;
@@ -40,8 +41,14 @@ namespace PersianProofreader.AddIn
                 if (pageRange == null || pageRange.End < pageRange.Start)
                     throw new InvalidOperationException("Word did not provide a valid active page range.");
 
+                // The built-in \\Page bookmark resolves the first page when a
+                // multi-page selection is active. Derive the page number from a
+                // collapsed duplicate at the selection's story start, not its active
+                // end, so the cache key always matches the captured page range.
+                pageAnchor = selectionRange.Duplicate;
+                pageAnchor.Collapse(Word.WdCollapseDirection.wdCollapseStart);
                 int pageNumber = Convert.ToInt32(
-                    selectionRange.get_Information(Word.WdInformation.wdActiveEndPageNumber),
+                    pageAnchor.get_Information(Word.WdInformation.wdActiveEndPageNumber),
                     System.Globalization.CultureInfo.InvariantCulture);
                 if (pageNumber < 1)
                     throw new InvalidOperationException("Word returned an invalid active page number.");
@@ -51,6 +58,7 @@ namespace PersianProofreader.AddIn
             }
             finally
             {
+                Release(pageAnchor);
                 Release(pageRange);
                 Release(pageBookmark);
                 Release(bookmarks);
