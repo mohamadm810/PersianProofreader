@@ -252,7 +252,8 @@ namespace PersianProofreader.AddIn
                 string documentName = document.FullName;
                 selection = _word.Selection;
                 WordPageRangeSnapshot page = WordPageRangeCapture.Capture(selection);
-                bool sameDisplayedPage = _activePageNumber == page.PageNumber && _snapshot != null &&
+                bool sameDisplayedPage = string.Equals(_snapshotDocumentFullName, documentName, StringComparison.Ordinal) &&
+                    _activePageNumber == page.PageNumber && _snapshot != null &&
                     _snapshot.WordStart == page.Snapshot.WordStart &&
                     string.Equals(_snapshot.Text, page.Snapshot.Text, StringComparison.Ordinal);
                 _pageAnalysisCache.BeginDocument(documentName);
@@ -273,6 +274,9 @@ namespace PersianProofreader.AddIn
                 if (_pageAnalysisCache.TryGet(page.PageNumber, page.Snapshot, out cached))
                 {
                     if (sameDisplayedPage) return;
+                    ++_pageScanRevision;
+                    if (_pageCancellation != null) _pageCancellation.Cancel();
+                    _analysisProgress.Visible = false;
                     _currentIssues = FilterIgnoredIssues(cached.Issues).ToList();
                     RefreshIssueList(true);
                     _status.Text = "صفحهٔ " + ToPersianDigits(page.PageNumber.ToString()) + " • نتیجهٔ ذخیره‌شده • " +
@@ -334,7 +338,11 @@ namespace PersianProofreader.AddIn
                 SafeReleaseComObject(document);
                 if (cancellation != null)
                 {
-                    if (ReferenceEquals(_pageCancellation, cancellation)) _pageCancellation = null;
+                    if (ReferenceEquals(_pageCancellation, cancellation))
+                    {
+                        _pageCancellation = null;
+                        if (!IsDisposed) _analysisProgress.Visible = false;
+                    }
                     cancellation.Dispose();
                 }
             }
