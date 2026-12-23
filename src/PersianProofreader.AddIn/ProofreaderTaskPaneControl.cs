@@ -43,6 +43,7 @@ namespace PersianProofreader.AddIn
         private readonly Button _paragraphFixButton;
         private readonly Button _addToDictionaryButton;
         private readonly Button _ignoreIssueButton;
+        private readonly Button _manageIgnoredButton;
         private TableLayoutPanel _layout;
         private ComboBox _categoryFilter;
         private Label _issueCount;
@@ -123,6 +124,7 @@ namespace PersianProofreader.AddIn
             _paragraphFixButton = new Button { Text = "تنظیم تورفتگی پاراگراف‌ها" };
             _addToDictionaryButton = new Button { Text = "افزودن واژه به واژه‌نامه شخصی", Visible = false };
             _ignoreIssueButton = new Button { Text = "نادیده گرفتن این مورد", Visible = false, Enabled = false };
+            _manageIgnoredButton = new Button { Text = "مدیریت موارد نادیده‌گرفته‌شده" };
             _terminologyButton = new Button { Text = "مدیریت واژه‌نامه تخصصی" };
             _settingsButton = new Button { Text = "تنظیمات ویراستاری" };
             _personalDictionaryButton = new Button { Text = "مدیریت واژه‌نامه شخصی" };
@@ -157,6 +159,7 @@ namespace PersianProofreader.AddIn
             StyleButton(_applyRuleButton, Color.FromArgb(37, 77, 117), Color.White);
             StyleButton(_addToDictionaryButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             StyleButton(_ignoreIssueButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
+            StyleButton(_manageIgnoredButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             StyleButton(_terminologyButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             StyleButton(_settingsButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             StyleButton(_personalDictionaryButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
@@ -176,6 +179,7 @@ namespace PersianProofreader.AddIn
             _paragraphFixButton.Click += FixParagraphIndent_Click;
             _addToDictionaryButton.Click += AddToPersonalDictionary_Click;
             _ignoreIssueButton.Click += IgnoreSelectedIssue_Click;
+            _manageIgnoredButton.Click += ManageIgnoredIssues_Click;
             _terminologyButton.Click += TerminologyButton_Click;
             _settingsButton.Click += SettingsButton_Click;
             _personalDictionaryButton.Click += PersonalDictionaryButton_Click;
@@ -1735,6 +1739,8 @@ if (resumeAutomaticAnalysis)
             _applyRuleButton.Height = 27;
             _addToDictionaryButton.Height = 27;
             _ignoreIssueButton.Height = 27;
+            _manageIgnoredButton.Height = 27;
+            _manageIgnoredButton.Width = 320;
             _analyzeParagraphButton.Height = 27;
             _analyzeParagraphButton.Width = 320;
             _settingsButton.Height = 27;
@@ -1751,6 +1757,7 @@ if (resumeAutomaticAnalysis)
             _applyRuleButton.Margin = new Padding(0, 1, 0, 1);
             _addToDictionaryButton.Margin = new Padding(0, 1, 0, 1);
             _ignoreIssueButton.Margin = new Padding(0, 1, 0, 1);
+            _manageIgnoredButton.Margin = new Padding(0, 1, 0, 1);
             _terminologyButton.Margin = new Padding(0, 1, 0, 1);
             _analyzeParagraphButton.Margin = new Padding(0, 1, 0, 1);
             _settingsButton.Margin = new Padding(0, 1, 0, 1);
@@ -1760,6 +1767,7 @@ if (resumeAutomaticAnalysis)
             footer.Controls.Add(_applyRuleButton);
             footer.Controls.Add(_addToDictionaryButton);
             footer.Controls.Add(_ignoreIssueButton);
+            footer.Controls.Add(_manageIgnoredButton);
             footer.Controls.Add(_terminologyButton);
             footer.Controls.Add(_settingsButton);
             footer.Controls.Add(_personalDictionaryButton);
@@ -2241,6 +2249,79 @@ if (resumeAutomaticAnalysis)
                 if (range != null) SafeReleaseComObject(range);
                 if (document != null) SafeReleaseComObject(document);
             }
+        }
+
+        private void ManageIgnoredIssues_Click(object sender, EventArgs e)
+        {
+            bool changed = false;
+            using (var dialog = new Form
+            {
+                Text = "مدیریت موارد نادیده‌گرفته‌شده",
+                StartPosition = FormStartPosition.CenterParent,
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                MinimizeBox = false,
+                MaximizeBox = false,
+                RightToLeft = RightToLeft.Yes,
+                RightToLeftLayout = true,
+                ClientSize = new Size(480, 390),
+                Font = new Font("Tahoma", 9F)
+            })
+            {
+                var heading = new Label
+                {
+                    Text = "این عبارت‌ها برای قاعده مشخص‌شده در همه سندها نادیده گرفته می‌شوند.",
+                    Left = 14, Top = 12, Width = 450, Height = 34,
+                    TextAlign = ContentAlignment.MiddleRight
+                };
+                var entries = new ListBox
+                {
+                    Left = 14, Top = 52, Width = 450, Height = 260,
+                    RightToLeft = RightToLeft.Yes, HorizontalScrollbar = true
+                };
+                foreach (string key in _permanentIgnoredIssueKeys.OrderBy(x => x, StringComparer.Ordinal))
+                {
+                    int separator = key.IndexOf('\u001f');
+                    if (separator <= 0) continue;
+                    entries.Items.Add(new IgnoredEntryItem(key,
+                        key.Substring(separator + 1) + "  —  " + key.Substring(0, separator)));
+                }
+                var remove = new Button { Text = "حذف مورد انتخاب‌شده", Left = 244, Top = 326, Width = 220, Height = 30 };
+                var close = new Button { Text = "بستن", Left = 14, Top = 326, Width = 220, Height = 30, DialogResult = DialogResult.OK };
+                remove.Click += (sender, args) =>
+                {
+                    var item = entries.SelectedItem as IgnoredEntryItem;
+                    if (item == null) return;
+                    _permanentIgnoredIssueKeys.Remove(item.Key);
+                    entries.Items.Remove(item);
+                    changed = true;
+                };
+                dialog.Controls.AddRange(new Control[] { heading, entries, remove, close });
+                dialog.AcceptButton = close;
+                ApplyDialogPalette(dialog);
+                if (dialog.ShowDialog(this) != DialogResult.OK && !changed) return;
+            }
+
+            if (changed)
+            {
+                try
+                {
+                    SavePermanentIgnoredIssues();
+                    _status.Text = "فهرست موارد نادیده‌گرفته‌شده ذخیره شد؛ برای اعمال تغییرات دوباره بررسی کنید.";
+                }
+                catch (Exception ex)
+                {
+                    _status.Text = "ذخیره فهرست انجام نشد: " + ex.Message;
+                    LoadPermanentIgnoredIssues();
+                }
+            }
+        }
+
+        private sealed class IgnoredEntryItem
+        {
+            public string Key { get; private set; }
+            private readonly string _label;
+            public IgnoredEntryItem(string key, string label) { Key = key; _label = label; }
+            public override string ToString() { return _label; }
         }
 
         private void AddToPersonalDictionary_Click(object sender, EventArgs e)
