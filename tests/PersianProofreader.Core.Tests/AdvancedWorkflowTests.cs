@@ -707,6 +707,7 @@ namespace PersianProofreader.Core.Tests
             Assert.AreEqual(1, report.SuspiciousIssueCount);
             Assert.AreEqual(1, report.StyleSuggestionCount);
             StringAssert.Contains(report.ToPersianText("نمونه"), "نمرهٔ خواناییِ اعتبارسنجی‌شده");
+            StringAssert.Contains(report.ToPersianText(), "۱ تا ۵۰ واژه: ۲");
         }
 
         [TestMethod]
