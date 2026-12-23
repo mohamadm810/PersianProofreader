@@ -574,5 +574,22 @@ namespace PersianProofreader.Core.Tests
             Assert.IsTrue(suggestions.Any(x => x.Original == "می باشد" && x.Replacement == "است"));
             Assert.IsTrue(suggestions.All(x => x.RequiresHumanReview));
         }
+
+        [TestMethod]
+        public void AcademicStyleAdvisorSuggestsDirectAcademicPhrasingAndKeepsExactOffsets()
+        {
+            const string text = "نمونه مورد بررسی قرار گرفت و آزمایش در حال حاضر انجام پذیرفت.";
+            var suggestions = AcademicStyleAdvisor.Analyze(text);
+
+            var reviewed = suggestions.Single(x => x.Original == "مورد بررسی قرار گرفت");
+            Assert.AreEqual("بررسی شد", reviewed.Replacement);
+            Assert.AreEqual(text.IndexOf("مورد بررسی قرار گرفت", StringComparison.Ordinal), reviewed.Start);
+            Assert.AreEqual("مورد بررسی قرار گرفت", text.Substring(reviewed.Start, reviewed.Length));
+            Assert.IsTrue(reviewed.RequiresHumanReview);
+
+            Assert.IsTrue(suggestions.Any(x => x.Original == "در حال حاضر" && x.Replacement == "اکنون"));
+            Assert.IsTrue(suggestions.Any(x => x.Original == "انجام پذیرفت" && x.Replacement == "انجام شد"));
+            Assert.IsTrue(suggestions.All(x => x.RequiresHumanReview));
+        }
     }
 }
