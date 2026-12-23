@@ -27,6 +27,7 @@ namespace PersianProofreader.AddIn
         private TerminologyDictionary _terminologyDictionary;
         private readonly Button _terminologyButton;
         private readonly Button _settingsButton;
+        private readonly Button _themeButton;
         private readonly Button _personalDictionaryButton;
         private ProofreaderPreferences _preferences;
         private string _colorTheme = "Light";
@@ -129,7 +130,8 @@ namespace PersianProofreader.AddIn
             _ignoreIssueButton = new Button { Text = "نادیده گرفتن این مورد", Visible = false, Enabled = false };
             _manageIgnoredButton = new Button { Text = "مدیریت موارد نادیده‌گرفته‌شده" };
             _terminologyButton = new Button { Text = "مدیریت واژه‌نامه تخصصی" };
-            _settingsButton = new Button { Text = "تنظیمات ویراستاری" };
+            _settingsButton = new Button { Text = "تنظیمات ⚙" };
+            _themeButton = new Button { Text = "☾", Width = 34, Height = 26, AccessibleName = "تغییر پوسته شب و روز" };
             _personalDictionaryButton = new Button { Text = "مدیریت واژه‌نامه شخصی" };
             _categoryFilter = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 132, Font = new Font("Tahoma", 8F) };
             _categoryFilter.Items.Add(new CategoryFilterItem(null, "همه دسته‌ها"));
@@ -163,6 +165,7 @@ namespace PersianProofreader.AddIn
             StyleButton(_manageIgnoredButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             StyleButton(_terminologyButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             StyleButton(_settingsButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
+            StyleButton(_themeButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             StyleButton(_personalDictionaryButton, Color.FromArgb(235, 241, 246), Color.FromArgb(44, 69, 92));
             _issues.DrawItem += Issues_DrawItem;
             LoadAppearancePreferences();
@@ -181,6 +184,7 @@ namespace PersianProofreader.AddIn
             _manageIgnoredButton.Click += ManageIgnoredIssues_Click;
             _terminologyButton.Click += TerminologyButton_Click;
             _settingsButton.Click += SettingsButton_Click;
+            _themeButton.Click += (sender, args) => ToggleThemeFromRibbon();
             _personalDictionaryButton.Click += PersonalDictionaryButton_Click;
             Disposed += (s, e) =>
             {
@@ -1706,8 +1710,26 @@ if (resumeAutomaticAnalysis)
                 TextAlign = ContentAlignment.MiddleRight
             };
             header.Name = "ppHeader";
+            var headerActions = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Right,
+                Width = 132,
+                Height = 46,
+                FlowDirection = FlowDirection.RightToLeft,
+                WrapContents = false,
+                BackColor = Color.Transparent,
+                Padding = new Padding(0),
+                Margin = new Padding(0)
+            };
+            _settingsButton.Width = 92;
+            _settingsButton.Height = 27;
+            _themeButton.Width = 34;
+            _themeButton.Height = 27;
+            headerActions.Controls.Add(_themeButton);
+            headerActions.Controls.Add(_settingsButton);
             header.Controls.Add(subtitle);
             header.Controls.Add(title);
+            header.Controls.Add(headerActions);
 
             var actions = CreateTwoColumnPanel(_analyzeButton, _analyzeSelectionButton);
             var issueHeader = new TableLayoutPanel
@@ -1755,8 +1777,6 @@ if (resumeAutomaticAnalysis)
             _manageIgnoredButton.Width = 320;
             _analyzeParagraphButton.Height = 27;
             _analyzeParagraphButton.Width = 320;
-            _settingsButton.Height = 27;
-            _settingsButton.Width = 320;
             _personalDictionaryButton.Height = 27;
             _personalDictionaryButton.Width = 320;
             _applyButton.Width = 320;
@@ -1772,7 +1792,6 @@ if (resumeAutomaticAnalysis)
             _manageIgnoredButton.Margin = new Padding(0, 1, 0, 1);
             _terminologyButton.Margin = new Padding(0, 1, 0, 1);
             _analyzeParagraphButton.Margin = new Padding(0, 1, 0, 1);
-            _settingsButton.Margin = new Padding(0, 1, 0, 1);
             _personalDictionaryButton.Margin = new Padding(0, 1, 0, 1);
             footer.Controls.Add(_analyzeParagraphButton);
             footer.Controls.Add(_applyButton);
@@ -1781,7 +1800,6 @@ if (resumeAutomaticAnalysis)
             footer.Controls.Add(_ignoreIssueButton);
             footer.Controls.Add(_manageIgnoredButton);
             footer.Controls.Add(_terminologyButton);
-            footer.Controls.Add(_settingsButton);
             footer.Controls.Add(_personalDictionaryButton);
             Action resizeFooter = () =>
             {
@@ -2003,6 +2021,9 @@ if (resumeAutomaticAnalysis)
             StyleButton(_terminologyButton, raised, text);
             StyleButton(_settingsButton, raised, text);
             StyleButton(_personalDictionaryButton, raised, text);
+            StyleButton(_settingsButton, raised, text);
+            StyleButton(_themeButton, raised, text);
+            _themeButton.Text = _colorTheme == "Dark" ? "☀" : "☾";
             if (classic) SetClassicButtonBorders(_layout);
             else SetModernButtonStyles(_layout, dark);
             _issues.Invalidate();
