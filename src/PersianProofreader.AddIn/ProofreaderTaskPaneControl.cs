@@ -284,6 +284,9 @@ namespace PersianProofreader.AddIn
                     return;
                 }
 
+                // Never leave findings from the previous page actionable while a new page is being analyzed.
+                _currentIssues = new List<TextIssue>();
+                RefreshIssueList(true);
                 int revision = ++_pageScanRevision;
                 if (_pageCancellation != null) _pageCancellation.Cancel();
                 cancellation = new CancellationTokenSource();
