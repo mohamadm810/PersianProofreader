@@ -47,11 +47,11 @@ namespace PersianProofreader.WordIntegration.Tests
         {
             var cache = new WordPageAnalysisCache();
             cache.BeginDocument("doc-A");
-            cache.Store(1, new WordTextSnapshot("متن اصلی", 40),
+            cache.Store(1, new WordTextSnapshot("متن دوم", 40),
                 new PersianProofreader.Core.Analysis.TextIssue[0]);
 
             WordPageAnalysisResult result;
-            Assert.IsFalse(cache.TryGet(1, new WordTextSnapshot("متن تغییر", 40), out result));
+            Assert.IsFalse(cache.TryGet(1, new WordTextSnapshot("متن سوم", 40), out result));
             Assert.IsNull(result);
             Assert.AreEqual(0, cache.Count);
         }
