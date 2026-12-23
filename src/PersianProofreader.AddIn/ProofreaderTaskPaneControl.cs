@@ -3034,10 +3034,9 @@ namespace PersianProofreader.AddIn
                     _ignoredIssueKeys.Add(IgnoredIssueKey(selected.Issue, _snapshot));
                 }
                 _currentIssues = FilterIgnoredIssues(_currentIssues).ToList();
-                foreach (CorrectionSuggestion suggestion in selected.Issue.Suggestions ?? new CorrectionSuggestion[0])
-                    if (suggestion != null)
-                        RecordLearningFeedback(selected.Issue.RuleId, suggestion.Replacement, UserDecision.Rejected);
-
+                // Rejection feedback was recorded in one batch above. Do not record
+                // the same alternatives a second time: duplicate feedback would
+                // overweight a single ignore action in the local learning model.
                 RefreshIssueList(true);
                 _status.Text = ignoreChoice == DialogResult.Yes
                     ? "این عبارت برای همین قاعده در همه سندها نادیده گرفته می‌شود."
