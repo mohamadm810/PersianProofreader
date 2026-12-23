@@ -2680,7 +2680,6 @@ namespace PersianProofreader.AddIn
                     ApplyVisualTheme();
             }
             catch (InvalidOperationException) { /* The Word task pane is closing. */ }
-            catch (ObjectDisposedException) { /* The Word task pane is closing. */ }
         }
 
         private void ApplyVisualTheme()
