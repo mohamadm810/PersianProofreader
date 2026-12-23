@@ -2712,7 +2712,6 @@ namespace PersianProofreader.AddIn
             StyleButton(_terminologyButton, raised, text);
             StyleButton(_settingsButton, raised, text);
             StyleButton(_personalDictionaryButton, raised, text);
-            StyleButton(_settingsButton, raised, text);
             StyleButton(_themeButton, raised, text);
             _themeButton.Text = _colorTheme == "Dark" ? "☀" : "☾";
             if (classic) SetClassicButtonBorders(_layout);
