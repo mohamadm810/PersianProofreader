@@ -267,6 +267,7 @@ namespace PersianProofreader.AddIn
             Word.Document document = null;
             Word.Selection selection = null;
             CancellationTokenSource cancellation = null;
+            int scanRevision = 0;
             try
             {
                 document = _word.ActiveDocument;
@@ -309,7 +310,7 @@ namespace PersianProofreader.AddIn
                 // Never leave findings from the previous page actionable while a new page is being analyzed.
                 _currentIssues = new List<TextIssue>();
                 RefreshIssueList(true);
-                int revision = ++_pageScanRevision;
+                scanRevision = ++_pageScanRevision;
                 if (_pageCancellation != null) _pageCancellation.Cancel();
                 cancellation = new CancellationTokenSource();
                 _pageCancellation = cancellation;
@@ -318,7 +319,7 @@ namespace PersianProofreader.AddIn
                 _analysisProgress.Value = 0;
                 _analysisProgress.Visible = true;
                 await EnsureBridgeAsync();
-                if (IsDisposed || token.IsCancellationRequested || revision != _pageScanRevision) return;
+                if (IsDisposed || token.IsCancellationRequested || scanRevision != _pageScanRevision) return;
 
                 AnalysisResult result = await _bridge.AnalyzeAsync(page.Snapshot, CreateAnalysisOptions(), token,
                     new Progress<AnalysisProgress>(value =>
@@ -326,7 +327,7 @@ namespace PersianProofreader.AddIn
                         if (IsDisposed || _analysisProgress.IsDisposed) return;
                         _analysisProgress.Value = Math.Max(0, Math.Min(100, value.PercentComplete));
                     }));
-                if (IsDisposed || token.IsCancellationRequested || revision != _pageScanRevision || result.IsCancelled) return;
+                if (IsDisposed || token.IsCancellationRequested || scanRevision != _pageScanRevision || result.IsCancelled) return;
 
                 Word.Document verifyDocument = null;
                 Word.Selection verifySelection = null;
@@ -360,7 +361,25 @@ namespace PersianProofreader.AddIn
             {
                 if (!IsDisposed)
                 {
-                    ClearDocumentFindings();
+                    // A page-local failure must not discard cached results for other pages.
+                    // Also ignore late failures from a superseded page worker so they cannot
+                    // erase the findings currently displayed for a newer page.
+                    if (scanRevision != 0 && scanRevision == _pageScanRevision)
+                    {
+                        _snapshot = null;
+                        _storySnapshots = null;
+                        _issueStories.Clear();
+                        _currentIssues = new List<TextIssue>();
+                        _issues.Items.Clear();
+                        _suggestions.Items.Clear();
+                        _details.Clear();
+                        _applyButton.Enabled = false;
+                        _applyRuleButton.Enabled = false;
+                        _ignoreIssueButton.Enabled = false;
+                        _ignoreIssueButton.Visible = false;
+                        _addToDictionaryButton.Visible = false;
+                        _analysisProgress.Visible = false;
+                    }
                     _status.Text = "بررسی صفحه انجام نشد: " + ex.Message;
                 }
             }
