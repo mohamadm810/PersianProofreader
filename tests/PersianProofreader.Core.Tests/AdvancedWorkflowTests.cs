@@ -794,6 +794,8 @@ namespace PersianProofreader.Core.Tests
             Assert.AreEqual(1, suggestions.Count);
             Assert.ThrowsException<ArgumentException>(() => AcademicStyleAdvisor.BuildPreview("متن دیگر", suggestions));
             Assert.ThrowsException<ArgumentException>(() => AcademicStyleAdvisor.BuildPreview(text, suggestions.Concat(suggestions)));
+            Assert.ThrowsException<ArgumentException>(() => AcademicStyleAdvisor.BuildPreview(text, new StyleRewriteSuggestion[] { null }));
+            Assert.ThrowsException<ArgumentNullException>(() => AcademicStyleAdvisor.BuildPreview(text, null));
         }
     }
 }
