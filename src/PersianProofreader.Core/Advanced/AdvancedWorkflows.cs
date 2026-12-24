@@ -717,7 +717,9 @@ namespace PersianProofreader.Core.Advanced
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
             if (suggestions == null) throw new ArgumentNullException(nameof(suggestions));
-            var ordered = suggestions.OrderBy(x => x.Start).ToArray();
+            var items = suggestions.ToArray();
+            if (items.Any(x => x == null)) throw new ArgumentException("پیشنهاد تهی مجاز نیست.", nameof(suggestions));
+            var ordered = items.OrderBy(x => x.Start).ToArray();
             var output = new StringBuilder(text.Length);
             int position = 0;
             foreach (var item in ordered)
