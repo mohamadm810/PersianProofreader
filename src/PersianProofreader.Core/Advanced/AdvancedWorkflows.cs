@@ -686,6 +686,9 @@ namespace PersianProofreader.Core.Advanced
             else if (style == "روان") rules = FluentRules;
             else throw new ArgumentException("سبک پشتیبانی نمی‌شود. سبک‌های مجاز: علمی، رسمی، روان.", nameof(style));
 
+            // Quoted material may be a verbatim citation. Never suggest rewriting it.
+            // An unterminated quote conservatively protects the rest of the text.
+            var quoted = QuotedCharacters(text);
             var results = new List<StyleRewriteSuggestion>();
             foreach (var rule in rules)
             {
@@ -697,13 +700,38 @@ namespace PersianProofreader.Core.Advanced
                     int end = at + rule.Item1.Length;
                     bool leftBoundary = at == 0 || !IsWordCharacter(text[at - 1]);
                     bool rightBoundary = end == text.Length || !IsWordCharacter(text[end]);
-                    if (leftBoundary && rightBoundary)
+                    if (leftBoundary && rightBoundary && !quoted.Skip(at).Take(rule.Item1.Length).Any(x => x))
                         results.Add(new StyleRewriteSuggestion { Start=at, Length=rule.Item1.Length, Original=rule.Item1,
                             Replacement=rule.Item2, Explanation=rule.Item3, Style=style, RequiresHumanReview=true });
                     from = end;
                 }
             }
             return results.OrderBy(x => x.Start).ToArray();
+        }
+
+        private static bool[] QuotedCharacters(string text)
+        {
+            var protectedText = new bool[text.Length];
+            var closers = new Stack<char>();
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (closers.Count > 0)
+                {
+                    protectedText[i] = true;
+                    if (c == closers.Peek()) closers.Pop();
+                    else if (c == '«') closers.Push('»');
+                    else if (c == '“') closers.Push('”');
+                    else if (c == '‘') closers.Push('’');
+                    continue;
+                }
+                if (c == '«') closers.Push('»');
+                else if (c == '“') closers.Push('”');
+                else if (c == '‘') closers.Push('’');
+                else if (c == '"') closers.Push('"');
+                if (closers.Count > 0) protectedText[i] = true;
+            }
+            return protectedText;
         }
 
         private static bool IsWordCharacter(char value)
