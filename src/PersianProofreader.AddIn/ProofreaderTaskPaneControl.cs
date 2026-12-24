@@ -353,7 +353,17 @@ namespace PersianProofreader.AddIn
                     }
                 }
                 finally { SafeReleaseComObject(verifySelection); SafeReleaseComObject(verifyDocument); }
-                if (!stillCurrent) return;
+                if (!stillCurrent)
+                {
+                    // Text or the active page changed while the worker was running.
+                    // Do not publish stale findings; retry after Word has settled.
+                    if (!IsDisposed && _pageScanMode && scanRevision == _pageScanRevision)
+                    {
+                        _incrementalTimer.Stop();
+                        _incrementalTimer.Start();
+                    }
+                    return;
+                }
 
                 ApplyLearningPreferences(result.Issues);
                 var issues = AddTerminologyIssues(page.Snapshot.Text, result.Issues).ToList();
