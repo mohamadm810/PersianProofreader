@@ -694,6 +694,18 @@ namespace PersianProofreader.Core.Tests
             Assert.IsTrue(suggestions.All(x => x.RequiresHumanReview));
         }
         [TestMethod]
+        public void AcademicStyleAdvisorSuggestsFuturePassiveWithoutChangingTense()
+        {
+            const string text = "نمونه مورد بررسی قرار خواهد گرفت و روش مورد استفاده قرار می‌گیرد.";
+            var suggestions = AcademicStyleAdvisor.Analyze(text);
+            var future = suggestions.Single(x => x.Original == "مورد بررسی قرار خواهد گرفت");
+            Assert.AreEqual("بررسی خواهد شد", future.Replacement);
+            Assert.AreEqual(future.Original, text.Substring(future.Start, future.Length));
+            Assert.IsTrue(future.RequiresHumanReview);
+            Assert.IsTrue(suggestions.Any(x => x.Original == "مورد استفاده قرار می‌گیرد" && x.Replacement == "استفاده می‌شود"));
+        }
+
+        [TestMethod]
         public void DocumentQualityReportCalculatesPersianTextDistributionsAndRepeatedPhrases()
         {
             const string text = "این متن است. این متن است!\nواژه واژه.";
