@@ -264,6 +264,9 @@ namespace PersianProofreader.AddIn
                         report.AppendLine(item.Explanation);
                         report.AppendLine();
                     }
+                    report.AppendLine("پیش‌نمایش متن با پیشنهادها (بدون تغییر فایل):");
+                    report.AppendLine(AcademicStyleAdvisor.BuildPreview(text, suggestions));
+                    report.AppendLine();
                     _output.Text = suggestions.Count == 0
                         ? "پیشنهاد سبکی برای عبارت‌های شناخته‌شده پیدا نشد."
                         : report.ToString();
@@ -292,6 +295,9 @@ namespace PersianProofreader.AddIn
                     report.AppendLine(item.Explanation);
                     report.AppendLine();
                 }
+                report.AppendLine("پیش‌نمایش متن با پیشنهادها (بدون تغییر سند):");
+                report.AppendLine(AcademicStyleAdvisor.BuildPreview(_selectedWordText, suggestions));
+                report.AppendLine();
                 _output.Text = suggestions.Count == 0
                     ? "برای متن انتخاب‌شده پیشنهاد سبکی شناخته‌شده‌ای پیدا نشد."
                     : report.ToString();
