@@ -122,5 +122,25 @@ namespace PersianProofreader.WordIntegration.Tests
 
             CollectionAssert.AreEqual(new[] { 1, 3 }, new System.Collections.Generic.List<int>(cache.CachedPageNumbers));
         }
+        [TestMethod]
+        public void ExplicitInvalidationPreservesOtherPagesAndDocumentIdentity()
+        {
+            var cache = new WordPageAnalysisCache();
+            cache.BeginDocument("doc-A");
+            var first = new WordTextSnapshot("صفحه اول", 0);
+            var second = new WordTextSnapshot("صفحه دوم", 100);
+            cache.Store(1, first, new PersianProofreader.Core.Analysis.TextIssue[0]);
+            cache.Store(2, second, new PersianProofreader.Core.Analysis.TextIssue[0]);
+
+            cache.Invalidate(2);
+
+            WordPageAnalysisResult result;
+            Assert.IsFalse(cache.TryGet(2, second, out result));
+            Assert.IsNull(result);
+            Assert.IsTrue(cache.TryGet(1, first, out result));
+            Assert.AreEqual("doc-A", cache.DocumentIdentity);
+            Assert.AreEqual(1, cache.Count);
+        }
+
     }
 }
