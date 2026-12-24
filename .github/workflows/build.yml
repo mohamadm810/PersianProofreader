@@ -451,6 +451,13 @@ jobs:
           if ($ribbonXml.DocumentElement.LocalName -ne "customUI") {
             throw "The Ribbon XML root must be customUI."
           }
+          $reviewTab = $ribbonXml.SelectSingleNode("//*[local-name()='tab' and @idMso='TabReview']")
+          if (!$reviewTab) {
+            throw "Nevisa controls must extend Word's built-in Review tab, not create a separate Home or custom tab."
+          }
+          if ($ribbonXml.SelectSingleNode("//*[local-name()='tab' and @id='tabPersianProofreader']")) {
+            throw "The obsolete standalone Nevisa tab must not be recreated."
+          }
           $buttons = $ribbonXml.SelectNodes("//*[local-name()='button']")
           if (!$buttons -or $buttons.Count -eq 0) {
             throw "The Ribbon XML does not contain any buttons."
