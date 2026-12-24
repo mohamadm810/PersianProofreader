@@ -776,5 +776,24 @@ namespace PersianProofreader.Core.Tests
             StringAssert.Contains(report.ToPersianText(), "نمرهٔ خواناییِ اعتبارسنجی‌شده");
         }
 
+
+        [TestMethod]
+        public void StylePreviewPreservesSourceAndQuotedText()
+        {
+            const string text = "این متن می باشد و «می باشد» نقل قول است.";
+            var suggestions = AcademicStyleAdvisor.Analyze(text);
+            Assert.AreEqual("این متن است و «می باشد» نقل قول است.", AcademicStyleAdvisor.BuildPreview(text, suggestions));
+            Assert.AreEqual(text, AcademicStyleAdvisor.BuildPreview(text, new StyleRewriteSuggestion[0]));
+        }
+
+        [TestMethod]
+        public void StylePreviewRejectsStaleAndOverlappingSuggestions()
+        {
+            const string text = "این متن می باشد.";
+            var suggestions = AcademicStyleAdvisor.Analyze(text);
+            Assert.AreEqual(1, suggestions.Count);
+            Assert.ThrowsException<ArgumentException>(() => AcademicStyleAdvisor.BuildPreview("متن دیگر", suggestions));
+            Assert.ThrowsException<ArgumentException>(() => AcademicStyleAdvisor.BuildPreview(text, suggestions.Concat(suggestions)));
+        }
     }
 }
