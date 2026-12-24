@@ -709,7 +709,32 @@ namespace PersianProofreader.Core.Advanced
             return results.OrderBy(x => x.Start).ToArray();
         }
 
-        private static bool[] QuotedCharacters(string text)
+        /// <summary>
+        /// Builds a review-only preview without modifying the source document.
+        /// Rejects stale or overlapping suggestions rather than guessing offsets.
+        /// </summary>
+        public static string BuildPreview(string text, IEnumerable<StyleRewriteSuggestion> suggestions)
+        {
+            if (text == null) throw new ArgumentNullException(nameof(text));
+            if (suggestions == null) throw new ArgumentNullException(nameof(suggestions));
+            var ordered = suggestions.OrderBy(x => x.Start).ToArray();
+            var output = new StringBuilder(text.Length);
+            int position = 0;
+            foreach (var item in ordered)
+            {
+                if (item == null || item.Start < position || item.Length <= 0 ||
+                    item.Start > text.Length - item.Length || item.Replacement == null ||
+                    !string.Equals(text.Substring(item.Start, item.Length), item.Original, StringComparison.Ordinal))
+                    throw new ArgumentException("پیشنهادها با متن سازگار نیستند یا هم‌پوشانی دارند.", nameof(suggestions));
+                output.Append(text, position, item.Start - position);
+                output.Append(item.Replacement);
+                position = item.Start + item.Length;
+            }
+            output.Append(text, position, text.Length - position);
+            return output.ToString();
+        }
+
+
         {
             var protectedText = new bool[text.Length];
             var closers = new Stack<char>();
