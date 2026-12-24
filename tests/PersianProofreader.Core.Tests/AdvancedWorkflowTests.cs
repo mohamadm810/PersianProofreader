@@ -642,6 +642,25 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void AcademicStyleAdvisorPreservesQuotedAndUnterminatedCitations()
+        {
+            const string text = "«این روش می باشد» و این روش می باشد. \"در حال حاضر\" و «انجام پذیرفت";
+            var suggestions = AcademicStyleAdvisor.Analyze(text);
+            Assert.AreEqual(1, suggestions.Count);
+            Assert.AreEqual(text.IndexOf("می باشد", text.IndexOf(" و این", StringComparison.Ordinal), StringComparison.Ordinal), suggestions[0].Start);
+            Assert.AreEqual("می باشد", suggestions[0].Original);
+        }
+
+        [TestMethod]
+        public void AcademicStyleAdvisorProtectsNestedQuotes()
+        {
+            const string text = "«نقل “در حال حاضر” و می باشد»؛ در حال حاضر";
+            var suggestions = AcademicStyleAdvisor.Analyze(text);
+            Assert.AreEqual(1, suggestions.Count);
+            Assert.AreEqual(text.LastIndexOf("در حال حاضر", StringComparison.Ordinal), suggestions[0].Start);
+        }
+
+        [TestMethod]
         public void AcademicStyleAdvisorOffersReviewableConservativeChanges()
         {
             var suggestions = AcademicStyleAdvisor.Analyze("این روش مناسب می باشد و نتیجه به عمل می‌آید.");
