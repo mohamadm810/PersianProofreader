@@ -737,6 +737,7 @@ namespace PersianProofreader.Core.Advanced
         }
 
 
+        private static bool[] QuotedCharacters(string text)
         {
             var protectedText = new bool[text.Length];
             var closers = new Stack<char>();
