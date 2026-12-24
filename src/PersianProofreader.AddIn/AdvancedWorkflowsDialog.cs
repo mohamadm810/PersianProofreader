@@ -258,6 +258,11 @@ namespace PersianProofreader.AddIn
                     report.AppendLine("تعداد پیشنهادها: " + suggestions.Count);
                     report.AppendLine("هیچ تغییری روی فایل اعمال نشده است؛ تمام پیشنهادها نیازمند بازبینی انسانی هستند.");
                     report.AppendLine();
+                    report.AppendLine("پیش‌نمایش متن پیشنهادی (نیازمند بازبینی):");
+                    report.AppendLine(AcademicStyleAdvisor.BuildPreview(text, suggestions));
+                    report.AppendLine();
+                    report.AppendLine("جزئیات پیشنهادها:");
+                    report.AppendLine();
                     foreach (StyleRewriteSuggestion item in suggestions)
                     {
                         report.AppendLine("«" + item.Original + "» ← «" + item.Replacement + "»");
@@ -288,6 +293,11 @@ namespace PersianProofreader.AddIn
                 report.AppendLine("طول متن: " + _selectedWordText.Length + " نویسه");
                 report.AppendLine("تعداد پیشنهادها: " + suggestions.Count);
                 report.AppendLine("متن سند تغییر نکرده است؛ پیشنهادها فقط برای بازبینی نمایش داده می‌شوند.");
+                    report.AppendLine();
+                    report.AppendLine("پیش‌نمایش متن پیشنهادی (نیازمند بازبینی):");
+                    report.AppendLine(AcademicStyleAdvisor.BuildPreview(_selectedWordText, suggestions));
+                    report.AppendLine();
+                    report.AppendLine("جزئیات پیشنهادها:");
                 report.AppendLine();
                 foreach (StyleRewriteSuggestion item in suggestions)
                 {
