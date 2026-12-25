@@ -44,6 +44,9 @@ namespace PersianProofreader.Core.Advanced
             if (!Enum.IsDefined(typeof(UserDecision), decision)) throw new ArgumentOutOfRangeException(nameof(decision));
             if (decision == UserDecision.Edited && string.IsNullOrEmpty(editedReplacement))
                 throw new ArgumentException("An edited replacement is required for Edited feedback.", nameof(editedReplacement));
+            if (decision == UserDecision.Edited &&
+                (editedReplacement.Length > 256 || editedReplacement.IndexOfAny(new[] { '\r', '\n' }) >= 0))
+                throw new ArgumentException("A learned replacement must be a single line of at most 256 characters.", nameof(editedReplacement));
 
             var item = new SuggestionFeedback
             {
@@ -106,6 +109,23 @@ namespace PersianProofreader.Core.Advanced
                 catch
                 {
                     _items.RemoveRange(originalCount, pending.Count);
+                    throw;
+                }
+            }
+        }
+
+        /// <summary>Clears all locally stored feedback, preserving the profile file atomically.</summary>
+        public void Clear()
+        {
+            lock (_gate)
+            {
+                if (_items.Count == 0 && !File.Exists(_path)) return;
+                var previous = _items.ToArray();
+                _items.Clear();
+                try { Persist(); }
+                catch
+                {
+                    _items.AddRange(previous);
                     throw;
                 }
             }
@@ -480,6 +500,7 @@ namespace PersianProofreader.Core.Advanced
     {
         public string Name { get; set; }
         public string Text { get; set; }
+        public string ReadError { get; set; }
     }
     public sealed class BatchDocumentResult<T>
     {
@@ -502,7 +523,13 @@ namespace PersianProofreader.Core.Advanced
             {
                 if (cancellationToken.IsCancellationRequested) break;
                 if (document == null) { output.Add(new BatchDocumentResult<T> { Name = "(null)", Error = "Document entry is null." }); continue; }
+                if (!string.IsNullOrWhiteSpace(document.ReadError))
+                {
+                    output.Add(new BatchDocumentResult<T> { Name = document.Name, Error = document.ReadError });
+                    continue;
+                }
                 try { output.Add(new BatchDocumentResult<T> { Name = document.Name, Result = processor(document.Text ?? string.Empty) }); }
+                catch (OperationCanceledException) { throw; }
                 catch (Exception ex) { output.Add(new BatchDocumentResult<T> { Name = document.Name, Error = ex.GetType().Name + ": " + ex.Message }); }
             }
             return output;
@@ -512,11 +539,86 @@ namespace PersianProofreader.Core.Advanced
         {
             if (string.IsNullOrWhiteSpace(folder)) throw new ArgumentException("Folder is required.", nameof(folder));
             if (!Directory.Exists(folder)) throw new DirectoryNotFoundException(folder);
-            var extensions = includeMarkdown ? new[] { ".txt", ".md" } : new[] { ".txt" };
-            return Directory.EnumerateFiles(folder, "*.*", SearchOption.TopDirectoryOnly)
-                .Where(x => extensions.Contains(Path.GetExtension(x), StringComparer.OrdinalIgnoreCase))
-                .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
-                .Select(x => new BatchTextDocument { Name = Path.GetFileName(x), Text = File.ReadAllText(x, Encoding.UTF8) }).ToArray();
+            var extensions = includeMarkdown ? new[] { ".txt", ".md", ".docx" } : new[] { ".txt", ".docx" };
+            string root = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+            var documents = new List<BatchTextDocument>();
+            string scanRoot = string.Equals(Path.GetPathRoot(root), root, StringComparison.OrdinalIgnoreCase)
+                ? root : root.TrimEnd(Path.DirectorySeparatorChar);
+            CollectFolderDocuments(scanRoot, root, extensions, documents);
+            return documents.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+        }
+
+        private static void CollectFolderDocuments(string directory, string root, string[] extensions,
+            IList<BatchTextDocument> documents)
+        {
+            string relativeDirectory = directory.StartsWith(root, StringComparison.OrdinalIgnoreCase)
+                ? directory.Substring(root.Length) : string.Empty;
+            string[] files;
+            try { files = Directory.GetFiles(directory, "*.*", SearchOption.TopDirectoryOnly); }
+            catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOException ||
+                ex is System.Security.SecurityException)
+            {
+                documents.Add(new BatchTextDocument
+                {
+                    Name = Path.Combine(relativeDirectory, "[پوشهٔ غیرقابل‌خواندن]"),
+                    ReadError = ex.GetType().Name + ": " + ex.Message
+                });
+                return;
+            }
+
+            foreach (string file in files.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+            {
+                if (!extensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase)) continue;
+                var document = new BatchTextDocument
+                {
+                    // Preserve the relative path so identically named files in different
+                    // subfolders remain distinguishable in the batch report.
+                    Name = file.Substring(root.Length)
+                };
+                try { document.Text = DocxTextExtractor.ReadTextFile(file); }
+                catch (Exception ex)
+                {
+                    // A damaged or inaccessible file must not prevent the remaining
+                    // folder from being processed and reported independently.
+                    document.ReadError = ex.GetType().Name + ": " + ex.Message;
+                }
+                documents.Add(document);
+            }
+
+            string[] directories;
+            try { directories = Directory.GetDirectories(directory, "*", SearchOption.TopDirectoryOnly); }
+            catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOException ||
+                ex is System.Security.SecurityException)
+            {
+                documents.Add(new BatchTextDocument
+                {
+                    Name = Path.Combine(relativeDirectory, "[زیرپوشه‌های غیرقابل‌فهرست]"),
+                    ReadError = ex.GetType().Name + ": " + ex.Message
+                });
+                return;
+            }
+
+            foreach (string child in directories.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    // Do not follow junctions/symlinks: they can escape the selected root
+                    // or create recursive loops in the folder walk.
+                    if ((File.GetAttributes(child) & FileAttributes.ReparsePoint) != 0) continue;
+                }
+                catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOException ||
+                    ex is System.Security.SecurityException)
+                {
+                    documents.Add(new BatchTextDocument
+                    {
+                        Name = Path.Combine(child.Substring(root.Length), "[پوشهٔ غیرقابل‌دسترسی]"),
+                        ReadError = ex.GetType().Name + ": " + ex.Message
+                    });
+                    continue;
+                }
+                CollectFolderDocuments(child, root, extensions, documents);
+            }
         }
     }
 
@@ -537,31 +639,132 @@ namespace PersianProofreader.Core.Advanced
     /// </summary>
     public static class AcademicStyleAdvisor
     {
-        private static readonly Tuple<string,string,string>[] Rules = {
+        private static readonly Tuple<string,string,string>[] ScientificRules = {
             Tuple.Create("می باشد", "است", "در نثر علمی، فعل ساده و مستقیم معمولاً موجزتر است."),
             Tuple.Create("می باشند", "هستند", "صورت ساده‌تر و روان‌تر فعل پیشنهاد می‌شود."),
             Tuple.Create("می گردد", "می‌شود", "صورت رایج‌تر و مستقیم‌تر فعل پیشنهاد می‌شود."),
-            Tuple.Create("به عمل می‌آید", "می‌شود", "ساخت مجهول/اداری در صورت حفظ معنا ساده‌تر می‌شود."),
-            Tuple.Create("در راستای", "برای", "در صورت حفظ دقیق معنا، عبارت کوتاه‌تر مناسب‌تر است.")
+            Tuple.Create("به عمل می‌آید", "می‌شود", "ساخت اداری در صورت حفظ معنا ساده‌تر می‌شود."),
+            Tuple.Create("در راستای", "برای", "در صورت حفظ دقیق معنا، عبارت کوتاه‌تر مناسب‌تر است."),
+            Tuple.Create("مورد بررسی قرار گرفت", "بررسی شد", "ساخت مجهول اداری در صورت حفظ معنا به فعل مستقیم تبدیل می‌شود."),
+            Tuple.Create("مورد بررسی قرار می‌گیرد", "بررسی می‌شود", "ساخت اداری در صورت حفظ معنا به عبارت مستقیم‌تر تبدیل می‌شود."),
+            Tuple.Create("انجام پذیرفت", "انجام شد", "صورت کوتاه‌تر و روشن‌تر فعل پیشنهاد می‌شود."),
+            Tuple.Create("مورد بررسی قرار خواهد گرفت", "بررسی خواهد شد", "در صورت حفظ معنا، ساخت اداری به فعل مستقیم تبدیل می‌شود."),
+            Tuple.Create("مورد استفاده قرار گرفت", "استفاده شد", "صورت کوتاه‌تر فعل در صورت سازگاری با بافت پیشنهاد می‌شود."),
+            Tuple.Create("مورد استفاده قرار می‌گیرد", "استفاده می‌شود", "صورت مستقیم‌تر فعل در صورت حفظ معنا پیشنهاد می‌شود."),
+            Tuple.Create("به دست آوردن", "به‌دست‌آوردن", "یکدستی نگارش ترکیب را با توجه به بافت بررسی کنید."),
+            Tuple.Create("از نقطه نظر", "از دیدگاه", "عبارت کوتاه‌تر برای بیان دیدگاه پیشنهاد می‌شود."),
+            Tuple.Create("با توجه به این که", "با توجه به اینکه", "پیوسته‌نویسی «اینکه» در این ساخت پیشنهاد می‌شود."),
+            Tuple.Create("در نتیجه این", "در نتیجهٔ این", "اضافه در این ساخت می‌تواند رابطهٔ واژه‌ها را روشن کند."),
+            Tuple.Create("از این لحاظ که", "از آنجا که", "در صورت بیان علت، پیوند کوتاه‌تر پیشنهاد می‌شود."),
+            Tuple.Create("به منظور", "برای", "در کاربرد هدف‌نما، حرف اضافهٔ کوتاه‌تر و مستقیم‌تر پیشنهاد می‌شود."),
+            Tuple.Create("در حال حاضر", "اکنون", "در صورت اشاره به زمان کنونی، قید کوتاه‌تر پیشنهاد می‌شود."),
+            Tuple.Create("به طور کلی", "عموماً", "در صورت سازگاری با معنای جمله، قید فشرده‌تر پیشنهاد می‌شود.")
+        };
+
+        private static readonly Tuple<string,string,string>[] FormalRules = {
+            Tuple.Create("میخوام", "می‌خواهم", "صورت محاوره‌ای به صورت معیار نوشتاری تبدیل می‌شود."),
+            Tuple.Create("میخواد", "می‌خواهد", "صورت محاوره‌ای به صورت معیار نوشتاری تبدیل می‌شود."),
+            Tuple.Create("نمیشه", "نمی‌شود", "صورت محاوره‌ای به صورت معیار نوشتاری تبدیل می‌شود."),
+            Tuple.Create("میشه", "می‌شود", "صورت محاوره‌ای به صورت معیار نوشتاری تبدیل می‌شود."),
+            Tuple.Create("واسه", "برای", "در متن رسمی، معادل معیار پیشنهاد می‌شود.")
+        };
+
+        private static readonly Tuple<string,string,string>[] FluentRules = {
+            Tuple.Create("قابل ذکر است که", "شایان ذکر است که", "برای تنوع در نثر، عبارت جایگزین پیشنهاد می‌شود؛ بافت جمله را بررسی کنید."),
+            Tuple.Create("لازم به ذکر است که", "باید یادآوری کرد که", "برای کاهش عبارت کلیشه‌ای، جایگزینی پیشنهادی ارائه شده است."),
+            Tuple.Create("در این راستا", "برای این کار", "در صورت سازگاری با منظور جمله، عبارت ساده‌تر پیشنهاد می‌شود."),
+            Tuple.Create("به این دلیل که", "چون", "در جمله‌های غیررسمی یا روان، پیوند کوتاه‌تر می‌تواند خوانایی را بهتر کند.")
         };
 
         public static IReadOnlyList<StyleRewriteSuggestion> Analyze(string text, string style = "علمی")
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
+            style = string.IsNullOrWhiteSpace(style) ? "علمی" : style.Trim();
+            Tuple<string,string,string>[] rules;
+            if (style == "علمی") rules = ScientificRules;
+            else if (style == "رسمی") rules = FormalRules;
+            else if (style == "روان") rules = FluentRules;
+            else throw new ArgumentException("سبک پشتیبانی نمی‌شود. سبک‌های مجاز: علمی، رسمی، روان.", nameof(style));
+
+            // Quoted material may be a verbatim citation. Never suggest rewriting it.
+            // An unterminated quote conservatively protects the rest of the text.
+            var quoted = QuotedCharacters(text);
             var results = new List<StyleRewriteSuggestion>();
-            foreach (var rule in Rules)
+            foreach (var rule in rules)
             {
                 int from = 0;
                 while (from <= text.Length - rule.Item1.Length)
                 {
                     int at = text.IndexOf(rule.Item1, from, StringComparison.Ordinal);
                     if (at < 0) break;
-                    results.Add(new StyleRewriteSuggestion { Start=at, Length=rule.Item1.Length, Original=rule.Item1,
-                        Replacement=rule.Item2, Explanation=rule.Item3, Style=style, RequiresHumanReview=true });
-                    from = at + rule.Item1.Length;
+                    int end = at + rule.Item1.Length;
+                    bool leftBoundary = at == 0 || !IsWordCharacter(text[at - 1]);
+                    bool rightBoundary = end == text.Length || !IsWordCharacter(text[end]);
+                    if (leftBoundary && rightBoundary && !quoted.Skip(at).Take(rule.Item1.Length).Any(x => x))
+                        results.Add(new StyleRewriteSuggestion { Start=at, Length=rule.Item1.Length, Original=rule.Item1,
+                            Replacement=rule.Item2, Explanation=rule.Item3, Style=style, RequiresHumanReview=true });
+                    from = end;
                 }
             }
             return results.OrderBy(x => x.Start).ToArray();
+        }
+
+        /// <summary>
+        /// Builds a review-only preview without modifying the source document.
+        /// Rejects stale or overlapping suggestions rather than guessing offsets.
+        /// </summary>
+        public static string BuildPreview(string text, IEnumerable<StyleRewriteSuggestion> suggestions)
+        {
+            if (text == null) throw new ArgumentNullException(nameof(text));
+            if (suggestions == null) throw new ArgumentNullException(nameof(suggestions));
+            var items = suggestions.ToArray();
+            if (items.Any(x => x == null)) throw new ArgumentException("پیشنهاد تهی مجاز نیست.", nameof(suggestions));
+            var ordered = items.OrderBy(x => x.Start).ToArray();
+            var output = new StringBuilder(text.Length);
+            int position = 0;
+            foreach (var item in ordered)
+            {
+                if (item == null || item.Start < position || item.Length <= 0 ||
+                    item.Start > text.Length - item.Length || item.Replacement == null ||
+                    !string.Equals(text.Substring(item.Start, item.Length), item.Original, StringComparison.Ordinal))
+                    throw new ArgumentException("پیشنهادها با متن سازگار نیستند یا هم‌پوشانی دارند.", nameof(suggestions));
+                output.Append(text, position, item.Start - position);
+                output.Append(item.Replacement);
+                position = item.Start + item.Length;
+            }
+            output.Append(text, position, text.Length - position);
+            return output.ToString();
+        }
+
+
+        private static bool[] QuotedCharacters(string text)
+        {
+            var protectedText = new bool[text.Length];
+            var closers = new Stack<char>();
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (closers.Count > 0)
+                {
+                    protectedText[i] = true;
+                    if (c == closers.Peek()) closers.Pop();
+                    else if (c == '«') closers.Push('»');
+                    else if (c == '“') closers.Push('”');
+                    else if (c == '‘') closers.Push('’');
+                    continue;
+                }
+                if (c == '«') closers.Push('»');
+                else if (c == '“') closers.Push('”');
+                else if (c == '‘') closers.Push('’');
+                else if (c == '"') closers.Push('"');
+                if (closers.Count > 0) protectedText[i] = true;
+            }
+            return protectedText;
+        }
+
+        private static bool IsWordCharacter(char value)
+        {
+            return char.IsLetterOrDigit(value) || value == (char)0x200C || value == (char)0x200D;
         }
     }
 }

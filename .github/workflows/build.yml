@@ -235,18 +235,69 @@ jobs:
           if ($snapshotGuard -lt 0 -or $publish -le $snapshotGuard -or
               $analysis -notmatch 'سند یا متن هنگام بررسی تغییر کرده است' -or
               $analysis -notmatch 'SafeReleaseComObject\(verifyDocument\)' -or
-              $analysis -notmatch '(?s)if \(selectionOnly\).*?fullDocumentRange = document\.Content' -or
+              $analysis -notmatch '(?s)if \(selectionOnly(?:\s*\|\|\s*currentParagraphOnly)?\).*?fullDocumentRange = document\.Content' -or
               $snapshotValidator -notmatch 'liveContent = document\.Content' -or
               $snapshotValidator -notmatch '_snapshotDocumentText' -or
               $snapshotValidator -notmatch '_snapshotDocumentStart') {
             throw "Analysis and selected-range corrections must be guarded by the full captured Word document before results are published or applied."
+          }
+      - name: Guard page-local failure isolation and stale worker publication
+        shell: pwsh
+        run: |
+          $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
+          $start = $pane.IndexOf("private async Task AnalyzeCurrentPageAsync")
+          $end = $pane.IndexOf("private async Task AnalyzeAsync", $start)
+          if ($start -lt 0 -or $end -le $start) {
+            throw "Could not locate the page-analysis workflow."
+          }
+          $pageAnalysis = $pane.Substring($start, $end - $start)
+          $catchStart = $pageAnalysis.IndexOf("catch (Exception ex)")
+          $finallyStart = $pageAnalysis.IndexOf("finally", $catchStart)
+          if ($catchStart -lt 0 -or $finallyStart -le $catchStart) {
+            throw "Could not locate page-analysis failure handling."
+          }
+          $failureHandler = $pageAnalysis.Substring($catchStart, $finallyStart - $catchStart)
+          if ($pageAnalysis -notmatch 'int scanRevision = 0' -or
+              $pageAnalysis -notmatch 'scanRevision = \+\+_pageScanRevision' -or
+              $pageAnalysis -notmatch 'token\.IsCancellationRequested \|\|\s*scanRevision != _pageScanRevision\) return;' -or
+              $failureHandler -notmatch 'scanRevision == 0 \|\| scanRevision == _pageScanRevision' -or
+              $failureHandler -match 'ClearDocumentFindings\(' -or
+              $failureHandler -notmatch '_currentIssues = new List<TextIssue>\(\)' -or
+              $failureHandler -notmatch '_snapshot = null' -or
+              $failureHandler -notmatch 'if \(!IsDisposed && \(scanRevision == 0 \|\| scanRevision == _pageScanRevision\)\)[\s\S]*?_status\.Text = "بررسی صفحه انجام نشد:') {
+            throw "A failed page scan must clear only its own visible stale findings, preserve other cached pages, and ignore superseded workers."
+          }
+      - name: Guard page-analysis cancellation on pane disposal
+        shell: pwsh
+        run: |
+          $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
+          $disposeStart = $pane.IndexOf("Disposed += (s, e) =>")
+          $disposeEnd = $pane.IndexOf("};", $disposeStart)
+          if ($disposeStart -lt 0 -or $disposeEnd -le $disposeStart) {
+            throw "Could not locate task-pane disposal."
+          }
+          $dispose = $pane.Substring($disposeStart, $disposeEnd - $disposeStart)
+          if ($dispose -notmatch 'CancellationTokenSource pendingPage = _pageCancellation' -or
+              $dispose -notmatch '_pageCancellation = null' -or
+              $dispose -notmatch 'pendingPage\.Cancel\(\)') {
+            throw "Disposing the task pane must cancel the active page worker without racing its finally-owned disposal."
+          }
+      - name: Guard page identity for multi-page Word selections
+        shell: pwsh
+        run: |
+          $capture = Get-Content "src/PersianProofreader.AddIn/WordPageRangeCapture.cs" -Raw
+          if ($capture -notmatch 'pageAnchor = selectionRange\.Duplicate' -or
+              $capture -notmatch 'pageAnchor\.Collapse\(Word\.WdCollapseDirection\.wdCollapseStart\)' -or
+              $capture -notmatch 'pageAnchor\.get_Information\(Word\.WdInformation\.wdActiveEndPageNumber\)' -or
+              $capture -notmatch 'Release\(pageAnchor\)') {
+            throw "The page cache key must match the first page returned by Word's \\Page bookmark, even for a multi-page selection."
           }
       - name: Guard session-scoped ignore and manual-only document switching
         shell: pwsh
         run: |
           $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
           $ignoreStart = $pane.IndexOf("private void IgnoreSelectedIssue_Click")
-          $ignoreEnd = $pane.IndexOf("private void AddToPersonalDictionary_Click", $ignoreStart)
+          $ignoreEnd = $pane.IndexOf("private async void AddToPersonalDictionary_Click", $ignoreStart)
           $documentStart = $pane.IndexOf("private void Word_DocumentChange()")
           $documentEnd = $pane.IndexOf("private void Word_WindowSelectionChange", $documentStart)
           if ($ignoreStart -lt 0 -or $ignoreEnd -le $ignoreStart -or
@@ -273,6 +324,12 @@ jobs:
               $keyBuilder -notmatch 'issue\.OriginalText') {
             throw "Ignored findings must be scoped by rule, absolute location, and exact original text."
           }
+          $snapshotCheckStart = $pane.IndexOf("private bool IsSnapshotCurrent")
+          $snapshotCheckEnd = $pane.IndexOf("private ", $snapshotCheckStart + 1)
+          if ($snapshotCheckStart -lt 0 -or $snapshotCheckEnd -le $snapshotCheckStart) {
+            throw "Could not locate the live snapshot validator."
+          }
+          $snapshotCheck = $pane.Substring($snapshotCheckStart, $snapshotCheckEnd - $snapshotCheckStart)
           $catchStart = $documentHandler.IndexOf("catch (Exception ex)")
           $finallyStart = $documentHandler.IndexOf("finally", $catchStart)
           if ($catchStart -lt 0 -or $finallyStart -le $catchStart) {
@@ -281,12 +338,13 @@ jobs:
           $identityFailureHandler = $documentHandler.Substring($catchStart, $finallyStart - $catchStart)
           if ($documentHandler -notmatch 'ClearDocumentFindings' -or
               $documentHandler -match '!\s*_autoAnalysisEnabled' -or
-              $documentHandler -notmatch 'activeDocument\.Content' -or
-              $documentHandler -notmatch '_snapshotDocumentText' -or
-              $documentHandler -notmatch '_snapshotDocumentStart' -or
-              $documentHandler -notmatch '(?s)if \(resumeAutomaticAnalysis\)\s*AnalyzeAsync\(false\)' -or
+              $documentHandler -notmatch 'IsSnapshotCurrent\(activeDocument\)' -or
+              $snapshotCheck -notmatch 'WordPageRangeCapture\.Capture' -or
+              $snapshotCheck -notmatch '_snapshotDocumentStart' -and $snapshotCheck -notmatch '_snapshot\.WordStart' -or
+              $snapshotCheck -notmatch '_snapshot\.Text' -or
+              $documentHandler -notmatch '(?s)if \(resumeAutomaticAnalysis\)\s*(?:_\s*=\s*)?AnalyzeCurrentPageAsync\(\)' -or
               $identityFailureHandler -notmatch 'ClearDocumentFindings') {
-            throw "Document switches must compare the complete snapshot and fail closed by clearing stale findings even when identity inspection fails."
+            throw "Document switches must validate the active page and clear stale findings on identity failure."
           }
       - name: Guard verified paired-guillemet rollback
         shell: pwsh
@@ -392,6 +450,10 @@ jobs:
           }
           if ($ribbonXml.DocumentElement.LocalName -ne "customUI") {
             throw "The Ribbon XML root must be customUI."
+          }
+          $nevisaTab = $ribbonXml.SelectSingleNode("//*[local-name()='tab' and @id='tabPersianProofreader' and @label='نویسا']")
+          if (!$nevisaTab -or $nevisaTab.GetAttribute("insertAfterMso") -ne "TabReview") {
+            throw "Nevisa must have its own dedicated tab immediately after Word's Review tab."
           }
           $buttons = $ribbonXml.SelectNodes("//*[local-name()='button']")
           if (!$buttons -or $buttons.Count -eq 0) {

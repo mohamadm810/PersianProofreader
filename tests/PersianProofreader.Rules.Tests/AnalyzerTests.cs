@@ -41,12 +41,34 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void OnlyCertainRuleFindingsAreEligibleForAutomaticReplacement()
+        {
+            var issues = new[]
+            {
+                new ArabicCharacterAnalyzer().Analyze("ي ک").ToArray(),
+                new HalfSpaceAnalyzer().Analyze("کتاب‌‌ها").ToArray(),
+                new WhitespaceAnalyzer().Analyze("الف  ب").ToArray(),
+                new PunctuationAnalyzer().Analyze("متن? و »عبارت«").ToArray()
+            }.SelectMany(items => items).ToArray();
+
+            Assert.IsTrue(issues.Any(issue => issue.CanAutoReplace));
+            Assert.IsTrue(issues.Where(issue => issue.CanAutoReplace).All(issue =>
+                issue.Confidence == IssueConfidence.CertainError),
+                "A probable, suspicious or stylistic finding must never enter bulk automatic correction.");
+            Assert.IsFalse(issues.Any(issue => issue.Confidence == IssueConfidence.ProbableError &&
+                issue.CanAutoReplace));
+        }
+
+        [TestMethod]
         public void RepeatedSpacesAreReportedAtExactOffset()
         {
             var issue = new WhitespaceAnalyzer().Analyze("الف  ب").Single();
             Assert.AreEqual(3, issue.StartOffset);
             Assert.AreEqual("  ", issue.OriginalText);
             Assert.AreEqual(" ", issue.Suggestions[0].Replacement);
+            Assert.AreEqual(IssueConfidence.ProbableError, issue.Confidence);
+            Assert.IsFalse(issue.CanAutoReplace,
+                "Whitespace cleanup stays user-confirmed until the page/story context proves it is safe.");
         }
 
 
@@ -76,8 +98,25 @@ namespace PersianProofreader.Rules.Tests
                 issues.Select(x => x.RuleId).ToArray());
             Assert.IsTrue(issues.All(x => x.Category == PersianProofreader.Core.Analysis.IssueCategory.Character));
             Assert.IsTrue(issues.All(x => x.IsValidFor(source)));
-            Assert.IsTrue(issues.All(x => x.Severity == IssueSeverity.Information &&
-                x.Confidence == IssueConfidence.Suspicious && !x.CanAutoReplace));
+            Assert.IsTrue(issues.Where(x => x.RuleId == "CHAR-ARABIC-YEH" ||
+                x.RuleId == "CHAR-ARABIC-KAF").All(x =>
+                x.Severity == IssueSeverity.Warning && x.Confidence == IssueConfidence.CertainError &&
+                x.CanAutoReplace));
+            Assert.IsTrue(issues.Where(x => x.RuleId != "CHAR-ARABIC-YEH" &&
+                x.RuleId != "CHAR-ARABIC-KAF").All(x =>
+                x.Severity == IssueSeverity.Information && x.Confidence == IssueConfidence.Suspicious &&
+                !x.CanAutoReplace));
+        }
+
+        [TestMethod]
+        public void ArabicCharacterAnalyzerPreservesArabicLettersInsideExplicitQuotations()
+        {
+            const string source = "متن «علي كرم» و \"كلام عربي\"";
+            var issues = new ArabicCharacterAnalyzer().Analyze(source).ToArray();
+
+            Assert.IsFalse(issues.Any(issue => issue.RuleId == "CHAR-ARABIC-YEH" ||
+                issue.RuleId == "CHAR-ARABIC-KAF"),
+                "Quoted Arabic text must not be rewritten as Persian orthography.");
         }
 
         [TestMethod]
@@ -206,7 +245,9 @@ namespace PersianProofreader.Rules.Tests
             var analyzer = new HalfSpaceAnalyzer();
             var issues = analyzer.Analyze("شهرها دکتر کتاب‌‌ها").ToArray();
             Assert.IsFalse(issues.Any(x => x.RuleId == "ZWNJ-MISSING-PLURAL-HA" && x.OriginalText == "شهرها"));
-            Assert.IsTrue(issues.Any(x => x.RuleId == "ZWNJ-DUPLICATE"));
+            TextIssue duplicate = issues.Single(x => x.RuleId == "ZWNJ-DUPLICATE");
+            Assert.AreEqual(IssueConfidence.CertainError, duplicate.Confidence);
+            Assert.IsTrue(duplicate.CanAutoReplace);
             Assert.IsFalse(issues.Any(x => x.RuleId == "ZWNJ-EXTRA"));
         }
 
@@ -236,6 +277,9 @@ namespace PersianProofreader.Rules.Tests
             CollectionAssert.IsSubsetOf(
                 new[] { "PUNC-ENGLISH-QUESTION", "PUNC-PERSIAN-COMMA", "PUNC-PERSIAN-SEMICOLON" },
                 issues.Select(x => x.RuleId).ToArray());
+            Assert.IsTrue(issues.Where(x => x.RuleId.StartsWith("PUNC-PERSIAN-") ||
+                x.RuleId == "PUNC-ENGLISH-QUESTION").All(x =>
+                x.Confidence == IssueConfidence.ProbableError && !x.CanAutoReplace));
         }
 
 
@@ -652,6 +696,18 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
+        public void SentenceStructureAnalyzerDoesNotTreatShortVerblessTitlesAsIncompleteSentences()
+        {
+            const string title = "بررسی تأثیر دما بر خواص مکانیکی پلیمرها";
+            Assert.IsFalse(new SentenceStructureAnalyzer().Analyze(title)
+                .Any(x => x.RuleId == "STRUCT-MISSING-SENTENCE-END"));
+            Assert.IsTrue(new SentenceStructureAnalyzer().Analyze("این یک جمله است")
+                .Any(x => x.RuleId == "STRUCT-MISSING-SENTENCE-END"));
+            Assert.IsTrue(new SentenceStructureAnalyzer().Analyze("متن بدون پایان")
+                .Any(x => x.RuleId == "STRUCT-MISSING-SENTENCE-END"));
+        }
+
+        [TestMethod]
         public void SentenceStructureAnalyzerDoesNotTreatShortFragmentsAsIncompleteSentences()
         {
             var analyzer = new SentenceStructureAnalyzer();
@@ -661,13 +717,11 @@ namespace PersianProofreader.Rules.Tests
         }
 
         [TestMethod]
-        public void SentenceStructureAnalyzerUsesFortyWordThreshold()
+        public void SentenceStructureAnalyzerDoesNotFlagLongSentences()
         {
-            string source = string.Join(" ", Enumerable.Repeat("واژه", 41)) + ".";
-            var issue = new SentenceStructureAnalyzer().Analyze(source)
-                .Single(x => x.RuleId == "STRUCT-LONG-SENTENCE");
-            Assert.AreEqual(source, issue.OriginalText);
-            Assert.AreEqual(PersianProofreader.Core.Analysis.IssueConfidence.Suspicious, issue.Confidence);
+            string source = string.Join(" ", Enumerable.Repeat("واژه", 80)) + ".";
+            Assert.IsFalse(new SentenceStructureAnalyzer().Analyze(source)
+                .Any(x => x.RuleId == "STRUCT-LONG-SENTENCE"));
         }
 
 
@@ -860,7 +914,14 @@ namespace PersianProofreader.Rules.Tests
             const string source = "\u064A \u0643 \u0649 \u0640 \u064E \u200B";
             var issues = new ArabicCharacterAnalyzer().Analyze(source).ToArray();
             Assert.AreEqual(6, issues.Length);
-            Assert.IsTrue(issues.All(x => x.Severity == IssueSeverity.Information &&
+            var certain = issues.Where(x => x.RuleId == "CHAR-ARABIC-YEH" ||
+                x.RuleId == "CHAR-ARABIC-KAF").ToArray();
+            Assert.AreEqual(2, certain.Length);
+            Assert.IsTrue(certain.All(x => x.Severity == IssueSeverity.Warning &&
+                x.Confidence == IssueConfidence.CertainError && x.CanAutoReplace));
+            var reviewOnly = issues.Except(certain).ToArray();
+            Assert.AreEqual(4, reviewOnly.Length);
+            Assert.IsTrue(reviewOnly.All(x => x.Severity == IssueSeverity.Information &&
                 x.Confidence == IssueConfidence.Suspicious && !x.CanAutoReplace));
         }
 

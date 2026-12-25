@@ -38,23 +38,90 @@ namespace Microsoft.Office.Interop.Word
     public interface Document
     {
         string FullName { get; }
+        Bookmarks Bookmarks { get; }
         Range Content { get; }
+        StoryRanges StoryRanges { get; }
         Paragraphs Paragraphs { get; }
         Range Range(ref object start, ref object end);
     }
 
     public interface Selection
     {
+        Document Document { get; }
         Range Range { get; }
+    }
+
+    public enum WdStoryType
+    {
+        wdMainTextStory = 1,
+        wdFootnotesStory = 2,
+        wdEndnotesStory = 3,
+        wdCommentsStory = 4,
+        wdTextFrameStory = 5,
+        wdEvenPagesHeaderStory = 6,
+        wdPrimaryHeaderStory = 7,
+        wdFirstPageHeaderStory = 8,
+        wdEvenPagesFooterStory = 9,
+        wdPrimaryFooterStory = 10,
+        wdFirstPageFooterStory = 11,
+        wdFootnoteSeparatorStory = 12,
+        wdFootnoteContinuationSeparatorStory = 13,
+        wdFootnoteContinuationNoticeStory = 14,
+        wdEndnoteSeparatorStory = 15,
+        wdEndnoteContinuationSeparatorStory = 16,
+        wdEndnoteContinuationNoticeStory = 17
+    }
+
+    public interface StoryRanges
+    {
+        Range this[WdStoryType storyType] { get; }
     }
 
     public interface Range
     {
+        WdStoryType StoryType { get; }
+        Range NextStoryRange { get; }
         int Start { get; }
         int End { get; }
         string Text { get; set; }
+        Paragraphs Paragraphs { get; }
+        CountedCollection Fields { get; }
+        CountedCollection Hyperlinks { get; }
+        CountedCollection OMaths { get; }
+        CountedCollection ContentControls { get; }
+        Range Duplicate { get; }
         ParagraphFormat ParagraphFormat { get; }
+        Bookmarks Bookmarks { get; }
+        object get_Information(WdInformation information);
+        void SetRange(int start, int end);
+        void Collapse(WdCollapseDirection direction);
         void Select();
+    }
+
+    public enum WdCollapseDirection
+    {
+        wdCollapseEnd = 0,
+        wdCollapseStart = 1
+    }
+
+    public enum WdInformation
+    {
+        wdActiveEndPageNumber = 3
+    }
+
+    public interface Bookmarks
+    {
+        Bookmark get_Item(ref object index);
+    }
+
+    public interface Bookmark
+    {
+        Range Range { get; }
+    }
+
+    public interface CountedCollection
+    {
+        int Count { get; }
     }
 
     public interface Paragraphs

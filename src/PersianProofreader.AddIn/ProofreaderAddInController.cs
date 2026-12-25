@@ -23,10 +23,12 @@ namespace PersianProofreader.AddIn
     {
         private readonly IProofreaderPaneHandle _pane;
         private readonly ProofreaderTaskPaneControl _view;
+        private readonly Word.Application _application;
 
         public ProofreaderAddInController(Word.Application application, IProofreaderPaneHost panes)
         {
             if (application == null) throw new ArgumentNullException(nameof(application));
+            _application = application;
             if (panes == null) throw new ArgumentNullException(nameof(panes));
 
             // Keep Word startup responsive: dictionary loading is deferred until the first
@@ -34,7 +36,7 @@ namespace PersianProofreader.AddIn
             Func<WordDocumentBridge> bridgeFactory = () =>
                 new WordDocumentBridge(new AnalysisEngine(PersianAnalyzerFactory.Create()));
             _view = new ProofreaderTaskPaneControl(application, bridgeFactory);
-            _pane = panes.Add(_view, "ویراستار فارسی");
+            _pane = panes.Add(_view, "نویسا");
             _pane.Width = 370;
             _pane.Visible = false;
         }
@@ -47,6 +49,36 @@ namespace PersianProofreader.AddIn
         public void CheckParagraphIndent() { _view.CheckParagraphIndentFromRibbon(); }
         public void ToggleTheme() { _view.ToggleThemeFromRibbon(); }
         public string GetThemeRibbonLabel() { return _view.GetThemeRibbonLabel(); }
+        public void ShowAdvancedTools()
+        {
+            string selectedText = string.Empty;
+            Word.Selection selection = null;
+            Word.Range range = null;
+            try
+            {
+                selection = _application.Selection;
+                if (selection != null)
+                {
+                    range = selection.Range;
+                    if (range != null) selectedText = range.Text ?? string.Empty;
+                }
+            }
+            catch
+            {
+                // Advanced tools remain available even when Word cannot expose a selection.
+                selectedText = string.Empty;
+            }
+            finally
+            {
+                if (range != null && System.Runtime.InteropServices.Marshal.IsComObject(range))
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(range);
+                if (selection != null && System.Runtime.InteropServices.Marshal.IsComObject(selection))
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(selection);
+            }
+
+            using (var dialog = new AdvancedWorkflowsDialog(selectedText))
+                dialog.ShowDialog();
+        }
 
         public void Dispose()
         {

@@ -146,10 +146,10 @@ namespace PersianProofreader.WordIntegration
         /// the thread boundary; no Office COM object is captured or accessed by the task.
         /// </summary>
         public Task<AnalysisResult> AnalyzeAsync(WordTextSnapshot snapshot, AnalysisOptions options,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken, IProgress<AnalysisProgress> progress = null)
         {
             if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
-            return Task.Run(() => _engine.Analyze(snapshot.Text, options, cancellationToken));
+            return Task.Run(() => _engine.Analyze(snapshot.Text, options, cancellationToken, progress));
         }
     }
 }

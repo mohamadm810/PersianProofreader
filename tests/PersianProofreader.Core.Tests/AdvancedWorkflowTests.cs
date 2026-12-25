@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.IO.Compression;
+using System.Text;
 using System.Linq;
 using System.Threading;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -28,6 +30,23 @@ namespace PersianProofreader.Core.Tests
                 Assert.IsFalse(raw.Contains("متن محرمانه سند"));
                 var reloaded = new LocalLearningStore(path);
                 Assert.IsTrue(reloaded.GetPriorityMultiplier("SPELL", "واژه پیشنهادی") < 1.0);
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
+        public void LearningStoreRejectsLongOrMultilineEditedReplacement()
+        {
+            string path = TempFile();
+            try
+            {
+                var store = new LocalLearningStore(path);
+                Assert.ThrowsException<ArgumentException>(() =>
+                    store.Record("STYLE", "عبارت", UserDecision.Edited, new string('x', 257)));
+                Assert.ThrowsException<ArgumentException>(() =>
+                    store.Record("STYLE", "عبارت", UserDecision.Edited, "خط اول\nخط دوم"));
+                Assert.IsFalse(File.Exists(path));
+                Assert.AreEqual(1.0, store.GetPriorityMultiplier("STYLE", "عبارت"), 0.000001);
             }
             finally { if (File.Exists(path)) File.Delete(path); }
         }
@@ -131,6 +150,82 @@ namespace PersianProofreader.Core.Tests
                 Assert.AreEqual("پیشنهاد دوم", issue.Suggestions[0].Replacement);
                 Assert.AreEqual("پیشنهاد اول", issue.Suggestions[1].Replacement);
                 Assert.IsTrue(issue.Suggestions[0].Score > issue.Suggestions[1].Score);
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
+        public void LearningStoreClearRemovesPersistedAndInMemoryFeedback()
+        {
+            string path = TempFile();
+            try
+            {
+                var store = new LocalLearningStore(path);
+                store.Record("SPELL", "پیشنهاد پذیرفته", UserDecision.Accepted);
+                store.Record("SPELL", "پیشنهاد ردشده", UserDecision.Rejected);
+                Assert.IsTrue(File.Exists(path));
+
+                store.Clear();
+
+                Assert.AreEqual(1.0, store.GetPriorityMultiplier("SPELL", "پیشنهاد پذیرفته"), 0.000001);
+                Assert.AreEqual(1.0, store.GetPriorityMultiplier("SPELL", "پیشنهاد ردشده"), 0.000001);
+                Assert.AreEqual(0, File.ReadAllLines(path).Length);
+                var reloaded = new LocalLearningStore(path);
+                Assert.AreEqual(1.0, reloaded.GetPriorityMultiplier("SPELL", "پیشنهاد پذیرفته"), 0.000001);
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
+        public void SuggestionLearningRankerPromotesPreferredManualEditOnlyWhenAnalyzerOffersIt()
+        {
+            string path = TempFile();
+            try
+            {
+                var store = new LocalLearningStore(path);
+                store.Record("STYLE", "می باشد", UserDecision.Edited, "است");
+                var issue = new TextIssue
+                {
+                    RuleId = "STYLE",
+                    OriginalText = "می باشد",
+                    Suggestions = new[]
+                    {
+                        new CorrectionSuggestion { Replacement = "می‌باشد", Score = 1.0 },
+                        new CorrectionSuggestion { Replacement = "است", Score = 0.8 }
+                    }
+                };
+
+                SuggestionLearningRanker.Apply(new[] { issue }, store);
+
+                Assert.AreEqual("است", issue.Suggestions[0].Replacement);
+                Assert.AreEqual(2, issue.Suggestions.Length);
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
+        public void SuggestionLearningRankerDoesNotInjectUnvalidatedManualEdit()
+        {
+            string path = TempFile();
+            try
+            {
+                var store = new LocalLearningStore(path);
+                store.Record("STYLE", "می باشد", UserDecision.Edited, "یک عبارت کاملاً تازه");
+                var issue = new TextIssue
+                {
+                    RuleId = "STYLE",
+                    OriginalText = "می باشد",
+                    Suggestions = new[]
+                    {
+                        new CorrectionSuggestion { Replacement = "می‌باشد", Score = 1.0 },
+                        new CorrectionSuggestion { Replacement = "است", Score = 0.8 }
+                    }
+                };
+
+                SuggestionLearningRanker.Apply(new[] { issue }, store);
+
+                Assert.AreEqual(2, issue.Suggestions.Length);
+                Assert.IsFalse(issue.Suggestions.Any(x => x.Replacement == "یک عبارت کاملاً تازه"));
             }
             finally { if (File.Exists(path)) File.Delete(path); }
         }
@@ -305,6 +400,26 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void BatchProcessorPropagatesCancellationRaisedDuringDocumentProcessing()
+        {
+            var docs = new[]
+            {
+                new BatchTextDocument { Name = "cancel.txt", Text = "cancel" },
+                new BatchTextDocument { Name = "later.txt", Text = "later" }
+            };
+            using (var source = new CancellationTokenSource())
+            {
+                Assert.ThrowsException<OperationCanceledException>(() =>
+                    BatchTextProcessor.Process(docs, text =>
+                    {
+                        source.Cancel();
+                        source.Token.ThrowIfCancellationRequested();
+                        return text;
+                    }, source.Token));
+            }
+        }
+
+        [TestMethod]
         public void IncrementalPlannerExpandsAndMergesDirtyRangesToParagraphs()
         {
             string text = "paragraph one\r\nparagraph two\nparagraph three";
@@ -455,11 +570,232 @@ namespace PersianProofreader.Core.Tests
         }
 
         [TestMethod]
+        public void DocxTextExtractorReadsBodyParagraphsTablesTabsAndLineBreaksOffline()
+        {
+            string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".docx");
+            try
+            {
+                using (var file = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+                using (var archive = new ZipArchive(file, ZipArchiveMode.Create, false))
+                using (var writer = new StreamWriter(archive.CreateEntry("word/document.xml").Open(), new UTF8Encoding(false)))
+                {
+                    writer.Write("<?xml version=\"1.0\" encoding=\"UTF-8\"?>" +
+                        "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>" +
+                        "<w:p><w:r><w:t>سلام</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t>دنیا</w:t><w:br/><w:t>خط دوم</w:t></w:r></w:p>" +
+                        "<w:tbl><w:tr><w:tc><w:p><w:r><w:t>خانه جدول</w:t></w:r></w:p></w:tc></w:tr></w:tbl>" +
+                        "</w:body></w:document>");
+                }
+
+                string text = DocxTextExtractor.Read(path);
+                StringAssert.Contains(text, "سلام\tدنیا\nخط دوم");
+                StringAssert.Contains(text, "خانه جدول");
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
+        public void BatchFolderReaderIncludesDocxAlongsideTextAndMarkdown()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            string nested = Path.Combine(folder, "زیرپوشه");
+            string deepNested = Path.Combine(nested, "سطح-دوم", "سطح-سوم");
+            Directory.CreateDirectory(deepNested);
+            string docx = Path.Combine(folder, "گزارش.docx");
+            try
+            {
+                File.WriteAllText(Path.Combine(folder, "one.txt"), "متن اول", new UTF8Encoding(false));
+                File.WriteAllText(Path.Combine(folder, "two.md"), "متن دوم", new UTF8Encoding(false));
+                File.WriteAllText(Path.Combine(nested, "one.txt"), "متن زیرپوشه", new UTF8Encoding(false));
+                File.WriteAllText(Path.Combine(deepNested, "deep.md"), "متن چندلایه", new UTF8Encoding(false));
+                File.WriteAllText(Path.Combine(folder, "ignore.pdf"), "not a supported text input", new UTF8Encoding(false));
+                File.WriteAllText(Path.Combine(folder, "broken.docx"), "not a DOCX package", new UTF8Encoding(false));
+                using (var file = new FileStream(docx, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+                using (var archive = new ZipArchive(file, ZipArchiveMode.Create, false))
+                using (var writer = new StreamWriter(archive.CreateEntry("word/document.xml").Open(), new UTF8Encoding(false)))
+                    writer.Write("<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body><w:p><w:r><w:t>متن Word</w:t></w:r></w:p></w:body></w:document>");
+
+                var documents = BatchTextProcessor.ReadTextFolder(folder);
+                Assert.AreEqual(6, documents.Count);
+                Assert.IsTrue(documents.Any(x => x.Name == "گزارش.docx" && x.Text.Contains("متن Word")));
+                Assert.IsTrue(documents.Any(x => x.Name == Path.Combine("زیرپوشه", "one.txt") && x.Text == "متن زیرپوشه"));
+                Assert.IsTrue(documents.Any(x => x.Name == Path.Combine("زیرپوشه", "سطح-دوم", "سطح-سوم", "deep.md") && x.Text == "متن چندلایه"));
+                var results = BatchTextProcessor.Process(documents, text => text, CancellationToken.None);
+                Assert.AreEqual(6, results.Count);
+                Assert.AreEqual(5, results.Count(x => x.Succeeded));
+                Assert.IsFalse(results.Single(x => x.Name == "broken.docx").Succeeded);
+            }
+            finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+        }
+
+        [TestMethod]
+        public void DocxTextExtractorRejectsInvalidPackagesAndUnsupportedExtensions()
+        {
+            string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".docx");
+            try
+            {
+                File.WriteAllText(path, "not a zip archive");
+                Assert.ThrowsException<InvalidDataException>(() => DocxTextExtractor.Read(path));
+                Assert.ThrowsException<NotSupportedException>(() => DocxTextExtractor.ReadTextFile("sample.pdf"));
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [TestMethod]
+        public void AcademicStyleAdvisorPreservesQuotedAndUnterminatedCitations()
+        {
+            const string text = "«این روش می باشد» و این روش می باشد. \"در حال حاضر\" و «انجام پذیرفت";
+            var suggestions = AcademicStyleAdvisor.Analyze(text);
+            Assert.AreEqual(1, suggestions.Count);
+            Assert.AreEqual(text.IndexOf("می باشد", text.IndexOf(" و این", StringComparison.Ordinal), StringComparison.Ordinal), suggestions[0].Start);
+            Assert.AreEqual("می باشد", suggestions[0].Original);
+        }
+
+        [TestMethod]
+        public void AcademicStyleAdvisorProtectsNestedQuotes()
+        {
+            const string text = "«نقل “در حال حاضر” و می باشد»؛ در حال حاضر";
+            var suggestions = AcademicStyleAdvisor.Analyze(text);
+            Assert.AreEqual(1, suggestions.Count);
+            Assert.AreEqual(text.LastIndexOf("در حال حاضر", StringComparison.Ordinal), suggestions[0].Start);
+        }
+
+        [TestMethod]
         public void AcademicStyleAdvisorOffersReviewableConservativeChanges()
         {
             var suggestions = AcademicStyleAdvisor.Analyze("این روش مناسب می باشد و نتیجه به عمل می‌آید.");
             Assert.IsTrue(suggestions.Any(x => x.Original == "می باشد" && x.Replacement == "است"));
             Assert.IsTrue(suggestions.All(x => x.RequiresHumanReview));
+        }
+
+        [TestMethod]
+        public void AcademicStyleAdvisorDoesNotMatchPhrasesInsideLargerWords()
+        {
+            var suggestions = AcademicStyleAdvisor.Analyze("این متن نمی باشد و عبارت می باشد جداگانه آمده است.");
+            Assert.AreEqual(1, suggestions.Count);
+            Assert.AreEqual("می باشد", suggestions[0].Original);
+            Assert.AreEqual("است", suggestions[0].Replacement);
+            Assert.AreEqual("عبارت می باشد جداگانه آمده است.".IndexOf("می باشد", StringComparison.Ordinal) +
+                "این متن نمی باشد و عبارت می باشد جداگانه آمده است.".IndexOf("عبارت", StringComparison.Ordinal),
+                suggestions[0].Start);
+        }
+
+        [TestMethod]
+        public void AcademicStyleAdvisorProvidesDistinctFormalAndFluentProfiles()
+        {
+            var formal = AcademicStyleAdvisor.Analyze("میخوام این کار واسه فردا انجام بشه.", "رسمی");
+            Assert.IsTrue(formal.Any(x => x.Original == "میخوام" && x.Replacement == "می‌خواهم"));
+            Assert.IsTrue(formal.Any(x => x.Original == "واسه" && x.Replacement == "برای"));
+            Assert.IsTrue(formal.All(x => x.Style == "رسمی" && x.RequiresHumanReview));
+
+            var fluent = AcademicStyleAdvisor.Analyze("لازم به ذکر است که این روش به این دلیل که ساده است.", "روان");
+            Assert.IsTrue(fluent.Any(x => x.Original == "لازم به ذکر است که"));
+            Assert.IsTrue(fluent.Any(x => x.Original == "به این دلیل که" && x.Replacement == "چون"));
+            Assert.IsTrue(fluent.All(x => x.Style == "روان" && x.RequiresHumanReview));
+
+            Assert.ThrowsException<ArgumentException>(() => AcademicStyleAdvisor.Analyze("متن", "تبلیغاتی"));
+        }
+
+        [TestMethod]
+        public void AcademicStyleAdvisorSuggestsDirectAcademicPhrasingAndKeepsExactOffsets()
+        {
+            const string text = "نمونه مورد بررسی قرار گرفت و آزمایش در حال حاضر انجام پذیرفت.";
+            var suggestions = AcademicStyleAdvisor.Analyze(text);
+
+            var reviewed = suggestions.Single(x => x.Original == "مورد بررسی قرار گرفت");
+            Assert.AreEqual("بررسی شد", reviewed.Replacement);
+            Assert.AreEqual(text.IndexOf("مورد بررسی قرار گرفت", StringComparison.Ordinal), reviewed.Start);
+            Assert.AreEqual("مورد بررسی قرار گرفت", text.Substring(reviewed.Start, reviewed.Length));
+            Assert.IsTrue(reviewed.RequiresHumanReview);
+
+            Assert.IsTrue(suggestions.Any(x => x.Original == "در حال حاضر" && x.Replacement == "اکنون"));
+            Assert.IsTrue(suggestions.Any(x => x.Original == "انجام پذیرفت" && x.Replacement == "انجام شد"));
+            Assert.IsTrue(suggestions.All(x => x.RequiresHumanReview));
+        }
+        [TestMethod]
+        public void AcademicStyleAdvisorSuggestsFuturePassiveWithoutChangingTense()
+        {
+            const string text = "نمونه مورد بررسی قرار خواهد گرفت و روش مورد استفاده قرار می‌گیرد.";
+            var suggestions = AcademicStyleAdvisor.Analyze(text);
+            var future = suggestions.Single(x => x.Original == "مورد بررسی قرار خواهد گرفت");
+            Assert.AreEqual("بررسی خواهد شد", future.Replacement);
+            Assert.AreEqual(future.Original, text.Substring(future.Start, future.Length));
+            Assert.IsTrue(future.RequiresHumanReview);
+            Assert.IsTrue(suggestions.Any(x => x.Original == "مورد استفاده قرار می‌گیرد" && x.Replacement == "استفاده می‌شود"));
+        }
+
+        [TestMethod]
+        public void DocumentQualityReportCalculatesPersianTextDistributionsAndRepeatedPhrases()
+        {
+            const string text = "این متن است. این متن است!\nواژه واژه.";
+            var issues = new[]
+            {
+                new TextIssue { RuleId = "A", Confidence = IssueConfidence.CertainError },
+                new TextIssue { RuleId = "B", Confidence = IssueConfidence.ProbableError },
+                new TextIssue { RuleId = "C", Confidence = IssueConfidence.Suspicious },
+                new TextIssue { RuleId = "D", Confidence = IssueConfidence.StyleSuggestion }
+            };
+
+            DocumentQualityReport report = DocumentQualityReport.Analyze(text, issues);
+
+            Assert.AreEqual(8, report.WordCount);
+            Assert.AreEqual(3, report.SentenceCount);
+            Assert.AreEqual(2, report.ParagraphCount);
+            Assert.AreEqual(1, report.RepeatedWordCount);
+            Assert.AreEqual(2, report.RepeatedPhraseCount);
+            Assert.AreEqual(3, report.SentenceLengthDistribution["۱ تا ۱۰ واژه"]);
+            Assert.AreEqual(2, report.ParagraphLengthDistribution["۱ تا ۵۰ واژه"]);
+            Assert.AreEqual(1, report.CertainIssueCount);
+            Assert.AreEqual(1, report.ProbableIssueCount);
+            Assert.AreEqual(1, report.SuspiciousIssueCount);
+            Assert.AreEqual(1, report.StyleSuggestionCount);
+            StringAssert.Contains(report.ToPersianText("نمونه"), "نمرهٔ خواناییِ اعتبارسنجی‌شده");
+            StringAssert.Contains(report.ToPersianText(), "۱ تا ۵۰ واژه: ۲");
+        }
+
+        [TestMethod]
+        public void DocumentQualityReportCountsPersianHalfSpaceCompoundsAsSingleWordsAndUsesPersianDigits()
+        {
+            DocumentQualityReport report = DocumentQualityReport.Analyze("می‌روم و کتاب‌خانهٔ بزرگ است.");
+
+            Assert.AreEqual(5, report.WordCount);
+            StringAssert.Contains(report.ToPersianText(), "واژه: ۵");
+            StringAssert.Contains(report.ToPersianText(), "جمله: ۱");
+        }
+
+        [TestMethod]
+        public void DocumentQualityReportHandlesEmptyTextWithoutInventingReadabilityScore()
+        {
+            DocumentQualityReport report = DocumentQualityReport.Analyze(string.Empty);
+
+            Assert.AreEqual(0, report.WordCount);
+            Assert.AreEqual(0, report.SentenceCount);
+            Assert.AreEqual(0, report.ParagraphCount);
+            Assert.AreEqual(0, report.AverageSentenceWords);
+            Assert.AreEqual(0, report.MedianSentenceWords);
+            StringAssert.Contains(report.ToPersianText(), "نمرهٔ خواناییِ اعتبارسنجی‌شده");
+        }
+
+
+        [TestMethod]
+        public void StylePreviewPreservesSourceAndQuotedText()
+        {
+            const string text = "این متن می باشد و «می باشد» نقل قول است.";
+            var suggestions = AcademicStyleAdvisor.Analyze(text);
+            Assert.AreEqual("این متن است و «می باشد» نقل قول است.", AcademicStyleAdvisor.BuildPreview(text, suggestions));
+            Assert.AreEqual(text, AcademicStyleAdvisor.BuildPreview(text, new StyleRewriteSuggestion[0]));
+        }
+
+        [TestMethod]
+        public void StylePreviewRejectsStaleAndOverlappingSuggestions()
+        {
+            const string text = "این متن می باشد.";
+            var suggestions = AcademicStyleAdvisor.Analyze(text);
+            Assert.AreEqual(1, suggestions.Count);
+            Assert.ThrowsException<ArgumentException>(() => AcademicStyleAdvisor.BuildPreview("متن دیگر", suggestions));
+            Assert.ThrowsException<ArgumentException>(() => AcademicStyleAdvisor.BuildPreview(text, suggestions.Concat(suggestions)));
+            Assert.ThrowsException<ArgumentException>(() => AcademicStyleAdvisor.BuildPreview(text, new StyleRewriteSuggestion[] { null }));
+            Assert.ThrowsException<ArgumentNullException>(() => AcademicStyleAdvisor.BuildPreview(text, null));
         }
     }
 }
