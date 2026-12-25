@@ -68,6 +68,7 @@ namespace PersianProofreader.AddIn
         private string _ignoredDocumentFullName;
         private readonly Word.ApplicationEvents4_Event _wordEvents;
         private readonly System.Windows.Forms.Timer _incrementalTimer;
+        private readonly System.Windows.Forms.Timer _viewportTimer;
         private CancellationTokenSource _incrementalCancellation;
         private int _incrementalRevision;
         private bool _autoAnalysisEnabled;
@@ -89,6 +90,9 @@ namespace PersianProofreader.AddIn
             _wordEvents.DocumentChange += Word_DocumentChange;
             _incrementalTimer = new System.Windows.Forms.Timer { Interval = 700 };
             _incrementalTimer.Tick += IncrementalTimer_Tick;
+            _viewportTimer = new System.Windows.Forms.Timer { Interval = 1200 };
+            _viewportTimer.Tick += ViewportTimer_Tick;
+            _viewportTimer.Start();
             AutoScaleMode = AutoScaleMode.Dpi;
             AutoScaleDimensions = new SizeF(96F, 96F);
             RightToLeft = RightToLeft.Yes;
@@ -231,6 +235,9 @@ namespace PersianProofreader.AddIn
                 _incrementalTimer.Stop();
                 _incrementalTimer.Tick -= IncrementalTimer_Tick;
                 _incrementalTimer.Dispose();
+                _viewportTimer.Stop();
+                _viewportTimer.Tick -= ViewportTimer_Tick;
+                _viewportTimer.Dispose();
                 _wordEvents.WindowSelectionChange -= Word_WindowSelectionChange;
                 _wordEvents.DocumentChange -= Word_DocumentChange;
                 SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;
@@ -1108,6 +1115,25 @@ namespace PersianProofreader.AddIn
             {
                 SafeReleaseComObject(activeDocument);
             }
+        }
+
+        private void ViewportTimer_Tick(object sender, EventArgs e)
+        {
+            if (IsDisposed || !_pageScanMode || _refreshingAfterEdit || _cancellation != null ||
+                _activePageNumber == 0 || _incrementalTimer.Enabled) return;
+            Word.Selection selection = null;
+            try
+            {
+                selection = _word.Selection;
+                WordPageRangeSnapshot visible = WordPageRangeCapture.Capture(selection);
+                if (visible.PageNumber != _activePageNumber ||
+                    visible.Snapshot.WordStart != _snapshotDocumentStart ||
+                    !string.Equals(visible.Snapshot.Text, _snapshotDocumentText, StringComparison.Ordinal))
+                    QueueIncrementalRefresh();
+            }
+            catch (System.Runtime.InteropServices.COMException) { }
+            catch (InvalidOperationException) { }
+            finally { SafeReleaseComObject(selection); }
         }
 
         private void Word_WindowSelectionChange(Word.Selection selection)
