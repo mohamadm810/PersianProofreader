@@ -1125,10 +1125,8 @@ namespace PersianProofreader.AddIn
             try
             {
                 selection = _word.Selection;
-                WordPageRangeSnapshot visible = WordPageRangeCapture.Capture(selection);
-                if (visible.PageNumber != _activePageNumber ||
-                    visible.Snapshot.WordStart != _snapshotDocumentStart ||
-                    !string.Equals(visible.Snapshot.Text, _snapshotDocumentText, StringComparison.Ordinal))
+                int visiblePage = WordPageRangeCapture.VisiblePageNumber(selection);
+                if (visiblePage > 0 && visiblePage != _activePageNumber)
                     QueueIncrementalRefresh();
             }
             catch (System.Runtime.InteropServices.COMException) { }
