@@ -55,7 +55,8 @@ namespace PersianProofreader.AddIn
                 object name = Type.Missing;
                 start = document.GoTo(ref what, ref which, ref count, ref name);
                 body = document.Content;
-                int total = document.ComputeStatistics(Word.WdStatistic.wdStatisticPages, false);
+                object includeFootnotes = false;
+                int total = document.ComputeStatistics(Word.WdStatistic.wdStatisticPages, ref includeFootnotes);
                 int end = body.End;
                 if (pageNumber < total)
                 {
