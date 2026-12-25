@@ -14,6 +14,23 @@ namespace PersianProofreader.AddIn
     {
         // Use the first visible body page, even when scrolling does not move the caret.
         // Word's page navigation ranges do not change the user's selection.
+        internal static int VisiblePageNumber(Word.Selection selection)
+        {
+            Word.Window window = null;
+            Word.Range visible = null, anchor = null;
+            try
+            {
+                window = selection.Application.ActiveWindow;
+                visible = window.VisibleRange;
+                anchor = visible.Duplicate;
+                anchor.Collapse(Word.WdCollapseDirection.wdCollapseStart);
+                if (anchor.StoryType != Word.WdStoryType.wdMainTextStory) return 0;
+                return Convert.ToInt32(anchor.get_Information(Word.WdInformation.wdActiveEndPageNumber),
+                    System.Globalization.CultureInfo.InvariantCulture);
+            }
+            finally { Release(anchor); Release(visible); Release(window); }
+        }
+
         internal static WordPageRangeSnapshot Capture(Word.Selection selection)
         {
             if (selection == null) throw new ArgumentNullException(nameof(selection));
