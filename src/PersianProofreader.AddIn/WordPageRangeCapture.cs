@@ -12,58 +12,49 @@ namespace PersianProofreader.AddIn
     /// </summary>
     internal static class WordPageRangeCapture
     {
+        // Use the first visible body page, even when scrolling does not move the caret.
+        // Word's page navigation ranges do not change the user's selection.
         internal static WordPageRangeSnapshot Capture(Word.Selection selection)
         {
             if (selection == null) throw new ArgumentNullException(nameof(selection));
-
-            Word.Range selectionRange = null;
             Word.Document document = null;
-            Word.Bookmarks bookmarks = null;
-            Word.Bookmark pageBookmark = null;
-            Word.Range pageRange = null;
-            Word.Range pageAnchor = null;
+            Word.Window window = null;
+            Word.Range visible = null, anchor = null, start = null, next = null, body = null;
             try
             {
-                selectionRange = selection.Range;
                 document = selection.Document;
-                if (selectionRange == null || document == null)
-                    throw new InvalidOperationException("Word did not provide the active selection range.");
-
-                // Page-mode offsets are resolved against the main story. Never treat a
-                // header, footer or text-frame offset as a body offset.
-                if (selectionRange.StoryType != Word.WdStoryType.wdMainTextStory)
-                    throw new InvalidOperationException("برای بررسی صفحه، نشانگر را در متن اصلی سند قرار دهید.");
-
-                object bookmarkName = "\\Page";
-                bookmarks = document.Bookmarks;
-                pageBookmark = bookmarks.get_Item(ref bookmarkName);
-                pageRange = pageBookmark.Range;
-                if (pageRange == null || pageRange.End < pageRange.Start)
-                    throw new InvalidOperationException("Word did not provide a valid active page range.");
-
-                // The built-in \\Page bookmark resolves the first page when a
-                // multi-page selection is active. Derive the page number from a
-                // collapsed duplicate at the selection's story start, not its active
-                // end, so the cache key always matches the captured page range.
-                pageAnchor = selectionRange.Duplicate;
-                pageAnchor.Collapse(Word.WdCollapseDirection.wdCollapseStart);
-                int pageNumber = Convert.ToInt32(
-                    pageAnchor.get_Information(Word.WdInformation.wdActiveEndPageNumber),
+                window = selection.Application.ActiveWindow;
+                visible = window.VisibleRange;
+                anchor = visible.Duplicate;
+                anchor.Collapse(Word.WdCollapseDirection.wdCollapseStart);
+                if (anchor.StoryType != Word.WdStoryType.wdMainTextStory)
+                    throw new InvalidOperationException("برای بررسی صفحه، متن اصلی سند باید نمایان باشد.");
+                int pageNumber = Convert.ToInt32(anchor.get_Information(Word.WdInformation.wdActiveEndPageNumber),
                     System.Globalization.CultureInfo.InvariantCulture);
-                if (pageNumber < 1)
-                    throw new InvalidOperationException("Word returned an invalid active page number.");
-
-                var snapshot = new WordTextSnapshot(pageRange.Text ?? string.Empty, pageRange.Start);
-                return new WordPageRangeSnapshot(pageNumber, snapshot);
+                if (pageNumber < 1) throw new InvalidOperationException("شماره صفحه معتبر نیست.");
+                object what = Word.WdGoToItem.wdGoToPage;
+                object which = Word.WdGoToDirection.wdGoToAbsolute;
+                object count = pageNumber;
+                object name = Type.Missing;
+                start = document.GoTo(ref what, ref which, ref count, ref name);
+                body = document.Content;
+                int total = document.ComputeStatistics(Word.WdStatistic.wdStatisticPages, false);
+                int end = body.End;
+                if (pageNumber < total)
+                {
+                    count = pageNumber + 1;
+                    next = document.GoTo(ref what, ref which, ref count, ref name);
+                    end = next.Start;
+                }
+                if (end < start.Start || start.Start < body.Start || end > body.End)
+                    throw new InvalidOperationException("محدوده صفحه معتبر نیست.");
+                body.SetRange(start.Start, end);
+                return new WordPageRangeSnapshot(pageNumber, new WordTextSnapshot(body.Text ?? string.Empty, body.Start));
             }
             finally
             {
-                Release(pageAnchor);
-                Release(pageRange);
-                Release(pageBookmark);
-                Release(bookmarks);
-                Release(selectionRange);
-                Release(document);
+                Release(body); Release(next); Release(start); Release(anchor);
+                Release(visible); Release(window); Release(document);
             }
         }
 
