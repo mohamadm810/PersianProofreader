@@ -282,6 +282,13 @@ namespace PersianProofreader.AddIn
 
         private async void AnalyzeButton_Click(object sender, EventArgs e)
         {
+            if (_pageCancellation != null && !_pageCancellation.IsCancellationRequested)
+            {
+                _incrementalTimer.Stop();
+                _pageCancellation.Cancel();
+                _status.Text = "درخواست توقف بررسی صفحه ثبت شد…";
+                return;
+            }
             await AnalyzeCurrentPageAsync();
         }
 
@@ -348,6 +355,7 @@ namespace PersianProofreader.AddIn
                 if (_pageCancellation != null) _pageCancellation.Cancel();
                 cancellation = new CancellationTokenSource();
                 _pageCancellation = cancellation;
+                _analyzeButton.Text = "توقف بررسی صفحه";
                 CancellationToken token = cancellation.Token;
                 _status.Text = "در حال بررسی صفحهٔ " + ToPersianDigits(page.PageNumber.ToString()) + "…";
                 _analysisProgress.Value = 0;
@@ -441,7 +449,13 @@ namespace PersianProofreader.AddIn
                     if (ReferenceEquals(_pageCancellation, cancellation))
                     {
                         _pageCancellation = null;
-                        if (!IsDisposed) _analysisProgress.Visible = false;
+                        if (!IsDisposed)
+                        {
+                            _analysisProgress.Visible = false;
+                            _analyzeButton.Text = "بررسی صفحه جاری";
+                            if (cancellation.IsCancellationRequested && scanRevision == _pageScanRevision)
+                                _status.Text = "بررسی صفحه متوقف شد؛ برای بررسی مجدد دکمه را بزنید.";
+                        }
                     }
                     cancellation.Dispose();
                 }
