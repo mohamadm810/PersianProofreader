@@ -303,7 +303,7 @@ namespace PersianProofreader.AddIn
 
         private async void AnalyzeSelectionButton_Click(object sender, EventArgs e)
         {
-            await AnalyzeAsync(false);
+            await AnalyzeAsync(true);
         }
 
         private async void AnalyzeParagraphButton_Click(object sender, EventArgs e)
