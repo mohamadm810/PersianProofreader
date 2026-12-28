@@ -230,6 +230,15 @@ namespace PersianProofreader.AddIn
             _settingsButton.Click += SettingsButton_Click;
             _themeButton.Click += (sender, args) => ToggleThemeFromRibbon();
             _personalDictionaryButton.Click += PersonalDictionaryButton_Click;
+            // Opening the pane should start the current page without requiring a second click.
+            // Defer through the existing debounce timer so Word has completed activation.
+            VisibleChanged += (s, e) =>
+            {
+                if (!IsDisposed && Visible && _pageScanMode && _snapshot == null)
+                    QueueIncrementalRefresh();
+            };
+            if (Visible && _pageScanMode && _snapshot == null)
+                QueueIncrementalRefresh();
             Disposed += (s, e) =>
             {
                 _incrementalTimer.Stop();
