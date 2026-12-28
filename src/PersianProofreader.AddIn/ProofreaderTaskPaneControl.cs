@@ -626,7 +626,7 @@ namespace PersianProofreader.AddIn
                 _analysisProgress.Visible = true;
                 var progress = new Progress<AnalysisProgress>(value =>
                 {
-                    if (IsDisposed || _analysisProgress.IsDisposed) return;
+                    if (IsDisposed || _analysisProgress.IsDisposed || token.IsCancellationRequested) return;
                     _analysisProgress.Value = Math.Max(0, Math.Min(100, value.PercentComplete));
                     if (value.TotalAnalyzers > 0)
                         _status.Text = "در حال بررسی: " + FriendlyRuleName(value.CurrentAnalyzerRuleId, "قواعد نگارشی") +
@@ -640,7 +640,7 @@ namespace PersianProofreader.AddIn
                 {
                     var storyProgress = new Progress<WordStoryAnalysisProgress>(value =>
                     {
-                        if (IsDisposed || _analysisProgress.IsDisposed) return;
+                        if (IsDisposed || _analysisProgress.IsDisposed || token.IsCancellationRequested) return;
                         _analysisProgress.Value = Math.Max(0, Math.Min(100, value.PercentComplete));
                     });
                     var results = await WordStoryAnalysisCoordinator.AnalyzeAsync(
