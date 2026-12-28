@@ -2175,118 +2175,16 @@ namespace PersianProofreader.AddIn
                 return;
             }
 
-            // Manual scans (document, selection or paragraph) have different offset
-            // scopes. After an edit, discard their results and return to page review.
-            // Never rebuild a full document implicitly after a correction.
-            if (_snapshot != null)
-            {
-                _pageScanMode = true;
-                _activePageNumber = 0;
-                _pageAnalysisCache.Clear();
-                _refreshingAfterEdit = false;
-                _issues.Enabled = true;
-                _suggestions.Enabled = true;
-                await AnalyzeCurrentPageAsync();
-                return;
-            }
-
-            bool committed = false;
-            try
-            {
-                await EnsureBridgeAsync();
-                for (int attempt = 0; attempt < 3 && !IsDisposed; attempt++)
-                {
-                    Word.Document document = null;
-                    Word.Range content = null;
-                    WordTextSnapshot freshSnapshot = null;
-                    string documentName = null;
-                    try
-                    {
-                        document = _word.ActiveDocument;
-                        if (document == null)
-                        {
-                            ClearDocumentFindings();
-                            _status.Text = "سند فعالی وجود ندارد.";
-                            return;
-                        }
-                        documentName = document.FullName;
-                        content = document.Content;
-                        freshSnapshot = new WordTextSnapshot(content.Text ?? string.Empty, content.Start);
-                    }
-                    finally
-                    {
-                        if (content != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(content);
-                        if (document != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(document);
-                    }
-
-                    AnalysisResult result = await _bridge.AnalyzeAsync(freshSnapshot, CreateAnalysisOptions(), CancellationToken.None);
-                    if (IsDisposed || result.IsCancelled) return;
-
-                    // Do not publish offsets if the user edited or switched documents during analysis.
-                    Word.Document verifyDocument = null;
-                    Word.Range verifyContent = null;
-                    bool stillCurrent = false;
-                    try
-                    {
-                        verifyDocument = _word.ActiveDocument;
-                        if (verifyDocument != null &&
-                            string.Equals(verifyDocument.FullName, documentName, StringComparison.Ordinal))
-                        {
-                            verifyContent = verifyDocument.Content;
-                            stillCurrent = string.Equals(verifyContent.Text ?? string.Empty,
-                                freshSnapshot.Text, StringComparison.Ordinal);
-                        }
-                    }
-                    finally
-                    {
-                        if (verifyContent != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(verifyContent);
-                        if (verifyDocument != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(verifyDocument);
-                    }
-                    if (!stillCurrent) continue;
-
-                    ApplyLearningPreferences(result.Issues);
-                    _snapshot = freshSnapshot;
-                    _snapshotDocumentFullName = documentName;
-                    _snapshotDocumentText = freshSnapshot.Text;
-                    _snapshotDocumentStart = freshSnapshot.WordStart;
-                    _currentIssues = FilterIgnoredIssues(AddTerminologyIssues(freshSnapshot.Text, result.Issues)).ToList();
-                    _refreshingAfterEdit = false;
-                    _issues.Enabled = true;
-                    _suggestions.Enabled = true;
-                    RefreshIssueList(true);
-                    _status.Text = string.Format("اصلاح ثبت شد • بررسی تازه کامل شد • {0} مورد",
-                        _currentIssues.Count);
-                    committed = true;
-                    break;
-                }
-
-                if (!committed && !IsDisposed)
-                    _status.Text = "متن سند هنگام بررسی تغییر می‌کند؛ فهرست قبلی حفظ شد. چند لحظه بعد به‌روزرسانی خودکار دوباره تلاش می‌کند.";
-            }
-            catch (Exception ex)
-            {
-                if (!IsDisposed) _status.Text = "به‌روزرسانی پس از اصلاح انجام نشد: " + ex.Message;
-            }
-            finally
-            {
-                _refreshingAfterEdit = false;
-                if (!IsDisposed)
-                {
-                    _issues.Enabled = true;
-                    _suggestions.Enabled = true;
-                    if (_snapshot != null && _preferences.AutomaticRecheck)
-                    {
-                        _autoAnalysisEnabled = true;
-                        _incrementalTimer.Stop();
-                        _incrementalTimer.Start();
-                    }
-                    else
-                    {
-                        _autoAnalysisEnabled = false;
-                        _incrementalTimer.Stop();
-                    }
-                }
-            }
+            // Manual scans use different offset scopes. Always return to page review
+            // after an edit, even if the previous snapshot was cleared. Never
+            // silently launch a whole-document scan as a fallback.
+            _pageScanMode = true;
+            _activePageNumber = 0;
+            _pageAnalysisCache.Clear();
+            _refreshingAfterEdit = false;
+            _issues.Enabled = true;
+            _suggestions.Enabled = true;
+            await AnalyzeCurrentPageAsync();
         }
 
         private static void SelectAndRevealRange(Word.Range range)
