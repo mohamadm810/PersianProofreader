@@ -722,7 +722,9 @@ namespace PersianProofreader.AddIn
                     : " | تحلیل‌گرهای ناموفق: " + analyzerErrors;
                 _status.Text = string.Format("بررسی تمام شد • {0} مورد • {1:N0} میلی‌ثانیه{2}",
                     _currentIssues.Count, elapsedMilliseconds, suffix);
-                if (_currentIssues.Count == 0) _details.Text = "موردی پیدا نشد.";
+                if (analyzerErrors > 0)
+                    _details.Text = "برخی تحلیل‌گرها اجرا نشدند؛ نتیجهٔ بررسی کامل نیست. برای تلاش مجدد، بررسی را دوباره اجرا کنید.";
+                else if (_currentIssues.Count == 0) _details.Text = "موردی پیدا نشد.";
             }
             catch (OperationCanceledException)
             {
