@@ -6,15 +6,14 @@ using Word = Microsoft.Office.Interop.Word;
 namespace PersianProofreader.AddIn
 {
     /// <summary>
-    /// Captures only the body range of the page containing Word's current caret.
+    /// Captures only the body range of the page containing Word's current selection.
     /// The built-in \Page bookmark is resolved by Word, so pagination remains
     /// authoritative and no full-document text read is needed.
     /// </summary>
     internal static class WordPageRangeCapture
     {
-        // Use the first visible body page, even when scrolling does not move the caret.
-        // Word's page navigation ranges do not change the user's selection.
-        internal static int VisiblePageNumber(Word.Selection selection)
+        // Resolve the page containing the current selection without moving it.
+        internal static int CurrentSelectionPageNumber(Word.Selection selection)
         {
             Word.Range anchor = null;
             try
