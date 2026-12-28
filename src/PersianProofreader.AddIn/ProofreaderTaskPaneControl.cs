@@ -234,7 +234,7 @@ namespace PersianProofreader.AddIn
             // Defer through the existing debounce timer so Word has completed activation.
             VisibleChanged += (s, e) =>
             {
-                if (!IsDisposed && Visible && _pageScanMode && _snapshot == null)
+                if (!IsDisposed && Visible && _pageScanMode)
                     QueueIncrementalRefresh();
             };
             if (Visible && _pageScanMode && _snapshot == null)
@@ -1227,7 +1227,7 @@ namespace PersianProofreader.AddIn
         private async void IncrementalTimer_Tick(object sender, EventArgs e)
         {
             _incrementalTimer.Stop();
-            if (IsDisposed || _refreshingAfterEdit) return;
+            if (IsDisposed || !Visible || _refreshingAfterEdit) return;
             if (_pageScanMode)
             {
                 if (_cancellation != null) { _incrementalTimer.Start(); return; }
