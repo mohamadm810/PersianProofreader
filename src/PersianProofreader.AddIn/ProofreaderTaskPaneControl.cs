@@ -1377,7 +1377,9 @@ namespace PersianProofreader.AddIn
                 finally { SafeReleaseComObject(live); }
                 if (!unchanged)
                 {
-                    ClearDocumentFindings();
+                    _pageScanMode = true;
+                    _activePageNumber = 0;
+                    _pageAnalysisCache.Clear();
                     await AnalyzeCurrentPageAsync();
                 }
                 return;
@@ -2174,7 +2176,9 @@ namespace PersianProofreader.AddIn
             // return to the lightweight page workflow instead of rescanning every story.
             if (_storySnapshots != null)
             {
-                ClearDocumentFindings();
+                _pageScanMode = true;
+                _activePageNumber = 0;
+                _pageAnalysisCache.Clear();
                 _refreshingAfterEdit = false;
                 _issues.Enabled = true;
                 _suggestions.Enabled = true;
