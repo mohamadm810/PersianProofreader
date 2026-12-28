@@ -68,7 +68,7 @@ namespace PersianProofreader.AddIn
         private string _ignoredDocumentFullName;
         private readonly Word.ApplicationEvents4_Event _wordEvents;
         private readonly System.Windows.Forms.Timer _incrementalTimer;
-        private readonly System.Windows.Forms.Timer _viewportTimer;
+        private readonly System.Windows.Forms.Timer _selectionPageTimer;
         private CancellationTokenSource _incrementalCancellation;
         private int _incrementalRevision;
         private bool _autoAnalysisEnabled;
@@ -91,9 +91,9 @@ namespace PersianProofreader.AddIn
             _wordEvents.DocumentChange += Word_DocumentChange;
             _incrementalTimer = new System.Windows.Forms.Timer { Interval = 700 };
             _incrementalTimer.Tick += IncrementalTimer_Tick;
-            _viewportTimer = new System.Windows.Forms.Timer { Interval = 1200 };
-            _viewportTimer.Tick += ViewportTimer_Tick;
-            _viewportTimer.Start();
+            _selectionPageTimer = new System.Windows.Forms.Timer { Interval = 1200 };
+            _selectionPageTimer.Tick += SelectionPageTimer_Tick;
+            _selectionPageTimer.Start();
             AutoScaleMode = AutoScaleMode.Dpi;
             AutoScaleDimensions = new SizeF(96F, 96F);
             RightToLeft = RightToLeft.Yes;
@@ -255,9 +255,9 @@ namespace PersianProofreader.AddIn
                 _incrementalTimer.Stop();
                 _incrementalTimer.Tick -= IncrementalTimer_Tick;
                 _incrementalTimer.Dispose();
-                _viewportTimer.Stop();
-                _viewportTimer.Tick -= ViewportTimer_Tick;
-                _viewportTimer.Dispose();
+                _selectionPageTimer.Stop();
+                _selectionPageTimer.Tick -= SelectionPageTimer_Tick;
+                _selectionPageTimer.Dispose();
                 _wordEvents.WindowSelectionChange -= Word_WindowSelectionChange;
                 _wordEvents.DocumentChange -= Word_DocumentChange;
                 SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;
@@ -1174,7 +1174,7 @@ namespace PersianProofreader.AddIn
             }
         }
 
-        private void ViewportTimer_Tick(object sender, EventArgs e)
+        private void SelectionPageTimer_Tick(object sender, EventArgs e)
         {
             if (IsDisposed || !Visible || !_pageScanMode || _refreshingAfterEdit || _cancellation != null ||
                 _activePageNumber == 0 || _incrementalTimer.Enabled) return;
@@ -1182,11 +1182,11 @@ namespace PersianProofreader.AddIn
             try
             {
                 selection = _word.Selection;
-                int visiblePage = WordPageRangeCapture.VisiblePageNumber(selection);
+                int visiblePage = WordPageRangeCapture.CurrentSelectionPageNumber(selection);
                 if (visiblePage > 0 && visiblePage != _activePageNumber)
                 {
-                    // A page worker must not continue consuming CPU after the viewport
-                    // moves. Its revision/token guards prevent publishing old findings.
+                    // A page worker must not continue after the selection moves to another page.
+                    // Its revision/token guards prevent publishing stale findings.
                     if (_pageCancellation != null && !_pageCancellation.IsCancellationRequested)
                         _pageCancellation.Cancel();
                     QueueIncrementalRefresh();
