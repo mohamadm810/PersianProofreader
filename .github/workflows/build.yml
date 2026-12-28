@@ -286,11 +286,12 @@ jobs:
         shell: pwsh
         run: |
           $capture = Get-Content "src/PersianProofreader.AddIn/WordPageRangeCapture.cs" -Raw
-          if ($capture -notmatch 'pageAnchor = selectionRange\.Duplicate' -or
-              $capture -notmatch 'pageAnchor\.Collapse\(Word\.WdCollapseDirection\.wdCollapseStart\)' -or
-              $capture -notmatch 'pageAnchor\.get_Information\(Word\.WdInformation\.wdActiveEndPageNumber\)' -or
-              $capture -notmatch 'Release\(pageAnchor\)') {
-            throw "The page cache key must match the first page returned by Word's \\Page bookmark, even for a multi-page selection."
+          if ($capture -notmatch 'visible = window\.VisibleRange' -or
+              $capture -notmatch 'anchor = visible\.Duplicate' -or
+              $capture -notmatch 'anchor\.Collapse\(Word\.WdCollapseDirection\.wdCollapseStart\)' -or
+              $capture -notmatch 'anchor\.get_Information\(Word\.WdInformation\.wdActiveEndPageNumber\)' -or
+              $capture -notmatch 'Release\(anchor\)') {
+            throw "Page analysis must key the cache from the first visible body page without changing the user's selection."
           }
       - name: Guard session-scoped ignore and manual-only document switching
         shell: pwsh
