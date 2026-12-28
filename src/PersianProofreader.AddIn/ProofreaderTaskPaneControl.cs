@@ -2161,6 +2161,9 @@ namespace PersianProofreader.AddIn
             _applyRuleButton.Enabled = false;
             _status.Text = "اصلاح انجام شد؛ فهرست ایرادها بدون بستن پنل در حال بازسازی است…";
 
+            // An explicit correction resumes review even if the previous page scan
+            // was manually stopped. Otherwise the paused guard would leave stale findings.
+            _pageScanPaused = false;
             // A page edit invalidates and rechecks only its own page.
             if (_pageScanMode)
             {
