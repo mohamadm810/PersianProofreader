@@ -43,6 +43,8 @@ namespace Microsoft.Office.Interop.Word
         StoryRanges StoryRanges { get; }
         Paragraphs Paragraphs { get; }
         Range Range(ref object start, ref object end);
+        Range GoTo(ref object what, ref object which, ref object count, ref object name);
+        int ComputeStatistics(WdStatistic statistic, ref object includeFootnotes);
     }
 
     public interface Selection
@@ -107,6 +109,21 @@ namespace Microsoft.Office.Interop.Word
     public enum WdInformation
     {
         wdActiveEndPageNumber = 3
+    }
+
+    public enum WdGoToItem
+    {
+        wdGoToPage = 1
+    }
+
+    public enum WdGoToDirection
+    {
+        wdGoToAbsolute = 1
+    }
+
+    public enum WdStatistic
+    {
+        wdStatisticPages = 2
     }
 
     public interface Bookmarks
