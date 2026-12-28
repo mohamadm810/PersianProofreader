@@ -282,6 +282,12 @@ namespace PersianProofreader.AddIn
 
         private async void AnalyzeButton_Click(object sender, EventArgs e)
         {
+            // The same button also displays the stop action during a whole-document scan.
+            if (_cancellation != null)
+            {
+                CancelAnalysis();
+                return;
+            }
             if (_pageCancellation != null && !_pageCancellation.IsCancellationRequested)
             {
                 _incrementalTimer.Stop();
