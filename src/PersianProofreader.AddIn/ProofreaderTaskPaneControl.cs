@@ -1022,8 +1022,8 @@ namespace PersianProofreader.AddIn
                 if (_pageCancellation != null) _pageCancellation.Cancel();
                 if (_snapshot != null)
                 {
-                    if (_pageScanMode) await AnalyzeCurrentPageAsync();
-                    else await AnalyzeAsync(false);
+                    if (!_pageScanMode) { _pageScanMode = true; _activePageNumber = 0; }
+                    await AnalyzeCurrentPageAsync();
                 }
             }
         }
@@ -2763,8 +2763,8 @@ namespace PersianProofreader.AddIn
                     _status.Text = "تنظیمات ویراستاری ذخیره شد؛ نتایج در حال به‌روزرسانی است…";
                     if (_snapshot != null)
                     {
-                        if (_pageScanMode) await AnalyzeCurrentPageAsync();
-                        else await AnalyzeAsync(false);
+                        if (!_pageScanMode) { _pageScanMode = true; _activePageNumber = 0; }
+                        await AnalyzeCurrentPageAsync();
                     }
                 }
                 catch (Exception ex)
@@ -3285,8 +3285,10 @@ namespace PersianProofreader.AddIn
                         }
                         else
                         {
-                            // The full-document list may already be filtered; rebuild it.
-                            await AnalyzeAsync(false);
+                            // Restore the current page without implicitly scanning the whole document.
+                            _pageScanMode = true;
+                            _activePageNumber = 0;
+                            await AnalyzeCurrentPageAsync();
                         }
                     }
                     _status.Text = "فهرست موارد نادیده‌گرفته‌شده ذخیره شد.";
