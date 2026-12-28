@@ -78,6 +78,7 @@ namespace PersianProofreader.AddIn
         private int _activePageNumber;
         private int _pageScanRevision;
         private CancellationTokenSource _pageCancellation;
+        private bool _pageScanPaused;
 
         public ProofreaderTaskPaneControl(Word.Application word, Func<WordDocumentBridge> bridgeFactory)
         {
@@ -291,10 +292,12 @@ namespace PersianProofreader.AddIn
             if (_pageCancellation != null && !_pageCancellation.IsCancellationRequested)
             {
                 _incrementalTimer.Stop();
+                _pageScanPaused = true;
                 _pageCancellation.Cancel();
                 _status.Text = "درخواست توقف بررسی صفحه ثبت شد…";
                 return;
             }
+            _pageScanPaused = false;
             await AnalyzeCurrentPageAsync();
         }
 
@@ -327,6 +330,11 @@ namespace PersianProofreader.AddIn
                     _snapshot.WordStart == page.Snapshot.WordStart &&
                     string.Equals(_snapshot.Text, page.Snapshot.Text, StringComparison.Ordinal);
                 _pageAnalysisCache.BeginDocument(documentName);
+                // A manual stop must not be undone by a queued caret-change refresh.
+                // Moving to a different page or document resumes normal incremental scanning.
+                if (_pageScanPaused && string.Equals(_snapshotDocumentFullName, documentName, StringComparison.Ordinal) &&
+                    _activePageNumber == page.PageNumber) return;
+                _pageScanPaused = false;
                 if (sameDisplayedPage && _pageCancellation != null && !_pageCancellation.IsCancellationRequested)
                     return;
                 _pageScanMode = true;
@@ -1227,6 +1235,7 @@ namespace PersianProofreader.AddIn
             _autoAnalysisEnabled = false;
             _pageScanMode = true;
             _activePageNumber = 0;
+            _pageScanPaused = false;
             _pageAnalysisCache.Clear();
             _pageScanRevision++;
             if (_pageCancellation != null) _pageCancellation.Cancel();
