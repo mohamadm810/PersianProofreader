@@ -78,8 +78,9 @@ namespace PersianProofreader.AddIn
 
         private static void Release(object value)
         {
-            if (value != null && Marshal.IsComObject(value))
-                Marshal.ReleaseComObject(value);
+            if (value == null || !Marshal.IsComObject(value)) return;
+            try { Marshal.ReleaseComObject(value); }
+            catch { /* Cleanup must not mask a page-capture or Word COM failure. */ }
         }
     }
 
