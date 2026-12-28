@@ -286,12 +286,17 @@ jobs:
         shell: pwsh
         run: |
           $capture = Get-Content "src/PersianProofreader.AddIn/WordPageRangeCapture.cs" -Raw
-          if ($capture -notmatch 'anchor = selection\.Range' -or
+          $pane = Get-Content "src/PersianProofreader.AddIn/ProofreaderTaskPaneControl.cs" -Raw
+          if ($capture -notmatch 'CurrentSelectionPageNumber\(Word\.Selection selection\)' -or
+              $capture -notmatch 'anchor = selection\.Range' -or
               $capture -notmatch 'anchor\.Collapse\(Word\.WdCollapseDirection\.wdCollapseStart\)' -or
               $capture -notmatch 'anchor\.get_Information\(Word\.WdInformation\.wdActiveEndPageNumber\)' -or
               $capture -notmatch 'Release\(anchor\)' -or
-              $capture -match 'VisibleRange') {
-            throw "Page analysis must capture a supported Word range without changing the user's selection."
+              $capture -match 'VisibleRange' -or
+              $pane -notmatch '_selectionPageTimer' -or
+              $pane -match '_viewportTimer|ViewportTimer_Tick' -or
+              $pane -notmatch 'int selectionPage = WordPageRangeCapture\.CurrentSelectionPageNumber\(selection\)') {
+            throw "Page analysis must identify the page containing the current selection and must not claim to detect viewport scrolling."
           }
       - name: Guard session-scoped ignore and manual-only document switching
         shell: pwsh
