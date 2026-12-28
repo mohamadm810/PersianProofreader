@@ -16,33 +16,27 @@ namespace PersianProofreader.AddIn
         // Word's page navigation ranges do not change the user's selection.
         internal static int VisiblePageNumber(Word.Selection selection)
         {
-            Word.Window window = null;
-            Word.Range visible = null, anchor = null;
+            Word.Range anchor = null;
             try
             {
-                window = selection.Application.ActiveWindow;
-                visible = window.VisibleRange;
-                anchor = visible.Duplicate;
+                anchor = selection.Range;
                 anchor.Collapse(Word.WdCollapseDirection.wdCollapseStart);
                 if (anchor.StoryType != Word.WdStoryType.wdMainTextStory) return 0;
                 return Convert.ToInt32(anchor.get_Information(Word.WdInformation.wdActiveEndPageNumber),
                     System.Globalization.CultureInfo.InvariantCulture);
             }
-            finally { Release(anchor); Release(visible); Release(window); }
+            finally { Release(anchor); }
         }
 
         internal static WordPageRangeSnapshot Capture(Word.Selection selection)
         {
             if (selection == null) throw new ArgumentNullException(nameof(selection));
             Word.Document document = null;
-            Word.Window window = null;
-            Word.Range visible = null, anchor = null, start = null, next = null, body = null;
+            Word.Range anchor = null, start = null, next = null, body = null;
             try
             {
                 document = selection.Document;
-                window = selection.Application.ActiveWindow;
-                visible = window.VisibleRange;
-                anchor = visible.Duplicate;
+                anchor = selection.Range;
                 anchor.Collapse(Word.WdCollapseDirection.wdCollapseStart);
                 if (anchor.StoryType != Word.WdStoryType.wdMainTextStory)
                     throw new InvalidOperationException("برای بررسی صفحه، متن اصلی سند باید نمایان باشد.");
@@ -71,8 +65,7 @@ namespace PersianProofreader.AddIn
             }
             finally
             {
-                Release(body); Release(next); Release(start); Release(anchor);
-                Release(visible); Release(window); Release(document);
+                Release(body); Release(next); Release(start); Release(anchor); Release(document);
             }
         }
 
