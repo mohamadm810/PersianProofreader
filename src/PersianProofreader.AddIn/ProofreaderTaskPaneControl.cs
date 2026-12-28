@@ -1296,8 +1296,11 @@ namespace PersianProofreader.AddIn
                 _addToDictionaryButton.Visible = false;
                 _ignoreIssueButton.Visible = false;
                 _ignoreIssueButton.Enabled = false;
-                _status.Text = "سند فعال تغییر کرد؛ بررسی کامل سند جدید آغاز می‌شود…";
-                await AnalyzeAsync(false);
+                // A document switch must not implicitly start an expensive full-document
+                // scan. Only the explicit whole-document command may do that.
+                ClearDocumentFindings();
+                _status.Text = "سند فعال تغییر کرد؛ بررسی صفحهٔ جاری آغاز می‌شود…";
+                await AnalyzeCurrentPageAsync();
                 return;
             }
 
