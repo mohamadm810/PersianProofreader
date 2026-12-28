@@ -1182,8 +1182,8 @@ namespace PersianProofreader.AddIn
             try
             {
                 selection = _word.Selection;
-                int visiblePage = WordPageRangeCapture.CurrentSelectionPageNumber(selection);
-                if (visiblePage > 0 && visiblePage != _activePageNumber)
+                int selectionPage = WordPageRangeCapture.CurrentSelectionPageNumber(selection);
+                if (selectionPage > 0 && selectionPage != _activePageNumber)
                 {
                     // A page worker must not continue after the selection moves to another page.
                     // Its revision/token guards prevent publishing stale findings.
