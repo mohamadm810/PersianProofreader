@@ -2172,9 +2172,10 @@ namespace PersianProofreader.AddIn
                 return;
             }
 
-            // A whole-document scan is an explicit operation. After an edit,
-            // return to the lightweight page workflow instead of rescanning every story.
-            if (_storySnapshots != null)
+            // Manual scans (document, selection or paragraph) have different offset
+            // scopes. After an edit, discard their results and return to page review.
+            // Never rebuild a full document implicitly after a correction.
+            if (_snapshot != null)
             {
                 _pageScanMode = true;
                 _activePageNumber = 0;
