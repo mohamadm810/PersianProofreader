@@ -1375,7 +1375,11 @@ namespace PersianProofreader.AddIn
                 }
                 catch { }
                 finally { SafeReleaseComObject(live); }
-                if (!unchanged) await AnalyzeAsync(false);
+                if (!unchanged)
+                {
+                    ClearDocumentFindings();
+                    await AnalyzeCurrentPageAsync();
+                }
                 return;
             }
             if (currentSnapshot == null || string.Equals(currentSnapshot.Text, _snapshot.Text, StringComparison.Ordinal))
@@ -2166,13 +2170,15 @@ namespace PersianProofreader.AddIn
                 return;
             }
 
-            // A story-aware scan must rebuild all identities after a mutation.
+            // A whole-document scan is an explicit operation. After an edit,
+            // return to the lightweight page workflow instead of rescanning every story.
             if (_storySnapshots != null)
             {
+                ClearDocumentFindings();
                 _refreshingAfterEdit = false;
                 _issues.Enabled = true;
                 _suggestions.Enabled = true;
-                await AnalyzeAsync(false);
+                await AnalyzeCurrentPageAsync();
                 return;
             }
 
