@@ -1127,7 +1127,13 @@ namespace PersianProofreader.AddIn
                 selection = _word.Selection;
                 int visiblePage = WordPageRangeCapture.VisiblePageNumber(selection);
                 if (visiblePage > 0 && visiblePage != _activePageNumber)
+                {
+                    // A page worker must not continue consuming CPU after the viewport
+                    // moves. Its revision/token guards prevent publishing old findings.
+                    if (_pageCancellation != null && !_pageCancellation.IsCancellationRequested)
+                        _pageCancellation.Cancel();
                     QueueIncrementalRefresh();
+                }
             }
             catch (System.Runtime.InteropServices.COMException) { }
             catch (InvalidOperationException) { }
