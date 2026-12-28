@@ -325,7 +325,7 @@ namespace PersianProofreader.AddIn
                 string documentName = document.FullName;
                 selection = _word.Selection;
                 WordPageRangeSnapshot page = WordPageRangeCapture.Capture(selection);
-                bool sameDisplayedPage = string.Equals(_snapshotDocumentFullName, documentName, StringComparison.Ordinal) &&
+                bool sameDisplayedPage = _pageScanMode && string.Equals(_snapshotDocumentFullName, documentName, StringComparison.Ordinal) &&
                     _activePageNumber == page.PageNumber && _snapshot != null &&
                     _snapshot.WordStart == page.Snapshot.WordStart &&
                     string.Equals(_snapshot.Text, page.Snapshot.Text, StringComparison.Ordinal);
