@@ -1107,7 +1107,7 @@ namespace PersianProofreader.AddIn
                 }
 
                 _status.Text = "سند فعال تغییر کرد؛ صفحهٔ جاری آمادهٔ بررسی است.";
-                if (resumeAutomaticAnalysis)
+                if (resumeAutomaticAnalysis && Visible)
                     _ = AnalyzeCurrentPageAsync();
             }
             catch (Exception ex)
@@ -1128,7 +1128,7 @@ namespace PersianProofreader.AddIn
 
         private void ViewportTimer_Tick(object sender, EventArgs e)
         {
-            if (IsDisposed || !_pageScanMode || _refreshingAfterEdit || _cancellation != null ||
+            if (IsDisposed || !Visible || !_pageScanMode || _refreshingAfterEdit || _cancellation != null ||
                 _activePageNumber == 0 || _incrementalTimer.Enabled) return;
             Word.Selection selection = null;
             try
@@ -1151,7 +1151,7 @@ namespace PersianProofreader.AddIn
 
         private void Word_WindowSelectionChange(Word.Selection selection)
         {
-            if (IsDisposed || !_pageScanMode || _refreshingAfterEdit) return;
+            if (IsDisposed || !Visible || !_pageScanMode || _refreshingAfterEdit) return;
             // Debounce caret movement; capture only the active page after the user pauses.
             _incrementalTimer.Stop();
             _incrementalTimer.Start();
