@@ -393,13 +393,21 @@ namespace PersianProofreader.AddIn
 
                 ApplyLearningPreferences(result.Issues);
                 var issues = AddTerminologyIssues(page.Snapshot.Text, result.Issues).ToList();
-                _pageAnalysisCache.Store(page.PageNumber, page.Snapshot, issues);
+                // Partial results must not become a permanent cache hit: a failed
+                // analyzer may succeed on a later retry.
+                if (result.AnalyzerErrors.Count == 0)
+                    _pageAnalysisCache.Store(page.PageNumber, page.Snapshot, issues);
                 _currentIssues = FilterIgnoredIssues(issues).ToList();
                 _analysisProgress.Value = 100;
                 RefreshIssueList(true);
                 _status.Text = "بررسی صفحهٔ " + ToPersianDigits(page.PageNumber.ToString()) + " تمام شد • " +
                     ToPersianDigits(_currentIssues.Count.ToString()) + " مورد • " + result.ElapsedMilliseconds.ToString("N0") + " میلی‌ثانیه";
-                if (_currentIssues.Count == 0) _details.Text = "در این صفحه موردی پیدا نشد.";
+                if (result.AnalyzerErrors.Count > 0)
+                {
+                    _status.Text += " • بررسی ناقص؛ خطای " + ToPersianDigits(result.AnalyzerErrors.Count.ToString()) + " تحلیل‌گر";
+                    _details.Text = "برخی تحلیل‌گرها اجرا نشدند. برای تلاش مجدد، بررسی صفحه جاری را بزنید.";
+                }
+                else if (_currentIssues.Count == 0) _details.Text = "در این صفحه موردی پیدا نشد.";
             }
             catch (OperationCanceledException) { }
             catch (Exception ex)
