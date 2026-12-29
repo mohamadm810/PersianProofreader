@@ -7,8 +7,8 @@ namespace PersianProofreader.AddIn
 {
     /// <summary>
     /// Captures only the body range of the page containing Word's current selection.
-    /// The built-in \Page bookmark is resolved by Word, so pagination remains
-    /// authoritative and no full-document text read is needed.
+    /// Word resolves physical page boundaries with Document.GoTo; no full-document
+    /// text read is needed. This is selection-based, not viewport-based.
     /// </summary>
     internal static class WordPageRangeCapture
     {
