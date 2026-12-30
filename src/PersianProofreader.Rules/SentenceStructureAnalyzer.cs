@@ -9,7 +9,6 @@ namespace PersianProofreader.Rules
 {
     public sealed class SentenceStructureAnalyzer : TextAnalyzerBase
     {
-        private const int LongSentenceWordThreshold = 40;
         private static readonly Regex Words = new Regex(@"[\u0621-\u063A\u0641-\u064A\u066E-\u06D3\u06FA-\u06FC]+(?:\u200C[\u0621-\u063A\u0641-\u064A\u066E-\u06D3\u06FA-\u06FC]+)*", RegexOptions.Compiled);
         private static readonly Regex RepeatedConjunction = new Regex(
             @"(?<![\u0600-\u06FF])و\s+و(?![\u0600-\u06FF])", RegexOptions.Compiled);
@@ -25,21 +24,11 @@ namespace PersianProofreader.Rules
                 yield return Create("STRUCT-REPEATED-CONJUNCTION", text, m.Index, m.Length,
                     "تکرار حرف ربط", "حرف ربط «و» پشت سر هم تکرار شده است.", string.Empty);
 
-            int sentenceStart = 0;
-            for (int i = 0; i < text.Length; i++)
-            {
-                if (!IsTerminator(text[i])) continue;
-                AddLongSentenceIfNeeded(text, sentenceStart, i + 1, out TextIssue issue);
-                if (issue != null) yield return issue;
-                sentenceStart = i + 1;
-            }
-            AddLongSentenceIfNeeded(text, sentenceStart, text.Length, out TextIssue finalIssue);
-            if (finalIssue != null) yield return finalIssue;
-
             int last = text.Length - 1;
             while (last >= 0 && char.IsWhiteSpace(text[last])) last--;
             while (last >= 0 && IsClosing(text[last])) last--;
-            if (last >= 0 && HasPersianText(text) && Words.Matches(text).Count >= 3 && !IsTerminator(text[last]))
+            if (last >= 0 && HasPersianText(text) && Words.Matches(text).Count >= 3 &&
+                !IsTerminator(text[last]) && !LooksLikeHeading(text, last))
             {
                 yield return new TextIssue
                 {
@@ -57,27 +46,6 @@ namespace PersianProofreader.Rules
             }
         }
 
-        private static void AddLongSentenceIfNeeded(string text, int start, int end, out TextIssue issue)
-        {
-            while (start < end && char.IsWhiteSpace(text[start])) start++;
-            while (end > start && char.IsWhiteSpace(text[end - 1])) end--;
-            if (end <= start)
-            {
-                issue = null;
-                return;
-            }
-
-            string sentence = text.Substring(start, end - start);
-            if (Words.Matches(sentence).Count <= LongSentenceWordThreshold)
-            {
-                issue = null;
-                return;
-            }
-
-            issue = Create("STRUCT-LONG-SENTENCE", text, start, end - start,
-                "جمله طولانی", "جمله بیش از ۴۰ واژه دارد و بهتر است از نظر خوانایی بازبینی شود.", string.Empty);
-        }
-
         private static TextIssue Create(string id, string source, int start, int length,
             string message, string explanation, string replacement)
         {
@@ -91,6 +59,25 @@ namespace PersianProofreader.Rules
                     new[] { new CorrectionSuggestion { Replacement = replacement, Description = "پیشنهاد", Score = 0.5 } },
                 CanAutoReplace = false
             };
+        }
+
+        private static bool LooksLikeHeading(string text, int lastContentIndex)
+        {
+            int paragraphStart = Math.Max(text.LastIndexOf('\r', lastContentIndex), text.LastIndexOf('\n', lastContentIndex)) + 1;
+            string paragraph = text.Substring(paragraphStart, lastContentIndex - paragraphStart + 1).Trim();
+            if (paragraph.Length == 0 || paragraph.Length > 100) return false;
+            if (paragraph.IndexOfAny(new[] { '.', '!', '?', '؟', '،', '؛', ':' }) >= 0) return false;
+            if (RepeatedConjunction.IsMatch(paragraph)) return false;
+
+            MatchCollection words = Words.Matches(paragraph);
+            if (words.Count < 4 || words.Count > 12) return false;
+
+            // A short, verbless final paragraph is more likely to be a heading or caption
+            // than a sentence. Avoid asking users to add a full stop to titles.
+            string[] finiteVerbMarkers = { "است", "هست", "بود", "بودند", "شد", "شده", "شدند", "شود", "شوند", "باشد", "باشند", "دارم", "داری", "دارد", "دارند", "کرد", "کردند", "می‌شود", "می‌شوند", "می‌باشد" };
+            foreach (Match word in words)
+                if (Array.IndexOf(finiteVerbMarkers, word.Value) >= 0) return false;
+            return true;
         }
 
         private static bool IsTerminator(char c) { return c == '.' || c == '!' || c == '?' || c == '؟'; }

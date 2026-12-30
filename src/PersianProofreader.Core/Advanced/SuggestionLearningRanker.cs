@@ -27,12 +27,19 @@ namespace PersianProofreader.Core.Advanced
                     OriginalIndex = index
                 }).ToArray();
 
+                // A manual edit is remembered against the exact source phrase and rule.
+                // Promote it only when the analyzer independently offers that replacement;
+                // never inject an unvalidated user string into the suggestion list.
+                string preferredReplacement = store.GetPreferredReplacement(issue.RuleId, issue.OriginalText);
                 foreach (var item in ranked)
                 {
                     if (item.Suggestion == null || string.IsNullOrEmpty(item.Suggestion.Replacement))
                         continue;
                     item.Suggestion.Score *= store.GetPriorityMultiplier(
                         issue.RuleId, item.Suggestion.Replacement);
+                    if (!string.IsNullOrEmpty(preferredReplacement) &&
+                        string.Equals(item.Suggestion.Replacement, preferredReplacement, StringComparison.Ordinal))
+                        item.Suggestion.Score += 1.0;
                 }
 
                 issue.Suggestions = ranked

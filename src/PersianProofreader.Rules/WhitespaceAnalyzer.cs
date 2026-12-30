@@ -93,7 +93,7 @@ namespace PersianProofreader.Rules
                     Description = replacement.Length == 0 ? "حذف فاصله" : replacement == " " ? "افزودن یک فاصله" : "اصلاح فاصله",
                     Score = 1.0
                 }},
-                CanAutoReplace = true
+                CanAutoReplace = false
             };
         }
 

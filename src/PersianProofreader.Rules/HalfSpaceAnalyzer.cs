@@ -99,7 +99,7 @@ namespace PersianProofreader.Rules
             return new TextIssue
             {
                 Id = id, RuleId = id, Category = IssueCategory.HalfSpace,
-                Severity = IssueSeverity.Warning, Confidence = IssueConfidence.ProbableError,
+                Severity = IssueSeverity.Warning, Confidence = IssueConfidence.CertainError,
                 StartOffset = start, Length = length, OriginalText = original,
                 Message = "نیازمند اصلاح نیم‌فاصله", Explanation = explanation,
                 Suggestions = new[] { new CorrectionSuggestion
