@@ -3091,7 +3091,16 @@ namespace PersianProofreader.AddIn
                 {
                     string permanentKey = PermanentIgnoredIssueKey(selected.Issue);
                     if (_permanentIgnoredIssueKeys.Add(permanentKey))
-                        SavePermanentIgnoredIssues();
+                    {
+                        try { SavePermanentIgnoredIssues(); }
+                        catch
+                        {
+                            // A failed disk write must not leave an unsaved permanent
+                            // ignore active in memory for the rest of the session.
+                            _permanentIgnoredIssueKeys.Remove(permanentKey);
+                            throw;
+                        }
+                    }
                 }
                 else
                 {
