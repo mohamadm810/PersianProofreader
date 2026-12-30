@@ -3861,6 +3861,21 @@ namespace PersianProofreader.AddIn
             object style = null;
             try
             {
+                // Custom heading styles may have arbitrary names. Respect Word's
+                // outline level before falling back to localized style names.
+                Word.ParagraphFormat paragraphFormat = null;
+                try
+                {
+                    paragraphFormat = range.ParagraphFormat;
+                    int level = (int)paragraphFormat.OutlineLevel;
+                    if (level >= 1 && level <= 9) return true;
+                    // Mixed/undefined outline levels are not safe to format.
+                    if (level != 10) return true;
+                }
+                finally
+                {
+                    if (paragraphFormat != null) SafeReleaseComObject(paragraphFormat);
+                }
                 style = range.GetType().InvokeMember("Style",
                     BindingFlags.GetProperty | BindingFlags.Public | BindingFlags.Instance,
                     null, range, null);
