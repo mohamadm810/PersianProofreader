@@ -450,6 +450,12 @@ namespace PersianProofreader.AddIn
                 // page that is now active. Only the current revision may publish failure.
                 if (!IsDisposed && (scanRevision == 0 || scanRevision == _pageScanRevision))
                 {
+                    if (HasNoOpenDocuments())
+                    {
+                        ClearDocumentFindings();
+                        _status.Text = "سند فعالی وجود ندارد.";
+                        return;
+                    }
                     _snapshot = null;
                     _storySnapshots = null;
                     _issueStories.Clear();
