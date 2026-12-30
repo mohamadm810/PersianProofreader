@@ -3376,8 +3376,19 @@ namespace PersianProofreader.AddIn
                 };
                 Action saveChanges = () =>
                 {
-                    vocabulary.Save(path);
-                    changed = true;
+                    try
+                    {
+                        vocabulary.Save(path);
+                        changed = true;
+                    }
+                    catch
+                    {
+                        // Do not let an unsuccessful edit leak into a later save.
+                        // Reload the persisted dictionary before accepting more edits.
+                        vocabulary = PersianProofreader.Core.Spelling.PersonalVocabulary.Load(path);
+                        refresh();
+                        throw;
+                    }
                     refresh();
                 };
                 add.Click += (s, args) =>
