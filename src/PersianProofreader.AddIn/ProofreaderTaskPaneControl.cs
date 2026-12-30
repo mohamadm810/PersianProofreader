@@ -883,6 +883,8 @@ namespace PersianProofreader.AddIn
         private async void TerminologyButton_Click(object sender, EventArgs e)
         {
             bool changed = false;
+            // Stage edits until the dialog is explicitly accepted.
+            var pendingKeys = new HashSet<string>(_permanentIgnoredIssueKeys, StringComparer.Ordinal);
             using (var dialog = new Form
             {
                 Text = "مدیریت واژه‌نامه تخصصی",
@@ -3159,7 +3161,7 @@ namespace PersianProofreader.AddIn
                     Left = 14, Top = 52, Width = 450, Height = 260,
                     RightToLeft = RightToLeft.Yes, HorizontalScrollbar = true
                 };
-                foreach (string key in _permanentIgnoredIssueKeys.OrderBy(x => x, StringComparer.Ordinal))
+                foreach (string key in pendingKeys.OrderBy(x => x, StringComparer.Ordinal))
                 {
                     int separator = key.IndexOf('\u001f');
                     if (separator <= 0) continue;
@@ -3172,21 +3174,30 @@ namespace PersianProofreader.AddIn
                 {
                     var item = entries.SelectedItem as IgnoredEntryItem;
                     if (item == null) return;
-                    _permanentIgnoredIssueKeys.Remove(item.Key);
+                    pendingKeys.Remove(item.Key);
                     entries.Items.Remove(item);
                     changed = true;
                 };
                 dialog.Controls.AddRange(new Control[] { heading, entries, remove, close });
                 dialog.AcceptButton = close;
                 ApplyDialogPalette(dialog);
-                if (dialog.ShowDialog(this) != DialogResult.OK && !changed) return;
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
             }
 
             if (changed)
             {
                 try
                 {
-                    SavePermanentIgnoredIssues();
+                    var previousKeys = new HashSet<string>(_permanentIgnoredIssueKeys, StringComparer.Ordinal);
+                    _permanentIgnoredIssueKeys.Clear();
+                    _permanentIgnoredIssueKeys.UnionWith(pendingKeys);
+                    try { SavePermanentIgnoredIssues(); }
+                    catch
+                    {
+                        _permanentIgnoredIssueKeys.Clear();
+                        _permanentIgnoredIssueKeys.UnionWith(previousKeys);
+                        throw;
+                    }
                     if (_snapshot != null)
                     {
                         if (_pageScanMode)
