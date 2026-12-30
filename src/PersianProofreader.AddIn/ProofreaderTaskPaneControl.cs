@@ -80,6 +80,7 @@ namespace PersianProofreader.AddIn
         private int _pageScanRevision;
         private CancellationTokenSource _pageCancellation;
         private bool _pageScanPaused;
+        private bool _pageScanPartialResult;
 
         public ProofreaderTaskPaneControl(Word.Application word, Func<WordDocumentBridge> bridgeFactory)
         {
@@ -299,6 +300,7 @@ namespace PersianProofreader.AddIn
                 return;
             }
             _pageScanPaused = false;
+            _pageScanPartialResult = false; // Explicit retry, including failed analyzers.
             await AnalyzeCurrentPageAsync();
         }
 
@@ -342,8 +344,10 @@ namespace PersianProofreader.AddIn
                 if (_pageScanPaused && string.Equals(_snapshotDocumentFullName, documentName, StringComparison.Ordinal) &&
                     _activePageNumber == page.PageNumber) return;
                 _pageScanPaused = false;
-                if (sameDisplayedPage && _pageCancellation != null && !_pageCancellation.IsCancellationRequested)
+                if (sameDisplayedPage && (_pageScanPartialResult ||
+                    (_pageCancellation != null && !_pageCancellation.IsCancellationRequested)))
                     return;
+                _pageScanPartialResult = false;
                 _pageScanMode = true;
                 _activePageNumber = page.PageNumber;
                 _snapshotDocumentFullName = documentName;
@@ -424,7 +428,8 @@ namespace PersianProofreader.AddIn
                 var issues = AddTerminologyIssues(page.Snapshot.Text, result.Issues).ToList();
                 // Partial results must not become a permanent cache hit: a failed
                 // analyzer may succeed on a later retry.
-                if (result.AnalyzerErrors.Count == 0)
+                _pageScanPartialResult = result.AnalyzerErrors.Count > 0;
+                if (!_pageScanPartialResult)
                     _pageAnalysisCache.Store(page.PageNumber, page.Snapshot, issues);
                 _currentIssues = FilterIgnoredIssues(issues).ToList();
                 _analysisProgress.Value = 100;
