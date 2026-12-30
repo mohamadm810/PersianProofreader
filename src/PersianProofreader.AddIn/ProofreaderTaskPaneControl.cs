@@ -325,6 +325,12 @@ namespace PersianProofreader.AddIn
                 if (document == null) { _status.Text = "سند فعالی وجود ندارد."; return; }
                 string documentName = document.FullName;
                 selection = _word.Selection;
+                // A paused page must not repeatedly repaginate the document or
+                // retrieve its text on every timer tick. Resume only after the
+                // selection moves to a different page or document.
+                if (_pageScanPaused && string.Equals(_snapshotDocumentFullName, documentName, StringComparison.Ordinal) &&
+                    _activePageNumber == WordPageRangeCapture.CurrentSelectionPageNumber(selection))
+                    return;
                 WordPageRangeSnapshot page = WordPageRangeCapture.Capture(selection);
                 bool sameDisplayedPage = _pageScanMode && string.Equals(_snapshotDocumentFullName, documentName, StringComparison.Ordinal) &&
                     _activePageNumber == page.PageNumber && _snapshot != null &&
