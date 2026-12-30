@@ -65,6 +65,7 @@ namespace PersianProofreader.AddIn
         private IReadOnlyList<TextIssue> _currentIssues = new TextIssue[0];
         private readonly HashSet<string> _ignoredIssueKeys = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> _permanentIgnoredIssueKeys = new HashSet<string>(StringComparer.Ordinal);
+        private bool _permanentIgnoreStoreAvailable;
         private string _ignoredDocumentFullName;
         private readonly Word.ApplicationEvents4_Event _wordEvents;
         private readonly System.Windows.Forms.Timer _incrementalTimer;
@@ -3008,8 +3009,8 @@ namespace PersianProofreader.AddIn
         private void LoadPermanentIgnoredIssues()
         {
             _permanentIgnoredIssueKeys.Clear();
+            _permanentIgnoreStoreAvailable = false;
             string path = PermanentIgnoredIssuesPath;
-            if (!File.Exists(path)) return;
             try
             {
                 foreach (string line in File.ReadAllLines(path, Encoding.UTF8))
@@ -3024,13 +3025,18 @@ namespace PersianProofreader.AddIn
                     }
                     catch (FormatException) { /* Ignore malformed entries without losing the remaining list. */ }
                 }
+                _permanentIgnoreStoreAvailable = true;
             }
-            catch (IOException) { /* An unavailable ignore file must not prevent Word from loading. */ }
-            catch (UnauthorizedAccessException) { /* Preserve the unavailable file without overwriting it. */ }
+            catch (FileNotFoundException) { _permanentIgnoreStoreAvailable = true; }
+            catch (DirectoryNotFoundException) { _permanentIgnoreStoreAvailable = true; }
+            catch (IOException) { /* Do not overwrite a store that could not be read. */ }
+            catch (UnauthorizedAccessException) { /* Preserve the unavailable file. */ }
         }
 
         private void SavePermanentIgnoredIssues()
         {
+            if (!_permanentIgnoreStoreAvailable)
+                throw new IOException("فهرست موارد نادیده‌گرفته‌شده قابل خواندن نیست؛ ذخیره برای جلوگیری از حذف اطلاعات متوقف شد.");
             string path = PermanentIgnoredIssuesPath;
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             string temporary = path + ".tmp";
